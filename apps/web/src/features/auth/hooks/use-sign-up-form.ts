@@ -1,29 +1,33 @@
-import { useForm } from '@tanstack/react-form'
-import { useState } from 'react'
+import { revalidateLogic, useForm } from '@tanstack/react-form'
+import { toastManager } from '@tc96/ui/toast'
 import { authClient } from '../lib/auth-client'
-import { authErrorMessage } from '../lib/feedback'
+import { authErrorMessage, authFeedback, EMAIL_TAKEN_CODE } from '../lib/feedback'
+import { redirectToAdmin } from '../lib/redirect'
 
 export function useSignUpForm() {
-  const [formError, setFormError] = useState<string | undefined>(undefined)
-
   const form = useForm({
     defaultValues: { name: '', email: '', password: '' },
+    validationLogic: revalidateLogic(),
     onSubmit: async ({ value }) => {
-      setFormError(undefined)
       const { error } = await authClient.signUp.email({
-        name: value.name,
-        email: value.email,
+        name: value.name.trim(),
+        email: value.email.trim(),
         password: value.password,
       })
       if (error) {
-        setFormError(authErrorMessage(error, 'Could not create the account.'))
+        const message = authErrorMessage(error, 'Não foi possível criar a conta.')
+        if (error.code === EMAIL_TAKEN_CODE) {
+          form.setFieldMeta('email', (meta) => ({ ...meta, errorMap: { ...meta.errorMap, onSubmit: message } }))
+        }
+        toastManager.add(authFeedback.signUp.failure(message))
         return
       }
-      window.location.assign('/')
+      toastManager.add(authFeedback.signUp.success)
+      redirectToAdmin()
     },
   })
 
-  return { form, formError }
+  return form
 }
 
-export type SignUpFormApi = ReturnType<typeof useSignUpForm>['form']
+export type SignUpFormApi = ReturnType<typeof useSignUpForm>

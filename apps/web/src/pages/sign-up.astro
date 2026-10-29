@@ -1,14 +1,8 @@
 ---
 import { SignUpPage } from '../features/auth'
+import AuthLayout from '../layouts/auth-layout.astro'
 ---
 
-<html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width" />
-    <title>Sign up — tc96</title>
-  </head>
-  <body>
-    <SignUpPage client:load />
-  </body>
-</html>
+<AuthLayout title="Criar conta">
+  <SignUpPage client:load />
+</AuthLayout>

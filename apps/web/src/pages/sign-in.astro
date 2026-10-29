@@ -1,14 +1,8 @@
 ---
 import { SignInPage } from '../features/auth'
+import AuthLayout from '../layouts/auth-layout.astro'
 ---
 
-<html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width" />
-    <title>Sign in — tc96</title>
-  </head>
-  <body>
-    <SignInPage client:load />
-  </body>
-</html>
+<AuthLayout title="Entrar">
+  <SignInPage client:load />
+</AuthLayout>
