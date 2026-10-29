@@ -1,6 +1,6 @@
 # @tc96/web
 
-Site público, em Astro. Roda em :5000.
+Site público, em Astro. Roda em :3000.
 
 ```bash
 bun run dev

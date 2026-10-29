@@ -8,6 +8,8 @@ export type AuthOptions = {
   secret: string
   /** The api's own origin, where `/api/auth/*` is served. */
   baseURL: string
+  /** Origins allowed to call `/api/auth/*` with credentials, such as a web app's own origin. */
+  trustedOrigins?: string[]
 }
 
 /**
@@ -18,10 +20,11 @@ export type AuthOptions = {
  * Better Auth answers every id as a string (`session.user.id` is `'1'`); a core function takes it
  * back with `Number()`.
  */
-export const createAuth = (db: Database, { secret, baseURL }: AuthOptions) =>
+export const createAuth = (db: Database, { secret, baseURL, trustedOrigins }: AuthOptions) =>
   betterAuth({
     secret,
     baseURL,
+    trustedOrigins,
     database: drizzleAdapter(db, { provider: 'pg', schema, usePlural: true }),
     advanced: { database: { generateId: 'serial' } },
     emailAndPassword: { enabled: true },

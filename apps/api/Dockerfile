@@ -11,7 +11,7 @@ FROM oven/bun:1.3.14-alpine
 # Not /app: Bun SQL treats /<database name> as a Unix socket when that path exists.
 WORKDIR /srv/tc96/api
 COPY --from=build /srv/tc96/apps/api/dist dist
-ENV PORT=3000
-EXPOSE 3000
+ENV PORT=3001
+EXPOSE 3001
 USER bun
 CMD ["bun", "dist/index.js"]

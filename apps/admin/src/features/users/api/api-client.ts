@@ -10,4 +10,4 @@ import type { App as Api } from '@tc96/api/app'
  * api's address never reaches the browser. It stays inside the feature while this is the only one
  * calling the api; with a third consumer it moves to `features/core/` (REACT-ARCH-08).
  */
-export const createApiClient = () => treaty<Api>(process.env.API_URL ?? 'http://localhost:3000')
+export const createApiClient = () => treaty<Api>(process.env.API_URL ?? 'http://localhost:3001')
