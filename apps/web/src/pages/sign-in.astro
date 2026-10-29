@@ -1,0 +1,8 @@
+---
+import { SignInPage } from '../features/auth'
+import AuthLayout from '../layouts/auth-layout.astro'
+---
+
+<AuthLayout title="Entrar">
+  <SignInPage client:load />
+</AuthLayout>

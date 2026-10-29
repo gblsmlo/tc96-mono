@@ -31,6 +31,10 @@ export default defineConfig({
         rules: { 'no-restricted-imports': ['error', { patterns: [apps] }] },
       },
       {
+        files: ['packages/ui/**', 'packages/utils/**'],
+        rules: { 'no-restricted-imports': ['error', { patterns: [apps] }] },
+      },
+      {
         files: ['packages/infra/**'],
         rules: {
           'no-restricted-imports': [

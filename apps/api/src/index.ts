@@ -13,8 +13,12 @@ const tracing = initTracing({
   endpoint: env.OTEL_EXPORTER_OTLP_ENDPOINT,
 })
 const db = createDb(env.DATABASE_URL)
-const auth = createAuth(db, { secret: env.BETTER_AUTH_SECRET, baseURL: env.BETTER_AUTH_URL })
-const app = createApiApp({ db, auth }).listen(env.PORT)
+const auth = createAuth(db, {
+  secret: env.BETTER_AUTH_SECRET,
+  baseURL: env.BETTER_AUTH_URL,
+  trustedOrigins: [env.WEB_URL],
+})
+const app = createApiApp({ db, auth, webUrl: env.WEB_URL }).listen(env.PORT)
 
 console.log(`api on http://${app.server?.hostname}:${app.server?.port}`)
 

@@ -61,17 +61,37 @@ tc96-mono/
               Postgres  users
 ```
 
-## Rodando
+## Instalação
 
 ```bash
 bun install
 docker compose up -d db                       # só o Postgres
-cp apps/api/.env.example apps/api/.env && cp apps/admin/.env.example apps/admin/.env
-bun run db:migrate                            # aplica apps/api/drizzle
-bun run dev                                   # api em :3000, admin em :4000, web em :5000
 ```
 
-Tudo em containers: `docker compose up -d --build` (api em :3000, admin em :4000).
+## Configuração
+
+Cada app deployável tem seu próprio `.env`, mais um para o `packages/infra/database` (drizzle-kit e seed). Copie os templates:
+
+```bash
+cp apps/api/.env.example apps/api/.env
+cp apps/admin/.env.example apps/admin/.env
+cp packages/infra/database/.env.example packages/infra/database/.env
+```
+
+Depois aplique as migrations e suba os apps:
+
+```bash
+bun run db:migrate                            # aplica packages/infra/database/drizzle
+bun run dev                                   # api em :3001, admin em :4000, web em :3000
+```
+
+### Prompt para o agente configurar
+
+Para pedir a um agente (Claude Code ou outro) que prepare o ambiente local, use:
+
+> Configure o ambiente de dev deste repo: rode `bun install`, suba o Postgres com `docker compose up -d db`, copie os arquivos de env com `cp apps/api/.env.example apps/api/.env && cp apps/admin/.env.example apps/admin/.env && cp apps/web/.env.example apps/web/.env && cp packages/infra/database/.env.example packages/infra/database/.env`, aplique as migrations com `bun run db:migrate` e confirme que `bun run dev` sobe sem erro.
+
+Tudo em containers: `docker compose up -d --build` (api em :3001, admin em :4000).
 
 ```bash
 bun run typecheck     # os 4 pacotes

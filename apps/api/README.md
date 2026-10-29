@@ -65,7 +65,7 @@ Seguindo a [integração do Elysia](https://elysiajs.com/integrations/better-aut
 
 ```bash
 cp .env.example .env
-bun run dev             # :3000
+bun run dev             # :3001
 bun test                # em PGlite, mais o teste do build
 bun run build           # dist/index.js, com as dependências dentro
 bun run start           # serve dist/

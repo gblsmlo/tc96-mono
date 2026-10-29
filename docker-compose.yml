@@ -31,8 +31,10 @@ services:
       OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318
       # Local only: a real deploy injects its own secret from the platform.
       BETTER_AUTH_SECRET: compose-only-secret-change-me-0123456789abcdef
-      BETTER_AUTH_URL: http://localhost:3000
-    ports: ["3000:3000"]
+      BETTER_AUTH_URL: http://localhost:3001
+      WEB_URL: http://localhost:3000
+      PORT: 3001
+    ports: ["3001:3001"]
     depends_on:
       migrate: { condition: service_completed_successfully }
       jaeger: { condition: service_started }
@@ -40,6 +42,6 @@ services:
   admin:
     build: { context: ., dockerfile: apps/admin/Dockerfile }
     environment:
-      API_URL: http://api:3000
+      API_URL: http://api:3001
     ports: ["4000:4000"]
     depends_on: [api]

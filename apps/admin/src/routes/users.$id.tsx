@@ -1,5 +1,5 @@
 import { createFileRoute, notFound } from '@tanstack/react-router'
-import { getUserFn, UserDetail } from '../features/users'
+import { getUserFn, UserEditForm } from '../features/users'
 
 export const Route = createFileRoute('/users/$id')({
   loader: async ({ params }) => {
@@ -13,5 +13,5 @@ export const Route = createFileRoute('/users/$id')({
 })
 
 function UserPage() {
-  return <UserDetail user={Route.useLoaderData()} />
+  return <UserEditForm user={Route.useLoaderData()} />
 }

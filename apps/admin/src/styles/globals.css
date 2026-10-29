@@ -1,0 +1,4 @@
+@import 'tailwindcss';
+@import '@tc96/ui/styles/globals.css';
+
+@source "../**/*.{ts,tsx}";

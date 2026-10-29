@@ -11,4 +11,5 @@ export const env = createEnv({
   ...traceEnv,
   BETTER_AUTH_SECRET: z.string().min(32),
   BETTER_AUTH_URL: z.url(),
+  WEB_URL: z.url(),
 })

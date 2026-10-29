@@ -1,3 +1,4 @@
+import { cors } from '@elysiajs/cors'
 import { Elysia, ElysiaCustomStatusResponse } from 'elysia'
 import { z } from 'zod'
 import type { LogEvent } from '@tc96/observability/runtime'
@@ -13,7 +14,7 @@ import { PROBLEM_CONTENT_TYPE, problem } from './utils/problem'
  * What the api needs from outside, injected by `index.ts` (or by a test): the database and the
  * Better Auth instance built on it. A test passes PGlite, so the whole app runs in-process.
  */
-export type ApiDeps = { db: Database; auth: Auth; log?: (event: LogEvent) => void }
+export type ApiDeps = { db: Database; auth: Auth; log?: (event: LogEvent) => void; webUrl?: string }
 
 const OWNED_HERE: ReadonlySet<unknown> = new Set([
   'VALIDATION',
@@ -28,8 +29,9 @@ const OWNED_HERE: ReadonlySet<unknown> = new Set([
  * in `modules/` with its controller (`index.ts`), service (`service.ts`) and model (`model.ts`);
  * what the modules share lives in `utils/`. The database comes from `@tc96/database`.
  */
-export const createApiApp = ({ db, auth, log }: ApiDeps) =>
+export const createApiApp = ({ db, auth, log, webUrl }: ApiDeps) =>
   new Elysia()
+    .use(cors({ origin: webUrl ?? false, credentials: true }))
     .use(observability(log))
     .onRequest(({ set }) => {
       set.headers['cache-control'] = 'no-store'

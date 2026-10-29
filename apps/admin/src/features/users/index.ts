@@ -1,4 +1,6 @@
+export { checkEmailAvailableFn } from './api/check-email-available'
 export { getUserFn } from './api/get-user'
 export { listUsersFn } from './api/list-users'
-export { UserDetail } from './components/user-detail'
+export { updateUserFn } from './api/update-user'
+export { UserEditForm } from './components/user-edit-form'
 export { UsersList } from './components/users-list'
