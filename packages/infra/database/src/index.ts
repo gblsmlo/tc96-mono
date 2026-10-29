@@ -15,7 +15,7 @@ import type { PgDatabase, PgQueryResultHKT } from 'drizzle-orm/pg-core'
 export type Database<TSchema extends Record<string, unknown> | undefined = undefined> =
   TSchema extends Record<string, unknown>
     ? PgDatabase<PgQueryResultHKT, TSchema>
-    : // biome-ignore lint/suspicious/noExplicitAny: the schema generic is deliberately open
+    : // oxlint-disable-next-line typescript/no-explicit-any -- the schema generic is deliberately open
       PgDatabase<PgQueryResultHKT, any, any>
 
 /**

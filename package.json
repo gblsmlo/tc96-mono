@@ -11,12 +11,20 @@
     "dev": "bun run --filter '@tc96/api' --filter '@tc96/admin' --filter '@tc96/web' dev",
     "typecheck": "bun run --filter '*' typecheck",
     "test": "bun run --filter '*' test",
-    "lint": "biome check .",
-    "format": "biome check --write .",
+    "lint": "vp lint",
+    "format": "vp check --fix",
     "db:generate": "bun run --filter '@tc96/api' db:generate",
     "db:migrate": "bun run --filter '@tc96/api' db:migrate"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.5.15"
+    "vite": "catalog:",
+    "vite-plus": "catalog:"
+  },
+  "overrides": {
+    "vite": "catalog:"
+  },
+  "catalog": {
+    "vite": "npm:@voidzero-dev/vite-plus-core@1.4.0",
+    "vite-plus": "1.4.0"
   }
 }

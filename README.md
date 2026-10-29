@@ -17,7 +17,7 @@ tc96-mono/
   package.json            workspaces: apps/*, packages/core/*, packages/infra/*
   bunfig.toml             linker = "hoisted": uma cópia só do drizzle-orm para todos
   packages/config/        @tc96/config: tsconfig.base.json, as flags que todo pacote estende (sem paths, MONO-05)
-  biome.json              lint, formato e a direção das dependências
+  vite.config.ts          lint, formato e a direção das dependências (Vite+)
   docker-compose.yml      Postgres, api e admin
   apps/                   o que sobe
     api/                  @tc96/api: Elysia por feature, com banco e migrations próprios
@@ -39,7 +39,7 @@ tc96-mono/
 
 ## As regras que seguram o desenho
 
-- **A dependência vai numa direção só:** `apps → packages/core → packages/infra`. O `biome.json` barra os dois sentidos errados: `packages/` importando `apps/` (`MONO-02`) e `infra` importando `core`.
+- **A dependência vai numa direção só:** `apps → packages/core → packages/infra`. O `lint` do `vite.config.ts` barra os dois sentidos errados: `packages/` importando `apps/` (`MONO-02`) e `infra` importando `core`.
 - **Entre apps, só tipo** (`MONO-03`). O admin importa `type App` do api, e nenhuma linha do servidor vai junto.
 - **A tabela é a fonte única** (`DRZ-ZOD-01`). Os schemas base saem dela, o contrato os recorta, os tipos são inferidos. Nenhum tipo de usuário é escrito à mão.
 - **O que sai é uma lista explícita** (`DRZ-ZOD-03`, OWASP API3:2023). `publicUserFields` decide os campos da resposta e das queries. Uma coluna nova não sai até alguém acrescentá-la ali.
@@ -76,7 +76,7 @@ Tudo em containers: `docker compose up -d --build` (api em :3000, admin em :4000
 ```bash
 bun run typecheck     # os 4 pacotes
 bun run test          # database (1), users (14), api (6); todos em PGlite, sem Postgres
-bun run lint          # Biome: lint, formato e direção das dependências
+bun run lint          # Vite+ (oxlint): lint e direção das dependências
 bun run format        # aplica o formato e organiza os imports
 ```
 
