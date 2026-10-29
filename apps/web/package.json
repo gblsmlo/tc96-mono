@@ -1,0 +1,18 @@
+{
+  "name": "@tc96/web",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev --port 5000",
+    "build": "astro build",
+    "preview": "astro preview --port 5000",
+    "typecheck": "astro sync && tsc --noEmit"
+  },
+  "dependencies": {
+    "astro": "7.4.4"
+  },
+  "devDependencies": {
+    "typescript": "6.0.3"
+  }
+}

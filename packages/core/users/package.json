@@ -1,0 +1,29 @@
+{
+  "name": "@tc96/users",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./schema": "./src/schema.ts",
+    "./contract": "./src/contract.ts",
+    "./types": "./src/types.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "bun test"
+  },
+  "dependencies": {
+    "@tc96/database": "workspace:*",
+    "drizzle-orm": "0.45.4",
+    "drizzle-zod": "0.8.3",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@tc96/config": "workspace:*",
+    "@electric-sql/pglite": "0.5.12",
+    "@types/bun": "1.4.4",
+    "drizzle-kit": "0.31.11",
+    "typescript": "7.0.2"
+  }
+}

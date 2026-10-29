@@ -1,0 +1,36 @@
+{
+  "name": "@tc96/database",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./testing": "./src/testing.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "bun test"
+  },
+  "dependencies": {
+    "drizzle-orm": "0.45.4"
+  },
+  "peerDependencies": {
+    "@electric-sql/pglite": "0.5.12",
+    "drizzle-kit": "0.31.11"
+  },
+  "peerDependenciesMeta": {
+    "@electric-sql/pglite": {
+      "optional": true
+    },
+    "drizzle-kit": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@tc96/config": "workspace:*",
+    "@electric-sql/pglite": "0.5.12",
+    "@types/bun": "1.4.4",
+    "drizzle-kit": "0.31.11",
+    "typescript": "7.0.2"
+  }
+}

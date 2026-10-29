@@ -1,0 +1,22 @@
+{
+  "name": "tc96-mono",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/config",
+    "packages/core/*",
+    "packages/infra/*"
+  ],
+  "scripts": {
+    "dev": "bun run --filter '@tc96/api' --filter '@tc96/admin' --filter '@tc96/web' dev",
+    "typecheck": "bun run --filter '*' typecheck",
+    "test": "bun run --filter '*' test",
+    "lint": "biome check .",
+    "format": "biome check --write .",
+    "db:generate": "bun run --filter '@tc96/api' db:generate",
+    "db:migrate": "bun run --filter '@tc96/api' db:migrate"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.5.15"
+  }
+}

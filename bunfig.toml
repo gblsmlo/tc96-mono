@@ -1,0 +1,4 @@
+[install]
+# One copy of each dependency for the whole workspace (BUN-PKG-10): the apps and the packages
+# must share a single drizzle-orm, or a table from @tc96/users is not the table the app's client knows.
+linker = "hoisted"

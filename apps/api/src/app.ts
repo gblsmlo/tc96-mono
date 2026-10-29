@@ -1,0 +1,70 @@
+import { Elysia, ElysiaCustomStatusResponse } from 'elysia'
+import { z } from 'zod'
+import type { Database } from './db/client'
+import { usersModule } from './modules/users'
+import { PROBLEM_CONTENT_TYPE, problem } from './utils/problem'
+
+/**
+ * What the api needs from outside, injected by `index.ts` (or by a test): the database. A test
+ * passes PGlite, so the whole app runs in-process.
+ */
+export type ApiDeps = { db: Database }
+
+const OWNED_HERE: ReadonlySet<unknown> = new Set([
+  'VALIDATION',
+  'PARSE',
+  'NOT_FOUND',
+  'UNKNOWN',
+  'INTERNAL_SERVER_ERROR',
+])
+
+/**
+ * The api: the domain packages behind HTTP, laid out as Elysia suggests. Each feature is a folder
+ * in `modules/` with its controller (`index.ts`), service (`service.ts`) and model (`model.ts`);
+ * what the modules share lives in `utils/`, and the database in `db/`.
+ */
+export const createApiApp = ({ db }: ApiDeps) =>
+  new Elysia()
+    // Users are personal data: nothing is cacheable — HTTP-CACHE-01, HTTP-CACHE-02.
+    .onRequest(({ set }) => {
+      set.headers['cache-control'] = 'no-store'
+    })
+    // First in the chain, so it runs first for every route below — ELYSIA-CORE-07.
+    .onError(({ code, error, path, set, status }) => {
+      if (OWNED_HERE.has(code)) set.headers['content-type'] = PROBLEM_CONTENT_TYPE
+      switch (code) {
+        case 'VALIDATION':
+          // Path and message only: `error.all[].value` carries the raw input — ELYSIA-TYPE-12.
+          return status(
+            422,
+            problem(422, 'Invalid request', {
+              errors: error.all.map((issue) => ({
+                path: 'path' in issue ? String(issue.path) : '',
+                message: issue.summary ?? ('message' in issue ? String(issue.message) : ''),
+              })),
+            }),
+          )
+        case 'PARSE':
+          return status(400, problem(400, 'Malformed request body'))
+        case 'NOT_FOUND':
+          return status(404, problem(404, 'Route not found'))
+        case 'UNKNOWN':
+        case 'INTERNAL_SERVER_ERROR':
+          console.error({ code, path, error })
+          return status(500, problem(500, 'Internal server error'))
+      }
+    })
+    .onAfterHandle({ as: 'global' }, ({ responseValue, set }) => {
+      if (responseValue instanceof ElysiaCustomStatusResponse && responseValue.code >= 400)
+        set.headers['content-type'] = PROBLEM_CONTENT_TYPE
+    })
+    .get('/health', () => ({ status: 'ok' as const }), {
+      response: { 200: z.object({ status: z.literal('ok') }) },
+      detail: { summary: 'Liveness', operationId: 'getHealth', tags: ['health'] },
+    })
+    .use(usersModule(db))
+
+/**
+ * The contract a front end reads with Eden, always through `import type` (MONO-03).
+ */
+export type App = ReturnType<typeof createApiApp>
