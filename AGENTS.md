@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Bun monorepo. Packages: `@tc96/api` (Elysia), `@tc96/admin` (TanStack Start), `@tc96/web` (Astro), `@tc96/users` (domain), `@tc96/database` (infra), `@tc96/config` (shared tsconfig). Toolchain: Vite+ (`vp`) for lint, format and build, `bun test` for tests.
+Bun monorepo. Packages: `@tc96/api` (Elysia), `@tc96/admin` (TanStack Start), `@tc96/web` (Astro), `@tc96/users` (domain), `@tc96/database` (infra), `@tc96/env` (infra, env validation), `@tc96/observability` (infra, logging/trace/audit), `@tc96/config` (shared tsconfig). Toolchain: Vite+ (`vp`) for lint, format and build, `bun test` for tests.
 
 ## Dev environment tips
 - Layout: `apps/*` (api :3000, admin :4000, web :5000), `packages/core/*` (domain), `packages/infra/*` (infrastructure), `packages/config` (shared config).
@@ -11,6 +11,7 @@ Bun monorepo. Packages: `@tc96/api` (Elysia), `@tc96/admin` (TanStack Start), `@
 - Shared TypeScript config lives in `packages/config`: extend `@tc96/config/tsconfig.base.json` (or `tsconfig.react.json` for React apps).
 - `vp dev` and `vp build` run the built-in tools; `vp run <task>` runs a package script. In the admin, `dev` and `build` already call `vp`.
 - Biome is gone: lint and format are `vp lint` and `vp check` (oxlint + oxfmt, single quotes, no semicolons, width 120).
+- Traces: `docker compose up -d jaeger` and open http://localhost:16686. The api exports spans when `OTEL_EXPORTER_OTLP_ENDPOINT` is set; every log line carries `traceId`/`spanId`, and responses carry `x-trace-id`.
 - Database: `bun run db:generate` and `bun run db:migrate` (api).
 
 ## Guardrails

@@ -1,14 +1,16 @@
 import { Elysia, ElysiaCustomStatusResponse } from 'elysia'
 import { z } from 'zod'
+import type { LogEvent } from '@tc96/observability/runtime'
 import type { Database } from './db/client'
 import { usersModule } from './modules/users'
+import { observability } from './utils/observability'
 import { PROBLEM_CONTENT_TYPE, problem } from './utils/problem'
 
 /**
  * What the api needs from outside, injected by `index.ts` (or by a test): the database. A test
  * passes PGlite, so the whole app runs in-process.
  */
-export type ApiDeps = { db: Database }
+export type ApiDeps = { db: Database; log?: (event: LogEvent) => void }
 
 const OWNED_HERE: ReadonlySet<unknown> = new Set([
   'VALIDATION',
@@ -23,14 +25,15 @@ const OWNED_HERE: ReadonlySet<unknown> = new Set([
  * in `modules/` with its controller (`index.ts`), service (`service.ts`) and model (`model.ts`);
  * what the modules share lives in `utils/`, and the database in `db/`.
  */
-export const createApiApp = ({ db }: ApiDeps) =>
+export const createApiApp = ({ db, log }: ApiDeps) =>
   new Elysia()
+    .use(observability(log))
     // Users are personal data: nothing is cacheable — HTTP-CACHE-01, HTTP-CACHE-02.
     .onRequest(({ set }) => {
       set.headers['cache-control'] = 'no-store'
     })
     // First in the chain, so it runs first for every route below — ELYSIA-CORE-07.
-    .onError(({ code, error, path, set, status }) => {
+    .onError(({ code, error, set, status }) => {
       if (OWNED_HERE.has(code)) set.headers['content-type'] = PROBLEM_CONTENT_TYPE
       switch (code) {
         case 'VALIDATION':
@@ -50,7 +53,6 @@ export const createApiApp = ({ db }: ApiDeps) =>
           return status(404, problem(404, 'Route not found'))
         case 'UNKNOWN':
         case 'INTERNAL_SERVER_ERROR':
-          console.error({ code, path, error })
           return status(500, problem(500, 'Internal server error'))
       }
     })
