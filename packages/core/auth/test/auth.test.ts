@@ -45,4 +45,23 @@ describe('createAuth', () => {
     expect(res.status).toBe(401)
     expect(await auth.api.getSession({ headers: new Headers() })).toBeNull()
   })
+
+  test('creates a user only through the users contract: the name trimmed, a short one refused', async () => {
+    const grace = { name: '  Grace Hopper  ', email: 'Grace@Example.com', password: 'correct horse battery' }
+    expect((await auth.api.signUpEmail({ body: { ...grace, name: ' G ' }, asResponse: true })).status).toBe(400)
+    const { user } = await auth.api.signUpEmail({ body: grace })
+    expect(user).toMatchObject({ name: 'Grace Hopper', email: 'grace@example.com' })
+  })
+
+  test('updates the name only through the users contract, and leaves its own writes alone', async () => {
+    const res = await auth.api.signInEmail({ body: { email: ada.email, password: ada.password }, asResponse: true })
+    const headers = new Headers({ cookie: res.headers.get('set-cookie') ?? '' })
+    const update = (body: Record<string, unknown>) => auth.api.updateUser({ body, headers, asResponse: true })
+
+    for (const name of ['A', 123, 'x'.repeat(121)]) expect((await update({ name })).status).toBe(400)
+    expect((await update({ name: '  Ada King  ' })).status).toBe(200)
+    expect((await update({ image: 'https://example.com/ada.png' })).status).toBe(200)
+    const [row] = await db.select().from(users).where(eq(users.id, 1))
+    expect(row).toMatchObject({ name: 'Ada King', image: 'https://example.com/ada.png' })
+  })
 })

@@ -1,14 +1,21 @@
+import { hashPassword } from 'better-auth/crypto'
 import { seed } from 'drizzle-seed'
 import type { Database } from '../clients/postgres'
-import { users } from '../schemas'
+import { accounts, users } from '../schemas'
+
+/** Every seeded user signs in with its email and this password. Development data only. */
+export const SEED_PASSWORD = 'tc96-dev-password'
 
 // drizzle-seed knows only the SQL types, so name and email are refined. The core package tests the
 // rows against its contract. The timestamps share one instant: random ones put updatedAt before
-// createdAt. emailVerified and image start as Better Auth starts a sign-up. No user gets an account:
-// sign up through /api/auth to log in.
-export const seedUsers = (db: Database, count = 20) => {
+// createdAt. emailVerified and image start as Better Auth starts a sign-up.
+//
+// Each user gets the `credential` account Better Auth's sign-up writes (`accountId` is the user id,
+// the password hashed with Better Auth's own `hashPassword`), so a seeded user can sign in. One
+// hash serves every account: scrypt is slow on purpose.
+export const seedUsers = async (db: Database, count = 20) => {
   const seededAt = new Date()
-  return seed(db, { users }, { seed: 1 }).refine((f) => ({
+  await seed(db, { users }, { seed: 1 }).refine((f) => ({
     users: {
       count,
       columns: {
@@ -21,4 +28,9 @@ export const seedUsers = (db: Database, count = 20) => {
       },
     },
   }))
+  const password = await hashPassword(SEED_PASSWORD)
+  const ids = await db.select({ id: users.id }).from(users)
+  await db
+    .insert(accounts)
+    .values(ids.map(({ id }) => ({ userId: id, accountId: String(id), providerId: 'credential', password })))
 }

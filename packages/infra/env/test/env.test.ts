@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test'
 import { z } from 'zod'
-import { createEnv, databaseEnv, serverEnv } from '../src'
+import { createEnv, databaseEnv, nodeEnv, serverEnv } from '../src'
 
 describe('createEnv', () => {
   it('parses and coerces a valid source', () => {
@@ -10,6 +10,10 @@ describe('createEnv', () => {
 
   it('applies defaults', () => {
     expect(createEnv(serverEnv, {}).PORT).toBe(3000)
+  })
+
+  it('takes an unset NODE_ENV for production, the side a guard refuses', () => {
+    expect(createEnv(nodeEnv, {}).NODE_ENV).toBe('production')
   })
 
   it('names every bad key in the error', () => {

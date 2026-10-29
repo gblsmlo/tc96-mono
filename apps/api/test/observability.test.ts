@@ -45,8 +45,8 @@ describe('observability plugin', () => {
   test('a 404 and a 422 are logged at info with their status, and no input', async () => {
     const missing = await run('/nope')
     expect(missing.events[0]).toMatchObject({ level: 'info', context: { status: 404 } })
-    const invalid = await run('/users', {
-      method: 'POST',
+    const invalid = await run('/users/1', {
+      method: 'PATCH',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ name: 'x', email: 'not-an-email', password: 'hunter2' }),
     })

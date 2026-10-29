@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { listUsersQuery } from '@tc96/users/contract'
+import { listUsersQuery } from '@tc96/users/contract/query'
 import { listUsersFn, UsersList } from '../features/users'
 
 export const Route = createFileRoute('/users/')({

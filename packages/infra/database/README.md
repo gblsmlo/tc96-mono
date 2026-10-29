@@ -16,7 +16,7 @@ src/
   testing.ts            PGlite migrado pelas migrations deste pacote
 test/
   drift.test.ts         falha se src/schemas mudou sem db:generate
-  seed.test.ts          o seed cabe na tabela (as regras de negócio são testadas no core)
+  seed.test.ts          o seed cabe nas tabelas (as regras de negócio e o login são testados no core)
   testing.test.ts       o banco de teste sai das migrations, em snake_case
 ```
 
@@ -28,7 +28,7 @@ test/
 | | `Database` | o tipo que as funções de `core` recebem como primeiro argumento |
 | `@tc96/database/schemas` | `users`, `userSelectSchema`, `userInsertSchema`, `userUpdateSchema` | as tabelas e o espelho delas em Zod, sem regra de negócio; só `drizzle-orm/pg-core`, `drizzle-zod` e `zod`, porque o bundle do admin chega aqui pelos contratos |
 | | `sessions`, `accounts`, `verifications` | as tabelas do Better Auth (`@tc96/auth`). `users` é o usuário dele também, com `email_verified` e `image`. Sem schema Zod: o Better Auth valida as próprias rotas e nenhum contrato lê essas linhas, que guardam tokens e o hash da senha |
-| `@tc96/database/seeds` | `seedUsers(db, count?)` | os dados de desenvolvimento, para o script e para os testes do `core` |
+| `@tc96/database/seeds` | `seedUsers(db, count?)`, `SEED_PASSWORD` | os dados de desenvolvimento, para o script e para os testes do `core`: cada usuário com a conta `credential` que o sign-up do Better Auth grava, então todos entram com o próprio e-mail e `SEED_PASSWORD` |
 | `@tc96/database/testing` | `createTestDb()` | um Postgres em memória (PGlite) com as migrations aplicadas |
 
 Importar o pacote não abre conexão. Quem chama `createDb` é a raiz de composição do app, com a URL do próprio env:
@@ -53,11 +53,11 @@ Nunca escreva SQL de rollback à mão. Para desfazer, mude o schema e gere uma m
 cp .env.example .env    # DATABASE_URL e NODE_ENV=development
 bun run db:generate     # drizzle-kit generate
 bun run db:migrate      # drizzle-kit migrate, via postgres.js
-bun run db:seed         # esvazia as tabelas e grava 20 usuários de exemplo; recusa NODE_ENV=production
-bun test                # 3 testes
+bun run db:seed         # esvazia as tabelas e grava 20 usuários que entram com a senha tc96-dev-password; recusa NODE_ENV=production
+bun test                # 4 testes
 ```
 
-O drizzle-kit não conecta por Bun SQL, por isso o `postgres` (postgres.js) é dependência de desenvolvimento, só para ele. O drizzle-kit, o driver e o drizzle-seed são de desenvolvimento: entram na imagem de migração, que instala sem `--production`, e ficam fora da instalação de produção dos apps. O `@electric-sql/pglite` é peer opcional, presente onde os testes rodam.
+O drizzle-kit não conecta por Bun SQL, por isso o `postgres` (postgres.js) é dependência de desenvolvimento, só para ele. O drizzle-kit, o driver, o drizzle-seed e o `better-auth` (só o `hashPassword` do seed, o mesmo hash com que o Better Auth confere a senha) são de desenvolvimento: entram na imagem de migração, que instala sem `--production`, e ficam fora da instalação de produção dos apps. O `@electric-sql/pglite` é peer opcional, presente onde os testes rodam.
 
 ## Deploy
 

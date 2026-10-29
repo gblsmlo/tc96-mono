@@ -86,7 +86,7 @@ Exemplo: `projects`.
 
 1. **Pacote:** `packages/core/projects/`, no mesmo formato de `users`:
    - `schema.ts`: a tabela e os schemas base;
-   - `contract.ts`: a lista do que sai e os schemas de pedido;
+   - `contract/`: `query.ts` (os schemas sem tabela, que o browser pode importar), `<entidade>.ts` (a lista do que sai e os schemas de pedido) e `index.ts`;
    - `types.ts`;
    - `repository.ts` com funções `(db, input)`;
    - testes em PGlite.

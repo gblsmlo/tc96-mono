@@ -38,7 +38,6 @@ O service e o model escrevem pouco ou nada, porque o pacote já tem as funções
 
 | Rota | Sucesso | Falhas |
 | --- | --- | --- |
-| `POST /users` | 201 + `Location` | 409 e-mail em uso · 422 |
 | `GET /users?limit&offset` | 200 `{ items, total, hasMore }` | 422 |
 | `GET /users/:id` | 200 | 404 · 422 |
 | `PATCH /users/:id` | 200 | 404 · 409 · 422 (inclusive `{}`) |
@@ -46,6 +45,8 @@ O service e o model escrevem pouco ou nada, porque o pacote já tem as funções
 | `GET /me` | 200, o usuário da sessão | 401 |
 | `GET /health` | 200 | |
 | `/api/auth/*` | as rotas do Better Auth (`sign-up/email`, `sign-in/email`, `sign-out`, `get-session`, ...) | as dele |
+
+Não há `POST /users`: um usuário nasce no `sign-up/email` do Better Auth, que grava a linha de `users` e a conta (`accounts`) para entrar. Um `PATCH` que troca o e-mail zera `emailVerified`.
 
 Toda falha sai como Problem Details (`application/problem+json`), menos as de `/api/auth/*`, que são do Better Auth. Toda resposta de usuário passa pelo `userResponse`, então só os campos dele saem.
 

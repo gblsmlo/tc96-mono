@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
-import { userInsertSchema, users } from '../src/schemas'
-import { seedUsers } from '../src/seeds'
+import { accounts, userInsertSchema, users } from '../src/schemas'
+import { SEED_PASSWORD, seedUsers } from '../src/seeds'
 import { createTestDb } from '../src/testing'
 
 // The table's side only: the rows fit the columns. Whether they pass the business rules is checked
@@ -16,6 +16,18 @@ describe('seedUsers', () => {
       expect(userInsertSchema.safeParse({ name, email }).success).toBe(true)
       expect({ emailVerified, image }).toEqual({ emailVerified: false, image: null })
       expect(updatedAt.getTime()).toBeGreaterThanOrEqual(createdAt.getTime())
+    }
+    await db.$client.close()
+  })
+
+  test('gives every user the credential account a sign-up writes, with a hashed password', async () => {
+    const db = await createTestDb()
+    await seedUsers(db, 3)
+    const rows = await db.select().from(accounts)
+    expect(rows).toHaveLength(3)
+    for (const row of rows) {
+      expect(row).toMatchObject({ providerId: 'credential', accountId: String(row.userId) })
+      expect(row.password).not.toBe(SEED_PASSWORD)
     }
     await db.$client.close()
   })

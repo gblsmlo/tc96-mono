@@ -27,9 +27,13 @@ export const serverEnv = {
   PORT: z.coerce.number().int().positive().default(3000),
 }
 
+/** Unset means production: the safe side for a guard such as the seed's. */
+export const nodeEnv = {
+  NODE_ENV: z.enum(['development', 'test', 'production']).default('production'),
+}
+
 export const logEnv = {
   LOG_LEVEL: z.enum(['debug', 'info', 'warn', 'error', 'silent']).default('info'),
-  NODE_ENV: z.enum(['development', 'test', 'production']).default('production'),
 }
 
 /** Both optional: without an endpoint the spans still get ids (they reach the logs), but go nowhere. */

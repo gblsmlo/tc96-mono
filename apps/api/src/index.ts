@@ -1,13 +1,14 @@
 import { createAuth } from '@tc96/auth'
-import { initTracing } from '@tc96/observability/runtime'
+import { initLogging, initTracing } from '@tc96/observability/runtime'
 import { createApiApp } from './app'
 import { createDb } from '@tc96/database'
 import { env } from './env'
 
 /**
- * The composition root: the only place that reads the env, opens the database and builds Better
- * Auth on it. Everything below receives `db` and `auth` as arguments.
+ * The composition root: the only place that reads the env, starts logging and tracing, opens the
+ * database and builds Better Auth on it. Everything below receives `db` and `auth` as arguments.
  */
+initLogging({ level: env.LOG_LEVEL, pretty: env.NODE_ENV === 'development' })
 const tracing = initTracing({
   serviceName: env.OTEL_SERVICE_NAME ?? 'tc96-api',
   endpoint: env.OTEL_EXPORTER_OTLP_ENDPOINT,

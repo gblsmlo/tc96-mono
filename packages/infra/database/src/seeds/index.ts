@@ -1,1 +1,1 @@
-export { seedUsers } from './users'
+export { SEED_PASSWORD, seedUsers } from './users'

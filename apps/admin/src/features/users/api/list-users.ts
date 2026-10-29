@@ -1,5 +1,5 @@
 import { createServerFn } from '@tanstack/react-start'
-import { listUsersQuery } from '@tc96/users/contract'
+import { listUsersQuery } from '@tc96/users/contract/query'
 import { createApiClient } from './api-client'
 
 /**

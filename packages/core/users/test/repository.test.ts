@@ -1,7 +1,8 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
-import { sql } from 'drizzle-orm'
-import { createUser, deleteUser, getUserById, listUsers, updateUser } from '../src'
+import { users } from '@tc96/database/schemas'
 import { createTestDb } from '@tc96/database/testing'
+import { eq, sql } from 'drizzle-orm'
+import { deleteUser, getUserById, listUsers, updateUser } from '../src'
 
 // The repository on an in-memory PostgreSQL (PGlite): the SQL itself, so the unique email is
 // tested as the database enforces it, not as a copy of it.
@@ -18,25 +19,14 @@ afterAll(() => db.$client.close())
 const ada = { name: 'Ada Lovelace', email: 'ada@example.com' }
 const grace = { name: 'Grace Hopper', email: 'grace@example.com' }
 
-const create = async (input = ada) => {
-  const user = await createUser(db, input)
+// Better Auth creates users in the app; here a row is a fixture, written straight to the table.
+const create = async (input: { name: string; email: string; emailVerified?: boolean } = ada) => {
+  const [user] = await db.insert(users).values(input).returning()
   if (!user) throw new Error(`setup: create ${input.email}`)
   return user
 }
 
 describe('users repository', () => {
-  test('createUser returns the user with an id and timestamps', async () => {
-    const user = await create()
-    expect(user).toMatchObject(ada)
-    expect(user.id).toBeGreaterThan(0)
-    expect(user.createdAt).toBeInstanceOf(Date)
-  })
-
-  test('createUser returns undefined when the email is taken', async () => {
-    await create()
-    expect(await createUser(db, { ...ada, name: 'Other' })).toBeUndefined()
-  })
-
   test('listUsers pages in id order, counts every user and says whether more follow', async () => {
     for (const n of [1, 2, 3]) await create({ name: `User ${n}`, email: `u${n}@example.com` })
     const first = await listUsers(db, { limit: 2, offset: 0 })
@@ -67,6 +57,15 @@ describe('users repository', () => {
     const { id } = await create(grace)
     expect(await updateUser(db, { id, patch: { email: ada.email } })).toBe('email-taken')
     expect(await updateUser(db, { id, patch: { email: grace.email } })).toMatchObject(grace)
+  })
+
+  test('updateUser unverifies a new email, and keeps a verified one that does not change', async () => {
+    const { id } = await create({ ...ada, emailVerified: true })
+    const verified = async () => (await db.select().from(users).where(eq(users.id, id)))[0]?.emailVerified
+    await updateUser(db, { id, patch: { email: ada.email, name: 'Ada King' } })
+    expect(await verified()).toBe(true)
+    await updateUser(db, { id, patch: { email: 'ada.king@example.com' } })
+    expect(await verified()).toBe(false)
   })
 
   test('updateUser returns undefined for an unknown id', async () => {

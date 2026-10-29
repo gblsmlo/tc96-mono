@@ -42,7 +42,7 @@ describe('sanitize', () => {
 })
 
 describe('@tc96/observability package surface', () => {
-  test('the root import is pure; Pino starts only through runtime', async () => {
+  test('no import starts Pino; initLogging does, once, and nothing is logged before it', async () => {
     let initializations = 0
     const calls: Array<{ level: string; message: string; payload: unknown }> = []
     const make = (level: string) => (payload: unknown, message: string) => calls.push({ level, message, payload })
@@ -59,6 +59,10 @@ describe('@tc96/observability package surface', () => {
     expect('logEvent' in root).toBe(false)
 
     const runtime = await import('../src/runtime')
+    expect(initializations).toBe(0)
+    runtime.logEvent({ level: 'info', message: 'before.init' })
+    runtime.initLogging({ level: 'info' })
+    runtime.initLogging({ level: 'debug' })
     expect(initializations).toBe(1)
 
     runtime.logEvent({ level: 'info', message: 'safe.event', context: { password: 'x', visible: 'v' } })

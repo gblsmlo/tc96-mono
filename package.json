@@ -21,9 +21,10 @@
     "start:web": "bun run --filter '@tc96/web' preview",
     "typecheck": "bun run --parallel --filter '*' typecheck",
     "test": "bun run --filter '*' test",
+    "test:pg": "bun run --filter '@tc96/users' test:pg",
     "lint": "vp lint",
     "format": "vp check --fix",
-    "check": "bun run lint && vp check && bun run typecheck && bun run test",
+    "check": "bun run lint && vp check && bun run typecheck && bun run test && bun run test:pg",
     "db:generate": "bun run --filter '@tc96/database' db:generate",
     "db:migrate": "bun run --filter '@tc96/database' db:migrate",
     "db:seed": "bun run --filter '@tc96/database' db:seed"

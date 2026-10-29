@@ -1,4 +1,4 @@
-import { createEnv, databaseEnv, serverEnv, traceEnv } from '@tc96/env'
+import { createEnv, databaseEnv, logEnv, nodeEnv, serverEnv, traceEnv } from '@tc96/env'
 import { z } from 'zod'
 
 /**
@@ -8,6 +8,8 @@ import { z } from 'zod'
 export const env = createEnv({
   ...databaseEnv,
   ...serverEnv,
+  ...logEnv,
+  ...nodeEnv,
   ...traceEnv,
   BETTER_AUTH_SECRET: z.string().min(32),
   BETTER_AUTH_URL: z.url(),

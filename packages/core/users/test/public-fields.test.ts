@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
-import { createUser, getUserById, listUsers, updateUser, userPage, userResponse } from '../src'
+import { users } from '@tc96/database/schemas'
 import { createTestDb } from '@tc96/database/testing'
+import { getUserById, listUsers, updateUser, userPage, userResponse } from '../src'
 
 // What leaves the package is decided by userResponse, never by the row (DRZ-ZOD-03, OWASP
 // API3:2023). userResponse is the whole row today, so a new column would leave by default: the
@@ -21,10 +22,9 @@ describe('what a user shows', () => {
   })
 
   test('every function that returns a user returns only the public fields', async () => {
-    const created = await createUser(db, { name: 'Ada Lovelace', email: 'ada@example.com' })
+    const [created] = await db.insert(users).values({ name: 'Ada Lovelace', email: 'ada@example.com' }).returning()
     if (!created) throw new Error('setup: create')
     const answers = {
-      createUser: created,
       getUserById: await getUserById(db, created.id),
       listUsers: (await listUsers(db, { limit: 1, offset: 0 })).items[0],
       updateUser: await updateUser(db, { id: created.id, patch: { name: 'Ada King' } }),

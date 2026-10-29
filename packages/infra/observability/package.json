@@ -17,7 +17,6 @@
     "@opentelemetry/exporter-trace-otlp-http": "0.300.0",
     "@opentelemetry/resources": "3.0.0",
     "@opentelemetry/sdk-trace": "3.0.0",
-    "@tc96/env": "workspace:*",
     "pino": "10.4.0",
     "pino-pretty": "13.2.0"
   },

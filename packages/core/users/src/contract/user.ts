@@ -1,8 +1,9 @@
 import { userInsertSchema, userSelectSchema, userUpdateSchema } from '@tc96/database/schemas'
 import { z } from 'zod'
 
-// The users contract: the Zod schemas of every door (api routes, admin server functions) and the
-// types inferred from them. Business rules are added here, on top of the table's schemas.
+// The schemas built on the users table, and the types inferred from them. Business rules are added
+// here, on top of the table's schemas. Importing this file brings the table along: a browser bundle
+// imports `query.ts` instead, through `@tc96/users/contract/query`.
 
 // `.extend()` replaces the base field, nullability included: a nullable column needs `.nullable()`.
 const userFieldRules = {
@@ -10,6 +11,8 @@ const userFieldRules = {
   email: z.string().trim().toLowerCase().pipe(z.email()),
 }
 
+// What a new user must carry. Better Auth creates every user, so its `user.create.before` hook
+// parses with this, not a route.
 export const createUserBody = userInsertSchema.pick({ name: true, email: true }).extend(userFieldRules).strict()
 
 // `{}` is refused here, before `set()` throws "No values to set". `.refine()` goes last: Zod 4
@@ -26,13 +29,6 @@ export const updateUserBody = userUpdateSchema
 // with a 422 that echoes the row.
 export const userResponse = userSelectSchema
 
-export const listUsersQuery = z
-  .object({
-    limit: z.coerce.number().int().min(1).max(100).default(20),
-    offset: z.coerce.number().int().min(0).default(0),
-  })
-  .strict()
-
 export const userPage = z.object({
   items: z.array(userResponse),
   total: z.number().int(),
@@ -42,5 +38,4 @@ export const userPage = z.object({
 export type User = z.infer<typeof userResponse>
 export type CreateUserBody = z.infer<typeof createUserBody>
 export type UpdateUserBody = z.infer<typeof updateUserBody>
-export type ListUsersQuery = z.infer<typeof listUsersQuery>
 export type UserPage = z.infer<typeof userPage>
