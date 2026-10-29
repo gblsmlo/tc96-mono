@@ -10,9 +10,12 @@ describe('seedUsers', () => {
   test('writes the given number of users, each one a valid insert for the table', async () => {
     const db = await createTestDb()
     await seedUsers(db, 10)
-    const rows = await db.select({ name: users.name, email: users.email }).from(users)
+    const rows = await db.select().from(users)
     expect(rows).toHaveLength(10)
-    for (const row of rows) expect(userInsertSchema.safeParse(row).success).toBe(true)
+    for (const { name, email, createdAt, updatedAt } of rows) {
+      expect(userInsertSchema.safeParse({ name, email }).success).toBe(true)
+      expect(updatedAt.getTime()).toBeGreaterThanOrEqual(createdAt.getTime())
+    }
     await db.$client.close()
   })
 })
