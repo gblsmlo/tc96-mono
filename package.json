@@ -5,7 +5,9 @@
     "apps/*",
     "packages/config",
     "packages/core/*",
-    "packages/infra/*"
+    "packages/infra/*",
+    "packages/ui",
+    "packages/utils"
   ],
   "scripts": {
     "dev": "bun run --parallel --filter '@tc96/api' --filter '@tc96/admin' --filter '@tc96/web' dev",

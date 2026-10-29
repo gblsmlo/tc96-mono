@@ -1,0 +1,38 @@
+{
+  "name": "@tc96/ui",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./*": "./src/components/*.tsx",
+    "./chat/hooks/*": "./src/components/chat/hooks/*.ts",
+    "./chat/lib/*": "./src/components/chat/lib/*.ts",
+    "./hooks/*": "./src/hooks/*.ts",
+    "./lib/*": "./src/lib/*.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@tc96/utils": "workspace:*",
+    "@daypicker/react": "10.0.2",
+    "class-variance-authority": "0.7.1",
+    "lucide-react": "1.28.0",
+    "motion": "14.0.0"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "@base-ui/react": "1.8.0"
+  },
+  "devDependencies": {
+    "@tc96/config": "workspace:*",
+    "@base-ui/react": "1.8.0",
+    "@types/bun": "1.4.4",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "typescript": "7.0.2"
+  }
+}
