@@ -8,7 +8,8 @@
     "./chat/hooks/*": "./src/components/chat/hooks/*.ts",
     "./chat/lib/*": "./src/components/chat/lib/*.ts",
     "./hooks/*": "./src/hooks/*.ts",
-    "./lib/*": "./src/lib/*.ts"
+    "./lib/*": "./src/lib/*.ts",
+    "./styles/*": "./src/styles/*"
   },
   "scripts": {
     "typecheck": "tsc --noEmit"
