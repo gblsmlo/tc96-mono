@@ -1,4 +1,4 @@
-# Postgres, the api and the admin, from the root: docker compose up -d --build
+# Postgres, Jaeger (traces UI on :16686), the migrations, the api and the admin, from the root: docker compose up -d --build
 services:
   db:
     image: postgres:17-alpine
@@ -12,13 +12,30 @@ services:
       interval: 2s
       retries: 15
 
+  jaeger:
+    image: jaegertracing/jaeger:2.21.0
+    ports: ["16686:16686", "4318:4318"]
+
+  # Applies the pending migrations once and exits; the api starts only if it succeeds.
+  migrate:
+    build: { context: ., dockerfile: packages/infra/database/Dockerfile }
+    environment:
+      DATABASE_URL: postgres://postgres:postgres@db:5432/tc96
+    depends_on:
+      db: { condition: service_healthy }
+
   api:
     build: { context: ., dockerfile: apps/api/Dockerfile }
     environment:
       DATABASE_URL: postgres://postgres:postgres@db:5432/tc96
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318
+      # Local only: a real deploy injects its own secret from the platform.
+      BETTER_AUTH_SECRET: compose-only-secret-change-me-0123456789abcdef
+      BETTER_AUTH_URL: http://localhost:3000
     ports: ["3000:3000"]
     depends_on:
-      db: { condition: service_healthy }
+      migrate: { condition: service_completed_successfully }
+      jaeger: { condition: service_started }
 
   admin:
     build: { context: ., dockerfile: apps/admin/Dockerfile }

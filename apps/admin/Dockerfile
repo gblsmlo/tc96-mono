@@ -4,7 +4,7 @@ WORKDIR /srv/tc96
 COPY . .
 RUN bun install --frozen-lockfile --filter @tc96/admin
 WORKDIR /srv/tc96/apps/admin
-RUN bun --bun vite build
+RUN bun run build
 ENV PORT=4000
 EXPOSE 4000
 USER bun

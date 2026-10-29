@@ -8,15 +8,35 @@
     "packages/infra/*"
   ],
   "scripts": {
-    "dev": "bun run --filter '@tc96/api' --filter '@tc96/admin' --filter '@tc96/web' dev",
-    "typecheck": "bun run --filter '*' typecheck",
+    "dev": "bun run --parallel --filter '@tc96/api' --filter '@tc96/admin' --filter '@tc96/web' dev",
+    "dev:api": "bun run --filter '@tc96/api' dev",
+    "dev:admin": "bun run --filter '@tc96/admin' dev",
+    "dev:web": "bun run --filter '@tc96/web' dev",
+    "build": "bun run --parallel --filter '@tc96/*' build",
+    "build:api": "bun run --filter '@tc96/api' build",
+    "build:admin": "bun run --filter '@tc96/admin' build",
+    "build:web": "bun run --filter '@tc96/web' build",
+    "start:api": "bun run --filter '@tc96/api' start",
+    "start:admin": "bun run --filter '@tc96/admin' start",
+    "start:web": "bun run --filter '@tc96/web' preview",
+    "typecheck": "bun run --parallel --filter '*' typecheck",
     "test": "bun run --filter '*' test",
-    "lint": "biome check .",
-    "format": "biome check --write .",
-    "db:generate": "bun run --filter '@tc96/api' db:generate",
-    "db:migrate": "bun run --filter '@tc96/api' db:migrate"
+    "lint": "vp lint",
+    "format": "vp check --fix",
+    "check": "bun run lint && vp check && bun run typecheck && bun run test",
+    "db:generate": "bun run --filter '@tc96/database' db:generate",
+    "db:migrate": "bun run --filter '@tc96/database' db:migrate",
+    "db:seed": "bun run --filter '@tc96/database' db:seed"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.5.15"
+    "vite": "catalog:",
+    "vite-plus": "catalog:"
+  },
+  "overrides": {
+    "vite": "catalog:"
+  },
+  "catalog": {
+    "vite": "npm:@voidzero-dev/vite-plus-core@1.4.0",
+    "vite-plus": "1.4.0"
   }
 }

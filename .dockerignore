@@ -1,4 +1,6 @@
 **/node_modules
 **/.output
 **/.tanstack
-**/.env
+# Bun loads every .env* in the cwd at runtime: in an image, the platform sets the environment.
+**/.env*
+!**/.env.example

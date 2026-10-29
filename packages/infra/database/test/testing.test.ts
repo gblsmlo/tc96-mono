@@ -1,16 +1,15 @@
 import { describe, expect, test } from 'bun:test'
 import { sql } from 'drizzle-orm'
-import { integer, pgTable, text } from 'drizzle-orm/pg-core'
+import { users } from '../src/schemas'
 import { createTestDb } from '../src/testing'
 
-const notes = pgTable('notes', { id: integer().primaryKey(), bodyText: text().notNull() })
-
 describe('createTestDb', () => {
-  test('builds the tables from the schema, in snake_case, when no migrations folder is given', async () => {
-    const db = await createTestDb({ notes })
-    await db.insert(notes).values({ id: 1, bodyText: 'hello' })
-    const [row] = await db.execute(sql`select body_text from notes`).then((result) => result.rows)
-    expect(row).toEqual({ body_text: 'hello' })
+  test('builds every table from the migrations, with the columns in snake_case', async () => {
+    const db = await createTestDb()
+    await db.insert(users).values({ name: 'Ada Lovelace', email: 'ada@example.com' })
+    const [row] = await db.execute(sql`select name, created_at from users`).then((result) => result.rows)
+    expect(row).toMatchObject({ name: 'Ada Lovelace' })
+    expect(row).toHaveProperty('created_at')
     await db.$client.close()
   })
 })

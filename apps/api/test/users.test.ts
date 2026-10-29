@@ -1,11 +1,12 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
 import { treaty } from '@elysia/eden'
-import { publicUserFields } from '@tc96/users'
+import { userResponse } from '@tc96/users'
 import { sql } from 'drizzle-orm'
 import { createApiApp } from '../src/app'
-import { createTestDb } from './db'
+import { createTestDb } from '@tc96/database/testing'
+import { createTestAuth } from './test-auth'
 
-// The whole api in-process: the app on PGlite, migrated from ./drizzle, called through Eden with
+// The whole api in-process: the app on PGlite, migrated by @tc96/database, called through Eden with
 // no network and no port. The same client type the admin uses.
 
 let db: Awaited<ReturnType<typeof createTestDb>>
@@ -13,13 +14,13 @@ beforeAll(async () => {
   db = await createTestDb()
 })
 beforeEach(async () => {
-  await db.execute(sql`truncate table users restart identity`)
+  await db.execute(sql`truncate table users restart identity cascade`)
 })
 afterAll(() => db.$client.close())
 
-const api = () => treaty(createApiApp({ db }))
-const raw = (path: string, init?: RequestInit) =>
-  createApiApp({ db }).handle(new Request(`http://localhost${path}`, init))
+const app = () => createApiApp({ db, auth: createTestAuth(db) })
+const api = () => treaty(app())
+const raw = (path: string, init?: RequestInit) => app().handle(new Request(`http://localhost${path}`, init))
 const ada = { name: 'Ada Lovelace', email: 'ada@example.com' }
 
 describe('POST /users', () => {
@@ -31,7 +32,7 @@ describe('POST /users', () => {
     })
     expect(res.status).toBe(201)
     expect(res.headers.get('location')).toBe('/users/1')
-    expect(Object.keys((await res.json()) as object).sort()).toEqual(Object.keys(publicUserFields).sort())
+    expect(Object.keys((await res.json()) as object).sort()).toEqual(Object.keys(userResponse.shape).sort())
   })
 
   test('answers 409 for an email in use and 422 for a field the caller may not set', async () => {

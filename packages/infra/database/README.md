@@ -1,41 +1,68 @@
 # @tc96/database
 
-O que todo banco do monorepo faz igual, sem conhecer nenhuma tabela: o client de produção, a aplicação das migrations e o banco de teste em memória. Cada app que tiver banco usa estas funções em vez de escrever a própria cópia.
+O banco do tc96: as tabelas, os schemas Zod gerados delas, as migrations, os seeds e o client. É a camada de persistência, sem regra de negócio: os pacotes de `core` constroem os contratos e as regras sobre os schemas daqui, e os apps só abrem a conexão.
 
-## O que tem
+## Estrutura
+
+```
+drizzle.config.ts       drizzle-kit: schema ./src/schemas, saída ./drizzle
+drizzle/                migrations, geradas pelo drizzle-kit; só andam para frente
+Dockerfile              imagem de migração: roda db:migrate uma vez por deploy e sai
+src/
+  schemas/              as tabelas e os schemas Zod gerados pelo drizzle-zod (select, insert, update)
+    auth.ts             sessions, accounts, verifications: as tabelas do Better Auth, sem Zod
+  clients/postgres.ts   createDb(url) e o tipo Database
+  seeds/                dados de desenvolvimento, com drizzle-seed; run.ts é o script db:seed
+  testing.ts            PGlite migrado pelas migrations deste pacote
+test/
+  drift.test.ts         falha se src/schemas mudou sem db:generate
+  seed.test.ts          o seed cabe na tabela (as regras de negócio são testadas no core)
+  testing.test.ts       o banco de teste sai das migrations, em snake_case
+```
+
+## O que exporta
 
 | Import | Export | O que é |
 | --- | --- | --- |
-| `@tc96/database` | `Database` | sem argumento, o tipo aberto que as funções dos pacotes de `core` recebem; com `<typeof schema>`, o client tipado de um app |
-| | `connectPostgres(url, schema)` | o client de produção: Bun SQL, colunas em snake_case |
-| | `migratePostgres(url, folder)` | aplica as migrations pendentes e fecha a conexão |
-| `@tc96/database/testing` | `createTestDb(schema, { migrationsFolder? })` | um Postgres em memória (PGlite): com a pasta, roda as migrations do app; sem ela, gera o DDL a partir do schema |
+| `@tc96/database` | `createDb(url)` | o client de produção: Bun SQL, todas as tabelas, colunas em snake_case |
+| | `Database` | o tipo que as funções de `core` recebem como primeiro argumento |
+| `@tc96/database/schemas` | `users`, `userSelectSchema`, `userInsertSchema`, `userUpdateSchema` | as tabelas e o espelho delas em Zod, sem regra de negócio; só `drizzle-orm/pg-core`, `drizzle-zod` e `zod`, porque o bundle do admin chega aqui pelos contratos |
+| | `sessions`, `accounts`, `verifications` | as tabelas do Better Auth (`@tc96/auth`). `users` é o usuário dele também, com `email_verified` e `image`. Sem schema Zod: o Better Auth valida as próprias rotas e nenhum contrato lê essas linhas, que guardam tokens e o hash da senha |
+| `@tc96/database/seeds` | `seedUsers(db, count?)` | os dados de desenvolvimento, para o script e para os testes do `core` |
+| `@tc96/database/testing` | `createTestDb()` | um Postgres em memória (PGlite) com as migrations aplicadas |
 
-## O que não tem, de propósito
-
-- **Nenhuma tabela.** A tabela é do domínio e mora em `packages/core/<capacidade>/src/schema.ts`. Este pacote não importa `core` nem `apps`.
-- **Nenhuma migration.** Cada banco pertence ao app que faz o deploy dele, e as migrations ficam em `apps/<app>/drizzle/`.
-
-## Como um app usa
+Importar o pacote não abre conexão. Quem chama `createDb` é a raiz de composição do app, com a URL do próprio env:
 
 ```ts
-// apps/<app>/src/db/client.ts: quais tabelas este banco tem
-const schema = { users }
-export type Database = TypedDatabase<typeof schema>
-export const createDb = (url: string) => connectPostgres(url, schema)
-
-// apps/<app>/src/db/migrate.ts
-await migratePostgres(env.DATABASE_URL, `${import.meta.dir}/../../drizzle`)   // MONO-08
-
-// apps/<app>/test/db.ts
-export const createTestDb = () => createPostgres({ users }, { migrationsFolder: `${import.meta.dir}/../drizzle` })
+// apps/api/src/index.ts
+const app = createApiApp({ db: createDb(env.DATABASE_URL) })
 ```
 
-O `@electric-sql/pglite` e o `drizzle-kit` são peers opcionais: estão onde os testes rodam e não entram numa instalação `--production`.
+## Como uma tabela muda
 
-## Verificando
+1. Mude a tabela em `src/schemas/`.
+2. `bun run db:generate` escreve a migration em `drizzle/`. Sem esse passo, `test/drift.test.ts` falha.
+3. `bun run db:migrate` aplica no banco local.
+4. No `core`, o contrato que precisar do campo novo o escolhe com `.pick()` e, se houver regra, a acrescenta com `.extend()`.
+
+Nunca escreva SQL de rollback à mão. Para desfazer, mude o schema e gere uma migration que reverte. Uma mudança incompatível sai em etapas: adicionar o formato novo, preencher, migrar quem lê, remover o antigo.
+
+## Rodando
 
 ```bash
-bun test            # 1 teste: o banco gerado a partir do schema, em snake_case
-bun run typecheck
+cp .env.example .env    # DATABASE_URL e NODE_ENV=development
+bun run db:generate     # drizzle-kit generate
+bun run db:migrate      # drizzle-kit migrate, via postgres.js
+bun run db:seed         # esvazia as tabelas e grava 20 usuários de exemplo; recusa NODE_ENV=production
+bun test                # 3 testes
 ```
+
+O drizzle-kit não conecta por Bun SQL, por isso o `postgres` (postgres.js) é dependência de desenvolvimento, só para ele. O drizzle-kit, o driver e o drizzle-seed são de desenvolvimento: entram na imagem de migração, que instala sem `--production`, e ficam fora da instalação de produção dos apps. O `@electric-sql/pglite` é peer opcional, presente onde os testes rodam.
+
+## Deploy
+
+```bash
+docker build -f packages/infra/database/Dockerfile .
+```
+
+No compose, o serviço `migrate` roda antes da api, e ela só sobe com `service_completed_successfully`. Num orquestrador, o equivalente é uma tarefa avulsa antes do rollout.

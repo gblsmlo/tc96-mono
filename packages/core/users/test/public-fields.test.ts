@@ -1,10 +1,11 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
-import { createUser, getUserById, listUsers, publicUserFields, updateUser, userPage, userResponse } from '../src'
-import { createTestDb } from './db'
+import { createUser, getUserById, listUsers, updateUser, userPage, userResponse } from '../src'
+import { createTestDb } from '@tc96/database/testing'
 
-// What leaves the package is the allow-list in the contract, never the row (DRZ-ZOD-03, OWASP
-// API3:2023). Today the table holds exactly those columns, so the first test is the tripwire for
-// the day a column is added: it fails for any function that went back to select() or returning().
+// What leaves the package is decided by userResponse, never by the row (DRZ-ZOD-03, OWASP
+// API3:2023). userResponse is the whole row today, so a new column would leave by default: the
+// first test pins the list, and adding a column fails it until someone decides whether the column
+// is public (add it below) or hidden (`.omit()` it in userResponse).
 
 let db: Awaited<ReturnType<typeof createTestDb>>
 beforeAll(async () => {
@@ -12,9 +13,13 @@ beforeAll(async () => {
 })
 afterAll(() => db.$client.close())
 
-const fields = Object.keys(publicUserFields).sort()
+const fields = Object.keys(userResponse.shape).sort()
 
 describe('what a user shows', () => {
+  test('userResponse lists exactly the columns decided to be public', () => {
+    expect(fields).toEqual(['createdAt', 'email', 'emailVerified', 'id', 'image', 'name', 'updatedAt'])
+  })
+
   test('every function that returns a user returns only the public fields', async () => {
     const created = await createUser(db, { name: 'Ada Lovelace', email: 'ada@example.com' })
     if (!created) throw new Error('setup: create')
@@ -34,6 +39,8 @@ describe('what a user shows', () => {
       id: 1,
       name: 'Ada Lovelace',
       email: 'ada@example.com',
+      emailVerified: false,
+      image: null,
       createdAt: new Date(),
       updatedAt: new Date(),
       passwordHash: 'secret',

@@ -1,59 +1,31 @@
+import { userInsertSchema, userSelectSchema, userUpdateSchema } from '@tc96/database/schemas'
 import { z } from 'zod'
-import { userInsertSchema, userSelectSchema, userUpdateSchema } from './schema'
 
-/**
- * The contract of users: what a caller may send and what leaves, for every door that takes a
- * request from outside (the api routes, the admin server functions). Each schema is narrowed from a
- * base schema of schema.ts, never written by hand (DRZ-ZOD-01), and each type is inferred from it.
- *
- * What lives here is what more than one door uses. A schema only one door needs (the api's path
- * params, say) lives in that door.
- */
+// The users contract: the Zod schemas of every door (api routes, admin server functions) and the
+// types inferred from them. Business rules are added here, on top of the table's schemas.
 
-/**
- * The columns of a user that leave this package, and the one place that decides them. The
- * response picks them and the repository reads only them, so a column added to the table stays
- * out of every answer until someone adds it here (DRZ-ZOD-03, OWASP API3:2023).
- *
- * The same `{ column: true }` shape is what Zod's `.pick()` and Drizzle's `columns` take.
- */
-export const publicUserFields = {
-  id: true,
-  name: true,
-  email: true,
-  createdAt: true,
-  updatedAt: true,
-} as const
+// `.extend()` replaces the base field, nullability included: a nullable column needs `.nullable()`.
+const userFieldRules = {
+  name: z.string().trim().min(2).max(120),
+  email: z.string().trim().toLowerCase().pipe(z.email()),
+}
 
-/**
- * The body that creates a user: a name and an email, nothing else. `id` and the timestamps are
- * the database's, and a body that sends them is refused (`.strict()`, a 422 in the api).
- */
-export const createUserBody = userInsertSchema.pick({ name: true, email: true }).strict()
+export const createUserBody = userInsertSchema.pick({ name: true, email: true }).extend(userFieldRules).strict()
 
-/**
- * The body that changes a user: the fields to change, at least one. `{}` is refused here, before
- * it reaches `set()` (DRZ-ZOD-06). The `.refine()` comes last, after the `.pick()`, because Zod 4
- * refuses `.pick()` on a refined schema.
- */
+// `{}` is refused here, before `set()` throws "No values to set". `.refine()` goes last: Zod 4
+// refuses `.pick()` on a refined schema.
 export const updateUserBody = userUpdateSchema
   .pick({ name: true, email: true })
+  .extend(userFieldRules)
+  .partial()
   .strict()
   .refine((body) => Object.keys(body).length > 0, { message: 'Send at least one field' })
 
-/**
- * One user as it leaves: only {@link publicUserFields}. Never `.strict()`: on a response, Elysia
- * answers an extra field with a 422 whose body echoes the whole row, hidden field included.
- */
-export const userResponse = userSelectSchema.pick(publicUserFields)
+// Decides which columns leave: the repository reads only its keys. Hide a column with `.omit()`;
+// test/public-fields.test.ts pins the list. Never `.strict()`: Elysia would answer an extra field
+// with a 422 that echoes the row.
+export const userResponse = userSelectSchema
 
-/**
- * One page of users. A query string carries only strings, so the numbers are coerced, with
- * bounds and defaults.
- *
- * - `limit`: 1 to 100, 20 when absent.
- * - `offset`: 0 or more, 0 when absent.
- */
 export const listUsersQuery = z
   .object({
     limit: z.coerce.number().int().min(1).max(100).default(20),
@@ -67,6 +39,7 @@ export const userPage = z.object({
   hasMore: z.boolean(),
 })
 
+export type User = z.infer<typeof userResponse>
 export type CreateUserBody = z.infer<typeof createUserBody>
 export type UpdateUserBody = z.infer<typeof updateUserBody>
 export type ListUsersQuery = z.infer<typeof listUsersQuery>

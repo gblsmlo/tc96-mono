@@ -1,7 +1,10 @@
 node_modules
 .output
 .tanstack
-.env
+# Env files hold local values and secrets. Only the template and the test values are committed.
+.env*
+!.env.example
+!.env.test
 *.log
 dist
 .astro

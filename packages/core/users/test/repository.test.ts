@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
 import { sql } from 'drizzle-orm'
 import { createUser, deleteUser, getUserById, listUsers, updateUser } from '../src'
-import { createTestDb } from './db'
+import { createTestDb } from '@tc96/database/testing'
 
 // The repository on an in-memory PostgreSQL (PGlite): the SQL itself, so the unique email is
 // tested as the database enforces it, not as a copy of it.
@@ -11,7 +11,7 @@ beforeAll(async () => {
   db = await createTestDb()
 })
 beforeEach(async () => {
-  await db.execute(sql`truncate table users restart identity`)
+  await db.execute(sql`truncate table users restart identity cascade`)
 })
 afterAll(() => db.$client.close())
 
