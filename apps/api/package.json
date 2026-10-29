@@ -14,6 +14,7 @@
     "test": "bun test"
   },
   "dependencies": {
+    "@tc96/auth": "workspace:*",
     "@tc96/database": "workspace:*",
     "@tc96/env": "workspace:*",
     "@tc96/observability": "workspace:*",

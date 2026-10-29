@@ -12,8 +12,9 @@ describe('seedUsers', () => {
     await seedUsers(db, 10)
     const rows = await db.select().from(users)
     expect(rows).toHaveLength(10)
-    for (const { name, email, createdAt, updatedAt } of rows) {
+    for (const { name, email, emailVerified, image, createdAt, updatedAt } of rows) {
       expect(userInsertSchema.safeParse({ name, email }).success).toBe(true)
+      expect({ emailVerified, image }).toEqual({ emailVerified: false, image: null })
       expect(updatedAt.getTime()).toBeGreaterThanOrEqual(createdAt.getTime())
     }
     await db.$client.close()

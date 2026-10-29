@@ -1,16 +1,19 @@
 import { Elysia, ElysiaCustomStatusResponse } from 'elysia'
 import { z } from 'zod'
 import type { LogEvent } from '@tc96/observability/runtime'
+import type { Auth } from '@tc96/auth'
 import type { Database } from '@tc96/database'
+import { meModule } from './modules/me'
 import { usersModule } from './modules/users'
+import { authPlugin } from './utils/auth'
 import { observability } from './utils/observability'
 import { PROBLEM_CONTENT_TYPE, problem } from './utils/problem'
 
 /**
- * What the api needs from outside, injected by `index.ts` (or by a test): the database. A test
- * passes PGlite, so the whole app runs in-process.
+ * What the api needs from outside, injected by `index.ts` (or by a test): the database and the
+ * Better Auth instance built on it. A test passes PGlite, so the whole app runs in-process.
  */
-export type ApiDeps = { db: Database; log?: (event: LogEvent) => void }
+export type ApiDeps = { db: Database; auth: Auth; log?: (event: LogEvent) => void }
 
 const OWNED_HERE: ReadonlySet<unknown> = new Set([
   'VALIDATION',
@@ -25,19 +28,16 @@ const OWNED_HERE: ReadonlySet<unknown> = new Set([
  * in `modules/` with its controller (`index.ts`), service (`service.ts`) and model (`model.ts`);
  * what the modules share lives in `utils/`. The database comes from `@tc96/database`.
  */
-export const createApiApp = ({ db, log }: ApiDeps) =>
+export const createApiApp = ({ db, auth, log }: ApiDeps) =>
   new Elysia()
     .use(observability(log))
-    // Users are personal data: nothing is cacheable — HTTP-CACHE-01, HTTP-CACHE-02.
     .onRequest(({ set }) => {
       set.headers['cache-control'] = 'no-store'
     })
-    // First in the chain, so it runs first for every route below — ELYSIA-CORE-07.
     .onError(({ code, error, set, status }) => {
       if (OWNED_HERE.has(code)) set.headers['content-type'] = PROBLEM_CONTENT_TYPE
       switch (code) {
         case 'VALIDATION':
-          // Path and message only: `error.all[].value` carries the raw input — ELYSIA-TYPE-12.
           return status(
             422,
             problem(422, 'Invalid request', {
@@ -64,6 +64,8 @@ export const createApiApp = ({ db, log }: ApiDeps) =>
       response: { 200: z.object({ status: z.literal('ok') }) },
       detail: { summary: 'Liveness', operationId: 'getHealth', tags: ['health'] },
     })
+    .use(authPlugin(auth))
+    .use(meModule(db, auth))
     .use(usersModule(db))
 
 /**

@@ -10,6 +10,7 @@ drizzle/                migrations, geradas pelo drizzle-kit; só andam para fre
 Dockerfile              imagem de migração: roda db:migrate uma vez por deploy e sai
 src/
   schemas/              as tabelas e os schemas Zod gerados pelo drizzle-zod (select, insert, update)
+    auth.ts             sessions, accounts, verifications: as tabelas do Better Auth, sem Zod
   clients/postgres.ts   createDb(url) e o tipo Database
   seeds/                dados de desenvolvimento, com drizzle-seed; run.ts é o script db:seed
   testing.ts            PGlite migrado pelas migrations deste pacote
@@ -26,6 +27,7 @@ test/
 | `@tc96/database` | `createDb(url)` | o client de produção: Bun SQL, todas as tabelas, colunas em snake_case |
 | | `Database` | o tipo que as funções de `core` recebem como primeiro argumento |
 | `@tc96/database/schemas` | `users`, `userSelectSchema`, `userInsertSchema`, `userUpdateSchema` | as tabelas e o espelho delas em Zod, sem regra de negócio; só `drizzle-orm/pg-core`, `drizzle-zod` e `zod`, porque o bundle do admin chega aqui pelos contratos |
+| | `sessions`, `accounts`, `verifications` | as tabelas do Better Auth (`@tc96/auth`). `users` é o usuário dele também, com `email_verified` e `image`. Sem schema Zod: o Better Auth valida as próprias rotas e nenhum contrato lê essas linhas, que guardam tokens e o hash da senha |
 | `@tc96/database/seeds` | `seedUsers(db, count?)` | os dados de desenvolvimento, para o script e para os testes do `core` |
 | `@tc96/database/testing` | `createTestDb()` | um Postgres em memória (PGlite) com as migrations aplicadas |
 

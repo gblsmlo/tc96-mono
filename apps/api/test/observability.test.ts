@@ -4,6 +4,7 @@ import { Elysia } from 'elysia'
 import { createApiApp } from '../src/app'
 import { observability } from '../src/utils/observability'
 import { createTestDb } from '@tc96/database/testing'
+import { createTestAuth } from './test-auth'
 
 let db: Awaited<ReturnType<typeof createTestDb>>
 beforeAll(async () => {
@@ -14,7 +15,7 @@ afterAll(() => db.$client.close())
 
 const run = async (path: string, init?: RequestInit) => {
   const events: LogEvent[] = []
-  const res = await createApiApp({ db, log: (event) => events.push(event) }).handle(
+  const res = await createApiApp({ db, auth: createTestAuth(db), log: (event) => events.push(event) }).handle(
     new Request(`http://localhost${path}`, init),
   )
   // onAfterResponse runs after the response is sent.

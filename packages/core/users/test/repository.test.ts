@@ -11,7 +11,7 @@ beforeAll(async () => {
   db = await createTestDb()
 })
 beforeEach(async () => {
-  await db.execute(sql`truncate table users restart identity`)
+  await db.execute(sql`truncate table users restart identity cascade`)
 })
 afterAll(() => db.$client.close())
 

@@ -29,6 +29,9 @@ services:
     environment:
       DATABASE_URL: postgres://postgres:postgres@db:5432/tc96
       OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318
+      # Local only: a real deploy injects its own secret from the platform.
+      BETTER_AUTH_SECRET: compose-only-secret-change-me-0123456789abcdef
+      BETTER_AUTH_URL: http://localhost:3000
     ports: ["3000:3000"]
     depends_on:
       migrate: { condition: service_completed_successfully }

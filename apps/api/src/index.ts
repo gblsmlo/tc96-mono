@@ -1,17 +1,20 @@
+import { createAuth } from '@tc96/auth'
 import { initTracing } from '@tc96/observability/runtime'
 import { createApiApp } from './app'
 import { createDb } from '@tc96/database'
 import { env } from './env'
 
 /**
- * The composition root: the only place that reads the env and opens the database. Everything
- * below receives `db` as an argument.
+ * The composition root: the only place that reads the env, opens the database and builds Better
+ * Auth on it. Everything below receives `db` and `auth` as arguments.
  */
 const tracing = initTracing({
   serviceName: env.OTEL_SERVICE_NAME ?? 'tc96-api',
   endpoint: env.OTEL_EXPORTER_OTLP_ENDPOINT,
 })
-const app = createApiApp({ db: createDb(env.DATABASE_URL) }).listen(env.PORT)
+const db = createDb(env.DATABASE_URL)
+const auth = createAuth(db, { secret: env.BETTER_AUTH_SECRET, baseURL: env.BETTER_AUTH_URL })
+const app = createApiApp({ db, auth }).listen(env.PORT)
 
 console.log(`api on http://${app.server?.hostname}:${app.server?.port}`)
 

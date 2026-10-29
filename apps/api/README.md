@@ -1,23 +1,28 @@
 # @tc96/api
 
-Os pacotes de domínio atrás de HTTP. Hoje, o CRUD de usuários. Organizado por feature, como a [boa prática do Elysia](https://elysiajs.com/essential/best-practice.html) recomenda.
+Os pacotes de domínio atrás de HTTP. Hoje, o CRUD de usuários e a autenticação (Better Auth). Organizado por feature, como a [boa prática do Elysia](https://elysiajs.com/essential/best-practice.html) recomenda.
 
 ## Estrutura
 
 ```
 src/
-  index.ts                raiz de composição: lê o env, abre o banco com createDb do @tc96/database, injeta
-  app.ts                  createApiApp({ db }): erros, health, módulos; export type App
-  env.ts                  DATABASE_URL e PORT, validados no boot
+  index.ts                raiz de composição: lê o env, abre o banco com createDb, cria o auth com createAuth, injeta
+  app.ts                  createApiApp({ db, auth }): erros, health, auth, módulos; export type App
+  env.ts                  DATABASE_URL, PORT, BETTER_AUTH_SECRET e BETTER_AUTH_URL, validados no boot
   modules/
+    me/
+      index.ts            GET /me: o usuário da sessão, lido de users
     users/
       index.ts            controller: só as rotas
       service.ts          service: as funções do pacote users
       model.ts            model: os schemas do pacote users, mais o parâmetro de rota
   utils/
     problem/index.ts      Problem Details (RFC 9457)
+    auth/index.ts         o handler do Better Auth em /api/auth/* e a macro `auth`
 test/
   users.test.ts           o app inteiro em processo, sobre o createTestDb do @tc96/database, chamado por Eden
+  auth.test.ts            cadastro, login, /me e o 401
+  test-auth.ts            createTestAuth(db): o Better Auth com opções fixas, sem ler o .env
   build.test.ts           o build gera o dist/index.js que o start e o Dockerfile rodam
 ```
 
@@ -38,9 +43,23 @@ O service e o model escrevem pouco ou nada, porque o pacote já tem as funções
 | `GET /users/:id` | 200 | 404 · 422 |
 | `PATCH /users/:id` | 200 | 404 · 409 · 422 (inclusive `{}`) |
 | `DELETE /users/:id` | 204 | 404 · 422 |
+| `GET /me` | 200, o usuário da sessão | 401 |
 | `GET /health` | 200 | |
+| `/api/auth/*` | as rotas do Better Auth (`sign-up/email`, `sign-in/email`, `sign-out`, `get-session`, ...) | as dele |
 
-Toda falha sai como Problem Details (`application/problem+json`). Toda resposta de usuário passa pelo `userResponse`, então só os campos dele saem.
+Toda falha sai como Problem Details (`application/problem+json`), menos as de `/api/auth/*`, que são do Better Auth. Toda resposta de usuário passa pelo `userResponse`, então só os campos dele saem.
+
+## Autenticação
+
+Seguindo a [integração do Elysia](https://elysiajs.com/integrations/better-auth): o `authPlugin(auth)` registra o handler e uma macro `auth`. Uma rota protegida declara `auth: true` e recebe `user` e `session`, ou responde 401:
+
+```ts
+.get('/me', ({ user }) => ..., { auth: true, response: { 200: ..., 401: problemSchema } })
+```
+
+- O handler fica só em `/api/auth/*`, não em `.mount(auth.handler)`: sem caminho, o mount toma `/*`, e o 404 das rotas desconhecidas deixaria de ser Problem Details. Com caminho, o mount corta o prefixo e o Better Auth não acha o `basePath`.
+- O `user` da macro é o do Better Auth, com id em string. Para devolver um usuário, leia `users` pelo `Number(user.id)`, como o `/me` faz, e o `userResponse` decide o que sai.
+- O `/users` ainda não pede sessão: o admin chama a api pelo servidor e ainda não tem login.
 
 ## Rodando
 

@@ -4,6 +4,7 @@ import { userResponse } from '@tc96/users'
 import { sql } from 'drizzle-orm'
 import { createApiApp } from '../src/app'
 import { createTestDb } from '@tc96/database/testing'
+import { createTestAuth } from './test-auth'
 
 // The whole api in-process: the app on PGlite, migrated by @tc96/database, called through Eden with
 // no network and no port. The same client type the admin uses.
@@ -13,13 +14,13 @@ beforeAll(async () => {
   db = await createTestDb()
 })
 beforeEach(async () => {
-  await db.execute(sql`truncate table users restart identity`)
+  await db.execute(sql`truncate table users restart identity cascade`)
 })
 afterAll(() => db.$client.close())
 
-const api = () => treaty(createApiApp({ db }))
-const raw = (path: string, init?: RequestInit) =>
-  createApiApp({ db }).handle(new Request(`http://localhost${path}`, init))
+const app = () => createApiApp({ db, auth: createTestAuth(db) })
+const api = () => treaty(app())
+const raw = (path: string, init?: RequestInit) => app().handle(new Request(`http://localhost${path}`, init))
 const ada = { name: 'Ada Lovelace', email: 'ada@example.com' }
 
 describe('POST /users', () => {
