@@ -1,6 +1,6 @@
 import { Elysia } from 'elysia'
 import { z } from 'zod'
-import type { Database } from '../../db/client'
+import type { Database } from '@tc96/database'
 import { problem, problemSchema } from '../../utils/problem'
 import { UsersModel } from './model'
 import { createUser, deleteUser, getUserById, listUsers, updateUser } from './service'
@@ -15,7 +15,7 @@ const emailTaken = (email?: string) => problem(409, 'Email already in use', { de
  *
  * - `undefined` from the service becomes a 404, `'email-taken'` a 409.
  * - Every status a route answers is declared in `response`, or the OpenAPI spec omits it.
- * - Responses are validated against `UsersModel.user`, so only `publicUserFields` leave.
+ * - Responses are validated against `UsersModel.user`, so only the fields of `userResponse` leave.
  */
 export const usersModule = (db: Database) =>
   new Elysia({ prefix: '/users', detail: { tags: ['users'] } })

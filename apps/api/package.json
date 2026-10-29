@@ -8,10 +8,8 @@
   },
   "scripts": {
     "dev": "bun --watch src/index.ts",
-    "build": "bun build.ts",
-    "start": "bun src/index.ts",
-    "db:generate": "drizzle-kit generate",
-    "db:migrate": "bun src/db/migrate.ts",
+    "build": "bun build src/index.ts --target bun --outdir dist",
+    "start": "bun dist/index.js",
     "typecheck": "tsc --noEmit",
     "test": "bun test"
   },
@@ -20,16 +18,15 @@
     "@tc96/env": "workspace:*",
     "@tc96/observability": "workspace:*",
     "@tc96/users": "workspace:*",
-    "drizzle-orm": "0.45.4",
     "elysia": "1.4.30",
     "zod": "4.6.7"
   },
   "devDependencies": {
-    "@tc96/config": "workspace:*",
     "@electric-sql/pglite": "0.5.12",
     "@elysia/eden": "1.4.10",
+    "@tc96/config": "workspace:*",
     "@types/bun": "1.4.4",
-    "drizzle-kit": "0.31.11",
+    "drizzle-orm": "0.45.4",
     "typescript": "7.0.2"
   }
 }

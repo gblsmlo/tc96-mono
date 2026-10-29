@@ -1,6 +1,6 @@
 import { initTracing } from '@tc96/observability/runtime'
 import { createApiApp } from './app'
-import { createDb } from './db/client'
+import { createDb } from '@tc96/database'
 import { env } from './env'
 
 /**

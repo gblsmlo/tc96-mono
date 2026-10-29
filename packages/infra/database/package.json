@@ -5,32 +5,38 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./schemas": "./src/schemas/index.ts",
+    "./seeds": "./src/seeds/index.ts",
     "./testing": "./src/testing.ts"
   },
   "scripts": {
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "bun --bun drizzle-kit migrate",
+    "db:seed": "bun src/seeds/run.ts",
     "typecheck": "tsc --noEmit",
     "test": "bun test"
   },
   "dependencies": {
-    "drizzle-orm": "0.45.4"
+    "@tc96/env": "workspace:*",
+    "drizzle-orm": "0.45.4",
+    "drizzle-zod": "0.8.3",
+    "zod": "4.6.7"
   },
   "peerDependencies": {
-    "@electric-sql/pglite": "0.5.12",
-    "drizzle-kit": "0.31.11"
+    "@electric-sql/pglite": "0.5.12"
   },
   "peerDependenciesMeta": {
     "@electric-sql/pglite": {
       "optional": true
-    },
-    "drizzle-kit": {
-      "optional": true
     }
   },
   "devDependencies": {
-    "@tc96/config": "workspace:*",
     "@electric-sql/pglite": "0.5.12",
+    "@tc96/config": "workspace:*",
     "@types/bun": "1.4.4",
     "drizzle-kit": "0.31.11",
+    "drizzle-seed": "0.3.1",
+    "postgres": "3.4.9",
     "typescript": "7.0.2"
   }
 }

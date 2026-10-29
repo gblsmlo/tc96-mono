@@ -1,4 +1,4 @@
 {
   "extends": "@tc96/config/tsconfig.base.json",
-  "include": ["src", "test", "build.ts", "drizzle.config.ts"]
+  "include": ["src", "test"]
 }

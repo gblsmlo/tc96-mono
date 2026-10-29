@@ -28,7 +28,7 @@ src/
 - **A rota importa a feature só pelo barrel** (`index.ts`, `REACT-ARCH-05`).
 - **Os tipos vêm de dois lugares, sem nenhum escrito à mão:**
   - as respostas, do `type App` do api;
-  - os de usuário, de `@tc96/users/types` e `@tc96/users/contract`.
+  - os de usuário, de `@tc96/users/contract`, sempre com `import type`.
 - **O client do api fica na feature** enquanto ela for a única a usá-lo. Na terceira feature que precisar dele, vai para `features/core/api` (`REACT-ARCH-08`).
 
 ## Rodando

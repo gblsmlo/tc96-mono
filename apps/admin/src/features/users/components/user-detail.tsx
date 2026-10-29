@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router'
-import type { User } from '@tc96/users/types'
+import type { User } from '@tc96/users/contract'
 
 /**
  * One user. `createdAt` may arrive as a `Date` or as an ISO string, depending on how it was

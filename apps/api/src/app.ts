@@ -1,7 +1,7 @@
 import { Elysia, ElysiaCustomStatusResponse } from 'elysia'
 import { z } from 'zod'
 import type { LogEvent } from '@tc96/observability/runtime'
-import type { Database } from './db/client'
+import type { Database } from '@tc96/database'
 import { usersModule } from './modules/users'
 import { observability } from './utils/observability'
 import { PROBLEM_CONTENT_TYPE, problem } from './utils/problem'
@@ -23,7 +23,7 @@ const OWNED_HERE: ReadonlySet<unknown> = new Set([
 /**
  * The api: the domain packages behind HTTP, laid out as Elysia suggests. Each feature is a folder
  * in `modules/` with its controller (`index.ts`), service (`service.ts`) and model (`model.ts`);
- * what the modules share lives in `utils/`, and the database in `db/`.
+ * what the modules share lives in `utils/`. The database comes from `@tc96/database`.
  */
 export const createApiApp = ({ db, log }: ApiDeps) =>
   new Elysia()

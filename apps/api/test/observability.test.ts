@@ -3,7 +3,7 @@ import { activeSpanIds, initTracing, type LogEvent, traceOperation } from '@tc96
 import { Elysia } from 'elysia'
 import { createApiApp } from '../src/app'
 import { observability } from '../src/utils/observability'
-import { createTestDb } from './db'
+import { createTestDb } from '@tc96/database/testing'
 
 let db: Awaited<ReturnType<typeof createTestDb>>
 beforeAll(async () => {

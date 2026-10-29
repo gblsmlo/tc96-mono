@@ -5,15 +5,10 @@ Os pacotes de domínio atrás de HTTP. Hoje, o CRUD de usuários. Organizado por
 ## Estrutura
 
 ```
-drizzle/                  migrations, geradas das tabelas dos pacotes (bun run db:generate)
-drizzle.config.ts         quais tabelas este banco tem
 src/
-  index.ts                raiz de composição: lê o env, abre o banco, injeta
+  index.ts                raiz de composição: lê o env, abre o banco com createDb do @tc96/database, injeta
   app.ts                  createApiApp({ db }): erros, health, módulos; export type App
   env.ts                  DATABASE_URL e PORT, validados no boot
-  db/
-    client.ts             o schema deste banco e createDb
-    migrate.ts            aplica o que está pendente em ./drizzle
   modules/
     users/
       index.ts            controller: só as rotas
@@ -22,8 +17,8 @@ src/
   utils/
     problem/index.ts      Problem Details (RFC 9457)
 test/
-  db.ts                   PGlite migrado a partir de ./drizzle
-  users.test.ts           o app inteiro em processo, chamado por Eden
+  users.test.ts           o app inteiro em processo, sobre o createTestDb do @tc96/database, chamado por Eden
+  build.test.ts           o build gera o dist/index.js que o start e o Dockerfile rodam
 ```
 
 | Peça | Papel no Elysia | Conhece Elysia? |
@@ -45,14 +40,16 @@ O service e o model escrevem pouco ou nada, porque o pacote já tem as funções
 | `DELETE /users/:id` | 204 | 404 · 422 |
 | `GET /health` | 200 | |
 
-Toda falha sai como Problem Details (`application/problem+json`). Toda resposta de usuário passa pelo `userResponse`, então só os campos de `publicUserFields` saem.
+Toda falha sai como Problem Details (`application/problem+json`). Toda resposta de usuário passa pelo `userResponse`, então só os campos dele saem.
 
 ## Rodando
 
 ```bash
 cp .env.example .env
-bun run db:migrate      # aplica ./drizzle
 bun run dev             # :3000
-bun run db:generate     # depois de mudar a tabela de um pacote
-bun test                # 6 testes, em PGlite
+bun test                # em PGlite, mais o teste do build
+bun run build           # dist/index.js, com as dependências dentro
+bun run start           # serve dist/
 ```
+
+O banco (tabelas, migrations, seed) é do `@tc96/database`: `bun run db:migrate` e `bun run db:seed` rodam da raiz. Em deploy, a imagem de migração roda antes da api.

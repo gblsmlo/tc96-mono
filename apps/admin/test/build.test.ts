@@ -1,13 +1,14 @@
 import { describe, expect, test } from 'bun:test'
-import { buildAdmin } from '../build'
 
-describe('buildAdmin', () => {
+const dir = `${import.meta.dir}/..`
+
+describe('build', () => {
   test(
     'writes the server entry that start and the Dockerfile run',
     async () => {
-      const entry = await buildAdmin()
-      expect(entry.endsWith('/.output/server/index.mjs')).toBe(true)
-      expect(await Bun.file(entry).exists()).toBe(true)
+      const build = Bun.spawn(['bun', 'run', 'build'], { cwd: dir, stdout: 'ignore', stderr: 'pipe' })
+      expect(await build.exited, await new Response(build.stderr).text()).toBe(0)
+      expect(await Bun.file(`${dir}/.output/server/index.mjs`).exists()).toBe(true)
     },
     { timeout: 60_000 },
   )
