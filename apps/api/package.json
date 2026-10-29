@@ -12,7 +12,7 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "bun src/db/migrate.ts",
     "typecheck": "tsc --noEmit",
-    "test": "LOG_LEVEL=silent bun test"
+    "test": "bun test"
   },
   "dependencies": {
     "@tc96/database": "workspace:*",
