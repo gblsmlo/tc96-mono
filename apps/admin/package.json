@@ -5,9 +5,10 @@
   "type": "module",
   "scripts": {
     "dev": "vp dev --port 4000",
-    "build": "vp build",
+    "build": "bun build.ts",
     "start": "bun .output/server/index.mjs",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "bun test"
   },
   "dependencies": {
     "@elysia/eden": "1.4.10",

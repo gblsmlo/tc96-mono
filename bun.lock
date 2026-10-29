@@ -68,6 +68,17 @@
     "packages/config": {
       "name": "@tc96/config",
       "version": "0.0.0",
+      "devDependencies": {
+        "@types/bun": "1.4.4",
+        "typescript": "7.0.2",
+        "vite-plus": "catalog:",
+      },
+      "peerDependencies": {
+        "vite-plus": "catalog:",
+      },
+      "optionalPeers": [
+        "vite-plus",
+      ],
     },
     "packages/core/users": {
       "name": "@tc96/users",

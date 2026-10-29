@@ -6,11 +6,14 @@ Bun monorepo. Packages: `@tc96/api` (Elysia), `@tc96/admin` (TanStack Start), `@
 - Layout: `apps/*` (api :3000, admin :4000, web :5000), `packages/core/*` (domain), `packages/infra/*` (infrastructure), `packages/config` (shared config).
 - Check the `name` field inside each package's `package.json` (`@tc96/<name>`) before using `--filter`; skip the root one.
 - Run `bun install` from the root after adding a dependency. Add one to a single package with `bun add <dep> --filter @tc96/<name>`.
-- Run everything with `bun run dev`, or one app with `bun run --filter '@tc96/<name>' dev`.
+- Run everything with `bun run dev`, or one app with `bun run dev:<app>` (`api`, `admin`, `web`).
+- Build every app with `bun run build` (parallel), or one with `bun run build:<app>`. Serve a build with `bun run start:<app>` (the web runs `astro preview`).
+- The api build bundles `src/index.ts` and `src/db/migrate.ts` into `apps/api/dist` through `buildBunApp` (`@tc96/config/build/bun`). Keep `root: src`: `migrate.ts` finds `drizzle/` through `import.meta.dir`, so the bundle must keep the folder depth.
 - Copy the env files once: `cp apps/api/.env.example apps/api/.env && cp apps/admin/.env.example apps/admin/.env`. The api needs Postgres (`docker compose up -d db`).
 - Database: `bun run db:generate` and `bun run db:migrate` (api).
 - Shared TypeScript config lives in `packages/config`: extend `@tc96/config/tsconfig.base.json` (or `tsconfig.react.json` for React apps).
-- `vp dev` and `vp build` run the built-in tools; `vp run <task>` runs a package script. In the admin, `dev` and `build` already call `vp`.
+- `vp dev` and `vp build` run the built-in tools; `vp run <task>` runs a package script. In the admin, `dev` calls `vp`, and `build` runs `apps/admin/build.ts`, which calls `buildViteApp` (`createBuilder` from `vite-plus`, the API behind `vp build`).
+- The build runners live in `packages/config/build`: `@tc96/config/build/bun` (`buildBunApp`, `Bun.build` with `target: 'bun'` and `root: src`) and `@tc96/config/build/vite` (`buildViteApp`, `createBuilder` from `vite-plus`). Each app keeps a thin `apps/<app>/build.ts` that names only what is its own (entrypoints, output path), exports its build function and runs it under `import.meta.main`. `test/build.test.ts` checks the output the app's `start` and Dockerfile depend on.
 - Biome is gone: lint and format are `vp lint` and `vp check` (oxlint + oxfmt, single quotes, no semicolons, width 120).
 - Traces: `docker compose up -d jaeger` and open http://localhost:16686. The api exports spans when `OTEL_EXPORTER_OTLP_ENDPOINT` is set; every log line carries `traceId`/`spanId`, and responses carry `x-trace-id`.
 
@@ -42,5 +45,5 @@ Bun monorepo. Packages: `@tc96/api` (Elysia), `@tc96/admin` (TanStack Start), `@
 
 ## PR instructions
 - Title format: [<project_name>] <Title> (for example `[admin] Rename web to admin`).
-- Always run `bun run lint`, `vp check`, `bun run typecheck` and `bun run test` before committing.
+- Always run `bun run check` (`bun run lint`, `vp check`, `bun run typecheck` and `bun run test`) before committing.
 - Use `bun run format` (`vp check --fix`) to fix formatting.
