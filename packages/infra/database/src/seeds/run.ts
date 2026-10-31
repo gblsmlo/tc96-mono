@@ -2,6 +2,7 @@ import { createEnv, databaseEnv, nodeEnv } from '@tc96/env'
 import { reset } from 'drizzle-seed'
 import { createDb } from '../clients/postgres'
 import * as schema from '../schemas'
+import { seedTags } from './tags'
 import { SEED_PASSWORD, seedUsers } from './users'
 import { seedWorkspace } from './workspaces'
 
@@ -12,6 +13,7 @@ if (env.NODE_ENV === 'production') throw new Error('db:seed empties the database
 const db = createDb(env.DATABASE_URL)
 await reset(db, schema)
 await seedUsers(db)
-await seedWorkspace(db)
+const workspace = await seedWorkspace(db)
+await seedTags(db, workspace.organizationId)
 await db.$client.close()
 console.log(`seed applied: every user signs in with its email and the password ${SEED_PASSWORD}`)
