@@ -92,6 +92,109 @@ describe('I46: a write input and its door schema are one rule', () => {
       valid: [{ role: 'admin' }, { role: 'owner' }],
       invalid: [{}, { role: 'root' }, { role: 'admin', userId: 1 }],
     },
+    createTaskInput: {
+      valid: [
+        { title: ' Call the client ' },
+        { title: 'Review', taskType: 'meeting', priority: 'high', startAt: '2026-11-01T10:00:00Z' },
+      ],
+      invalid: [
+        {},
+        { title: '' },
+        { title: 'T', taskType: 'hearing' },
+        { title: 'T', status: 'done' },
+        { title: 'T', visibility: 'private' },
+        { title: 'T', recurrenceFrequency: 'daily', recurrenceInterval: 1 },
+        { title: 'T', organizationId: 1 },
+      ],
+    },
+    updateTaskInput: {
+      valid: [{ title: 'New title' }, { priority: null }, { status: 'completed' }],
+      invalid: [{}, { title: '' }, { priority: 'critical' }, { id: 1 }],
+    },
+    checklistItemInput: {
+      valid: [{ title: ' Send the draft ' }],
+      invalid: [{}, { title: '' }, { title: 'Item', taskId: 1 }],
+    },
+    checklistItemPatchInput: {
+      valid: [{ title: 'Renamed' }, { completed: true }],
+      invalid: [{}, { title: '' }, { completed: 'yes' }, { taskId: 1 }],
+    },
+    createAgendaInput: {
+      valid: [
+        { title: ' Hearing ', startsAt: '2026-11-01T10:00:00Z', endsAt: '2026-11-01T10:00:00Z' },
+        { title: 'Day off', startsAt: '2026-11-01T00:00:00Z', endsAt: '2026-11-02T00:00:00Z', isAllDay: true },
+      ],
+      invalid: [
+        {},
+        { title: 'E', startsAt: '2026-11-01T10:00:00Z' },
+        { title: 'E', startsAt: '2026-11-01T10:00:00Z', endsAt: '2026-11-01T09:59:00Z' },
+        { title: 'E', startsAt: '2026-11-01T10:00:00Z', endsAt: '2026-11-01T11:00:00Z', organizerUserId: 1 },
+        { title: 'E', startsAt: '2026-11-01T10:00:00Z', endsAt: '2026-11-01T11:00:00Z', cancelledAt: null },
+      ],
+    },
+    updateAgendaInput: {
+      valid: [{ title: 'Moved' }, { location: null }],
+      invalid: [{}, { title: '' }, { cancelledAt: '2026-11-01T10:00:00Z' }, { organizerUserId: 1 }],
+    },
+    createNoteInput: {
+      valid: [{ title: ' Minutes ', body: [{ type: 'p', children: [{ text: 'Hello', bold: true }] }] }],
+      invalid: [
+        {},
+        { title: 'Minutes' },
+        { title: '', body: [] },
+        { title: 'Minutes', body: 'text' },
+        { title: 'Minutes', body: [], ownerUserId: 1 },
+      ],
+    },
+    updateNoteInput: {
+      valid: [{ title: 'Renamed' }, { body: [{ type: 'p', children: [{ text: 'x' }] }] }],
+      invalid: [{}, { title: '' }, { body: 'text' }, { ownerUserId: 1 }],
+    },
+    createLinkInput: {
+      valid: [
+        { kind: 'link', target: { type: 'note', id: 3 }, name: ' Spec ', url: 'https://example.com/a' },
+        { kind: 'link', target: { type: 'task', id: 1 }, name: 'Site', url: 'http://example.com' },
+      ],
+      invalid: [
+        {},
+        { kind: 'link', target: { type: 'note', id: 3 }, name: 'Spec', url: 'javascript:alert(1)' },
+        { kind: 'link', target: { type: 'note', id: 3 }, name: 'Spec', url: 'ftp://x' },
+        { kind: 'link', target: { type: 'nothing', id: 3 }, name: 'Spec', url: 'https://example.com' },
+        { kind: 'link', target: { type: 'note', id: 3 }, name: 'Spec', url: 'https://example.com', status: 'pending' },
+      ],
+    },
+    reserveFileInput: {
+      valid: [
+        {
+          kind: 'file',
+          target: { type: 'note', id: 3 },
+          name: ' a.pdf ',
+          sizeBytes: 0,
+          contentType: 'application/pdf',
+        },
+        {
+          kind: 'file',
+          target: { type: 'note', id: 3 },
+          name: 'b',
+          sizeBytes: 5 * 1024 ** 3,
+          contentType: 'text/plain',
+        },
+      ],
+      invalid: [
+        {},
+        { kind: 'file', target: { type: 'note', id: 3 }, name: 'b', sizeBytes: 5 * 1024 ** 3 + 1, contentType: 'x/y' },
+        { kind: 'file', target: { type: 'note', id: 3 }, name: 'b', sizeBytes: -1, contentType: 'x/y' },
+        { kind: 'file', target: { type: 'note', id: 3 }, name: 'b', sizeBytes: 1 },
+        {
+          kind: 'file',
+          target: { type: 'note', id: 3 },
+          name: 'b',
+          sizeBytes: 1,
+          contentType: 'x/y',
+          createdByUserId: 1,
+        },
+      ],
+    },
   }
 
   for (const { pkg, index, query } of contracts) {
@@ -133,6 +236,14 @@ describe('I47: a vocabulary the database also declares is the same list', () => 
   const vocabularies: Record<string, string | null> = {
     workspaceRoles: 'member_role',
     RESERVED_SLUGS: null,
+    taskTypes: 'task_type',
+    taskStatuses: 'task_status',
+    taskPriorities: 'task_priority',
+    taskVisibilities: 'task_visibility',
+    taskRecurrenceFrequencies: 'task_recurrence_frequency',
+    CREATOR_ONLY_FIELDS: null,
+    RECORD_TYPES: 'record_type',
+    ACTIVITY_ACTIONS: null,
   }
 
   test('workspaceRoles equals members.role', () => {

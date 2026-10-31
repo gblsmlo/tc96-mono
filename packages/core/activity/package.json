@@ -1,0 +1,26 @@
+{
+  "name": "@tc96/activity",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./contract": "./src/contract/index.ts",
+    "./contract/query": "./src/contract/query.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "bun test"
+  },
+  "dependencies": {
+    "@tc96/database": "workspace:*",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@tc96/config": "workspace:*",
+    "@electric-sql/pglite": "catalog:",
+    "@types/bun": "catalog:",
+    "drizzle-orm": "catalog:",
+    "typescript": "catalog:"
+  }
+}

@@ -120,7 +120,8 @@ describe('I04: one record_type enum, and no type name written elsewhere', () => 
 
   test('no cross-cutting package holds a record type name as a literal', async () => {
     const names = schema.recordType.enumValues
-    const crossCutting = ['records', 'activity', 'tags', 'links', 'saved-views', 'documents']
+    // `records` is the registry: it names the types, and its query.ts is pinned to the enum by I47, so it is not listed.
+    const crossCutting = ['activity', 'tags', 'links', 'saved-views', 'documents']
     const hits: string[] = []
     for (const pkg of crossCutting.filter((name) => readdirSync(coreRoot).includes(name))) {
       const base = join(coreRoot, pkg, 'src')

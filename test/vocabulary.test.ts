@@ -26,8 +26,12 @@ export const findTerms = (text: string): string[] =>
     .filter(([, pattern]) => pattern.test(text))
     .map(([name]) => name)
 
+// The registry output is generated and never hand-edited (ADR-0007), so the scan skips it.
+const generated = /^packages\/(?:patterns|elements|helpers|ui)\/src\//
+
 // The lockfile holds integrity hashes, which can spell any short word.
-const skipped = (path: string) => path.startsWith('.specs/') || path === 'bun.lock' || path === self
+const skipped = (path: string) =>
+  path.startsWith('.specs/') || path === 'bun.lock' || path === self || generated.test(path)
 
 const trackedFiles = async () => {
   const run = Bun.spawn(['git', 'ls-files', '--cached', '--others', '--exclude-standard', '-z'], {
