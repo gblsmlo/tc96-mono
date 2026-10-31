@@ -28,6 +28,8 @@ status: Approved
 
 ### Must hold
 
+- Never calls `auth.api.leaveOrganization`; the membership-limit and last-owner checks read and write under one lock
+  (the workspace row or an advisory lock), proved on real Postgres (`test:pg`) — G3 of L2a (owner, 2026-10-31)
 - Access: no membership → `first_access`; only archived → `archived`; session's active membership or a single active
   one → `ready` (adopted into the session); several active, none matching → `unresolved` — ADR-0001 §4
 - One workspace per account under concurrency; the creator is `owner` — AC-08, AC-10, ADR-0001 §4
