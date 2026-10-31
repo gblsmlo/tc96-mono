@@ -89,10 +89,10 @@ A layer that adds a contract also adds its rows to the shared parity test
 | L1d | task and checklist tables and the tasks contract | backend-developer | L1c | `plans/L1d-tasks-model.md` | merged | [#6](https://github.com/gblsmlo/tc96-mono/pull/6) |
 | L1e | agenda and notes tables and contracts | backend-developer | L1d | `plans/L1e-agenda-notes-model.md` | merged | [#8](https://github.com/gblsmlo/tc96-mono/pull/8) |
 | L1f | documents and activity tables and contracts | backend-developer | L1e | `plans/L1f-documents-activity-model.md` | merged | [#9](https://github.com/gblsmlo/tc96-mono/pull/9) |
-| L1g | tags, links and saved-views tables and contracts | backend-developer | L1f | `plans/L1g-tags-links-views-model.md` | running | — |
+| L1g | tags, links and saved-views tables and contracts | backend-developer | L1f | `plans/L1g-tags-links-views-model.md` | merged | [#11](https://github.com/gblsmlo/tc96-mono/pull/11) |
 | L2a † | Better Auth organization plugin with its HTTP paths closed, cookie domain, trusted origins | backend-developer | L1c | `plans/L2a-auth-organization.md` | merged | [#10](https://github.com/gblsmlo/tc96-mono/pull/10) |
-| L2b † | access decision, workspace creation, rename and member management with owner rules | backend-developer | L2a, L1g | `plans/L2b-workspaces-core.md` | planned | — |
-| L2c | record registry writes and the activity trail | backend-developer | L1g | `plans/L2c-records-activity-core.md` | planned | — |
+| L2b † | access decision, workspace creation, rename and member management with owner rules | backend-developer | L2a, L1g | `plans/L2b-workspaces-core.md` | running | — |
+| L2c | record registry writes and the activity trail | backend-developer | L1g | `plans/L2c-records-activity-core.md` | running | — |
 | L2d † | task repository with visibility, writers, fields and archive | backend-developer | L2c | `plans/L2d-tasks-repository.md` | planned | — |
 | L2e | task checklist repository | backend-developer | L2d | `plans/L2e-task-checklist.md` | planned | — |
 | L2f | agenda and notes repositories | backend-developer | L2c | `plans/L2f-agenda-notes-repository.md` | planned | — |
@@ -100,7 +100,7 @@ A layer that adds a contract also adds its rows to the shared parity test
 | L2h † | documents repository: reserve, confirm on stored bytes, workspace quota, read through target | backend-developer | L2c, L2g | `plans/L2h-documents-repository.md` | planned | — |
 | L2i | tag catalog and tag applications | backend-developer | L2c | `plans/L2i-tags-repository.md` | planned | — |
 | L2j | record links and saved views, with their removal | backend-developer | L2c | `plans/L2j-links-views-repository.md` | planned | — |
-| L3a † | api conventions, env, auth wiring, CORS, optional storage in the composition root | backend-developer | L2a, L2g | `plans/L3a-api-conventions.md` | running | — |
+| L3a † | api conventions, env, auth wiring, CORS, optional storage in the composition root | backend-developer | L2a, L2g | `plans/L3a-api-conventions.md` | fixing | — |
 | L3b † | `workspace` macro and the workspaces, members and me routes | backend-developer | L3a, L2b | `plans/L3b-workspace-routes.md` | planned | — |
 | L3c | tasks and checklist routes | backend-developer | L3b, L2e | `plans/L3c-tasks-routes.md` | planned | — |
 | L3d | agenda and notes routes | backend-developer | L3b, L2f | `plans/L3d-agenda-notes-routes.md` | planned | — |
