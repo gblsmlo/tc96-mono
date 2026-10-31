@@ -20,10 +20,11 @@ status: Approved
 - `resolveWorkspaceAccess(db, { userId: number; activeOrganizationId: number | null }): Promise<WorkspaceAccess & { adopt?: number }>`
 - `adoptWorkspace(db, { sessionId: string; organizationId: number }): Promise<void>`
 - `createWorkspace(db, { userId; name; slug }): Promise<WorkspaceResponse | 'slug-taken' | 'already-has-workspace'>`
-- `renameWorkspace(db, scope, { actorRole: MemberRole; name }): Promise<WorkspaceResponse | 'not-found' | 'forbidden'>`
+- The actor's role is read under the workspace lock, never passed by the caller (owner, 2026-10-31, G3 of L2b).
+- `renameWorkspace(db, scope, { name }): Promise<WorkspaceResponse | 'not-found' | 'forbidden'>`
 - `listMembers(db, scope): Promise<MemberResponse[]>` (archived included)
-- `archiveMember` · `unarchiveMember(db, scope, { actorRole; memberId }): Promise<MemberResponse | 'not-found' | 'forbidden' | 'last-owner'>`
-- `updateMemberRole(db, scope, { actorRole; memberId; role }): Promise<MemberResponse | 'not-found' | 'forbidden' | 'last-owner'>`
+- `archiveMember` · `unarchiveMember(db, scope, { memberId }): Promise<MemberResponse | 'not-found' | 'forbidden' | 'last-owner'>`
+- `updateMemberRole(db, scope, { memberId; role }): Promise<MemberResponse | 'not-found' | 'forbidden' | 'last-owner'>`
 - Seed: one owner user with a known password in one workspace, plus an admin, a member and an archived member.
 
 ### Must hold

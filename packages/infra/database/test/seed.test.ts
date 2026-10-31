@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test'
+import { createHash } from 'node:crypto'
 import { accounts, userInsertSchema, users } from '../src/schemas'
 import { SEED_PASSWORD, seedUsers } from '../src/seeds'
 import { createTestDb } from '../src/testing'
@@ -6,10 +7,13 @@ import { createTestDb } from '../src/testing'
 // The table's side only: the rows fit the columns. Whether they pass the business rules is checked
 // by the core package that owns those rules.
 
+// Better Auth's scrypt costs seconds per call; these tests check the rows, not the hash (the auth package does).
+const fastHash = async (password: string) => `fast$${createHash('sha256').update(password).digest('hex')}`
+
 describe('seedUsers', () => {
   test('writes the given number of users, each one a valid insert for the table', async () => {
     const db = await createTestDb()
-    await seedUsers(db, 10)
+    await seedUsers(db, 10, { hashPassword: fastHash })
     const rows = await db.select().from(users)
     expect(rows).toHaveLength(10)
     for (const { name, email, emailVerified, image, createdAt, updatedAt } of rows) {
@@ -22,7 +26,7 @@ describe('seedUsers', () => {
 
   test('gives every user the credential account a sign-up writes, with a hashed password', async () => {
     const db = await createTestDb()
-    await seedUsers(db, 3)
+    await seedUsers(db, 3, { hashPassword: fastHash })
     const rows = await db.select().from(accounts)
     expect(rows).toHaveLength(3)
     for (const row of rows) {
