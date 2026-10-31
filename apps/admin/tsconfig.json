@@ -1,4 +1,10 @@
 {
   "extends": "@tc96/config/tsconfig.react.json",
+  "compilerOptions": {
+    // The design-system packages ship registry output that is never edited (ADR-0007 §1), and the admin type-checks
+    // it through its imports, so it takes the same two relaxations as packages/patterns.
+    "noUncheckedIndexedAccess": false,
+    "strictFunctionTypes": false
+  },
   "include": ["src", "test", "vite.config.ts"]
 }
