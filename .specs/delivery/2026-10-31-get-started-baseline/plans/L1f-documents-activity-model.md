@@ -56,6 +56,9 @@ Other action names, name length limits, contentType rules, indexes.
 
 ### Surface, size, done
 
-- **Surface:** `packages/infra/database/{src/schemas,drizzle}`, `packages/core/{documents,activity}/src/contract/`, their `test/`
+- **Surface:** `packages/infra/database/{src/schemas,drizzle}`, `packages/core/{documents,activity}/src/contract/`, their `test/`;
+  widened by the owner on 2026-10-31: a table-free `packages/core/records/src/contract/query.ts` (`RECORD_TYPES` `as const`,
+  `recordTypeSchema`, `recordRef`), pinned to the `record_type` enum by I47, and its test, so the table-free `target`
+  of documents takes a `RecordRef` (ADR-0006; the registry package is not under I04)
 - **Size:** about 260 lines; backend persistence family
 - **Done when:** the checks above green, and G1 and G2 pass on this layer's pull request
