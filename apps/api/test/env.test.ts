@@ -26,6 +26,18 @@ describe('api env', () => {
     expect(() => parseEnv({ ...valid, ADMIN_URL: undefined })).toThrow('ADMIN_URL')
   })
 
+  test('refuses a WEB_URL or ADMIN_URL that is not http(s) or has a wildcard host', () => {
+    for (const bad of ['javascript:alert(1)', 'file:///etc/passwd', 'data:text/html,x', 'ftp://example.com', 'null']) {
+      expect(() => parseEnv({ ...valid, WEB_URL: bad })).toThrow('WEB_URL')
+      expect(() => parseEnv({ ...valid, ADMIN_URL: bad })).toThrow('ADMIN_URL')
+    }
+    for (const bad of ['http://*.example.com', 'https://*', 'https://a.*.example.com']) {
+      expect(() => parseEnv({ ...valid, WEB_URL: bad })).toThrow('WEB_URL')
+      expect(() => parseEnv({ ...valid, ADMIN_URL: bad })).toThrow('ADMIN_URL')
+    }
+    expect(parseEnv({ ...valid, WEB_URL: 'https://app.example.com' }).WEB_URL).toBe('https://app.example.com')
+  })
+
   test('refuses BETTER_AUTH_TRUSTED_ORIGINS, even empty', () => {
     expect(() => parseEnv({ ...valid, BETTER_AUTH_TRUSTED_ORIGINS: 'http://evil.test' })).toThrow(
       'BETTER_AUTH_TRUSTED_ORIGINS',

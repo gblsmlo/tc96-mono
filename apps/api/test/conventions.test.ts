@@ -2,6 +2,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:tes
 import { createOptionalStorageClient } from '@tc96/storage'
 import { createTestDb } from '@tc96/database/testing'
 import { sql } from 'drizzle-orm'
+import { createApiApp } from '../src/app'
 import { createCaller, signIn } from './caller'
 import { createTestAuth, TEST_ADMIN_URL, TEST_WEB_URL } from './test-auth'
 
@@ -52,6 +53,11 @@ describe('trusted origins', () => {
   test('accepts the web and the admin', async () => {
     expect((await signInFrom(TEST_WEB_URL)).status).toBe(200)
     expect((await signInFrom(TEST_ADMIN_URL)).status).toBe(200)
+  })
+
+  test('trusts the api own origin plus exactly WEB_URL and ADMIN_URL', async () => {
+    const context = await createTestAuth(db).$context
+    expect([...context.trustedOrigins].sort()).toEqual(['http://localhost:3000', TEST_WEB_URL, TEST_ADMIN_URL].sort())
   })
 
   test('refuses any other origin', async () => {
@@ -116,6 +122,29 @@ describe('problem bodies and no-store', () => {
   })
 })
 
+describe('unexpected errors', () => {
+  // The route throws errors that carry their own `code`: an R2 S3Error, a Postgres SQLSTATE, a socket error.
+  const throwing = (error: Error) => {
+    const app = createApiApp({ db, auth: createTestAuth(db), storage: null }, { webOrigin: TEST_WEB_URL }).get(
+      '/boom',
+      () => {
+        throw error
+      },
+    )
+    return app.handle(new Request('http://localhost/boom'))
+  }
+
+  test.each(['AccessDenied', '23505', 'ECONNREFUSED'])('code %s answers the generic 500 problem', async (code) => {
+    const res = await throwing(Object.assign(new Error('secret detail: bucket x key y'), { code }))
+    expect(res.status).toBe(500)
+    expect(res.headers.get('content-type')).toStartWith('application/problem+json')
+    expect(res.headers.get('cache-control')).toBe('no-store')
+    const text = await res.text()
+    expect(JSON.parse(text)).toEqual({ type: 'about:blank', title: 'Internal server error', status: 500 })
+    expect(text).not.toContain('secret detail')
+  })
+})
+
 describe('optional storage', () => {
   test('builds with storage null and answers /health', async () => {
     const config = { accountId: undefined, accessKeyId: undefined, secretAccessKey: undefined, bucket: undefined }
@@ -133,7 +162,10 @@ describe('OpenAPI', () => {
     const spec = await call({ method: 'GET', path: '/openapi/json' })
     expect(spec.status).toBe(200)
     expect(Object.keys((spec.body as { paths: object }).paths)).toContain('/health')
-    expect((await call({ method: 'GET', path: '/openapi' })).status).toBe(200)
+    const ui = await call({ method: 'GET', path: '/openapi' })
+    expect(ui.status).toBe(200)
+    expect(ui.body).toContain('@scalar/api-reference@1.76.4')
+    expect(ui.body).not.toContain('@latest')
   })
 })
 

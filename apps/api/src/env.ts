@@ -7,6 +7,10 @@ const emptyIsAbsent = (value: unknown) => (typeof value === 'string' && value.tr
 // A Cloudflare value is trimmed before the storage client sees it: a stray space in a pasted key signs a bad URL.
 const cloudflare = z.preprocess(emptyIsAbsent, z.string().trim().optional())
 
+// A trusted origin is an http(s) URL with a concrete host: `javascript:`, `file:` and `data:` give the origin `null`,
+// and a wildcard host would trust every subdomain (ADR-0004).
+const originUrl = z.url({ protocol: /^https?$/, hostname: /^[^*]+$/ })
+
 /**
  * The api's variables, composed from the shared shapes in `@tc96/env`. Exported as a shape so a test validates any
  * source; `parseEnv` is what the composition root calls, once, at boot.
@@ -25,8 +29,8 @@ export const envShape = {
   ...traceEnv,
   BETTER_AUTH_SECRET: z.string().min(32),
   BETTER_AUTH_URL: z.url(),
-  WEB_URL: z.url(),
-  ADMIN_URL: z.url(),
+  WEB_URL: originUrl,
+  ADMIN_URL: originUrl,
   AUTH_COOKIE_DOMAIN: z.preprocess(emptyIsAbsent, z.hostname().optional()),
   CLOUDFLARE_ACCOUNT_ID: cloudflare,
   CLOUDFLARE_R2_ACCESS_KEY_ID: cloudflare,
