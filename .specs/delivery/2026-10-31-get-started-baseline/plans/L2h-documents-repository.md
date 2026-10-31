@@ -20,10 +20,13 @@ entries, within a per-workspace quota on stored bytes, with read access followin
 
 - `reserveFile(db, scope, body, { readable }): Promise<DocumentResponse | 'target-not-found' | 'quota-exceeded'>`
 - `createLinkDocument(db, scope, body, { readable }): Promise<DocumentResponse | 'target-not-found'>`
-- `confirmDocument(db, scope, id, storage: Pick<StorageClient, 'stat' | 'deleteObject'>): Promise<DocumentResponse | 'not-found' | 'already-available' | 'upload-missing' | 'quota-exceeded'>`
+- `confirmDocument(db, scope, id, storage: Pick<StorageClient, 'stat' | 'deleteObject'>, { readable }): Promise<DocumentResponse | 'not-found' | 'already-available' | 'upload-missing' | 'quota-exceeded'>`
 - `getDownloadable(db, scope, id, { readable }): Promise<{ document: DocumentResponse; key: string } | 'not-found'>`
 - `listDocuments(db, scope, target: RecordRef, { readable }): Promise<DocumentResponse[] | 'not-found'>`
-- `documentAdapter: RecordAdapter`; seed: one link and one available file row per seeded task and agenda entry.
+- `{ readable }` is a per-type map, `{ task: RecordAdapter['readable']; agenda_entry: RecordAdapter['readable'] }`, dispatched on the
+  document's target type, so the caller never has to know the target before the call (owner, 2026-10-31, G3 of L2h).
+- `createDocumentAdapter(targets): RecordAdapter`, built at the composition root from the task and agenda adapters, whose
+  `readable` and `titles` keep only documents whose target the caller can read (owner, 2026-10-31, G3 of L2h); seed: one link and one available file row per seeded task and agenda entry.
 
 ### Must hold
 
