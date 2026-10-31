@@ -30,6 +30,10 @@ one adapter registry the composition root builds.
 
 ### Must hold
 
+- `onError` in `apps/api/src/app.ts` maps validation, parse and not-found errors by `instanceof` (Elysia's error classes), not
+  by `code`, so a foreign error carrying `code: 'VALIDATION'` gets the generic 500 problem; and the OpenAPI UI is off
+  unless the env enables it (only `/openapi/json` by default), since its CDN script has no SRI — G3 of L3a, ASVS 7.4.1,
+  14.2.3 (owner, 2026-10-31)
 - Adding a record type without an adapter fails `bun run typecheck` — ADR-0002 §5
 - `DELETE` exists only on the allowlist: `/documents/:id` (L3g), `/notes/:id` (L3h), `/links/:id` and
   `/saved-views/:id` (L3i), `/tags/:id` (this layer, a catalog entry, not a record), plus
