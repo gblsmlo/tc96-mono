@@ -18,5 +18,6 @@ SDD_GATE_INTEGRATION="bun run test:pg"
 # Component tests run under `bun test` with the admin's DOM preload (ADR-0008).
 SDD_GATE_COMPONENT="bun run --filter '@tc96/admin' test"
 SDD_GATE_E2E="bun run test:e2e"
-SDD_AGENT="claude -p --model sonnet --permission-mode acceptEdits"
-SDD_AGENT_RESUME="claude -p --continue --model sonnet --permission-mode acceptEdits"
+# Headless runs ignore .claude/settings.json in an untrusted workspace, so the allowlist travels on the command line.
+SDD_AGENT="claude -p --model sonnet --permission-mode acceptEdits --allowedTools 'Bash(bun:*)' 'Bash(bunx:*)' 'Bash(rtk:*)' 'Bash(git add:*)' 'Bash(git commit:*)' 'Bash(git status:*)' 'Bash(git diff:*)' 'Bash(git log:*)' 'Bash(git show:*)'"
+SDD_AGENT_RESUME="claude -p --continue --model sonnet --permission-mode acceptEdits --allowedTools 'Bash(bun:*)' 'Bash(bunx:*)' 'Bash(rtk:*)' 'Bash(git add:*)' 'Bash(git commit:*)' 'Bash(git status:*)' 'Bash(git diff:*)' 'Bash(git log:*)' 'Bash(git show:*)'"

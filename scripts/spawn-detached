@@ -16,6 +16,8 @@ while [ $# -gt 0 ]; do
 done
 [ -f "$brief" ] || { echo "spawn-detached: fail — no brief"; exit 2; }
 run="$main/.sdd/run/$delivery"; mkdir -p "$run" "$main/.sdd/logs"
+# The agent writes its .result here, outside its worktree.
+agent="$agent --add-dir '$run'"
 if [ -f "$run/$layer.pid" ] && kill -0 "$(cat "$run/$layer.pid")" 2>/dev/null; then
   echo "spawn-detached: running — $delivery $layer already has pid $(cat "$run/$layer.pid")"
   exit 0
