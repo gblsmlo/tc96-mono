@@ -42,14 +42,21 @@ async function setup(options: Parameters<typeof createTestAuth>[1] = {}) {
     auth.handler(
       new Request(`${origin}/api/auth${path}`, {
         method: init.method ?? 'POST',
-        headers: init.headers.has('content-type') ? init.headers : new Headers([...init.headers, ['content-type', 'application/json']]),
+        headers: init.headers.has('content-type')
+          ? init.headers
+          : new Headers([...init.headers, ['content-type', 'application/json']]),
         body: init.body === undefined ? undefined : JSON.stringify(init.body),
       }),
     )
   return { db, auth, a, b, signIn, memberIdOf, request }
 }
 
-const addUsers = async (db: Awaited<ReturnType<typeof setup>>['db'], organizationId: number, count: number, archived: number) => {
+const addUsers = async (
+  db: Awaited<ReturnType<typeof setup>>['db'],
+  organizationId: number,
+  count: number,
+  archived: number,
+) => {
   const ids: number[] = []
   for (let i = 0; i < count; i++) {
     const [user] = await db
@@ -57,9 +64,7 @@ const addUsers = async (db: Awaited<ReturnType<typeof setup>>['db'], organizatio
       .values({ name: `Extra ${i}`, email: `extra-${organizationId}-${i}@example.com` })
       .returning({ id: users.id })
     if (!user) throw new Error('setup: user')
-    await db
-      .insert(members)
-      .values({ organizationId, userId: user.id, archivedAt: i < archived ? new Date() : null })
+    await db.insert(members).values({ organizationId, userId: user.id, archivedAt: i < archived ? new Date() : null })
     ids.push(user.id)
   }
   return ids
@@ -168,15 +173,17 @@ describe('the closed plugin surface', () => {
       typeof endpoint.path === 'string' ? [endpoint as typeof endpoint & { path: string }] : [],
     )
     const paths = endpoints.map((endpoint) => endpoint.path)
-    expect(paths).toEqual(expect.arrayContaining(['/organization/create', '/organization/delete', '/organization/update']))
+    expect(paths).toEqual(
+      expect.arrayContaining(['/organization/create', '/organization/delete', '/organization/update']),
+    )
     expect(paths.length).toBeGreaterThan(15)
 
     for (const endpoint of endpoints) {
-      const methods = [endpoint.options.method].flat()
+      const methods = [endpoint.options.method].flat() as string[]
       for (const method of methods) {
         if (method === '*') continue
         const res = await request(endpoint.path, {
-          method: method as string,
+          method,
           headers,
           body: method === 'GET' ? undefined : {},
         })
@@ -217,15 +224,10 @@ describe('cookie domain and trusted origins', () => {
     expect(own.headers.get('set-cookie')).not.toMatch(/Domain=/i)
   })
 
-  test('trustedOrigins is what the caller passes: a listed origin signs in, another is refused', async () => {
-    const { auth, request } = await setup({ trustedOrigins: ['http://localhost:5000'] })
-    await auth.api.signUpEmail({ body: ada })
-    const signIn = (from: string) =>
-      request('/sign-in/email', {
-        headers: new Headers({ origin: from, cookie: 'better-auth.session_token=x' }),
-        body: { email: ada.email, password },
-      })
-    expect((await signIn('http://localhost:5000')).status).toBe(200)
-    expect((await signIn('http://evil.example')).status).toBe(403)
+  test('trustedOrigins is what the caller passes, besides the api own origin', async () => {
+    const { auth } = await setup({ trustedOrigins: ['http://localhost:5000'] })
+    // Better Auth skips the origin check under NODE_ENV=test, so the resolved list is what is pinned.
+    const { trustedOrigins } = await auth.$context
+    expect([...trustedOrigins].sort()).toEqual([origin, 'http://localhost:5000'])
   })
 })
