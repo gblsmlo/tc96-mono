@@ -91,9 +91,9 @@ A layer that adds a contract also adds its rows to the shared parity test
 | L1f | documents and activity tables and contracts | backend-developer | L1e | `plans/L1f-documents-activity-model.md` | merged | [#9](https://github.com/gblsmlo/tc96-mono/pull/9) |
 | L1g | tags, links and saved-views tables and contracts | backend-developer | L1f | `plans/L1g-tags-links-views-model.md` | merged | [#11](https://github.com/gblsmlo/tc96-mono/pull/11) |
 | L2a † | Better Auth organization plugin with its HTTP paths closed, cookie domain, trusted origins | backend-developer | L1c | `plans/L2a-auth-organization.md` | merged | [#10](https://github.com/gblsmlo/tc96-mono/pull/10) |
-| L2a.1 † | fast lane: test-only fast password hashing in `createTestAuth` and the seed's tests, production keeps scrypt | backend-developer | L2a | `plans/L2a.1-fast-test-auth.md` | in-review | — |
-| L2b † | access decision, workspace creation, rename and member management with owner rules | backend-developer | L2a, L1g | `plans/L2b-workspaces-core.md` | fixing | — |
-| L2c | record registry writes and the activity trail | backend-developer | L1g | `plans/L2c-records-activity-core.md` | fixing | — |
+| L2a.1 † | fast lane: test-only fast password hashing in `createTestAuth` and the seed's tests, production keeps scrypt | backend-developer | L2a | `plans/L2a.1-fast-test-auth.md` | fixing | — |
+| L2b † | access decision, workspace creation, rename and member management with owner rules | backend-developer | L2a, L1g | `plans/L2b-workspaces-core.md` | in-review | — |
+| L2c | record registry writes and the activity trail | backend-developer | L1g | `plans/L2c-records-activity-core.md` | in-review | — |
 | L2d † | task repository with visibility, writers, fields and archive | backend-developer | L2c | `plans/L2d-tasks-repository.md` | planned | — |
 | L2e | task checklist repository | backend-developer | L2d | `plans/L2e-task-checklist.md` | planned | — |
 | L2f | agenda and notes repositories | backend-developer | L2c | `plans/L2f-agenda-notes-repository.md` | planned | — |
