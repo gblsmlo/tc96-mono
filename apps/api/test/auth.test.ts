@@ -4,7 +4,7 @@ import { userResponse } from '@tc96/users'
 import { sql } from 'drizzle-orm'
 import { createApiApp } from '../src/app'
 import { createTestDb } from '@tc96/database/testing'
-import { createTestAuth } from './test-auth'
+import { createTestAuth, TEST_WEB_URL } from './test-auth'
 
 // Better Auth behind the api: its handler on /api/auth/*, and the `auth` macro on GET /me.
 
@@ -17,7 +17,7 @@ beforeEach(async () => {
 })
 afterAll(() => db.$client.close())
 
-const app = () => createApiApp({ db, auth: createTestAuth(db) })
+const app = () => createApiApp({ db, auth: createTestAuth(db), storage: null }, { webOrigin: TEST_WEB_URL })
 const post = (path: string, body: unknown) =>
   app().handle(
     new Request(`http://localhost${path}`, {
