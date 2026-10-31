@@ -92,7 +92,7 @@ A layer that adds a contract also adds its rows to the shared parity test
 | L1g | tags, links and saved-views tables and contracts | backend-developer | L1f | `plans/L1g-tags-links-views-model.md` | merged | [#11](https://github.com/gblsmlo/tc96-mono/pull/11) |
 | L2a † | Better Auth organization plugin with its HTTP paths closed, cookie domain, trusted origins | backend-developer | L1c | `plans/L2a-auth-organization.md` | merged | [#10](https://github.com/gblsmlo/tc96-mono/pull/10) |
 | L2a.1 † | fast lane: test-only fast password hashing in `createTestAuth` and the seed's tests, production keeps scrypt | backend-developer | L2a | `plans/L2a.1-fast-test-auth.md` | merged | [#12](https://github.com/gblsmlo/tc96-mono/pull/12) |
-| L2a.2 | fast lane: the users seed test and other user-seeding tests hash with the fast test hasher, no timeout raised | backend-developer | L2a.1 | `plans/L2a.2-fast-test-users.md` | running | — |
+| L2a.2 | fast lane: the users seed test and other user-seeding tests hash with the fast test hasher, no timeout raised | backend-developer | L2a.1 | `plans/L2a.2-fast-test-users.md` | in-review | — |
 | L2b † | access decision, workspace creation, rename and member management with owner rules | backend-developer | L2a, L1g | `plans/L2b-workspaces-core.md` | merged | [#13](https://github.com/gblsmlo/tc96-mono/pull/13) |
 | L2c | record registry writes and the activity trail | backend-developer | L1g | `plans/L2c-records-activity-core.md` | gates-failed | — |
 | L2d † | task repository with visibility, writers, fields and archive | backend-developer | L2c | `plans/L2d-tasks-repository.md` | planned | — |
@@ -111,7 +111,7 @@ A layer that adds a contract also adds its rows to the shared parity test
 | L3i | links and saved-views routes, with removal and rename | backend-developer | L3f, L2j | `plans/L3i-links-views-routes.md` | planned | — |
 | L3g † | document removal: stored object first, then row and event, route | backend-developer | L3e, L3f | `plans/L3g-document-removal.md` | planned | — |
 | L3h | note deletion with its trail kept, route | backend-developer | L3d, L3f | `plans/L3h-note-deletion.md` | planned | — |
-| L4a † | web login and signup islands with the admin redirect rule | frontend-developer | L3a, L1b | `plans/L4a-web-auth.md` | in-review | — |
+| L4a † | web login and signup islands with the admin redirect rule | frontend-developer | L3a, L1b | `plans/L4a-web-auth.md` | merged | [#15](https://github.com/gblsmlo/tc96-mono/pull/15) |
 | L4b † | admin data flow, guards, auth proxy, logout and page-state surfaces | frontend-developer | L3b, L1b | `plans/L4b-admin-foundation.md` | planned | — |
 | L4c | onboarding, no-access, app shell, settings nav, profile, preferences | frontend-developer | L4b | `plans/L4c-admin-shell-onboarding.md` | planned | — |
 | L4d | workspace, members and tags settings screens | frontend-developer | L4c, L3f | `plans/L4d-workspace-settings.md` | planned | — |
