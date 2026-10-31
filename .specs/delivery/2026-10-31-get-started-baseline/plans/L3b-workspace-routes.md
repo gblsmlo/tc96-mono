@@ -67,6 +67,7 @@ Problem `type` URIs, OpenAPI summaries, module split.
 
 ### Surface, size, done
 
-- **Surface:** `apps/api/src/{utils/workspace,modules/workspaces,modules/members,modules/me}`, `apps/api/test`
+- **Surface:** `apps/api/src/{utils/workspace,modules/workspaces,modules/members,modules/me}`, `apps/api/test`; widened by the owner on
+  2026-10-31: `apps/api/src/modules/users` (closing the template's open `/users` routes, G3 of L3a)
 - **Size:** about 300 lines; backend http family; G3 (tenancy guard, sessions)
 - **Done when:** the checks above green, and G1, G2 and G3 pass on this layer's pull request
