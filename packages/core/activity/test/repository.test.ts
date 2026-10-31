@@ -141,6 +141,18 @@ describe('recordActivity', () => {
     expect(await total()).toBe(before)
   })
 
+  test('a document record with no documents row yet (inside its own insert) is no subject', async () => {
+    const [record] = await db
+      .insert(records)
+      .values({ type: 'document', organizationId: a.organizationId })
+      .returning({ id: records.id })
+    const ref = { type: 'document' as const, id: record!.id }
+    const before = await total()
+    await expect(recordActivity(db, scopeA(), { record: ref, action: 'created' })).rejects.toThrow()
+    expect(await total()).toBe(before)
+    expect(await listActivity(db, scopeA(), ref, { readable: everyone })).toBe('not-found')
+  })
+
   test('a right id with the wrong type, and a document, throw and insert no row', async () => {
     const id = await newTask(a.organizationId, a.ownerId)
     const target = id

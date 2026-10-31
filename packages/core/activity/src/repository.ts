@@ -1,7 +1,8 @@
 import type { Database } from '@tc96/database'
-import { activityEvents, documents, records, users } from '@tc96/database/schemas'
+import { activityEvents, records, users } from '@tc96/database/schemas'
 import type { RecordRef, Scope } from '@tc96/records'
-import { and, desc, eq, sql } from 'drizzle-orm'
+import { ACTIVITY_SUBJECT_TYPES } from '@tc96/records/contract/query'
+import { and, desc, eq, inArray } from 'drizzle-orm'
 import type { ActivityChange, ActivityEventResponse } from './contract'
 
 // The only package that reads or writes the activity table (ADR-0002 invariants; lint rule in vite.config.ts).
@@ -15,13 +16,14 @@ export type RecordActivityInput = {
   documentName?: string
 }
 
-// The subject of `ref` in the caller's workspace: a `records` row of that type and workspace, not a document.
+// The subject of `ref` in the caller's workspace: a `records` row of that type and workspace, whose type is one of the
+// registry's subject types. A document, with or without its `documents` row, and any type added later, is out.
 const subjectOf = (scope: Scope, ref: RecordRef) =>
   and(
     eq(records.id, ref.id),
     eq(records.type, ref.type),
+    inArray(records.type, [...ACTIVITY_SUBJECT_TYPES]),
     eq(records.organizationId, scope.organizationId),
-    sql`not exists (select 1 from ${documents} where ${documents.id} = ${records.id})`,
   )
 
 // A guarded insert: the subject is read `for share` in the caller's transaction, so it cannot be deleted before the
