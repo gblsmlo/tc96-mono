@@ -1,0 +1,20 @@
+{
+  "extends": "./packages/config/tsconfig.react.json",
+  "compilerOptions": {
+    "noUncheckedIndexedAccess": false,
+    "strictFunctionTypes": false,
+    "paths": {
+      "@tc96/utils": ["./packages/utils/src/index.ts"],
+      "@tc96/utils/*": ["./packages/utils/src/*"],
+      "@tc96/ui": ["./packages/ui/src/index.ts"],
+      "@tc96/ui/*": ["./packages/ui/src/*"],
+      "@tc96/elements": ["./packages/elements/src/index.ts"],
+      "@tc96/elements/*": ["./packages/elements/src/*"],
+      "@tc96/helpers": ["./packages/helpers/src/index.ts"],
+      "@tc96/helpers/*": ["./packages/helpers/src/*"],
+      "@tc96/patterns": ["./packages/patterns/src/index.ts"],
+      "@tc96/patterns/*": ["./packages/patterns/src/*"]
+    }
+  },
+  "include": []
+}
