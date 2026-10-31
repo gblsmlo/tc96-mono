@@ -4,6 +4,7 @@ import { createDb } from '../clients/postgres'
 import * as schema from '../schemas'
 import { seedAgenda } from './agenda'
 import { seedNotes } from './notes'
+import { seedTags } from './tags'
 import { SEED_PASSWORD, seedUsers } from './users'
 import { seedWorkspace } from './workspaces'
 
@@ -17,5 +18,6 @@ await seedUsers(db)
 const workspace = await seedWorkspace(db)
 await seedAgenda(db, workspace)
 await seedNotes(db, workspace)
+await seedTags(db, workspace.organizationId)
 await db.$client.close()
 console.log(`seed applied: every user signs in with its email and the password ${SEED_PASSWORD}`)
