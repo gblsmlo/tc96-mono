@@ -1,8 +1,70 @@
 import { defineConfig } from 'vite-plus'
 
-const apps = {
+type Pattern = { group: string[]; message: string; allowTypeImports?: boolean }
+
+const restrict = (...patterns: Pattern[]) => ({ 'no-restricted-imports': ['error', { patterns }] as ['error', object] })
+
+const apps: Pattern = {
   group: ['@tc96/api', '@tc96/api/**', '@tc96/admin', '@tc96/admin/**', '**/apps/**'],
   message: 'packages/ never imports apps/ (MONO-02): the dependency goes apps → core → infra.',
+}
+
+// packages/infra knows no domain: a `@tc96/*` import is allowed only for another infra package.
+const infraNeverCore: Pattern = {
+  group: [
+    '@tc96/*',
+    '@tc96/**',
+    '!@tc96/database',
+    '!@tc96/database/**',
+    '!@tc96/env',
+    '!@tc96/env/**',
+    '!@tc96/observability',
+    '!@tc96/observability/**',
+    '!@tc96/config',
+    '!@tc96/config/**',
+    '**/core/**',
+  ],
+  message: 'packages/infra knows no domain: it never imports packages/core.',
+}
+
+// The cross-cutting packages serve every domain, so none of them imports one.
+const crossCuttingFiles = [
+  'packages/core/activity/**',
+  'packages/core/tags/**',
+  'packages/core/links/**',
+  'packages/core/saved-views/**',
+  'packages/core/documents/**',
+]
+const crossCuttingNeverDomain: Pattern = {
+  group: ['@tc96/tasks', '@tc96/tasks/**', '@tc96/agenda', '@tc96/agenda/**', '@tc96/notes', '@tc96/notes/**'],
+  message: 'A cross-cutting package (activity, tags, links, saved-views, documents) imports no domain package.',
+}
+
+const domainQuery = ['@tc96/tasks/contract/query', '@tc96/agenda/contract/query', '@tc96/notes/contract/query']
+
+// contract/query.ts reaches the browser: zod and other packages' contract/query only, no table.
+const queryOnlyZod: Pattern = {
+  group: [
+    '@tc96/*',
+    '@tc96/**',
+    '!@tc96/*/contract/query',
+    'drizzle-orm',
+    'drizzle-orm/**',
+    'bun',
+    'bun:*',
+    'node:*',
+    './*',
+    '../*',
+  ],
+  message: 'contract/query.ts reaches the browser: it imports only zod and other @tc96/*/contract/query, no table.',
+}
+
+// At runtime the admin takes from a core package only `contract/query` (a type import of anything else is erased).
+const adminValueImports: Pattern = {
+  group: ['@tc96/*', '@tc96/**', '!@tc96/api', '!@tc96/config', '!@tc96/*/contract/query'],
+  allowTypeImports: true,
+  message:
+    'The admin reads the domain through the api (Eden): at runtime import only @tc96/<name>/contract/query; the rest is import type.',
 }
 
 export default defineConfig({
@@ -24,71 +86,25 @@ export default defineConfig({
     jsPlugins: [{ name: 'vite-plus', specifier: 'vite-plus/oxlint-plugin' }],
     rules: { 'vite-plus/prefer-vite-plus-imports': 'error' },
     options: { typeAware: true, typeCheck: true },
-    // The dependency goes apps → packages/core → packages/infra, never the other way.
+    // The dependency goes apps → packages/core → packages/infra, never the other way. A later override replaces an
+    // earlier one's `no-restricted-imports` for the files both match, so each one lists every pattern its files need.
     overrides: [
+      { files: ['packages/**'], rules: restrict(apps) },
+      { files: ['packages/infra/**'], rules: restrict(apps, infraNeverCore) },
+      { files: crossCuttingFiles, rules: restrict(apps, crossCuttingNeverDomain) },
+      // The schemas a browser bundle imports: built on no table (apps/admin/test/build.test.ts).
+      { files: ['packages/core/*/src/contract/query.ts'], rules: restrict(apps, queryOnlyZod) },
       {
-        files: ['packages/core/**'],
-        rules: { 'no-restricted-imports': ['error', { patterns: [apps] }] },
+        files: crossCuttingFiles.map((glob) => glob.replace('/**', '/src/contract/query.ts')),
+        // The negation in `queryOnlyZod` would let a domain's contract/query through, so it is banned again after it.
+        rules: restrict(
+          apps,
+          { ...queryOnlyZod, group: [...queryOnlyZod.group, ...domainQuery] },
+          crossCuttingNeverDomain,
+        ),
       },
-      {
-        // The schemas a browser bundle imports: built on no table (apps/admin/test/build.test.ts).
-        files: ['packages/core/*/src/contract/query.ts'],
-        rules: {
-          'no-restricted-imports': [
-            'error',
-            {
-              patterns: [
-                apps,
-                {
-                  group: ['@tc96/database', '@tc96/database/**', './user'],
-                  message: 'contract/query.ts reaches the browser: it builds on no table.',
-                },
-              ],
-            },
-          ],
-        },
-      },
-      {
-        // The admin reads users through the api, never the database: only the contract crosses, and
-        // at runtime only `contract/query`, which carries no table to the browser.
-        files: ['apps/admin/**'],
-        rules: {
-          'no-restricted-imports': [
-            'error',
-            {
-              patterns: [
-                {
-                  group: ['@tc96/database', '@tc96/database/**', '@tc96/users'],
-                  message: 'The admin reads users through the api (Eden), not the repository or the database.',
-                },
-                {
-                  group: ['@tc96/users/contract'],
-                  allowTypeImports: true,
-                  message:
-                    'At runtime, import from @tc96/users/contract/query: the rest of the contract carries the table.',
-                },
-              ],
-            },
-          ],
-        },
-      },
-      {
-        files: ['packages/infra/**'],
-        rules: {
-          'no-restricted-imports': [
-            'error',
-            {
-              patterns: [
-                apps,
-                {
-                  group: ['@tc96/users', '@tc96/users/**', '**/core/**'],
-                  message: 'packages/infra knows no domain: it never imports packages/core.',
-                },
-              ],
-            },
-          ],
-        },
-      },
+      // The admin reads the domain through the api, never the database.
+      { files: ['apps/admin/**'], rules: restrict(adminValueImports) },
     ],
   },
 })
