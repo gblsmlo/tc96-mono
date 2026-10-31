@@ -3,6 +3,7 @@ import { reset } from 'drizzle-seed'
 import { createDb } from '../clients/postgres'
 import * as schema from '../schemas'
 import { SEED_PASSWORD, seedUsers } from './users'
+import { seedTasks } from './tasks'
 import { seedWorkspace } from './workspaces'
 
 // Empties every table, then seeds. NODE_ENV defaults to production, so an unset shell is refused.
@@ -12,6 +13,7 @@ if (env.NODE_ENV === 'production') throw new Error('db:seed empties the database
 const db = createDb(env.DATABASE_URL)
 await reset(db, schema)
 await seedUsers(db)
-await seedWorkspace(db)
+const workspace = await seedWorkspace(db)
+await seedTasks(db, workspace)
 await db.$client.close()
 console.log(`seed applied: every user signs in with its email and the password ${SEED_PASSWORD}`)
