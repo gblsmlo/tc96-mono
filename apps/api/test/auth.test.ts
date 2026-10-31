@@ -40,7 +40,9 @@ describe('/api/auth/*', () => {
     const cookie = await signUp()
     expect(cookie).toContain('better-auth.session_token=')
     expect(cookie.toLowerCase()).toContain('httponly')
-    expect((await treaty(app()).users({ id: 1 }).get()).data).toMatchObject({ email: ada.email, emailVerified: false })
+    // /users is closed to a user with no workspace, so the row is read through /me.
+    const me = await treaty(app(), { headers: { cookie } }).me.get()
+    expect(me.data).toMatchObject({ email: ada.email, emailVerified: false })
   })
 
   test('signs in, and refuses a wrong password with a 401', async () => {

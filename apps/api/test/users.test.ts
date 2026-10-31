@@ -1,104 +1,127 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
 import { treaty } from '@elysia/eden'
+import { members, organizations } from '@tc96/database/schemas'
+import { createTestDb } from '@tc96/database/testing'
 import { userResponse } from '@tc96/users'
 import { sql } from 'drizzle-orm'
 import { createApiApp } from '../src/app'
-import { createTestDb } from '@tc96/database/testing'
+import { createCaller, signIn } from './caller'
 import { createTestAuth, TEST_WEB_URL } from './test-auth'
 
-// The whole api in-process: the app on PGlite, migrated by @tc96/database, called through Eden with
-// no network and no port. The same client type the admin uses.
+// The whole api in-process: the app on PGlite, migrated by @tc96/database. Which user a caller may read or write
+// is in workspaces.test.ts; here, the shape of the answers. Every /users route needs a session in a workspace.
 
 let db: Awaited<ReturnType<typeof createTestDb>>
 beforeAll(async () => {
   db = await createTestDb()
 })
 beforeEach(async () => {
-  await db.execute(sql`truncate table users restart identity cascade`)
+  await db.execute(sql`truncate table users, organizations restart identity cascade`)
 })
 afterAll(() => db.$client.close())
 
-const app = () => createApiApp({ db, auth: createTestAuth(db), storage: null }, { webOrigin: TEST_WEB_URL })
-const api = () => treaty(app())
-const raw = (path: string, init?: RequestInit) => app().handle(new Request(`http://localhost${path}`, init))
-const ada = { name: 'Ada Lovelace', email: 'ada@example.com' }
+const deps = () => ({ db, auth: createTestAuth(db), storage: null })
+const ada = { name: 'Ada Lovelace', email: 'ada@example.com', password: 'correct horse battery' }
 
-// Users are created the one way the api offers: signing up through Better Auth.
-const signUp = async (user: { name: string; email: string }) => {
-  const res = await raw('/api/auth/sign-up/email', {
-    method: 'POST',
-    headers: { 'content-type': 'application/json', origin: 'http://localhost:3000' },
-    body: JSON.stringify({ ...user, password: 'correct horse battery' }),
-  })
-  if (res.status !== 200) throw new Error(`setup: sign-up answered ${res.status}`)
+// Ada signs up and owns a workspace; her cookie is what every request carries.
+const signedIn = async () => {
+  const call = createCaller(deps())
+  const cookie = await signIn(call, ada)
+  const [org] = await db.insert(organizations).values({ name: 'Acme', slug: 'acme' }).returning()
+  await db.insert(members).values({ organizationId: org!.id, userId: 1, role: 'owner' })
+  return { call, cookie }
 }
 
 describe('creating a user', () => {
   test('is not a route of /users: Better Auth creates every user, with an account', async () => {
-    const res = await raw('/users', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify(ada),
-    })
+    const { call, cookie } = await signedIn()
+    const res = await call({ method: 'POST', path: '/users', body: ada, cookie })
     expect(res.status).toBe(404)
     expect(res.headers.get('content-type')).toStartWith('application/problem+json')
   })
 })
 
 describe('GET /users', () => {
-  test('answers a page, in id order, with the total and whether more follow', async () => {
-    for (const n of [1, 2, 3]) await signUp({ name: `User ${n}`, email: `u${n}@example.com` })
-    const { data } = await api().users.get({ query: { limit: 2, offset: 0 } })
-    expect(data?.items.map((user) => user.name)).toEqual(['User 1', 'User 2'])
-    expect(data).toMatchObject({ total: 3, hasMore: true })
+  test('answers a page with the total and whether more follow', async () => {
+    const { call, cookie } = await signedIn()
+    const res = await call({ method: 'GET', path: '/users?limit=1&offset=0', cookie })
+    expect(res.status).toBe(200)
+    expect(res.body).toMatchObject({ total: 1, hasMore: false })
   })
 
-  test('refuses a bad query with a 422', async () => {
-    expect((await raw('/users?limit=0')).status).toBe(422)
+  test('refuses a bad query with a 422 whose errors[].path is a list', async () => {
+    const { call, cookie } = await signedIn()
+    const res = await call({ method: 'GET', path: '/users?limit=0', cookie })
+    expect(res.status).toBe(422)
+    const { errors } = res.body as { errors: { path: string[] }[] }
+    expect(errors[0]?.path).toEqual(['limit'])
   })
 })
 
-describe('GET, PATCH and DELETE /users/:id', () => {
-  test('reads, changes and removes one user, and answers 404 once it is gone', async () => {
-    await signUp(ada)
-    expect((await api().users({ id: 1 }).get()).data).toMatchObject(ada)
-    expect((await api().users({ id: 1 }).patch({ name: 'Ada King' })).data).toMatchObject({ name: 'Ada King' })
-    expect((await api().users({ id: 1 }).patch({})).status).toBe(422)
-    expect((await api().users({ id: 1 }).delete()).status).toBe(204)
-    expect((await api().users({ id: 1 }).get()).status).toBe(404)
+describe('GET and PATCH /users/:id', () => {
+  test('reads and changes the own user, and a bad id is a 422', async () => {
+    const { call, cookie } = await signedIn()
+    expect((await call({ method: 'GET', path: '/users/1', cookie })).body).toMatchObject({ email: ada.email })
+    const patched = await call({ method: 'PATCH', path: '/users/1', cookie, body: { name: 'Ada King' } })
+    expect(patched.body).toMatchObject({ name: 'Ada King' })
+    expect((await call({ method: 'PATCH', path: '/users/1', cookie, body: {} })).status).toBe(422)
+    expect((await call({ method: 'GET', path: '/users/abc', cookie })).status).toBe(422)
   })
 
-  test('answers 409 for an email in use, and 422 for a field the caller may not set or a bad id', async () => {
-    await signUp(ada)
-    await signUp({ name: 'Grace Hopper', email: 'grace@example.com' })
-    expect((await api().users({ id: 2 }).patch({ email: ada.email })).status).toBe(409)
-    const res = await raw('/users/2', {
-      method: 'PATCH',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ emailVerified: true }),
-    })
+  test('refuses a field the caller may not set with a 422 problem', async () => {
+    const { call, cookie } = await signedIn()
+    const res = await call({ method: 'PATCH', path: '/users/1', cookie, body: { emailVerified: true } })
     expect(res.status).toBe(422)
     expect(res.headers.get('content-type')).toStartWith('application/problem+json')
-    expect((await raw('/users/abc')).status).toBe(422)
+  })
+
+  test('the e-mail is read-only: an email key is refused and the e-mail stays (AC-49)', async () => {
+    const { call, cookie } = await signedIn()
+    const res = await call({ method: 'PATCH', path: '/users/1', cookie, body: { email: 'new@example.com' } })
+    expect(res.status).toBe(422)
+    const both = await call({ method: 'PATCH', path: '/users/1', cookie, body: { name: 'Ada King', email: 'x@y.com' } })
+    expect(both.status).toBe(422)
+    expect((await call({ method: 'GET', path: '/users/1', cookie })).body).toMatchObject({ email: ada.email })
+  })
+
+  test('a 422 echoes no input: a hostile unknown key never comes back', async () => {
+    const { call, cookie } = await signedIn()
+    const hostile = '<img src=x onerror=alert(1)>'
+    const body = await call({ method: 'PATCH', path: '/users/1', cookie, body: { [hostile]: 1 } })
+    const query = await call({ method: 'GET', path: `/users?${encodeURIComponent(hostile)}=1`, cookie })
+    for (const res of [body, query]) {
+      expect(res.status).toBe(422)
+      expect(JSON.stringify(res.body)).not.toContain('onerror')
+      const { errors } = res.body as { errors: { path: string[]; message: string }[] }
+      expect(errors.every((e) => Array.isArray(e.path))).toBe(true)
+    }
+  })
+
+  test('no session is a 401 before any validation, even with a bad body or id', async () => {
+    const { call } = await signedIn()
+    expect((await call({ method: 'PATCH', path: '/users/abc', body: { email: 1 } })).status).toBe(401)
+    expect((await call({ method: 'GET', path: '/users?limit=0' })).status).toBe(401)
   })
 
   test('sends dates as ISO strings, which Eden reads back as Date, the type the contract declares', async () => {
-    await signUp(ada)
-    const json = (await (await raw('/users/1')).json()) as { createdAt: unknown }
+    const { call, cookie } = await signedIn()
+    const json = (await call({ method: 'GET', path: '/users/1', cookie })).body as { createdAt: unknown }
     expect(json.createdAt).toBeString()
     expect(new Date(json.createdAt as string).toISOString()).toBe(json.createdAt as string)
-    expect((await api().users({ id: 1 }).get()).data?.createdAt).toBeInstanceOf(Date)
+    const api = treaty(createApiApp(deps(), { webOrigin: TEST_WEB_URL }), { headers: { cookie } })
+    expect((await api.users({ id: 1 }).get()).data?.createdAt).toBeInstanceOf(Date)
   })
 
   test('answers only the public fields', async () => {
-    await signUp(ada)
-    const body = (await (await raw('/users/1')).json()) as object
-    expect(Object.keys(body).sort()).toEqual(Object.keys(userResponse.shape).sort())
+    const { call, cookie } = await signedIn()
+    const { body } = await call({ method: 'GET', path: '/users/1', cookie })
+    expect(Object.keys(body as object).sort()).toEqual(Object.keys(userResponse.shape).sort())
   })
 })
 
 describe('GET /health', () => {
   test('is ok', async () => {
-    expect((await api().health.get()).data).toEqual({ status: 'ok' })
+    const api = treaty(createApiApp(deps(), { webOrigin: TEST_WEB_URL }))
+    expect((await api.health.get()).data).toEqual({ status: 'ok' })
   })
 })

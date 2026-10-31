@@ -1,64 +1,71 @@
-import { Elysia } from 'elysia'
-import { z } from 'zod'
+import type { Auth } from '@tc96/auth'
 import type { Database } from '@tc96/database'
+import { Elysia } from 'elysia'
 import { problem, problemSchema } from '../../utils/problem'
+import { workspacePlugin } from '../../utils/workspace'
 import { UsersModel } from './model'
-import { deleteUser, getUserById, listUsers, updateUser } from './service'
+import { getWorkspaceUser, listWorkspaceUsers, updateOwnUser } from './service'
 
-const notFound = (id: number) => problem(404, 'User not found', { detail: `No user with id ${id}` })
-const emailTaken = (email?: string) => problem(409, 'Email already in use', { detail: email })
+// Neither body carries the id or the email of the request: an answer never echoes what was asked.
+const notFound = () => problem(404, 'User not found')
+const emailTaken = () => problem(409, 'Email already in use', { code: 'email-taken' })
 
 /**
- * The users controller: one Elysia instance with the routes, and nothing else. Each handler
- * validates through the model, calls the service with what it destructured, and turns the answer
- * into a status. Every expected failure is returned with `status()`, so Eden types it.
+ * The users controller. Every route is guarded by the `workspace` macro (deny by default, OWASP ASVS 4.1.5 and
+ * 4.2.1): a read answers only the members of the caller's workspace, and a write only the caller's own user.
  *
  * - `undefined` from the service becomes a 404, `'email-taken'` a 409.
  * - No `POST`: Better Auth creates every user, on `/api/auth/sign-up/email`, with an account.
+ * - No `DELETE`: removing a user would delete its memberships, and a member is archived, never deleted (AC-19).
  * - Every status a route answers is declared in `response`, or the OpenAPI spec omits it.
  * - Responses are validated against `UsersModel.user`, so only the fields of `userResponse` leave.
  */
-export const usersModule = (db: Database) =>
+export const usersModule = (db: Database, auth: Auth) =>
   new Elysia({ prefix: '/users', detail: { tags: ['users'] } })
-    .get('', ({ query }) => listUsers(db, query), {
+    .use(workspacePlugin(db, auth))
+    .get('', ({ query, userId, organizationId }) => listWorkspaceUsers(db, { userId, organizationId }, query), {
+      workspace: true,
       query: UsersModel.listQuery,
-      response: { 200: UsersModel.page, 422: problemSchema },
-      detail: { summary: 'List users, paginated', operationId: 'listUsers' },
+      response: { 200: UsersModel.page, 401: problemSchema, 403: problemSchema, 422: problemSchema },
+      detail: { summary: 'List the users of the workspace, paginated', operationId: 'listUsers' },
     })
-    .get('/:id', async ({ params: { id }, status }) => (await getUserById(db, id)) ?? status(404, notFound(id)), {
-      params: UsersModel.params,
-      response: { 200: UsersModel.user, 404: problemSchema, 422: problemSchema },
-      detail: { summary: 'Get a user by id', operationId: 'getUser' },
-    })
+    .get(
+      '/:id',
+      async ({ params: { id }, userId, organizationId, status }) =>
+        (await getWorkspaceUser(db, { userId, organizationId }, id)) ?? status(404, notFound()),
+      {
+        workspace: true,
+        params: UsersModel.params,
+        response: {
+          200: UsersModel.user,
+          401: problemSchema,
+          403: problemSchema,
+          404: problemSchema,
+          422: problemSchema,
+        },
+        detail: { summary: 'Get a user of the workspace by id', operationId: 'getUser' },
+      },
+    )
     .patch(
       '/:id',
-      async ({ params: { id }, body, status }) => {
-        const user = await updateUser(db, { id, patch: body })
-        if (user === 'email-taken') return status(409, emailTaken(body.email))
-        return user ?? status(404, notFound(id))
+      async ({ params: { id }, body, userId, organizationId, status }) => {
+        const user = await updateOwnUser(db, { userId, organizationId }, { id, patch: body })
+        if (user === 'email-taken') return status(409, emailTaken())
+        return user ?? status(404, notFound())
       },
       {
+        workspace: true,
         params: UsersModel.params,
         body: UsersModel.updateBody,
         response: {
           200: UsersModel.user,
           400: problemSchema,
+          401: problemSchema,
+          403: problemSchema,
           404: problemSchema,
           409: problemSchema,
           422: problemSchema,
         },
-        detail: { summary: 'Change some fields of a user', operationId: 'updateUser' },
-      },
-    )
-    .delete(
-      '/:id',
-      async ({ params: { id }, status }) => {
-        if (!(await deleteUser(db, id))) return status(404, notFound(id))
-        return status(204, undefined)
-      },
-      {
-        params: UsersModel.params,
-        response: { 204: z.undefined(), 404: problemSchema, 422: problemSchema },
-        detail: { summary: 'Delete a user', operationId: 'deleteUser' },
+        detail: { summary: 'Change some fields of the caller own user', operationId: 'updateUser' },
       },
     )

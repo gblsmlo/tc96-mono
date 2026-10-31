@@ -15,6 +15,13 @@ export const authPlugin = (auth: Auth) =>
     .all('/api/auth/*', ({ request }) => auth.handler(request), { parse: 'none', detail: { hide: true } })
     .macro({
       auth: {
+        // Elysia validates before `resolve`; `transform` runs first, so a request with no session is a 401 even
+        // when its body or query is invalid (deny by default). A thrown status keeps the answer it carries.
+        async transform({ set, status, request: { headers } }) {
+          if (await auth.api.getSession({ headers })) return
+          set.headers['content-type'] = PROBLEM_CONTENT_TYPE
+          throw status(401, problem(401, 'Unauthorized'))
+        },
         async resolve({ set, status, request: { headers } }) {
           const session = await auth.api.getSession({ headers })
           // A resolve that answers skips the app's onAfterHandle, so it sets the content type itself.

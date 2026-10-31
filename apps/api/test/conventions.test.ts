@@ -90,14 +90,19 @@ describe('CORS', () => {
 
 describe('problem bodies and no-store', () => {
   test('an invalid body answers 422 with errors[].path, an unknown route 404, both no-store', async () => {
-    const invalid = await caller()({ method: 'GET', path: '/users?limit=0' })
+    // /users needs a session in a workspace, so an invalid body goes to a route open to anyone: sign-up's own
+    // validation is Better Auth's, the api's is the workspace create (a session only, no workspace yet).
+    const call = caller()
+    const cookie = await signIn(call, ada)
+    const invalid = await call({ method: 'POST', path: '/workspaces', body: { name: 'x', slug: 'A' }, cookie })
     expect(invalid.status).toBe(422)
     expect(invalid.headers.get('content-type')).toStartWith('application/problem+json')
     expect(invalid.headers.get('cache-control')).toBe('no-store')
     expect(invalid.body).toMatchObject({ type: 'about:blank', title: 'Invalid request', status: 422 })
-    const { errors } = invalid.body as { errors: { path: string; message: string }[] }
+    const { errors } = invalid.body as { errors: { path: string[]; message: string }[] }
     expect(errors.length).toBeGreaterThan(0)
-    expect(errors[0]?.path).toBeString()
+    expect(errors.map((error) => error.path)).toContainEqual(['slug'])
+    expect(errors.every((error) => error.path.every((key) => typeof key === 'string'))).toBe(true)
 
     const missing = await caller()({ method: 'GET', path: '/nope' })
     expect(missing.status).toBe(404)
