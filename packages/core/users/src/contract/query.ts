@@ -14,5 +14,22 @@ export const listUsersQuery = z
 // The `:id` of a user, from a path (a string) or from a server function (a number).
 export const userIdParams = z.object({ id: z.coerce.number().int().positive() })
 
+// The write rules, once. The table-bound `createUserBody` and `updateUserBody` (user.ts) take their keys and
+// their rules from this object, so the browser form and the api cannot drift (ADR-0006).
+export const userFieldRules = {
+  name: z.string().trim().min(2).max(120),
+  email: z.string().trim().toLowerCase().pipe(z.email()),
+}
+
+export const userWriteInput = z.object(userFieldRules).strict()
+export const createUserInput = userWriteInput
+
+// `{}` is refused: `set()` would throw "No values to set". `.refine()` goes last.
+export const updateUserInput = z
+  .object(userFieldRules)
+  .partial()
+  .strict()
+  .refine((body) => Object.keys(body).length > 0, { message: 'Send at least one field' })
+
 export type ListUsersQuery = z.infer<typeof listUsersQuery>
 export type UserIdParams = z.infer<typeof userIdParams>
