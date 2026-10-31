@@ -22,7 +22,8 @@ exactly the web and admin origins, sets the cookie domain from env, and boots wi
 - Env (`apps/api/src/env.ts`, `.env.example`): `WEB_URL`, `ADMIN_URL` required URLs; `AUTH_COOKIE_DOMAIN` optional
   hostname (`''` = absent); `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_R2_ACCESS_KEY_ID`, `CLOUDFLARE_R2_SECRET_ACCESS_KEY`,
   `CLOUDFLARE_R2_BUCKET` optional.
-- `ApiDeps { db: Database; auth: Auth; storage: StorageClient | null }` (L3f adds `adapters`); `createApiApp(deps)`;
+- `ApiDeps { db: Database; auth: Auth; storage: StorageClient | null }` (L3f adds `adapters`); `createApiApp(deps, config)` with
+  `ApiConfig { webOrigin }` kept apart from the dependencies (owner, 2026-10-31, after the L3a review);
   `export type App`.
 - Every response: `Cache-Control: no-store`; errors as the problem body (vocabulary), `application/problem+json`;
   validation 422 with `errors[].path`, parse 400, unknown route 404, otherwise 500.
