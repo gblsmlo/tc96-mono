@@ -76,6 +76,8 @@ G1 and G2 hold on every layer's pull request, from L1a on. G3 on the layers mark
 
 Every layer's Surface also covers `bun.lock`, and the workspace `package.json` files where it adds or catalogs a
 dependency: the lockfile changes whenever a package is added (owner, 2026-10-31, after the L1a and L2g reviews).
+A layer that creates a package also owns its scaffolding: `package.json`, `tsconfig.json`, `README.md` and the
+`src/index.ts` barrel (owner, 2026-10-31, after the L1d review).
 
 | Layer | Goal | Owner | Depends on | File | Status | PR |
 | --- | --- | --- | --- | --- | --- | --- |
