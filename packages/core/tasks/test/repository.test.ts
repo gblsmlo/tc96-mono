@@ -310,6 +310,61 @@ describe('registry and adapter', () => {
   })
 })
 
+describe('what a caller cannot read or set', () => {
+  test('titles of a restricted task are not given to a bystander', async () => {
+    const open = await made({ title: 'Aberta' })
+    const closed = await made({ title: 'Reservada', visibility: 'restricted', assigneeUserId: a.adminId })
+    expect(await taskAdapter.titles(db, bystander(), [closed.id])).toEqual(new Map())
+    expect(await taskAdapter.titles(db, bystander(), [open.id, closed.id])).toEqual(new Map([[open.id, 'Aberta']]))
+    expect(await taskAdapter.titles(db, assignee(), [closed.id])).toEqual(new Map([[closed.id, 'Reservada']]))
+  })
+
+  test('createTask ignores keys outside the contract, on an object that skipped it', async () => {
+    const raw = {
+      title: 'Crua',
+      archivedAt: new Date(),
+      createdByUserId: a.memberId,
+      createdAt: new Date('2000-01-01'),
+      updatedAt: new Date('2000-01-01'),
+      completedAt: new Date(),
+      organizationId: b.organizationId,
+    }
+    const created = await createTask(db, creator(), raw as never)
+    if (typeof created === 'string') throw new Error('setup')
+    expect(created).toMatchObject({ createdByUserId: a.ownerId, archivedAt: null, completedAt: null })
+    expect(created.createdAt.getFullYear()).toBeGreaterThan(2000)
+    expect((await rowOf(created.id)).organizationId).toBe(a.organizationId)
+  })
+
+  test('updateTask ignores keys outside the contract, and a patch of only those changes nothing', async () => {
+    const task = await made()
+    const before = await rowOf(task.id)
+    const raw = {
+      archivedAt: new Date(),
+      createdByUserId: a.memberId,
+      createdAt: new Date('2000-01-01'),
+      updatedAt: new Date('2000-01-01'),
+      organizationId: b.organizationId,
+    }
+    expect(await updateTask(db, creator(), task.id, raw as never)).toMatchObject({ id: task.id, archivedAt: null })
+    expect(await rowOf(task.id)).toEqual(before)
+    await updateTask(db, creator(), task.id, { ...raw, title: 'Nova' } as never)
+    expect(await rowOf(task.id)).toMatchObject({
+      title: 'Nova',
+      archivedAt: null,
+      createdByUserId: a.ownerId,
+      organizationId: a.organizationId,
+      createdAt: before.createdAt,
+    })
+  })
+
+  test('an unknown sort falls back to the default', async () => {
+    const task = await made()
+    const result = await listTasks(db, creator(), { ...query(), sort: 'constructor' } as never)
+    expect(result.items.map((item) => item.id)).toEqual([task.id])
+  })
+})
+
 describe('the tasks seed', () => {
   test('C47: passes the tasks contract and covers each status, type and priority', async () => {
     const workspace = await seedWorkspace(db)

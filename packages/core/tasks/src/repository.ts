@@ -20,6 +20,8 @@ import {
 import {
   CREATOR_ONLY_FIELDS,
   type CreateTaskBody,
+  createTaskShape,
+  updateTaskShape,
   type ListTasksQuery,
   type TaskResponse,
   type UpdateTaskBody,
@@ -87,6 +89,17 @@ const readableBy = (scope: Scope): SQL | undefined =>
     ),
   )
 
+// Only the keys a client may set, as the contract's shapes name them, and only those the input carries: an object that
+// skipped the contract cannot write `archivedAt`, `createdByUserId`, `createdAt` or `updatedAt` (AC-26).
+function settable<T extends object>(shape: object, input: T): T {
+  const source = input as Record<string, unknown>
+  return Object.fromEntries(
+    Object.keys(shape)
+      .filter((key) => source[key] !== undefined)
+      .map((key) => [key, source[key]]),
+  ) as T
+}
+
 const toResponse = ({ organizationId: _omitted, ...row }: TaskRow): TaskResponse => row as TaskResponse
 
 async function isActiveMember(tx: Tx | Database, scope: Scope, userId: number): Promise<boolean> {
@@ -114,7 +127,7 @@ export async function createTask(
     const [row] = await tx
       .insert(tasks)
       .values({
-        ...body,
+        ...settable(createTaskShape, body),
         id,
         organizationId: scope.organizationId,
         createdByUserId: scope.userId,
@@ -182,7 +195,7 @@ export async function listTasks(
       .select(responseColumns)
       .from(tasks)
       .where(where)
-      .orderBy(SORTS[sort ?? '-createdAt'], desc(tasks.id))
+      .orderBy(sort !== undefined && Object.hasOwn(SORTS, sort) ? SORTS[sort] : SORTS['-createdAt'], desc(tasks.id))
       .limit(limit)
       .offset(offset),
     db.$count(tasks, where),
@@ -262,9 +275,7 @@ export async function updateTask(
     if (typeof locked === 'string') return locked
     const { row, writer } = locked
 
-    const values = Object.fromEntries(Object.entries(patch).filter(([, value]) => value !== undefined)) as Partial<
-      typeof tasks.$inferInsert
-    >
+    const values: Partial<typeof tasks.$inferInsert> = settable(updateTaskShape, patch)
     const changesCreatorField = CREATOR_ONLY_FIELDS.some(
       (field) => field in values && !sameValue(values[field], row[field]),
     )
@@ -312,7 +323,7 @@ export const taskAdapter: RecordAdapter = {
     const rows = await db
       .select({ id: tasks.id, title: tasks.title })
       .from(tasks)
-      .where(and(inArray(tasks.id, ids), eq(tasks.organizationId, scope.organizationId)))
+      .where(and(inArray(tasks.id, ids), readableBy(scope)))
     return new Map(rows.map((row) => [row.id, row.title]))
   },
   async readable(db, scope, ids) {
