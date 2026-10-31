@@ -83,6 +83,9 @@ A layer that adds a contract also adds its rows to the shared parity test
 Where a Surface lists `packages/infra/database/src/seeds`, the layer writes only `seeds/<its domain>.ts` and adds its own
 line to `seeds/index.ts` and `seeds/run.ts`; layers sharing that folder run side by side, and the orchestrator merges
 those shared lines (owner, 2026-10-31).
+A cross-cutting layer that needs a record-type constant (I04 bans the literals in its `src/`) adds it to the registry,
+`packages/core/records/src/contract/query.ts` (as `ACTIVITY_SUBJECT_TYPES` was), with its parity row (owner, 2026-10-31,
+L2h gap).
 
 | Layer | Goal | Owner | Depends on | File | Status | PR |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -100,7 +103,7 @@ those shared lines (owner, 2026-10-31).
 | L2c | record registry writes and the activity trail | backend-developer | L1g | `plans/L2c-records-activity-core.md` | merged | [#17](https://github.com/gblsmlo/tc96-mono/pull/17) |
 | L2d † | task repository with visibility, writers, fields and archive | backend-developer | L2c | `plans/L2d-tasks-repository.md` | running | — |
 | L2e | task checklist repository | backend-developer | L2d | `plans/L2e-task-checklist.md` | planned | — |
-| L2f | agenda and notes repositories | backend-developer | L2c | `plans/L2f-agenda-notes-repository.md` | planned | — |
+| L2f | agenda and notes repositories | backend-developer | L2c | `plans/L2f-agenda-notes-repository.md` | running | — |
 | L2g † | optional R2 storage client with `stat` | backend-developer | L1a | `plans/L2g-storage-client.md` | merged | [#5](https://github.com/gblsmlo/tc96-mono/pull/5) |
 | L2h † | documents repository: reserve, confirm on stored bytes, workspace quota, read through target | backend-developer | L2c, L2g | `plans/L2h-documents-repository.md` | running | — |
 | L2i | tag catalog and tag applications | backend-developer | L2c | `plans/L2i-tags-repository.md` | planned | — |
