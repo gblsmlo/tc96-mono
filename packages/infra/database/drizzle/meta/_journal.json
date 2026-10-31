@@ -36,6 +36,13 @@
       "when": 1793467286965,
       "tag": "0004_agenda_notes",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1793467990818,
+      "tag": "0005_documents_activity",
+      "breakpoints": true
     }
   ]
 }
