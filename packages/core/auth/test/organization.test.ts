@@ -1,23 +1,19 @@
-import { afterEach, describe, expect, test } from 'bun:test'
+import { describe, expect, test } from 'bun:test'
 import { accounts, members, organizations, users } from '@tc96/database/schemas'
-import { createTestDb, seedWorkspaces } from '@tc96/database/testing'
+import { seedWorkspaces } from '@tc96/database/testing'
 import { organization } from 'better-auth/plugins/organization'
 import { and, eq } from 'drizzle-orm'
 import { MEMBERSHIP_LIMIT } from '../src'
 import { createTestAuth } from '../src/testing'
+import { freshDb } from './db'
 
 // The organization plugin as the workspace: its rules (ADR-0001 §1) and its closed HTTP surface (§7), on PGlite.
 
 const origin = 'http://localhost:3000'
 const password = 'correct horse battery'
-const open: Array<() => Promise<void>> = []
-afterEach(async () => {
-  await Promise.all(open.splice(0).map((close) => close()))
-})
 
 async function setup(options: Parameters<typeof createTestAuth>[1] = {}) {
-  const db = await createTestDb()
-  open.push(() => db.$client.close())
+  const db = await freshDb()
   const auth = createTestAuth(db, options)
   const { a, b } = await seedWorkspaces(db)
   const hash = (await auth.$context).password.hash

@@ -13,7 +13,13 @@ export const SEED_PASSWORD = 'tc96-dev-password'
 // Each user gets the `credential` account Better Auth's sign-up writes (`accountId` is the user id,
 // the password hashed with Better Auth's own `hashPassword`), so a seeded user can sign in. One
 // hash serves every account: scrypt is slow on purpose.
-export const seedUsers = async (db: Database, count = 20) => {
+//
+// `hashPassword` defaults to Better Auth's; a test passes a fast one, since this package imports no core package.
+export const seedUsers = async (
+  db: Database,
+  count = 20,
+  { hashPassword: hash = hashPassword }: { hashPassword?: (password: string) => Promise<string> } = {},
+) => {
   const seededAt = new Date()
   await seed(db, { users }, { seed: 1 }).refine((f) => ({
     users: {
@@ -28,7 +34,7 @@ export const seedUsers = async (db: Database, count = 20) => {
       },
     },
   }))
-  const password = await hashPassword(SEED_PASSWORD)
+  const password = await hash(SEED_PASSWORD)
   const ids = await db.select({ id: users.id }).from(users)
   await db
     .insert(accounts)

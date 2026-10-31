@@ -62,7 +62,7 @@ sweep was rerun. No `AC-*` moves to the next delivery, and none waits on a gap.
 | AC-48 | C124 (L4b), C134 (L4d) | permission |
 | AC-49 † | C131 (L4c) | profile has no input |
 | AC-50 | C35 (L2b), C47 (L2d), C56 (L2f), C65 (L2h), C70 (L2i), C74 (L2j), C164 (L5), C166 (L6) | empty (fresh clone, no storage) |
-| AC-51 | C02 (L1a), C165 (L6) | empty (no storage, no Postgres for `test`) |
+| AC-51 | C02 (L1a), C218 (L2a.1), C165 (L6) | empty (no storage, no Postgres for `test`) |
 | AC-52 | C01 (L1a) | planted term |
 | AC-53 | C03 (L1b), C04 (L1b) | each upward direction |
 | AC-54 | C57 (L2g), C167 (L6) | — |
@@ -98,6 +98,9 @@ sweep was rerun. No `AC-*` moves to the next delivery, and none waits on a gap.
 | G1 | `bun run lint`, `vp check`, `bun run typecheck` clean on the layer's surface — on **every** layer's pull request, from L1a | static |
 | G2 | `bun run test` green, every suite — on **every** layer's pull request, from L1a | unit · integration · component |
 | G3 | devops-security reviews beside the reviewer on L2a, L2b, L2d, L2g, L2h, L3a, L3b, L3e, L3g, L4a, L4b (auth, sessions, cookies, closed plugin surface, tenancy guard, task visibility, signed URLs, stored objects) | review |
+
+Fast lane L2a.1 (no behavior change) adds I59 (production keeps scrypt), I60 (wrong password refused under the test
+hasher), I61 (seeded users sign in) and I62 (root `bun run test` green three runs in a row) — owner, 2026-10-31.
 
 ### Met when
 
