@@ -82,7 +82,7 @@ dependency: the lockfile changes whenever a package is added (owner, 2026-10-31,
 | L1a | test environment, DOM preload, lint direction and vocabulary scan every later gate runs in | backend-developer | — | `plans/L1a-test-harness.md` | merged | [#3](https://github.com/gblsmlo/tc96-mono/pull/3) |
 | L1b | every parttens pattern installed in five design-system packages, generated and never hand-edited | frontend-developer | L1a | `plans/L1b-design-system.md` | running | — |
 | L1c | workspace, membership and `records` tables; workspaces, records, shared contracts; table-free runtime surface | backend-developer | L1a | `plans/L1c-workspace-records-model.md` | merged | [#4](https://github.com/gblsmlo/tc96-mono/pull/4) |
-| L1d | task and checklist tables and the tasks contract | backend-developer | L1c | `plans/L1d-tasks-model.md` | planned | — |
+| L1d | task and checklist tables and the tasks contract | backend-developer | L1c | `plans/L1d-tasks-model.md` | running | — |
 | L1e | agenda and notes tables and contracts | backend-developer | L1d | `plans/L1e-agenda-notes-model.md` | planned | — |
 | L1f | documents and activity tables and contracts | backend-developer | L1e | `plans/L1f-documents-activity-model.md` | planned | — |
 | L1g | tags, links and saved-views tables and contracts | backend-developer | L1f | `plans/L1g-tags-links-views-model.md` | planned | — |
