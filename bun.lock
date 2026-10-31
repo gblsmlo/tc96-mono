@@ -88,12 +88,52 @@
         "typescript": "catalog:",
       },
     },
+    "packages/core/records": {
+      "name": "@tc96/records",
+      "version": "0.0.0",
+      "dependencies": {
+        "@tc96/database": "workspace:*",
+        "zod": "catalog:",
+      },
+      "devDependencies": {
+        "@tc96/config": "workspace:*",
+        "@types/bun": "catalog:",
+        "typescript": "catalog:",
+      },
+    },
+    "packages/core/shared": {
+      "name": "@tc96/shared",
+      "version": "0.0.0",
+      "dependencies": {
+        "zod": "catalog:",
+      },
+      "devDependencies": {
+        "@tc96/config": "workspace:*",
+        "@tc96/database": "workspace:*",
+        "@types/bun": "catalog:",
+        "typescript": "catalog:",
+      },
+    },
     "packages/core/users": {
       "name": "@tc96/users",
       "version": "0.0.0",
       "dependencies": {
         "@tc96/database": "workspace:*",
         "drizzle-orm": "catalog:",
+        "zod": "catalog:",
+      },
+      "devDependencies": {
+        "@electric-sql/pglite": "catalog:",
+        "@tc96/config": "workspace:*",
+        "@types/bun": "catalog:",
+        "typescript": "catalog:",
+      },
+    },
+    "packages/core/workspaces": {
+      "name": "@tc96/workspaces",
+      "version": "0.0.0",
+      "dependencies": {
+        "@tc96/database": "workspace:*",
         "zod": "catalog:",
       },
       "devDependencies": {
@@ -666,11 +706,17 @@
 
     "@tc96/observability": ["@tc96/observability@workspace:packages/infra/observability"],
 
+    "@tc96/records": ["@tc96/records@workspace:packages/core/records"],
+
+    "@tc96/shared": ["@tc96/shared@workspace:packages/core/shared"],
+
     "@tc96/storage": ["@tc96/storage@workspace:packages/infra/storage"],
 
     "@tc96/users": ["@tc96/users@workspace:packages/core/users"],
 
     "@tc96/web": ["@tc96/web@workspace:apps/web"],
+
+    "@tc96/workspaces": ["@tc96/workspaces@workspace:packages/core/workspaces"],
 
     "@testing-library/dom": ["@testing-library/dom@10.4.2", "", { "dependencies": { "@babel/code-frame": "^7.10.4", "@babel/runtime": "^7.12.5", "@types/aria-query": "^5.0.1", "aria-query": "5.3.0", "dom-accessibility-api": "^0.5.9", "lz-string": "^1.5.0", "picocolors": "1.1.1", "pretty-format": "^27.0.2" } }, "sha512-yzr2S9HyAIdhz2/6qHgbs665Q7PKVcDF05vsOlHPxG1mo36gKVesdYVeDLnXgfjJ03CrKRk08knc6+E/9m8v2Q=="],
 

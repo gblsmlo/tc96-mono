@@ -1,0 +1,163 @@
+import { describe, expect, test } from 'bun:test'
+import * as schema from '@tc96/database/schemas'
+import { existsSync, readdirSync } from 'node:fs'
+import { join } from 'node:path'
+
+// Invariants over the contract of every core package, now and later (I03, I46, I47): each package that keeps
+// a `src/contract/` is found by listing `packages/core`, so a new one is held to them with no edit here,
+// except where a decision is needed: a fixture for a new write input, the pgEnum of a new vocabulary.
+
+type Module = Record<string, unknown>
+type Zod = { safeParse(input: unknown): { success: boolean; data?: unknown } }
+
+const coreRoot = join(import.meta.dir, '..', '..')
+const packages = readdirSync(coreRoot).filter((name) => existsSync(join(coreRoot, name, 'src', 'contract')))
+
+const load = async (pkg: string, file: string): Promise<Module | undefined> => {
+  const path = join(coreRoot, pkg, 'src', 'contract', file)
+  return existsSync(path) ? ((await import(path)) as Module) : undefined
+}
+
+const isSchema = (value: unknown): value is Zod =>
+  typeof value === 'object' && value !== null && 'safeParse' in value && typeof value.safeParse === 'function'
+
+// The keys of an object schema, `undefined` for any other kind (a pipe, a union).
+const keysOf = (value: unknown): string[] | undefined => {
+  const shape = (value as { shape?: Record<string, unknown> }).shape
+  return shape ? Object.keys(shape).sort() : undefined
+}
+
+const contracts = await Promise.all(
+  packages.map(async (pkg) => ({ pkg, index: await load(pkg, 'index.ts'), query: await load(pkg, 'query.ts') })),
+)
+
+describe('I03: no request schema carries a workspace key', () => {
+  const requestName = /(Body|Query|Params|Input)$/
+  const forbidden = ['organizationId', 'organization_id', 'slug']
+  // A slug that names a workspace to create, not one that selects a workspace.
+  const namesAWorkspace = ['createWorkspaceInput', 'createWorkspaceBody']
+
+  test('there is a contract to check', () => {
+    expect(packages).toContain('users')
+    expect(packages).toContain('workspaces')
+  })
+
+  for (const { pkg, index, query } of contracts) {
+    test(`@tc96/${pkg}`, () => {
+      const offenders: string[] = []
+      for (const [name, value] of Object.entries({ ...index, ...query })) {
+        if (!requestName.test(name) || !isSchema(value)) continue
+        for (const key of keysOf(value) ?? []) {
+          if (forbidden.includes(key) && !(key === 'slug' && namesAWorkspace.includes(name))) {
+            offenders.push(`${name}.${key}`)
+          }
+        }
+      }
+      expect(offenders).toEqual([])
+    })
+  }
+})
+
+describe('I46: a write input and its door schema are one rule', () => {
+  // A valid and an invalid body for each write input. A new input without a row fails, so the author decides.
+  const fixtures: Record<string, { valid: unknown[]; invalid: unknown[] }> = {
+    createUserInput: {
+      valid: [{ name: ' Ada Lovelace ', email: ' ADA@Example.com ' }],
+      invalid: [
+        {},
+        { name: 'A', email: 'ada@example.com' },
+        { name: 'Ada', email: 'not-an-email' },
+        { name: 'Ada', email: 'ada@example.com', id: 7 },
+      ],
+    },
+    updateUserInput: {
+      valid: [{ name: 'Ada King' }, { email: 'ada@example.com' }],
+      invalid: [{}, { name: 'A' }, { email: 'nope' }, { id: 1 }],
+    },
+    createWorkspaceInput: {
+      valid: [{ name: ' Studio ', slug: 'studio-1' }],
+      invalid: [
+        {},
+        { name: 'S', slug: 'studio' },
+        { name: 'Studio', slug: 'Studio' },
+        { name: 'Studio', slug: 'admin' },
+        { name: 'Studio', slug: 'studio', organizationId: 1 },
+      ],
+    },
+    renameWorkspaceInput: {
+      valid: [{ name: 'Studio' }],
+      invalid: [{}, { name: 'S' }, { name: 'Studio', slug: 'other' }],
+    },
+    memberRoleInput: {
+      valid: [{ role: 'admin' }, { role: 'owner' }],
+      invalid: [{}, { role: 'root' }, { role: 'admin', userId: 1 }],
+    },
+  }
+
+  for (const { pkg, index, query } of contracts) {
+    const inputs = Object.entries(query ?? {}).filter(([name, value]) => name.endsWith('Input') && isSchema(value))
+    test.each(inputs.map(([name]) => name))(`@tc96/${pkg}: %s`, (name) => {
+      const input = (query as Module)[name] as Zod
+      const bodyName = name.replace(/Input$/, 'Body')
+      // An alias (`userWriteInput` is `createUserInput`) is judged under the name that has a body.
+      const alias = inputs.find(([other, value]) => other !== name && value === input)
+      const door = (index as Module)[bodyName]
+      if (!door && alias && (index as Module)[alias[0].replace(/Input$/, 'Body')]) return
+      expect(door, `${pkg}: ${name} needs a table-bound ${bodyName} in the contract`).toBeDefined()
+      expect(keysOf(door), `${name} and ${bodyName} key sets`).toEqual(keysOf(input) as string[])
+
+      const fixture = fixtures[name]
+      expect(fixture, `add a valid and an invalid fixture for ${name}`).toBeDefined()
+      expect(fixture?.valid.length).toBeGreaterThan(0)
+      expect(fixture?.invalid.length).toBeGreaterThan(0)
+      for (const body of [...(fixture?.valid ?? []), ...(fixture?.invalid ?? [])]) {
+        const fromInput = input.safeParse(body)
+        const fromDoor = (door as Zod).safeParse(body)
+        expect(fromDoor.success, JSON.stringify(body)).toBe(fromInput.success)
+        if (fromInput.success) expect(fromDoor.data).toEqual(fromInput.data)
+      }
+      for (const body of fixture?.valid ?? []) expect(input.safeParse(body).success).toBe(true)
+      for (const body of fixture?.invalid ?? []) expect(input.safeParse(body).success).toBe(false)
+    })
+  }
+})
+
+describe('I47: a vocabulary the database also declares is the same list', () => {
+  const pgEnums = (Object.values(schema) as unknown[]).filter(
+    (value): value is { enumName: string; enumValues: string[] } =>
+      typeof value === 'function' && 'enumValues' in value,
+  )
+  const enumNamed = (enumName: string) => pgEnums.find((candidate) => candidate.enumName === enumName)?.enumValues
+
+  // Each `as const` list of a query.ts, with the pgEnum that declares it; `null` for a list no enum declares.
+  const vocabularies: Record<string, string | null> = {
+    workspaceRoles: 'member_role',
+    RESERVED_SLUGS: null,
+  }
+
+  test('workspaceRoles equals members.role', () => {
+    const roles = (schema.members.role as unknown as { enumValues: string[] }).enumValues
+    expect(roles).toEqual([...vocabulariesOf('workspaces').workspaceRoles!])
+    expect(enumNamed('member_role')).toEqual(roles)
+  })
+
+  function vocabulariesOf(pkg: string): Record<string, readonly string[]> {
+    const query = contracts.find((contract) => contract.pkg === pkg)?.query ?? {}
+    return Object.fromEntries(
+      Object.entries(query).filter(
+        (entry): entry is [string, readonly string[]] =>
+          Array.isArray(entry[1]) && entry[1].every((item) => typeof item === 'string'),
+      ),
+    )
+  }
+
+  for (const { pkg } of contracts) {
+    test(`@tc96/${pkg}: every list is classified, and equals its enum`, () => {
+      for (const [name, values] of Object.entries(vocabulariesOf(pkg))) {
+        expect(Object.keys(vocabularies), `classify ${name}: its pgEnum, or null`).toContain(name)
+        const enumName = vocabularies[name]
+        if (enumName) expect(enumNamed(enumName), `${name} equals ${enumName}`).toEqual([...values])
+      }
+    })
+  }
+})

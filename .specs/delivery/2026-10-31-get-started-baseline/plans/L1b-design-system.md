@@ -24,8 +24,8 @@ as generated code, and an import up the layers fails lint.
   - `@tc96/elements` — registry elements
   - `@tc96/helpers` — React-free helpers (initials and the like)
   - `@tc96/patterns` — **every** pattern of the registry, among them checklist, collection-views, editable,
-    properties, records, rich-text-editor, settings rows, shared, surfaces (`PageStateSurface` with kinds `error`,
-    `not-found`, `permission`)
+    properties, records, rich-text-editor, settings rows, shared, state-surface (`StateSurface` and `StateGuard`, kinds `empty`,
+    `no-result`, `error`, `permission`, `not-found`, as the registry ships them; owner, 2026-10-31)
 - Root `components.json` pointing at the parttens registry, and a root `tsconfig.json` used only by its CLI.
 - Lint layer rules: `patterns → elements → ui → utils` only downward; `helpers` imports no React.
 - Admin and web stylesheets source the patterns and elements (Tailwind `@source`).
