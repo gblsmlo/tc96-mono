@@ -52,6 +52,7 @@ describe('createOptionalStorageClient (I11)', () => {
     for (const missing of Object.keys(config) as (keyof StorageConfig)[]) {
       expect(createOptionalStorageClient({ ...config, [missing]: undefined })).toBeNull()
       expect(createOptionalStorageClient({ ...config, [missing]: '' })).toBeNull()
+      expect(createOptionalStorageClient({ ...config, [missing]: ' \t\n' })).toBeNull()
     }
     expect(createOptionalStorageClient(config)).not.toBeNull()
   })
@@ -72,7 +73,21 @@ describe('keys (I12)', () => {
 
   test('every client call refuses a key not starting with org/', async () => {
     const client = createStorageClient(config, fakeFactory({ 'usr/1/2': 3 }))
-    for (const key of ['usr/1/2', '', '../org/1/2', 'org/../x', 'org//2']) {
+    for (const key of [
+      'usr/1/2',
+      '',
+      '../org/1/2',
+      'org/../x',
+      'org//2',
+      'org/1\\..\\2\\5',
+      'org/1/2\\3',
+      'org/1/2\n',
+      'org/1/2\0',
+      'org/1\t/2',
+      'org/1/2/3',
+      'org/a/2',
+      'org/1/',
+    ]) {
       expect(() => client.presignUpload(key, { contentType: 'text/plain' })).toThrow(StorageKeyError)
       expect(() => client.presignDownload(key)).toThrow(StorageKeyError)
       expect(await rejection(client.stat(key))).toBeInstanceOf(StorageKeyError)
@@ -122,15 +137,15 @@ describe('stat and delete (I48)', () => {
     const server = Bun.serve({
       port: 0,
       fetch: (req) =>
-        new Response(null, { status: req.url.includes('missing') ? 404 : 200, headers: { 'content-length': '5' } }),
+        new Response(null, { status: req.url.endsWith('/org/1/404') ? 404 : 200, headers: { 'content-length': '5' } }),
     })
     try {
       const client = createStorageClient(
         config,
         (o) => new Bun.S3Client({ ...o, endpoint: `http://localhost:${server.port}` }),
       )
-      expect(await client.stat('org/1/missing')).toBeNull()
-      expect(await client.stat('org/1/ok')).toEqual({ size: 5 })
+      expect(await client.stat('org/1/404')).toBeNull()
+      expect(await client.stat('org/1/5')).toEqual({ size: 5 })
     } finally {
       await server.stop(true)
     }

@@ -92,6 +92,6 @@ function contentDisposition(fileName: string): string {
 /** `null` unless all four values are set, so an api without R2 variables boots and its file routes answer 503. */
 export function createOptionalStorageClient(config: Partial<StorageConfig>): StorageClient | null {
   const { accountId, accessKeyId, secretAccessKey, bucket } = config
-  if (!accountId || !accessKeyId || !secretAccessKey || !bucket) return null
+  if (!accountId?.trim() || !accessKeyId?.trim() || !secretAccessKey?.trim() || !bucket?.trim()) return null
   return createStorageClient({ accountId, accessKeyId, secretAccessKey, bucket })
 }

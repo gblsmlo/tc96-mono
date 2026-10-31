@@ -6,14 +6,12 @@ export class StorageKeyError extends Error {
 }
 
 const KEY_PREFIX = 'org/'
+const KEY_SHAPE = /^org\/[0-9]+\/[0-9]+$/
 
 function assertSegment(name: string, value: string | number): string {
-  if (typeof value === 'number' && !Number.isInteger(value)) {
-    throw new StorageKeyError(`${name} must be an integer`)
-  }
   const segment = String(value)
-  if (segment === '' || segment === '.' || segment === '..' || segment.includes('/') || segment.includes('\\')) {
-    throw new StorageKeyError(`${name} is not a valid key segment`)
+  if (!/^[0-9]+$/.test(segment)) {
+    throw new StorageKeyError(`${name} must be a non-negative integer`)
   }
   return segment
 }
@@ -25,13 +23,8 @@ export function documentKey(organizationId: number, documentId: number): string 
 
 /** Every client call goes through this: a key outside a workspace prefix is refused before signing or any request. */
 export function assertKey(key: string): string {
-  if (typeof key !== 'string' || !key.startsWith(KEY_PREFIX)) {
-    throw new StorageKeyError(`key must start with ${KEY_PREFIX}`)
-  }
-  for (const segment of key.split('/')) {
-    if (segment === '' || segment === '.' || segment === '..') {
-      throw new StorageKeyError('key has an empty or relative segment')
-    }
+  if (typeof key !== 'string' || !KEY_SHAPE.test(key)) {
+    throw new StorageKeyError(`key must match ${KEY_PREFIX}<organizationId>/<documentId>`)
   }
   return key
 }
