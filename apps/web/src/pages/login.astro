@@ -1,0 +1,8 @@
+---
+import { LoginIsland } from '../features/auth'
+import AuthLayout from '../layouts/auth-layout.astro'
+---
+
+<AuthLayout title="Entrar">
+  <LoginIsland client:load adminUrl={import.meta.env.PUBLIC_ADMIN_URL} />
+</AuthLayout>
