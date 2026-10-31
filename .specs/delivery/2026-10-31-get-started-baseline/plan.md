@@ -101,13 +101,13 @@ L2h gap).
 | L2a.2 | fast lane: the users seed test and other user-seeding tests hash with the fast test hasher, no timeout raised | backend-developer | L2a.1 | `plans/L2a.2-fast-test-users.md` | merged | [#16](https://github.com/gblsmlo/tc96-mono/pull/16) |
 | L2b † | access decision, workspace creation, rename and member management with owner rules | backend-developer | L2a, L1g | `plans/L2b-workspaces-core.md` | merged | [#13](https://github.com/gblsmlo/tc96-mono/pull/13) |
 | L2c | record registry writes and the activity trail | backend-developer | L1g | `plans/L2c-records-activity-core.md` | merged | [#17](https://github.com/gblsmlo/tc96-mono/pull/17) |
-| L2d † | task repository with visibility, writers, fields and archive | backend-developer | L2c | `plans/L2d-tasks-repository.md` | in-review | — |
+| L2d † | task repository with visibility, writers, fields and archive | backend-developer | L2c | `plans/L2d-tasks-repository.md` | fixing | — |
 | L2e | task checklist repository | backend-developer | L2d | `plans/L2e-task-checklist.md` | planned | — |
 | L2f | agenda and notes repositories | backend-developer | L2c | `plans/L2f-agenda-notes-repository.md` | merged | [#19](https://github.com/gblsmlo/tc96-mono/pull/19) |
 | L2g † | optional R2 storage client with `stat` | backend-developer | L1a | `plans/L2g-storage-client.md` | merged | [#5](https://github.com/gblsmlo/tc96-mono/pull/5) |
-| L2h † | documents repository: reserve, confirm on stored bytes, workspace quota, read through target | backend-developer | L2c, L2g | `plans/L2h-documents-repository.md` | running | — |
-| L2i | tag catalog and tag applications | backend-developer | L2c | `plans/L2i-tags-repository.md` | running | — |
-| L2j | record links and saved views, with their removal | backend-developer | L2c | `plans/L2j-links-views-repository.md` | planned | — |
+| L2h † | documents repository: reserve, confirm on stored bytes, workspace quota, read through target | backend-developer | L2c, L2g | `plans/L2h-documents-repository.md` | fixing | — |
+| L2i | tag catalog and tag applications | backend-developer | L2c | `plans/L2i-tags-repository.md` | in-review | — |
+| L2j | record links and saved views, with their removal | backend-developer | L2c | `plans/L2j-links-views-repository.md` | running | — |
 | L3a † | api conventions, env, auth wiring, CORS, optional storage in the composition root | backend-developer | L2a, L2g | `plans/L3a-api-conventions.md` | merged | [#14](https://github.com/gblsmlo/tc96-mono/pull/14) |
 | L3b † | `workspace` macro and the workspaces, members and me routes | backend-developer | L3a, L2b | `plans/L3b-workspace-routes.md` | merged | [#18](https://github.com/gblsmlo/tc96-mono/pull/18) |
 | L3c | tasks and checklist routes | backend-developer | L3b, L2e | `plans/L3c-tasks-routes.md` | planned | — |

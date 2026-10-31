@@ -26,6 +26,9 @@ without storage, R2 works when configured, and the manual invariants are reporte
 
 ### Must hold
 
+- Stored bytes cannot escape the per-workspace quota: never-confirmed objects are removed (R2 lifecycle on pending keys or a
+  sweep), upload URLs expire quickly, open reservations per member are capped, and an overwrite after confirm is
+  bounded — G3 of L2h, ADR-0003 open questions Q14 and Q19 (owner, 2026-10-31)
 - Deny by default, in order: with no session, malformed JSON answers 401, not 400 (Elysia parses before `transform`);
   for a signed-in user whose access is not `ready`, invalid input answers 403, not 422 (access is checked in `resolve`,
   after validation) — G3 of L3b round 1 (owner, 2026-10-31)
