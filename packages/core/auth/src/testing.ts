@@ -1,6 +1,7 @@
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto'
 import type { Database } from '@tc96/database'
-import { type AuthOptions, createAuth } from './auth'
+import type { AuthOptions } from './auth'
+import { buildAuth } from './builder'
 
 // scrypt is slow on purpose and costs seconds per hash in tests; a salted SHA-256 is enough to prove a wrong
 // password is refused. The `test$` prefix keeps Better Auth's default verifier from accepting it.
@@ -23,9 +24,8 @@ export const testPasswordHasher = {
 
 // Fixed options, so no test reads a developer's .env; an override changes what a test needs to.
 export const createTestAuth = (db: Database, overrides: Partial<AuthOptions> = {}) =>
-  createAuth(db, {
-    secret: 'test-secret-at-least-32-characters-long',
-    baseURL: 'http://localhost:3000',
-    passwordHasher: testPasswordHasher,
-    ...overrides,
-  })
+  buildAuth(
+    db,
+    { secret: 'test-secret-at-least-32-characters-long', baseURL: 'http://localhost:3000', ...overrides },
+    testPasswordHasher,
+  )
