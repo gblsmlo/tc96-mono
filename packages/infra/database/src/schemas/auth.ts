@@ -14,6 +14,8 @@ export const organizations = pgTable('organizations', {
   id: integer().primaryKey().generatedAlwaysAsIdentity(),
   name: text().notNull(),
   slug: text().notNull().unique(),
+  logo: text(),
+  metadata: text(),
   createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
 })
 
