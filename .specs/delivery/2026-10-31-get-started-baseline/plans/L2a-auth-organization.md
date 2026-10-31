@@ -51,6 +51,8 @@ Plugin hook placement, how the limit counts archived rows, how the path list is 
 
 ### Surface, size, done
 
-- **Surface:** `packages/core/auth/`
+- **Surface:** `packages/core/auth/`; widened by the owner on 2026-10-31: `packages/infra/database/src/schemas/auth.ts`
+  and one `db:generate` migration, for the nullable `organizations.logo` and `organizations.metadata` columns the
+  organization plugin requires. L2a resumes only after L1d merges, so migrations stay one at a time
 - **Size:** about 220 lines; backend auth family; G3
 - **Done when:** the checks above green, and G1, G2 and G3 pass on this layer's pull request

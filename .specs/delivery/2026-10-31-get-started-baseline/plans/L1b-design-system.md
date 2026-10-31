@@ -58,6 +58,8 @@ here from what the CLI does.
 ### Surface, size, done
 
 - **Surface:** `packages/{ui,utils,elements,helpers,patterns}/`, `components.json`, root `tsconfig.json`,
-  `vite.config.ts`, `apps/{admin,web}/src/styles`
+  `vite.config.ts`, `apps/{admin,web}/src/styles`; widened by the owner on 2026-10-31: root `test/vocabulary.test.ts`, so
+  the AC-52 scan skips the registry output (`packages/{patterns,elements,helpers}/src/**`, `packages/ui/src/**`),
+  which ADR-0007 makes generated and never hand-edited
 - **Size:** about 250 hand-written lines; registry output is generated and not counted (ADR-0007 §3); frontend family
 - **Done when:** the checks above green, and G1 and G2 pass on this layer's pull request
