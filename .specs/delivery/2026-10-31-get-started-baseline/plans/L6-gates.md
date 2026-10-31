@@ -26,6 +26,10 @@ without storage, R2 works when configured, and the manual invariants are reporte
 
 ### Must hold
 
+- Better Auth's `/api/auth/*` answers (disabled organization paths as plain-text 404, its own 400/403 as `{message, code}`)
+  are not problem+json; decide whether to wrap them or record the exception — G3 of L3b (owner, 2026-10-31)
+- Consider a faster `createTestDb` (a migrated template or snapshot reused per run), since PGlite boot plus migrations
+  costs about 2.2 s per test database — L2a.2 gap (owner, 2026-10-31)
 - The testing-import ban also catches `testing.js` and other extensions (`'**/testing.*'`), and the boundary test plants
   files under per-run unique names or in a temporary copy, never fixed names in the real `src/` — G3 of L2a.1 (owner,
   2026-10-31)
