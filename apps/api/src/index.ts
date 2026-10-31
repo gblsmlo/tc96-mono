@@ -1,21 +1,39 @@
 import { createAuth } from '@tc96/auth'
-import { initLogging, initTracing } from '@tc96/observability/runtime'
-import { createApiApp } from './app'
 import { createDb } from '@tc96/database'
-import { env } from './env'
+import { initLogging, initTracing } from '@tc96/observability/runtime'
+import { createOptionalStorageClient } from '@tc96/storage'
+import { createApiApp } from './app'
+import { parseEnv } from './env'
 
 /**
  * The composition root: the only place that reads the env, starts logging and tracing, opens the
- * database and builds Better Auth on it. Everything below receives `db` and `auth` as arguments.
+ * database, builds Better Auth on it and the optional storage client. Everything below receives
+ * `db`, `auth` and `storage` as arguments.
  */
+const env = parseEnv()
 initLogging({ level: env.LOG_LEVEL, pretty: env.NODE_ENV === 'development' })
 const tracing = initTracing({
   serviceName: env.OTEL_SERVICE_NAME ?? 'tc96-api',
   endpoint: env.OTEL_EXPORTER_OTLP_ENDPOINT,
 })
 const db = createDb(env.DATABASE_URL)
-const auth = createAuth(db, { secret: env.BETTER_AUTH_SECRET, baseURL: env.BETTER_AUTH_URL })
-const app = createApiApp({ db, auth }).listen(env.PORT)
+// An origin, not a URL: `http://localhost:5000/` and `http://localhost:5000` are the same trusted origin.
+const webOrigin = new URL(env.WEB_URL).origin
+const adminOrigin = new URL(env.ADMIN_URL).origin
+const auth = createAuth(db, {
+  secret: env.BETTER_AUTH_SECRET,
+  baseURL: env.BETTER_AUTH_URL,
+  cookieDomain: env.AUTH_COOKIE_DOMAIN,
+  trustedOrigins: [webOrigin, adminOrigin],
+})
+// `null` unless all four Cloudflare values are set: the api boots without R2.
+const storage = createOptionalStorageClient({
+  accountId: env.CLOUDFLARE_ACCOUNT_ID,
+  accessKeyId: env.CLOUDFLARE_R2_ACCESS_KEY_ID,
+  secretAccessKey: env.CLOUDFLARE_R2_SECRET_ACCESS_KEY,
+  bucket: env.CLOUDFLARE_R2_BUCKET,
+})
+const app = createApiApp({ db, auth, storage }, { webOrigin }).listen(env.PORT)
 
 console.log(`api on http://${app.server?.hostname}:${app.server?.port}`)
 

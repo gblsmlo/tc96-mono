@@ -14,10 +14,13 @@
     "test": "bun test"
   },
   "dependencies": {
+    "@elysia/cors": "^1.4.2",
+    "@elysia/openapi": "^1.4.16",
     "@tc96/auth": "workspace:*",
     "@tc96/database": "workspace:*",
     "@tc96/env": "workspace:*",
     "@tc96/observability": "workspace:*",
+    "@tc96/storage": "workspace:*",
     "@tc96/users": "workspace:*",
     "elysia": "1.4.30",
     "zod": "catalog:"
