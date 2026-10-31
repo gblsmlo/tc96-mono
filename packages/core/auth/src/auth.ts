@@ -3,7 +3,7 @@ import * as schema from '@tc96/database/schemas'
 import { createUserBody, updateUserBody } from '@tc96/users/contract'
 import { and, eq, isNull, ne } from 'drizzle-orm'
 import { drizzleAdapter } from 'better-auth/adapters/drizzle'
-import { APIError } from 'better-auth/api'
+import { APIError, createAuthMiddleware } from 'better-auth/api'
 import { betterAuth } from 'better-auth/minimal'
 import { organization } from 'better-auth/plugins/organization'
 import type { z } from 'zod'
@@ -97,6 +97,15 @@ export const createAuth = (db: Database, { secret, baseURL, cookieDomain, truste
     trustedOrigins,
     disabledPaths,
     plugins: [workspaces],
+    hooks: {
+      // `leaveOrganization` runs no organization hook: it deletes the row and counts archived owners.
+      // A global `before` hook runs for `auth.api` calls too, so leaving is refused on every door (AC-19, AC-20).
+      before: createAuthMiddleware(async (ctx) => {
+        if (ctx.path === '/organization/leave') {
+          throw refuse('FORBIDDEN', 'MEMBERS_ARE_ARCHIVED', 'A member is archived, not removed')
+        }
+      }),
+    },
     database: drizzleAdapter(db, { provider: 'pg', schema, usePlural: true }),
     advanced: {
       database: { generateId: 'serial' },

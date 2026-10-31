@@ -133,6 +133,21 @@ describe('the closed plugin surface', () => {
     expect(await db.$count(members, eq(members.userId, a.memberId))).toBe(1)
   })
 
+  test('leaveOrganization is refused server-side, and the membership row stays', async () => {
+    const { db, auth, a, signIn, request } = await setup()
+    const leave = async (userId: number) => {
+      const headers = await signIn(userId)
+      const body = { organizationId: String(a.organizationId) }
+      await expect(auth.api.leaveOrganization({ headers, body })).rejects.toMatchObject({ statusCode: 403 })
+      expect((await request('/organization/leave', { headers, body })).status).toBe(404)
+      expect(await db.$count(members, eq(members.userId, userId))).toBe(1)
+    }
+    await leave(a.memberId)
+    // The only active owner (second owner archived) cannot leave either.
+    await db.update(members).set({ archivedAt: new Date() }).where(eq(members.userId, a.secondOwnerId))
+    await leave(a.ownerId)
+  })
+
   test('C24 the last active owner is not demoted; with two active owners it is; HTTP answers 404', async () => {
     const { db, auth, a, signIn, memberIdOf, request } = await setup()
     const headers = await signIn(a.ownerId)
