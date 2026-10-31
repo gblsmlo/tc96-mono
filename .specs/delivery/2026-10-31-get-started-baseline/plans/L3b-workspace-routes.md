@@ -31,6 +31,9 @@ and the admin reads access, creates, renames and manages members over HTTP.
 
 ### Must hold
 
+- The template's `/users` and `/users/:id` routes deny by default: a session is required, reads return only members of
+  the caller's workspace, writes touch only the caller's own user, and no problem body echoes the request (the 409
+  included) — G3 of L3a, OWASP ASVS 4.1.5, 4.2.1 (owner, 2026-10-31)
 - The workspace comes only from the session; no route takes a slug or organization id to select it — ADR-0001 §5
 - Access read from the database on every request, so archive and role changes apply on the next one — ADR-0001 Gains, AC-17, AC-22
 - Rename and member management as the repository decides: owner and admin manage, only an owner acts on an owner, a
