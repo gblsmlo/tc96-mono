@@ -1,0 +1,3 @@
+[test]
+# Browser globals for the admin's component tests (ADR-0008); no DOM at the root or in packages.
+preload = ["./test/dom.ts"]

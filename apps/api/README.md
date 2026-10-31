@@ -20,7 +20,7 @@ src/
     problem/index.ts      Problem Details (RFC 9457)
     auth/index.ts         o handler do Better Auth em /api/auth/* e a macro `auth`
 test/
-  users.test.ts           o app inteiro em processo, sobre o createTestDb do @tc96/database, chamado por Eden
+  users.test.ts           o app inteiro na memória, sobre o createTestDb do @tc96/database, chamado por Eden
   auth.test.ts            cadastro, login, /me e o 401
   test-auth.ts            createTestAuth(db): o Better Auth com opções fixas, sem ler o .env
   build.test.ts           o build gera o dist/index.js que o start e o Dockerfile rodam
@@ -32,7 +32,7 @@ test/
 | `modules/users/service.ts` | service: as funções do pacote | não |
 | `modules/users/model.ts` | model: os schemas do pacote | não |
 
-O service e o model escrevem pouco ou nada, porque o pacote já tem as funções e os schemas. Um caso de uso que só o api tenha, como combinar dois pacotes, seria escrito no `service.ts`, no formato `(db, input)`.
+O service e o model escrevem pouco ou nada, porque o pacote já tem as funções e os schemas. Uma regra de uso que só o api tenha, como combinar dois pacotes, seria escrito no `service.ts`, no formato `(db, input)`.
 
 ## Rotas
 

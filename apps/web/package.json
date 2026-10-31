@@ -7,12 +7,14 @@
     "dev": "astro dev --port 5000",
     "build": "astro build",
     "preview": "astro preview --port 5000",
-    "typecheck": "astro sync && tsc --noEmit"
+    "typecheck": "astro sync && tsc --noEmit",
+    "test": "bun test"
   },
   "dependencies": {
     "astro": "7.4.4"
   },
   "devDependencies": {
+    "@types/bun": "catalog:",
     "typescript": "6.0.3"
   }
 }
