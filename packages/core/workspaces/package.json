@@ -10,10 +10,13 @@
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "test": "bun test"
+    "test": "bun test",
+    "test:pg": "TEST_POSTGRES_URL=postgres://postgres:postgres@localhost:5432/postgres bun test test/postgres.test.ts"
   },
   "dependencies": {
     "@tc96/database": "workspace:*",
+    "@tc96/records": "workspace:*",
+    "drizzle-orm": "catalog:",
     "zod": "catalog:"
   },
   "devDependencies": {

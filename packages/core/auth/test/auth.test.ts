@@ -1,23 +1,22 @@
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
+import { beforeAll, describe, expect, test } from 'bun:test'
 import { accounts, sessions, users } from '@tc96/database/schemas'
-import { createTestDb } from '@tc96/database/testing'
 import { eq } from 'drizzle-orm'
-import { createAuth } from '../src'
+import { createTestAuth } from '../src/testing'
+import { freshDb } from './db'
 
 // Better Auth on the migrated schema: the adapter's schema check runs on the first query, so a table
 // that drifts from what Better Auth writes fails here.
 
-let db: Awaited<ReturnType<typeof createTestDb>>
-let auth: ReturnType<typeof createAuth>
+let db: Awaited<ReturnType<typeof freshDb>>
+let auth: ReturnType<typeof createTestAuth>
 beforeAll(async () => {
-  db = await createTestDb()
-  auth = createAuth(db, { secret: 'test-secret-at-least-32-characters-long', baseURL: 'http://localhost:3000' })
+  db = await freshDb()
+  auth = createTestAuth(db)
 })
-afterAll(() => db.$client.close())
 
 const ada = { name: 'Ada Lovelace', email: 'ada@example.com', password: 'correct horse battery' }
 
-describe('createAuth', () => {
+describe('createTestAuth', () => {
   test('signs up into users, with the password hash in accounts and an integer id', async () => {
     const { user } = await auth.api.signUpEmail({ body: ada })
     expect(user).toMatchObject({ id: '1', name: ada.name, email: ada.email, emailVerified: false })

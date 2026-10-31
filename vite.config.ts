@@ -51,6 +51,17 @@ const crossCuttingNeverDomain: Pattern = {
   message: 'A cross-cutting package (activity, tags, links, saved-views, documents) imports no domain package.',
 }
 
+// A package's `testing` entry (fixtures, test doubles such as a fast password hasher) is for test files only. Production
+// code under `src/` never imports it; the package's own `src/testing.ts` is the one file exempt (see `srcOnly`).
+const testingOnly: Pattern = {
+  group: ['@tc96/*/testing', '@tc96/*/testing/**', '**/testing'],
+  message: 'A `testing` entry is for tests: production code under src/ never imports it.',
+}
+// The same files, narrowed to what runs in production. A later override replaces an earlier one's rule, so each of
+// these lists the patterns of the override it narrows, plus `testingOnly`.
+const srcOnly = (files: string[]) => files.map((glob) => glob.replace(/\/\*\*$/, '/**/src/**'))
+const notTesting = ['**/src/testing.ts']
+
 const domainQuery = ['@tc96/tasks/contract/query', '@tc96/agenda/contract/query', '@tc96/notes/contract/query']
 
 // contract/query.ts reaches the browser: zod and other packages' contract/query only, no table.
@@ -169,6 +180,43 @@ export default defineConfig({
       },
       // The admin reads the domain through the api, never the database.
       { files: ['apps/admin/**'], rules: restrict(adminValueImports) },
+      // No `testing` entry in production code. Each override below repeats the patterns of the broader ones above for
+      // the `src/` files it narrows, since an override's `no-restricted-imports` replaces the earlier one's.
+      { files: ['apps/*/src/**'], rules: restrict(testingOnly) },
+      { files: ['apps/admin/src/**'], rules: restrict(adminValueImports, testingOnly) },
+      { files: srcOnly(['packages/**']), excludeFiles: notTesting, rules: restrict(apps, testingOnly) },
+      {
+        files: srcOnly(['packages/infra/**']),
+        excludeFiles: notTesting,
+        // `infraNeverCore` allows `@tc96/database/**` by negation, and a negation re-allows an import that another
+        // pattern bans, so the testing entries are banned again inside that same group, after the negations.
+        rules: restrict(apps, { ...infraNeverCore, group: [...infraNeverCore.group, ...testingOnly.group] }),
+      },
+      {
+        files: srcOnly(['packages/utils/**']),
+        rules: restrict(apps, upward('ui', 'elements', 'patterns'), testingOnly),
+      },
+      { files: srcOnly(['packages/ui/**']), rules: restrict(apps, upward('elements', 'patterns'), testingOnly) },
+      { files: srcOnly(['packages/elements/**']), rules: restrict(apps, upward('patterns'), testingOnly) },
+      { files: srcOnly(['packages/helpers/**']), rules: restrict(apps, noReact, testingOnly) },
+      {
+        files: srcOnly(crossCuttingFiles),
+        excludeFiles: notTesting,
+        rules: restrict(apps, crossCuttingNeverDomain, testingOnly),
+      },
+      {
+        files: ['packages/core/*/src/contract/query.ts'],
+        rules: restrict(apps, queryOnlyZod, testingOnly),
+      },
+      {
+        files: crossCuttingFiles.map((glob) => glob.replace('/**', '/src/contract/query.ts')),
+        rules: restrict(
+          apps,
+          { ...queryOnlyZod, group: [...queryOnlyZod.group, ...domainQuery] },
+          crossCuttingNeverDomain,
+          testingOnly,
+        ),
+      },
     ],
   },
 })
