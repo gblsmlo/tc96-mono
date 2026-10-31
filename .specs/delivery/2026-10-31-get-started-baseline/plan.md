@@ -82,7 +82,7 @@ A layer that creates a package also owns its scaffolding: `package.json`, `tscon
 | Layer | Goal | Owner | Depends on | File | Status | PR |
 | --- | --- | --- | --- | --- | --- | --- |
 | L1a | test environment, DOM preload, lint direction and vocabulary scan every later gate runs in | backend-developer | — | `plans/L1a-test-harness.md` | merged | [#3](https://github.com/gblsmlo/tc96-mono/pull/3) |
-| L1b | every parttens pattern installed in five design-system packages, generated and never hand-edited | frontend-developer | L1a | `plans/L1b-design-system.md` | gates-failed | — |
+| L1b | every parttens pattern installed in five design-system packages, generated and never hand-edited | frontend-developer | L1a | `plans/L1b-design-system.md` | merged | [#7](https://github.com/gblsmlo/tc96-mono/pull/7) |
 | L1c | workspace, membership and `records` tables; workspaces, records, shared contracts; table-free runtime surface | backend-developer | L1a | `plans/L1c-workspace-records-model.md` | merged | [#4](https://github.com/gblsmlo/tc96-mono/pull/4) |
 | L1d | task and checklist tables and the tasks contract | backend-developer | L1c | `plans/L1d-tasks-model.md` | merged | [#6](https://github.com/gblsmlo/tc96-mono/pull/6) |
 | L1e | agenda and notes tables and contracts | backend-developer | L1d | `plans/L1e-agenda-notes-model.md` | running | — |
