@@ -1,0 +1,19 @@
+---
+import '../styles/globals.css'
+
+type Props = { title: string }
+const { title } = Astro.props
+---
+
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width" />
+    <title>{title}</title>
+  </head>
+  <body class="bg-background text-foreground">
+    <main class="flex min-h-screen items-center justify-center p-4">
+      <slot />
+    </main>
+  </body>
+</html>
