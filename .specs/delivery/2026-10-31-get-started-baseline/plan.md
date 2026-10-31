@@ -103,7 +103,7 @@ A layer that adds a contract also adds its rows to the shared parity test
 | L2i | tag catalog and tag applications | backend-developer | L2c | `plans/L2i-tags-repository.md` | planned | — |
 | L2j | record links and saved views, with their removal | backend-developer | L2c | `plans/L2j-links-views-repository.md` | planned | — |
 | L3a † | api conventions, env, auth wiring, CORS, optional storage in the composition root | backend-developer | L2a, L2g | `plans/L3a-api-conventions.md` | merged | [#14](https://github.com/gblsmlo/tc96-mono/pull/14) |
-| L3b † | `workspace` macro and the workspaces, members and me routes | backend-developer | L3a, L2b | `plans/L3b-workspace-routes.md` | in-review | — |
+| L3b † | `workspace` macro and the workspaces, members and me routes | backend-developer | L3a, L2b | `plans/L3b-workspace-routes.md` | merged | [#18](https://github.com/gblsmlo/tc96-mono/pull/18) |
 | L3c | tasks and checklist routes | backend-developer | L3b, L2e | `plans/L3c-tasks-routes.md` | planned | — |
 | L3d | agenda and notes routes | backend-developer | L3b, L2f | `plans/L3d-agenda-notes-routes.md` | planned | — |
 | L3e † | documents routes over the optional storage | backend-developer | L3b, L2h | `plans/L3e-documents-routes.md` | planned | — |
