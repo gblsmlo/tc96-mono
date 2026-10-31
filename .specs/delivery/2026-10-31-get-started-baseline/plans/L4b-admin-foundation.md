@@ -15,7 +15,8 @@ login, onboarding, no-access or their workspace, with one problem-to-pt-BR mappi
 **Consumes.**
 - `type App`, problem body — `plans/L3a-api-conventions.md#provides`
 - `GET /workspaces/current`, `WorkspaceAccess` — `plans/L3b-workspace-routes.md#provides`
-- `PageStateSurface` — `plans/L1b-design-system.md#provides`
+- `StateSurface`, `StateGuard` — `plans/L1b-design-system.md#provides`; L4b composes the error-with-retry, not-found
+  and permission screens on them (owner, 2026-10-31)
 
 ### Provides
 
