@@ -1,0 +1,7 @@
+@import 'tailwindcss';
+@import '@tc96/ui/styles.css';
+
+/* Tailwind skips workspace packages: list each one whose classes the admin ships. */
+@source '../../../../packages/ui/src';
+@source '../../../../packages/elements/src';
+@source '../../../../packages/patterns/src';
