@@ -26,6 +26,9 @@ without storage, R2 works when configured, and the manual invariants are reporte
 
 ### Must hold
 
+- The testing-import ban also catches `testing.js` and other extensions (`'**/testing.*'`), and the boundary test plants
+  files under per-run unique names or in a temporary copy, never fixed names in the real `src/` — G3 of L2a.1 (owner,
+  2026-10-31)
 - G3 by devops-security over L2a, L2b, L2d, L2g, L2h, L3a, L3b, L3e, L3g, L4a, L4b, including the closed plugin
   surface (gap Q24) and the overwrite after confirm (gap Q19) — `risk: security` in `contract.md`, ADR-0001 §7, ADR-0003
 - G1 and G2 are not held here: each layer held them — SDD-PLAN-06
