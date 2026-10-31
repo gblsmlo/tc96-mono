@@ -29,6 +29,13 @@
       "when": 1793466673929,
       "tag": "0003_tasks",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1793467286965,
+      "tag": "0004_agenda_notes",
+      "breakpoints": true
     }
   ]
 }

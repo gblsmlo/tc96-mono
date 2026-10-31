@@ -119,6 +119,37 @@ describe('I46: a write input and its door schema are one rule', () => {
       valid: [{ title: 'Renamed' }, { completed: true }],
       invalid: [{}, { title: '' }, { completed: 'yes' }, { taskId: 1 }],
     },
+    createAgendaInput: {
+      valid: [
+        { title: ' Hearing ', startsAt: '2026-11-01T10:00:00Z', endsAt: '2026-11-01T10:00:00Z' },
+        { title: 'Day off', startsAt: '2026-11-01T00:00:00Z', endsAt: '2026-11-02T00:00:00Z', isAllDay: true },
+      ],
+      invalid: [
+        {},
+        { title: 'E', startsAt: '2026-11-01T10:00:00Z' },
+        { title: 'E', startsAt: '2026-11-01T10:00:00Z', endsAt: '2026-11-01T09:59:00Z' },
+        { title: 'E', startsAt: '2026-11-01T10:00:00Z', endsAt: '2026-11-01T11:00:00Z', organizerUserId: 1 },
+        { title: 'E', startsAt: '2026-11-01T10:00:00Z', endsAt: '2026-11-01T11:00:00Z', cancelledAt: null },
+      ],
+    },
+    updateAgendaInput: {
+      valid: [{ title: 'Moved' }, { location: null }],
+      invalid: [{}, { title: '' }, { cancelledAt: '2026-11-01T10:00:00Z' }, { organizerUserId: 1 }],
+    },
+    createNoteInput: {
+      valid: [{ title: ' Minutes ', body: [{ type: 'p', children: [{ text: 'Hello', bold: true }] }] }],
+      invalid: [
+        {},
+        { title: 'Minutes' },
+        { title: '', body: [] },
+        { title: 'Minutes', body: 'text' },
+        { title: 'Minutes', body: [], ownerUserId: 1 },
+      ],
+    },
+    updateNoteInput: {
+      valid: [{ title: 'Renamed' }, { body: [{ type: 'p', children: [{ text: 'x' }] }] }],
+      invalid: [{}, { title: '' }, { body: 'text' }, { ownerUserId: 1 }],
+    },
   }
 
   for (const { pkg, index, query } of contracts) {
