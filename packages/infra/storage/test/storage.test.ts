@@ -1,0 +1,152 @@
+import { describe, expect, test } from 'bun:test'
+import { Glob } from 'bun'
+import { createOptionalStorageClient, createStorageClient, documentKey, StorageKeyError } from '../src'
+import type { S3Like, StorageConfig } from '../src'
+
+const config: StorageConfig = {
+  accountId: 'acct123',
+  accessKeyId: 'AKIAFAKE',
+  secretAccessKey: 'fake-secret',
+  bucket: 'tc96-files',
+}
+
+async function rejection(promise: Promise<unknown>): Promise<unknown> {
+  try {
+    await promise
+  } catch (error) {
+    return error
+  }
+  throw new Error('expected the promise to reject')
+}
+
+const expiresOf = (url: string) => Number(new URL(url).searchParams.get('X-Amz-Expires'))
+
+function fakeFactory(objects: Record<string, number>) {
+  return (options: ConstructorParameters<typeof Bun.S3Client>[0] & object): S3Like => {
+    const real = new Bun.S3Client(options)
+    return {
+      presign: (key, o) => real.presign(key, o),
+      async stat(key) {
+        if (!(key in objects)) throw Object.assign(new Error('missing'), { code: 'NoSuchKey' })
+        return { size: objects[key] as number }
+      },
+      async delete(key) {
+        delete objects[key]
+      },
+    }
+  }
+}
+
+describe('static (I10)', () => {
+  test('src reads no env and imports no @tc96/env or core package', async () => {
+    const banned = /process\.env|Bun\.env|import\.meta\.env|@tc96\//
+    for await (const path of new Glob('src/**/*.ts').scan({ cwd: `${import.meta.dir}/..`, absolute: true })) {
+      expect(await Bun.file(path).text()).not.toMatch(banned)
+    }
+  })
+})
+
+describe('createOptionalStorageClient (I11)', () => {
+  test('null for {} and for each config missing one value; a client for a full one', () => {
+    expect(createOptionalStorageClient({})).toBeNull()
+    for (const missing of Object.keys(config) as (keyof StorageConfig)[]) {
+      expect(createOptionalStorageClient({ ...config, [missing]: undefined })).toBeNull()
+      expect(createOptionalStorageClient({ ...config, [missing]: '' })).toBeNull()
+    }
+    expect(createOptionalStorageClient(config)).not.toBeNull()
+  })
+})
+
+describe('keys (I12)', () => {
+  test('documentKey builds org/<org>/<doc>', () => {
+    expect(documentKey(7, 42)).toBe('org/7/42')
+  })
+
+  test('an empty, .. or a/b segment throws StorageKeyError', () => {
+    for (const bad of ['', '..', '.', 'a/b']) {
+      expect(() => documentKey(bad as unknown as number, 1)).toThrow(StorageKeyError)
+      expect(() => documentKey(1, bad as unknown as number)).toThrow(StorageKeyError)
+    }
+    expect(() => documentKey(1.5, 1)).toThrow(StorageKeyError)
+  })
+
+  test('every client call refuses a key not starting with org/', async () => {
+    const client = createStorageClient(config, fakeFactory({ 'usr/1/2': 3 }))
+    for (const key of ['usr/1/2', '', '../org/1/2', 'org/../x', 'org//2']) {
+      expect(() => client.presignUpload(key, { contentType: 'text/plain' })).toThrow(StorageKeyError)
+      expect(() => client.presignDownload(key)).toThrow(StorageKeyError)
+      expect(await rejection(client.stat(key))).toBeInstanceOf(StorageKeyError)
+      expect(await rejection(client.deleteObject(key))).toBeInstanceOf(StorageKeyError)
+    }
+  })
+})
+
+describe('expiry (I13)', () => {
+  const client = createStorageClient(config)
+  const key = documentKey(1, 2)
+
+  test('300 for none, 0 and -1; 3600 for 7200; 600 for 600', () => {
+    for (const expiresIn of [undefined, 0, -1]) {
+      expect(expiresOf(client.presignUpload(key, { contentType: 'text/plain', expiresIn }))).toBe(300)
+      expect(expiresOf(client.presignDownload(key, { expiresIn }))).toBe(300)
+    }
+    expect(expiresOf(client.presignUpload(key, { contentType: 'text/plain', expiresIn: 7200 }))).toBe(3600)
+    expect(expiresOf(client.presignDownload(key, { expiresIn: 7200 }))).toBe(3600)
+    expect(expiresOf(client.presignUpload(key, { contentType: 'text/plain', expiresIn: 600 }))).toBe(600)
+    expect(expiresOf(client.presignDownload(key, { expiresIn: 600 }))).toBe(600)
+  })
+})
+
+describe('stat and delete (I48)', () => {
+  test('{ size } for an existing key, null for a missing one, deleteObject removes', async () => {
+    const objects = { 'org/1/2': 1234 }
+    const client = createStorageClient(config, fakeFactory(objects))
+    expect(await client.stat('org/1/2')).toEqual({ size: 1234 })
+    expect(await client.stat('org/1/3')).toBeNull()
+    await client.deleteObject('org/1/2')
+    expect(await client.stat('org/1/2')).toBeNull()
+  })
+
+  test('an error that is not a missing key propagates', async () => {
+    const client = createStorageClient(config, () => ({
+      presign: () => '',
+      stat: async () => {
+        throw Object.assign(new Error('denied'), { code: 'AccessDenied' })
+      },
+      delete: async () => {},
+    }))
+    expect(await rejection(client.stat('org/1/2'))).toMatchObject({ message: 'denied' })
+  })
+
+  test('the real S3Client maps a 404 HEAD to null', async () => {
+    const server = Bun.serve({
+      port: 0,
+      fetch: (req) =>
+        new Response(null, { status: req.url.includes('missing') ? 404 : 200, headers: { 'content-length': '5' } }),
+    })
+    try {
+      const client = createStorageClient(
+        config,
+        (o) => new Bun.S3Client({ ...o, endpoint: `http://localhost:${server.port}` }),
+      )
+      expect(await client.stat('org/1/missing')).toBeNull()
+      expect(await client.stat('org/1/ok')).toEqual({ size: 5 })
+    } finally {
+      await server.stop(true)
+    }
+  })
+})
+
+describe('presigned URL target (C57)', () => {
+  test('points at the account R2 host and the configured bucket, without network', () => {
+    const client = createStorageClient(config)
+    const url = new URL(client.presignUpload(documentKey(7, 42), { contentType: 'application/pdf' }))
+    expect(url.host).toBe('acct123.r2.cloudflarestorage.com')
+    expect(url.pathname).toBe('/tc96-files/org/7/42')
+    expect(url.searchParams.get('X-Amz-Credential')).toContain('AKIAFAKE')
+    const download = new URL(client.presignDownload(documentKey(7, 42), { fileName: 'a "b".pdf' }))
+    expect(download.host).toBe('acct123.r2.cloudflarestorage.com')
+    expect(download.pathname).toBe('/tc96-files/org/7/42')
+    expect(download.searchParams.get('response-content-disposition')).toContain('attachment')
+  })
+})
