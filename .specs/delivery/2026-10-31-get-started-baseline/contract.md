@@ -62,7 +62,7 @@ sweep was rerun. No `AC-*` moves to the next delivery, and none waits on a gap.
 | AC-48 | C124 (L4b), C134 (L4d) | permission |
 | AC-49 † | C131 (L4c) | profile has no input |
 | AC-50 | C35 (L2b), C47 (L2d), C56 (L2f), C65 (L2h), C70 (L2i), C74 (L2j), C164 (L5), C166 (L6) | empty (fresh clone, no storage) |
-| AC-51 | C02 (L1a), C218 (L2a.1), C165 (L6) | empty (no storage, no Postgres for `test`) |
+| AC-51 | C02 (L1a), C218 (L2a.1), C219 (L2a.2), C165 (L6) | empty (no storage, no Postgres for `test`) |
 | AC-52 | C01 (L1a) | planted term |
 | AC-53 | C03 (L1b), C04 (L1b) | each upward direction |
 | AC-54 | C57 (L2g), C167 (L6) | — |
@@ -101,6 +101,9 @@ sweep was rerun. No `AC-*` moves to the next delivery, and none waits on a gap.
 
 Fast lane L2a.1 (no behavior change) adds I59 (production keeps scrypt), I60 (wrong password refused under the test
 hasher), I61 (seeded users sign in) and I62 (root `bun run test` green three runs in a row) — owner, 2026-10-31.
+
+Fast lane L2a.2 (no behavior change) adds C219 (the users package under budget, its seed test unchanged) and I63
+(root `bun run test` green three runs in a row while another layer's tests run) — owner, 2026-10-31.
 
 ### Met when
 
