@@ -76,14 +76,16 @@ G1 and G2 hold on every layer's pull request, from L1a on. G3 on the layers mark
 
 Every layer's Surface also covers `bun.lock`, and the workspace `package.json` files where it adds or catalogs a
 dependency: the lockfile changes whenever a package is added (owner, 2026-10-31, after the L1a and L2g reviews).
+A layer that creates a package also owns its scaffolding: `package.json`, `tsconfig.json`, `README.md` and the
+`src/index.ts` barrel (owner, 2026-10-31, after the L1d review).
 
 | Layer | Goal | Owner | Depends on | File | Status | PR |
 | --- | --- | --- | --- | --- | --- | --- |
 | L1a | test environment, DOM preload, lint direction and vocabulary scan every later gate runs in | backend-developer | — | `plans/L1a-test-harness.md` | merged | [#3](https://github.com/gblsmlo/tc96-mono/pull/3) |
-| L1b | every parttens pattern installed in five design-system packages, generated and never hand-edited | frontend-developer | L1a | `plans/L1b-design-system.md` | in-review | — |
+| L1b | every parttens pattern installed in five design-system packages, generated and never hand-edited | frontend-developer | L1a | `plans/L1b-design-system.md` | gates-failed | — |
 | L1c | workspace, membership and `records` tables; workspaces, records, shared contracts; table-free runtime surface | backend-developer | L1a | `plans/L1c-workspace-records-model.md` | merged | [#4](https://github.com/gblsmlo/tc96-mono/pull/4) |
-| L1d | task and checklist tables and the tasks contract | backend-developer | L1c | `plans/L1d-tasks-model.md` | running | — |
-| L1e | agenda and notes tables and contracts | backend-developer | L1d | `plans/L1e-agenda-notes-model.md` | planned | — |
+| L1d | task and checklist tables and the tasks contract | backend-developer | L1c | `plans/L1d-tasks-model.md` | merged | [#6](https://github.com/gblsmlo/tc96-mono/pull/6) |
+| L1e | agenda and notes tables and contracts | backend-developer | L1d | `plans/L1e-agenda-notes-model.md` | running | — |
 | L1f | documents and activity tables and contracts | backend-developer | L1e | `plans/L1f-documents-activity-model.md` | planned | — |
 | L1g | tags, links and saved-views tables and contracts | backend-developer | L1f | `plans/L1g-tags-links-views-model.md` | planned | — |
 | L2a † | Better Auth organization plugin with its HTTP paths closed, cookie domain, trusted origins | backend-developer | L1c | `plans/L2a-auth-organization.md` | waiting | — |
