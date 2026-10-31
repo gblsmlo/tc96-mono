@@ -1,0 +1,12 @@
+{
+  "extends": "@tc96/config/tsconfig.react.json",
+  "compilerOptions": {
+    // Registry output is never edited (ADR-0007 §1). Two files fail the template's strict base, so this package
+    // relaxes the two options they need: properties/display/phone/phone-property.tsx:173 indexes an array
+    // (noUncheckedIndexedAccess), and rich-text-editor/rich-text-editor.tsx:329 passes a handler whose parameter type
+    // platejs 53.3.14 declares without `aria-hidden` (strictFunctionTypes). Remove both when the registry ships a fix.
+    "noUncheckedIndexedAccess": false,
+    "strictFunctionTypes": false
+  },
+  "include": ["src"]
+}

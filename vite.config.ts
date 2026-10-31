@@ -67,12 +67,45 @@ const adminValueImports: Pattern = {
     'The admin reads the domain through the api (Eden): at runtime import only @tc96/<name>/contract/query; the rest is import type.',
 }
 
+// The design system goes down only (ADR-0007 §4): patterns → elements → ui → utils. Each layer bans every layer above
+// it, and `helpers` is React-free. A package imports itself by name (`@tc96/ui/button` inside `@tc96/ui`), so a
+// layer never bans its own name.
+const upward = (...layers: string[]): Pattern => ({
+  group: layers.flatMap((layer) => [`@tc96/${layer}`, `@tc96/${layer}/**`]),
+  message: 'Design-system imports go down only: patterns → elements → ui → utils (ADR-0007 §4).',
+})
+const noReact: Pattern = {
+  group: [
+    'react',
+    'react/**',
+    'react-dom',
+    'react-dom/**',
+    '@tc96/ui',
+    '@tc96/ui/**',
+    '@tc96/elements',
+    '@tc96/elements/**',
+    '@tc96/patterns',
+    '@tc96/patterns/**',
+  ],
+  message: '@tc96/helpers is React-free: it imports no react, react-dom or React layer (ADR-0007 §4).',
+}
+
 export default defineConfig({
   fmt: {
     singleQuote: true,
     semi: false,
     printWidth: 120,
-    ignorePatterns: ['**/*.md', '**/*.json', '**/*.yml', '**/drizzle/**', '**/routeTree.gen.ts'],
+    ignorePatterns: [
+      '**/*.md',
+      '**/*.json',
+      '**/*.yml',
+      '**/drizzle/**',
+      '**/routeTree.gen.ts',
+      // The parttens registry's output (ADR-0007 §2): a reinstall shows only the registry's own changes.
+      'packages/{patterns,elements,helpers}/src/**',
+      // The COSS components the CLI writes into the ui layer (gap Q22); the layer's index.ts and styles stay formatted.
+      'packages/ui/src/*.tsx',
+    ],
   },
   lint: {
     ignorePatterns: [
@@ -91,6 +124,16 @@ export default defineConfig({
     overrides: [
       { files: ['packages/**'], rules: restrict(apps) },
       { files: ['packages/infra/**'], rules: restrict(apps, infraNeverCore) },
+      // The design system goes down only; generated code is linted too (ADR-0007 §4).
+      { files: ['packages/utils/**'], rules: restrict(apps, upward('ui', 'elements', 'patterns')) },
+      { files: ['packages/ui/**'], rules: restrict(apps, upward('elements', 'patterns')) },
+      { files: ['packages/elements/**'], rules: restrict(apps, upward('patterns')) },
+      { files: ['packages/helpers/**'], rules: restrict(apps, noReact) },
+      // Registry output is never edited (ADR-0007 §1), so a type-aware warning it triggers is switched off here.
+      {
+        files: ['packages/patterns/src/**'],
+        rules: { 'typescript/no-base-to-string': 'off', 'typescript/no-floating-promises': 'off' },
+      },
       { files: crossCuttingFiles, rules: restrict(apps, crossCuttingNeverDomain) },
       // The schemas a browser bundle imports: built on no table (apps/admin/test/build.test.ts).
       { files: ['packages/core/*/src/contract/query.ts'], rules: restrict(apps, queryOnlyZod) },
