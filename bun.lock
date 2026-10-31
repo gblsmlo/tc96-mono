@@ -215,6 +215,15 @@
         "typescript": "catalog:",
       },
     },
+    "packages/infra/storage": {
+      "name": "@tc96/storage",
+      "version": "0.0.0",
+      "devDependencies": {
+        "@tc96/config": "workspace:*",
+        "@types/bun": "catalog:",
+        "typescript": "catalog:",
+      },
+    },
   },
   "overrides": {
     "vite": "catalog:",
@@ -716,6 +725,8 @@
     "@tc96/records": ["@tc96/records@workspace:packages/core/records"],
 
     "@tc96/shared": ["@tc96/shared@workspace:packages/core/shared"],
+
+    "@tc96/storage": ["@tc96/storage@workspace:packages/infra/storage"],
 
     "@tc96/tasks": ["@tc96/tasks@workspace:packages/core/tasks"],
 
