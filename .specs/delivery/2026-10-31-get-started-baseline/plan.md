@@ -86,6 +86,7 @@ those shared lines (owner, 2026-10-31).
 A cross-cutting layer that needs a record-type constant (I04 bans the literals in its `src/`) adds it to the registry,
 `packages/core/records/src/contract/query.ts` (as `ACTIVITY_SUBJECT_TYPES` was), with its parity row (owner, 2026-10-31,
 L2h gap).
+An admin layer that adds routes also owns the generated `apps/admin/src/routeTree.gen.ts` (owner, 2026-10-31).
 
 | Layer | Goal | Owner | Depends on | File | Status | PR |
 | --- | --- | --- | --- | --- | --- | --- |

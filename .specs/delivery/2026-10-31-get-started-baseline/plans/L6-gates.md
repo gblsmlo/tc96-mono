@@ -26,6 +26,8 @@ without storage, R2 works when configured, and the manual invariants are reporte
 
 ### Must hold
 
+- Better Auth rate limits per client IP behind the admin proxy: the api reads the forwarded address the admin sets from the
+  connecting peer (`advanced.ipAddress`) — G3 of L4b, ASVS 2.2.1 (owner, 2026-10-31)
 - Stored bytes cannot escape the per-workspace quota: never-confirmed objects are removed (R2 lifecycle on pending keys or a
   sweep), upload URLs expire quickly, open reservations per member are capped, and an overwrite after confirm is
   bounded — G3 of L2h, ADR-0003 open questions Q14 and Q19 (owner, 2026-10-31)
