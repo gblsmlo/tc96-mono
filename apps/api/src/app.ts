@@ -7,10 +7,12 @@ import type { Auth } from '@tc96/auth'
 import type { Database } from '@tc96/database'
 import type { StorageClient } from '@tc96/storage'
 import { meModule } from './modules/me'
+import { membersModule } from './modules/members'
 import { usersModule } from './modules/users'
+import { workspacesModule } from './modules/workspaces'
 import { authPlugin } from './utils/auth'
 import { observability } from './utils/observability'
-import { PROBLEM_CONTENT_TYPE, problem } from './utils/problem'
+import { issuePath, PROBLEM_CONTENT_TYPE, problem } from './utils/problem'
 
 /**
  * What the api needs from outside, injected by `index.ts` (or by a test): the database and the
@@ -63,7 +65,7 @@ export const createApiApp = ({ db, auth, log }: ApiDeps, { webOrigin }: ApiConfi
             422,
             problem(422, 'Invalid request', {
               errors: error.all.map((issue) => ({
-                path: 'path' in issue ? String(issue.path) : '',
+                path: 'path' in issue ? issuePath(issue.path) : [],
                 message: issue.summary ?? ('message' in issue ? String(issue.message) : ''),
               })),
             }),
@@ -88,7 +90,9 @@ export const createApiApp = ({ db, auth, log }: ApiDeps, { webOrigin }: ApiConfi
     })
     .use(authPlugin(auth))
     .use(meModule(db, auth))
-    .use(usersModule(db))
+    .use(workspacesModule(db, auth))
+    .use(membersModule(db, auth))
+    .use(usersModule(db, auth))
 
 /**
  * The contract a front end reads with Eden, always through `import type` (MONO-03).
