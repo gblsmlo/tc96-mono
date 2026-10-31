@@ -35,6 +35,8 @@ exactly the web and admin origins, sets the cookie domain from env, and boots wi
 
 - CORS allows exactly `WEB_URL` with credentials; never `*` with credentials — ADR-0004 (api)
 - `trustedOrigins` is exactly `[WEB_URL, ADMIN_URL]`; cookie domain only from `AUTH_COOKIE_DOMAIN` — ADR-0004 (api)
+- The env schema refuses `BETTER_AUTH_TRUSTED_ORIGINS` at boot (Better Auth appends it to the list), and trims every
+  `CLOUDFLARE_*` value before the storage client sees it — G3 of L2a and L2g (owner, 2026-10-31)
 - The api boots with storage `null` when any `CLOUDFLARE_*` is missing — ADR-0003 Decision, AC-34
 - Problem body shape as the vocabulary states, so the admin can parse it — ADR-0005 §6
 - Infra gets its config from the composition root, never from env on import — AGENTS env rule
