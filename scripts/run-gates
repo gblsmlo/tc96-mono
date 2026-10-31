@@ -5,7 +5,7 @@ main="$(cd "$(git rev-parse --path-format=absolute --git-common-dir)/.." && pwd)
 . "$main/sdd.config.sh"
 delivery="${1:?usage: run-gates <delivery> <layer> | <delivery> --all | --baseline}"
 # The level closes each check line (· `unit`); layer files may write it in capitals (`E2E`).
-levels() { grep -hE '^- \*\*[CI][0-9]+(\.[0-9]+)?\*\*' "$@" | grep -oiE '`[a-z0-9]+`[[:space:]]*$' | tr -d '` \t' | tr 'A-Z' 'a-z'; }
+levels() { grep -hE '^- \*\*[CI][0-9]+(\.[0-9]+)?\*\*' "$@" | grep -oiE '· `[a-z0-9]+`[[:space:]]*$' | tr -d '·` \t' | tr 'A-Z' 'a-z' | grep -xE 'static|unit|contract|integration|component|e2e|manual|review'; }
 if [ "$delivery" = "--baseline" ]; then
   dir="$(git rev-parse --show-toplevel)"
   types="static unit"

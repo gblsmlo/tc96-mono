@@ -88,12 +88,52 @@
         "typescript": "catalog:",
       },
     },
+    "packages/core/records": {
+      "name": "@tc96/records",
+      "version": "0.0.0",
+      "dependencies": {
+        "@tc96/database": "workspace:*",
+        "zod": "catalog:",
+      },
+      "devDependencies": {
+        "@tc96/config": "workspace:*",
+        "@types/bun": "catalog:",
+        "typescript": "catalog:",
+      },
+    },
+    "packages/core/shared": {
+      "name": "@tc96/shared",
+      "version": "0.0.0",
+      "dependencies": {
+        "zod": "catalog:",
+      },
+      "devDependencies": {
+        "@tc96/config": "workspace:*",
+        "@tc96/database": "workspace:*",
+        "@types/bun": "catalog:",
+        "typescript": "catalog:",
+      },
+    },
     "packages/core/users": {
       "name": "@tc96/users",
       "version": "0.0.0",
       "dependencies": {
         "@tc96/database": "workspace:*",
         "drizzle-orm": "catalog:",
+        "zod": "catalog:",
+      },
+      "devDependencies": {
+        "@electric-sql/pglite": "catalog:",
+        "@tc96/config": "workspace:*",
+        "@types/bun": "catalog:",
+        "typescript": "catalog:",
+      },
+    },
+    "packages/core/workspaces": {
+      "name": "@tc96/workspaces",
+      "version": "0.0.0",
+      "dependencies": {
+        "@tc96/database": "workspace:*",
         "zod": "catalog:",
       },
       "devDependencies": {
@@ -181,6 +221,15 @@
         "pino": "10.4.0",
         "pino-pretty": "13.2.0",
       },
+      "devDependencies": {
+        "@tc96/config": "workspace:*",
+        "@types/bun": "catalog:",
+        "typescript": "catalog:",
+      },
+    },
+    "packages/infra/storage": {
+      "name": "@tc96/storage",
+      "version": "0.0.0",
       "devDependencies": {
         "@tc96/config": "workspace:*",
         "@types/bun": "catalog:",
@@ -866,6 +915,12 @@
 
     "@tc96/patterns": ["@tc96/patterns@workspace:packages/patterns"],
 
+    "@tc96/records": ["@tc96/records@workspace:packages/core/records"],
+
+    "@tc96/shared": ["@tc96/shared@workspace:packages/core/shared"],
+
+    "@tc96/storage": ["@tc96/storage@workspace:packages/infra/storage"],
+
     "@tc96/ui": ["@tc96/ui@workspace:packages/ui"],
 
     "@tc96/users": ["@tc96/users@workspace:packages/core/users"],
@@ -873,6 +928,8 @@
     "@tc96/utils": ["@tc96/utils@workspace:packages/utils"],
 
     "@tc96/web": ["@tc96/web@workspace:apps/web"],
+
+    "@tc96/workspaces": ["@tc96/workspaces@workspace:packages/core/workspaces"],
 
     "@testing-library/dom": ["@testing-library/dom@10.4.2", "", { "dependencies": { "@babel/code-frame": "^7.10.4", "@babel/runtime": "^7.12.5", "@types/aria-query": "^5.0.1", "aria-query": "5.3.0", "dom-accessibility-api": "^0.5.9", "lz-string": "^1.5.0", "picocolors": "1.1.1", "pretty-format": "^27.0.2" } }, "sha512-yzr2S9HyAIdhz2/6qHgbs665Q7PKVcDF05vsOlHPxG1mo36gKVesdYVeDLnXgfjJ03CrKRk08knc6+E/9m8v2Q=="],
 
@@ -1768,8 +1825,6 @@
 
     "@babel/helper-compilation-targets/semver": ["semver@6.3.1", "", { "bin": { "semver": "bin/semver.js" } }, "sha512-BR7VvDCVHO+q2xBEWskxS6DJE1qRnb7DxzUrogb71CWoSficBxYsiAGd+Kl0mmq/MprG9yArRkyrQxTO6XjMzA=="],
 
-    "@base-ui/utils/reselect": ["reselect@5.3.0", "", {}, "sha512-XGoLeRAVzUTcJ1qkxPQhDJyIZ5d6zzZD9nT7AEZOaaU9UbWclhycElmhO+VD5bFeLuzhPBaOV2oXC8uG35ZSpg=="],
-
     "@bruits/satteri-wasm32-wasi/@emnapi/core": ["@emnapi/core@1.11.1", "", { "dependencies": { "@emnapi/wasi-threads": "1.2.2", "tslib": "^2.4.0" } }, "sha512-RSvbQmHzdKzNsLYa/wHrbc3KN4sYLKAdPZxqiM2HATqv/SBk2/ENSHpvXGaLOMcsAyz0poEGqkmmKYG3OWiJEQ=="],
 
     "@bruits/satteri-wasm32-wasi/@emnapi/runtime": ["@emnapi/runtime@1.11.1", "", { "dependencies": { "tslib": "^2.4.0" } }, "sha512-vgj7R3y3Wgx24IQaGPA/R6YFXLHVMOZ0uVEyIQPaWs+rd1AzfEMXlAC22FYwO1XkKR6NPsq7mUandH8oIRdZFw=="],
@@ -1783,8 +1838,6 @@
     "@platejs/core/nanoid": ["nanoid@5.1.16", "", { "bin": { "nanoid": "bin/nanoid.js" } }, "sha512-kVrnsrJqMR8+oLJnGEmSWw9BivK5mt7H3FZatVRjrc5wGqFYuBxX1yG7+A7Gi5AefkX6t/oCkizcQgpu0cY1dQ=="],
 
     "@reduxjs/toolkit/redux": ["redux@5.0.1", "", {}, "sha512-M9/ELqF6fy8FwmkpnF0S3YKOqMyoWJ4+CS5Efg2ct3oY9daQvd/Pc71FpGZsVsbl3Cpb+IIcjBDUnnyBdQbq4w=="],
-
-    "@reduxjs/toolkit/reselect": ["reselect@5.3.0", "", {}, "sha512-XGoLeRAVzUTcJ1qkxPQhDJyIZ5d6zzZD9nT7AEZOaaU9UbWclhycElmhO+VD5bFeLuzhPBaOV2oXC8uG35ZSpg=="],
 
     "@tanstack/router-generator/magic-string": ["magic-string@0.30.21", "", { "dependencies": { "@jridgewell/sourcemap-codec": "^1.5.5" } }, "sha512-vd2F4YUyEXKGcLHoq+TEyCjxueSeHnFxyyjNp80yg0XV4vUhnDer/lvvlqM/arB5bXQN5K2/3oinyCRyx8T2CQ=="],
 

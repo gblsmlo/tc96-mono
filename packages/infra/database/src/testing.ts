@@ -3,8 +3,9 @@ import { SQL } from 'bun'
 import { drizzle } from 'drizzle-orm/pglite'
 import { migrate as migrateBunSql } from 'drizzle-orm/bun-sql/migrator'
 import { migrate } from 'drizzle-orm/pglite/migrator'
-import { createDb } from './clients/postgres'
+import { createDb, type Database } from './clients/postgres'
 import * as schema from './schemas'
+import { members, organizations, users } from './schemas'
 
 const migrationsFolder = `${import.meta.dir}/../drizzle`
 
@@ -13,6 +14,48 @@ export async function createTestDb() {
   const db = drizzle({ client: new PGlite(), schema, casing: 'snake_case' })
   await migrate(db, { migrationsFolder })
   return db
+}
+
+export type WorkspaceFixture = {
+  organizationId: number
+  slug: string
+  ownerId: number
+  secondOwnerId: number
+  adminId: number
+  memberId: number
+  archivedId: number
+}
+
+// Two workspaces, each with two owners, an admin, a member and an archived member, every one a user of its own:
+// what a repository test of a tenant-scoped table needs to prove that A's scope never reaches B's rows.
+export async function seedWorkspaces(db: Database): Promise<{ a: WorkspaceFixture; b: WorkspaceFixture }> {
+  const seedOne = async (slug: string): Promise<WorkspaceFixture> => {
+    const [organization] = await db
+      .insert(organizations)
+      .values({ name: `Workspace ${slug}`, slug })
+      .returning({ id: organizations.id })
+    if (!organization) throw new Error('setup: organization not created')
+    const roles = [
+      ['owner', 'owner', null],
+      ['second-owner', 'owner', null],
+      ['admin', 'admin', null],
+      ['member', 'member', null],
+      ['archived', 'member', new Date()],
+    ] as const
+    const ids: number[] = []
+    for (const [label, role, archivedAt] of roles) {
+      const [user] = await db
+        .insert(users)
+        .values({ name: `${label} of ${slug}`, email: `${label}@${slug}.example.com` })
+        .returning({ id: users.id })
+      if (!user) throw new Error('setup: user not created')
+      await db.insert(members).values({ organizationId: organization.id, userId: user.id, role, archivedAt })
+      ids.push(user.id)
+    }
+    const [ownerId, secondOwnerId, adminId, memberId, archivedId] = ids as [number, number, number, number, number]
+    return { organizationId: organization.id, slug, ownerId, secondOwnerId, adminId, memberId, archivedId }
+  }
+  return { a: await seedOne('workspace-a'), b: await seedOne('workspace-b') }
 }
 
 // A real PostgreSQL through Bun SQL, the driver the api runs on, for what PGlite cannot show (the

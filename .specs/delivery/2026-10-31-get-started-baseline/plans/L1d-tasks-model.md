@@ -21,7 +21,9 @@ contract, with the generic types, status, priority and visibility values.
   assigneeUserId → users | null, startAt, endAt, isAllDay, recurrenceFrequency, recurrenceInterval, recurrenceUntil,
   reminderOffsetsMinutes int[], dueAt, completedAt, archivedAt, visibility task_visibility default 'workspace',
   createdByUserId → users, timestamps }`;
-  `task_checklist_items { id, taskId → tasks on delete cascade, title, position ≥ 0, completedAt | null, createdAt }`.
+  `task_checklist_items { id, organizationId → organizations, taskId → tasks on delete cascade, title, position ≥ 0,
+  completedAt | null, createdAt }`, with `(taskId, organizationId)` → `tasks (id, organization_id)` so an item never
+  sits in another workspace than its task (ADR-0001 §2, I02; owner, 2026-10-31).
 - Enums: `task_type` `call`·`email`·`meeting`·`follow_up`·`internal_activity`·`other`; `task_status`
   `pending`·`in_progress`·`completed`·`canceled`; `task_priority` `low`·`medium`·`high`·`urgent`;
   `task_visibility` `workspace`·`restricted`; `task_recurrence_frequency` as the vocabulary.
@@ -30,7 +32,8 @@ contract, with the generic types, status, priority and visibility values.
   `checklistItemInput { title }`, `checklistItemPatchInput { title?, completed? }`; `CREATOR_ONLY_FIELDS =
   ['assigneeUserId','visibility']`; `listTasksQuery { archived: 'exclude'|'only'|'all' (default exclude), tag?: number,
   status?, q?, sort?, limit, offset }`, `taskParams { id }`, `checklistItemParams { id, itemId }`.
-- `@tc96/tasks/contract` (table-bound): `createTaskBody`, `updateTaskBody`, `checklistItemBody`, `checklistItemPatch`
+- `@tc96/tasks/contract` (table-bound): `createTaskBody`, `updateTaskBody`, `checklistItemBody`, `checklistItemPatchBody` (paired with `checklistItemPatchInput`, as the I46 parity check maps
+  `*Input` to `*Body`; owner, 2026-10-31)
   from the same rules; `taskResponse` (pinned public fields), `checklistItemResponse`.
 
 ### Must hold
@@ -61,6 +64,7 @@ Indexes, constraint names, which constraint lives in the table and which in the 
 
 ### Surface, size, done
 
-- **Surface:** `packages/infra/database/{src/schemas,drizzle}`, `packages/core/tasks/src/contract/`, its `test/`
+- **Surface:** `packages/infra/database/{src/schemas,drizzle}`, `packages/core/tasks/src/contract/`, its `test/`;
+  widened by the owner on 2026-10-31: `packages/core/shared/test/contracts.test.ts`, for the tasks rows of I46 and I47
 - **Size:** about 280 lines; backend persistence family
 - **Done when:** the checks above green, and G1 and G2 pass on this layer's pull request
