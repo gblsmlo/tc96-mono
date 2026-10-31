@@ -78,6 +78,8 @@ Every layer's Surface also covers `bun.lock`, and the workspace `package.json` f
 dependency: the lockfile changes whenever a package is added (owner, 2026-10-31, after the L1a and L2g reviews).
 A layer that creates a package also owns its scaffolding: `package.json`, `tsconfig.json`, `README.md` and the
 `src/index.ts` barrel (owner, 2026-10-31, after the L1d review).
+A layer that adds a contract also adds its rows to the shared parity test
+`packages/core/shared/test/contracts.test.ts` (I46, I47) (owner, 2026-10-31, after the L1e review).
 
 | Layer | Goal | Owner | Depends on | File | Status | PR |
 | --- | --- | --- | --- | --- | --- | --- |
