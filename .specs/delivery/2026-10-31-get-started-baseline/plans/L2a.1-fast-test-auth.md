@@ -58,8 +58,8 @@ unexported builder), whether the api's test auth delegates to `@tc96/auth/testin
 ### Surface, size, done
 
 - **Surface:** `packages/core/auth/src/testing.ts`, `packages/core/auth/test/`, `packages/infra/database/src/seeds/`,
-  `packages/infra/database/test/`; widened by the owner on 2026-10-31 after review: `packages/core/auth/src/auth.ts` (an
-  internal builder that only `@tc96/auth/testing` can hand a hasher to) and `vite.config.ts` (ban `@tc96/*/testing` in
+  `packages/infra/database/test/`; widened by the owner on 2026-10-31 after review: `packages/core/auth/src/auth.ts` and
+  `packages/core/auth/src/builder.ts` (an internal builder that only `@tc96/auth/testing` can hand a hasher to) and `vite.config.ts` (ban `@tc96/*/testing` in
   `apps/*/src/**` and in packages' `src/**` outside `testing.ts`). The api's own `apps/api/test/test-auth.ts` is left to L3a and later api layers, which
   switch it to `createTestAuth` (owner, 2026-10-31: no Surface overlap with L3a)
 - **Size:** about 100 lines with tests; backend auth and test family; G3 (password hashing path)
