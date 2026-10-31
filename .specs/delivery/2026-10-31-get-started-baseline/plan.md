@@ -102,7 +102,7 @@ those shared lines (owner, 2026-10-31).
 | L2e | task checklist repository | backend-developer | L2d | `plans/L2e-task-checklist.md` | planned | — |
 | L2f | agenda and notes repositories | backend-developer | L2c | `plans/L2f-agenda-notes-repository.md` | planned | — |
 | L2g † | optional R2 storage client with `stat` | backend-developer | L1a | `plans/L2g-storage-client.md` | merged | [#5](https://github.com/gblsmlo/tc96-mono/pull/5) |
-| L2h † | documents repository: reserve, confirm on stored bytes, workspace quota, read through target | backend-developer | L2c, L2g | `plans/L2h-documents-repository.md` | planned | — |
+| L2h † | documents repository: reserve, confirm on stored bytes, workspace quota, read through target | backend-developer | L2c, L2g | `plans/L2h-documents-repository.md` | running | — |
 | L2i | tag catalog and tag applications | backend-developer | L2c | `plans/L2i-tags-repository.md` | planned | — |
 | L2j | record links and saved views, with their removal | backend-developer | L2c | `plans/L2j-links-views-repository.md` | planned | — |
 | L3a † | api conventions, env, auth wiring, CORS, optional storage in the composition root | backend-developer | L2a, L2g | `plans/L3a-api-conventions.md` | merged | [#14](https://github.com/gblsmlo/tc96-mono/pull/14) |
