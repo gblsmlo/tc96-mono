@@ -72,6 +72,22 @@
       "name": "@tc96/config",
       "version": "0.0.0",
     },
+    "packages/core/agenda": {
+      "name": "@tc96/agenda",
+      "version": "0.0.0",
+      "dependencies": {
+        "@tc96/database": "workspace:*",
+        "@tc96/shared": "workspace:*",
+        "zod": "catalog:",
+      },
+      "devDependencies": {
+        "@electric-sql/pglite": "catalog:",
+        "@tc96/config": "workspace:*",
+        "@types/bun": "catalog:",
+        "drizzle-orm": "catalog:",
+        "typescript": "catalog:",
+      },
+    },
     "packages/core/auth": {
       "name": "@tc96/auth",
       "version": "0.0.0",
@@ -85,6 +101,22 @@
         "@electric-sql/pglite": "catalog:",
         "@tc96/config": "workspace:*",
         "@types/bun": "catalog:",
+        "typescript": "catalog:",
+      },
+    },
+    "packages/core/notes": {
+      "name": "@tc96/notes",
+      "version": "0.0.0",
+      "dependencies": {
+        "@tc96/database": "workspace:*",
+        "@tc96/shared": "workspace:*",
+        "zod": "catalog:",
+      },
+      "devDependencies": {
+        "@electric-sql/pglite": "catalog:",
+        "@tc96/config": "workspace:*",
+        "@types/bun": "catalog:",
+        "drizzle-orm": "catalog:",
         "typescript": "catalog:",
       },
     },
@@ -911,6 +943,8 @@
 
     "@tc96/admin": ["@tc96/admin@workspace:apps/admin"],
 
+    "@tc96/agenda": ["@tc96/agenda@workspace:packages/core/agenda"],
+
     "@tc96/api": ["@tc96/api@workspace:apps/api"],
 
     "@tc96/auth": ["@tc96/auth@workspace:packages/core/auth"],
@@ -924,6 +958,8 @@
     "@tc96/env": ["@tc96/env@workspace:packages/infra/env"],
 
     "@tc96/helpers": ["@tc96/helpers@workspace:packages/helpers"],
+
+    "@tc96/notes": ["@tc96/notes@workspace:packages/core/notes"],
 
     "@tc96/observability": ["@tc96/observability@workspace:packages/infra/observability"],
 
