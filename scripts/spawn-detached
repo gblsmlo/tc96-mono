@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+# Usage: spawn-detached <delivery> <layer> --brief <file> [--resume]
+set -euo pipefail
+main="$(cd "$(git rev-parse --path-format=absolute --git-common-dir)/.." && pwd)"
+cd "$main"
+. ./sdd.config.sh
+delivery="${1:?usage: spawn-detached <delivery> <layer> --brief <file> [--resume]}"
+layer="${2:?usage: spawn-detached <delivery> <layer> --brief <file> [--resume]}"; shift 2
+brief=""; agent="$SDD_AGENT"
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --brief) brief="$(cd "$(dirname "$2")" && pwd)/$(basename "$2")"; shift 2 ;;
+    --resume) agent="${SDD_AGENT_RESUME:-$SDD_AGENT}"; shift ;;
+    *) echo "spawn-detached: fail — unknown argument $1"; exit 2 ;;
+  esac
+done
+[ -f "$brief" ] || { echo "spawn-detached: fail — no brief"; exit 2; }
+run="$main/.sdd/run/$delivery"; mkdir -p "$run" "$main/.sdd/logs"
+if [ -f "$run/$layer.pid" ] && kill -0 "$(cat "$run/$layer.pid")" 2>/dev/null; then
+  echo "spawn-detached: running — $delivery $layer already has pid $(cat "$run/$layer.pid")"
+  exit 0
+fi
+index=".specs/delivery/$delivery/plan.md"
+trunk="$(awk -F': *' '/^trunk:/{print $2; exit}' "$index" 2>/dev/null)"; trunk="${trunk:-$SDD_TRUNK}"
+feature="$(awk -F': *' '/^branch:/{print $2; exit}' "$index" 2>/dev/null)"; feature="${feature:-feat/$delivery}"
+if ! git show-ref --verify --quiet "refs/heads/$feature"; then
+  git branch "$feature" "$trunk" >/dev/null 2>&1 || { echo "spawn-detached: fail — cannot cut $feature from $trunk"; exit 1; }
+fi
+wt="$main/$SDD_WORKTREES/$delivery-$layer"
+branch="$feature-$layer"
+if [ ! -d "$wt" ]; then
+  if git show-ref --verify --quiet "refs/heads/$branch"; then
+    git worktree add "$wt" "$branch" >/dev/null 2>&1 || { echo "spawn-detached: fail — worktree add $branch"; exit 1; }
+  else
+    git worktree add -b "$branch" "$wt" "$feature" >/dev/null 2>&1 || { echo "spawn-detached: fail — worktree add from $feature"; exit 1; }
+  fi
+  (cd "$wt" && ./init.sh) || { echo "spawn-detached: fail — init.sh failed in $wt"; exit 1; }
+fi
+rm -f "$run/$layer.exit" "$run/$layer.result"
+log="$main/.sdd/logs/run-$delivery-$layer-$(date +%Y%m%dT%H%M%S).log"
+nohup bash -c 'cd "$1" && bash -c "$2" < "$3"; echo $? > "$4"' _ \
+  "$wt" "$agent" "$brief" "$run/$layer.exit" >"$log" 2>&1 &
+echo $! > "$run/$layer.pid"
+echo "spawn-detached: started — $delivery $layer pid $! — $log"

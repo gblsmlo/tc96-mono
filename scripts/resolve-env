@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+set -euo pipefail
+root="$(git rev-parse --show-toplevel)"
+cd "$root"
+. ./sdd.config.sh
+if [ -f "$SDD_ENV_FILE" ] && grep -q '^SDD_RESOLVED=1$' "$SDD_ENV_FILE"; then
+  echo "resolve-env: kept — $SDD_ENV_FILE"
+  exit 0
+fi
+name="$(basename "$root" | tr 'A-Z' 'a-z' | tr -c 'a-z0-9\n' '_')"
+port=$(( SDD_PORT_BASE + ($(printf '%s' "$name" | cksum | cut -d' ' -f1) % 400) * 10 ))
+while (exec 3<>"/dev/tcp/127.0.0.1/$port") 2>/dev/null; do
+  port=$(( port + 10 ))
+done
+db="${SDD_DB_PREFIX}_${name}"
+url="${SDD_DATABASE_URL_TEMPLATE//\{db\}/$db}"
+{
+  echo "SDD_RESOLVED=1"
+  echo "PORT=$port"
+  echo "DB_NAME=$db"
+  echo "DATABASE_URL=$url"
+} > "$SDD_ENV_FILE"
+if [ -n "$SDD_DB_CREATE" ]; then
+  DB_NAME="$db" DATABASE_URL="$url" bash -c "$SDD_DB_CREATE" >/dev/null 2>&1 || true
+fi
+echo "resolve-env: wrote — $SDD_ENV_FILE (port $port, db $db)"

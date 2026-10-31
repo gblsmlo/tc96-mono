@@ -1,0 +1,53 @@
+#!/usr/bin/env bash
+# Usage: run-gates <delivery> <layer> | <delivery> --all | --baseline
+set -uo pipefail
+main="$(cd "$(git rev-parse --path-format=absolute --git-common-dir)/.." && pwd)"
+. "$main/sdd.config.sh"
+delivery="${1:?usage: run-gates <delivery> <layer> | <delivery> --all | --baseline}"
+# The level closes each check line (· `unit`); layer files may write it in capitals (`E2E`).
+levels() { grep -hE '^- \*\*[CI][0-9]+(\.[0-9]+)?\*\*' "$@" | grep -oiE '`[a-z0-9]+`[[:space:]]*$' | tr -d '` \t' | tr 'A-Z' 'a-z'; }
+if [ "$delivery" = "--baseline" ]; then
+  dir="$(git rev-parse --show-toplevel)"
+  types="static unit"
+  label="baseline"
+else
+  layer="${2:?usage: run-gates <delivery> <layer> | <delivery> --all}"
+  if [ "$layer" = "--all" ]; then
+    dir="$main/$SDD_WORKTREES/$delivery"
+    if [ ! -d "$dir" ]; then
+      git -C "$main" worktree add "$dir" "feat/$delivery" >/dev/null 2>&1 || { echo "run-gates: fail — no worktree for feat/$delivery"; exit 2; }
+    fi
+    git -C "$dir" pull --ff-only >/dev/null 2>&1 || true
+    files="$(ls "$dir/.specs/delivery/$delivery/plans/"*.md 2>/dev/null)"
+  else
+    dir="$main/$SDD_WORKTREES/$delivery-$layer"
+    files="$(ls "$dir/.specs/delivery/$delivery/plans/$layer"-*.md 2>/dev/null | head -1)"
+  fi
+  [ -n "$files" ] || { echo "run-gates: fail — no layer file for $delivery $layer"; exit 2; }
+  types="$( { echo static; echo unit; levels $files; } | awk '!seen[$0]++' | tr '\n' ' ')"
+  label="$delivery-${layer#--}"
+fi
+mkdir -p "$main/.sdd/logs"
+log="$main/.sdd/logs/gates-$label-$(date +%Y%m%dT%H%M%S).log"
+summary=""; failed=0
+for type in $types; do
+  case "$type" in manual|review) summary="$summary $type:skipped"; continue ;; esac
+  var="SDD_GATE_$(printf '%s' "$type" | tr 'a-z' 'A-Z')"
+  cmd="${!var:-}"
+  if [ -z "$cmd" ]; then
+    if [ "$delivery" = "--baseline" ]; then summary="$summary $type:none"; continue; fi
+    summary="$summary $type:no-command"; failed=1; continue
+  fi
+  echo "### $type: $cmd" >>"$log"
+  if (cd "$dir" && bash -c "$cmd") >>"$log" 2>&1; then
+    summary="$summary $type:ok"
+  else
+    summary="$summary $type:fail"; failed=1
+  fi
+done
+if [ "$failed" -eq 0 ]; then
+  echo "pass —$summary — $log"
+else
+  echo "fail —$summary — $log"
+  exit 1
+fi
