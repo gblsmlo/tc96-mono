@@ -10,10 +10,21 @@ import { DOCUMENT_QUOTA_BYTES, type CreateLinkInput, type DocumentResponse, type
 
 // Documents attached to tasks and agenda entries (ADR-0002, ADR-0003). A document is a record: its row and its
 // `records` row are written in one transaction. Read access follows the target through its adapter: the caller passes
-// the target type's `readable`, so a document of a `restricted` task is as hidden as the task. Every query carries the
-// workspace of the scope (ADR-0001 §3); another workspace's row is `'not-found'`.
+// the `readable` of each target type, and the document's own target type picks which one runs, so a document of a
+// `restricted` task is as hidden as the task. Every query carries the workspace of the scope (ADR-0001 §3); another
+// workspace's row is `'not-found'`.
 
-export type ReadableOptions = { readable: (ids: number[]) => Promise<Set<number>> }
+type Readable = RecordAdapter['readable']
+type TargetType = (typeof DOCUMENT_TARGET_TYPES)[number]
+export type ReadableOptions = { readable: Record<TargetType, Readable> }
+
+const isTargetType = (type: string): type is TargetType => (DOCUMENT_TARGET_TYPES as readonly string[]).includes(type)
+
+// Whether the caller may read one record of a target type, by that type's `readable`.
+async function canRead(db: Database, scope: Scope, type: string, id: number, { readable }: ReadableOptions) {
+  if (!isTargetType(type)) return false
+  return (await readable[type](db, scope, [id])).has(id)
+}
 
 const target = alias(records, 'target')
 
@@ -79,14 +90,14 @@ async function load(db: Database, scope: Scope, id: number): Promise<Row | undef
 
 // A target the caller may attach to or read from: a record of a target type in the caller's workspace that the
 // type's adapter lets the caller read.
-async function targetReadable(db: Database, scope: Scope, ref: RecordRef, { readable }: ReadableOptions) {
-  if (!(DOCUMENT_TARGET_TYPES as readonly string[]).includes(ref.type)) return false
+async function targetReadable(db: Database, scope: Scope, ref: RecordRef, options: ReadableOptions) {
+  if (!isTargetType(ref.type)) return false
   const [found] = await db
     .select({ id: records.id })
     .from(records)
     .where(and(eq(records.id, ref.id), eq(records.type, ref.type), eq(records.organizationId, scope.organizationId)))
   if (!found) return false
-  return (await readable([ref.id])).has(ref.id)
+  return canRead(db, scope, ref.type, ref.id, options)
 }
 
 // Stored bytes of the available files of every member of the workspace, archived included. Pending files and
@@ -141,6 +152,8 @@ export async function reserveFile(
   body: ReserveFileInput,
   options: ReadableOptions,
 ): Promise<DocumentResponse | 'target-not-found' | 'quota-exceeded'> {
+  // The route parses the body; a caller that skips it must not reach the quota arithmetic with a size that lowers it.
+  if (!Number.isFinite(body.sizeBytes) || body.sizeBytes < 0) throw new RangeError('documents: sizeBytes must be >= 0')
   if (!(await targetReadable(db, scope, body.target, options))) return 'target-not-found'
   if ((await storedBytes(db, scope.organizationId)) + body.sizeBytes > DOCUMENT_QUOTA_BYTES) return 'quota-exceeded'
   const id = await insertDocument(db, scope, body.target, {
@@ -178,15 +191,17 @@ export async function createLinkDocument(
 // Confirms an upload on what the bucket holds, not on what the client says (ADR-0003). Only the member who reserved
 // it may confirm; to anyone else the document is not there. The workspace's row is locked while the quota is checked
 // and the row flips, so two confirms never pass the quota together. An object over the quota is deleted and the row
-// stays `pending`.
+// stays `pending`. A creator who can no longer read the target gets `'not-found'` and no event.
 export async function confirmDocument(
   db: Database,
   scope: Scope,
   id: number,
   storage: Pick<StorageClient, 'stat' | 'deleteObject'>,
+  options: ReadableOptions,
 ): Promise<DocumentResponse | 'not-found' | 'already-available' | 'upload-missing' | 'quota-exceeded'> {
   const row = await load(db, scope, id)
   if (!row || row.createdById !== scope.userId) return 'not-found'
+  if (!(await canRead(db, scope, row.targetType, row.targetId, options))) return 'not-found'
   if (row.status === 'available') return 'already-available'
 
   const key = documentKey(scope.organizationId, id)
@@ -234,11 +249,11 @@ export async function getDownloadable(
   db: Database,
   scope: Scope,
   id: number,
-  { readable }: ReadableOptions,
+  options: ReadableOptions,
 ): Promise<{ document: DocumentResponse; key: string } | 'not-found'> {
   const row = await load(db, scope, id)
   if (!row || row.kind !== 'file' || row.status !== 'available') return 'not-found'
-  if (!(await readable([row.targetId])).has(row.targetId)) return 'not-found'
+  if (!(await canRead(db, scope, row.targetType, row.targetId, options))) return 'not-found'
   return { document: toResponse(row), key: documentKey(scope.organizationId, id) }
 }
 
@@ -270,24 +285,41 @@ export async function listDocuments(
   return rows.map(toResponse)
 }
 
-// What the cross-cutting packages ask of a document. A document has no readability of its own: it is as readable as
-// its target, which only the target type's adapter knows, and the routes apply that (`getDownloadable`,
-// `listDocuments`). Here a document of the workspace is listed as readable, so a caller must not use this alone.
-export const documentAdapter: RecordAdapter = {
-  async titles(db, scope, ids) {
-    if (ids.length === 0) return new Map()
+// What the cross-cutting packages ask of a document. A document is as readable as its target, which only the target
+// type's adapter knows, so the composition root builds this one from them: a document is listed and named only when
+// its target is readable by the caller, and a pending file only to who reserved it (as `listDocuments` does).
+export function createDocumentAdapter(targets: Record<TargetType, RecordAdapter>): RecordAdapter {
+  async function visible(db: Database, scope: Scope, ids: number[]) {
+    if (ids.length === 0) return []
     const rows = await db
-      .select({ id: documents.id, name: documents.name })
+      .select({ id: documents.id, name: documents.name, targetId: documents.targetRecordId, targetType: target.type })
       .from(documents)
-      .where(and(eq(documents.organizationId, scope.organizationId), inArray(documents.id, ids)))
-    return new Map(rows.map((row) => [row.id, row.name]))
-  },
-  async readable(db, scope, ids) {
-    if (ids.length === 0) return new Set()
-    const rows = await db
-      .select({ id: documents.id })
-      .from(documents)
-      .where(and(eq(documents.organizationId, scope.organizationId), inArray(documents.id, ids)))
-    return new Set(rows.map((row) => row.id))
-  },
+      .innerJoin(
+        target,
+        and(eq(target.id, documents.targetRecordId), eq(target.organizationId, documents.organizationId)),
+      )
+      .where(
+        and(
+          eq(documents.organizationId, scope.organizationId),
+          inArray(documents.id, ids),
+          or(eq(documents.status, 'available'), eq(documents.createdByUserId, scope.userId)),
+        ),
+      )
+    const kept: typeof rows = []
+    for (const type of DOCUMENT_TARGET_TYPES) {
+      const ofType = rows.filter((row) => row.targetType === type)
+      if (ofType.length === 0) continue
+      const allowed = await targets[type].readable(db, scope, [...new Set(ofType.map((row) => row.targetId))])
+      kept.push(...ofType.filter((row) => allowed.has(row.targetId)))
+    }
+    return kept
+  }
+  return {
+    async titles(db, scope, ids) {
+      return new Map((await visible(db, scope, ids)).map((row) => [row.id, row.name]))
+    },
+    async readable(db, scope, ids) {
+      return new Set((await visible(db, scope, ids)).map((row) => row.id))
+    },
+  }
 }

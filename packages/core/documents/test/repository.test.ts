@@ -1,4 +1,5 @@
 import { beforeAll, describe, expect, mock, test } from 'bun:test'
+import type { RecordAdapter } from '@tc96/records'
 import { agendaEntries, documents, members, organizations, records, tasks, users } from '@tc96/database/schemas'
 import { seedDocuments } from '@tc96/database/seeds'
 import { createTestDb, seedWorkspaces } from '@tc96/database/testing'
@@ -6,10 +7,10 @@ import { listActivity } from '@tc96/activity'
 import { documentKey } from '@tc96/storage'
 import { and, count, eq } from 'drizzle-orm'
 import {
-  confirmDocument,
+  confirmDocument as confirmWith,
+  createDocumentAdapter,
   createLinkDocument,
   DOCUMENT_QUOTA_BYTES,
-  documentAdapter,
   documentBody,
   documentResponse,
   getDownloadable,
@@ -55,8 +56,26 @@ async function newWorkspace(): Promise<Workspace> {
 }
 
 const scope = (w: Workspace, userId = w.ownerId) => ({ organizationId: w.organizationId, userId })
-const everyone = (ids: number[]) => Promise.resolve(new Set(ids))
-const nobody = () => Promise.resolve(new Set<number>())
+type Readable = RecordAdapter['readable']
+const all: Readable = async (_db, _scope, ids) => new Set(ids)
+const none: Readable = async () => new Set<number>()
+const everyone = { task: all, agenda_entry: all }
+const nobody = { task: none, agenda_entry: none }
+// The activity package still takes the bare `(ids)` form.
+const activityEveryone = (ids: number[]) => Promise.resolve(new Set(ids))
+// A caller that reads every target, unless the test says otherwise.
+const confirmDocument = (
+  db: Db,
+  s: { organizationId: number; userId: number },
+  id: number,
+  st: ReturnType<typeof storage>,
+  options: { readable: typeof everyone } = { readable: everyone },
+) => confirmWith(db, s, id, st, options)
+// What the task adapter answers when only some tasks are readable.
+const readsOnly =
+  (ids: number[]): Readable =>
+  async (_db, _scope, asked) =>
+    new Set(asked.filter((id) => ids.includes(id)))
 
 async function newTask(w: Workspace) {
   const [record] = await db
@@ -101,11 +120,11 @@ const storage = (sizes: Record<string, number | null> = {}) => ({
   stat: mock(async (key: string) => (sizes[key] == null ? null : { size: sizes[key] })),
   deleteObject: mock(async (_key: string) => {}),
 })
-const fileBody = (target: { type: 'task'; id: number }, sizeBytes: number) =>
+const fileBody = (target: { type: 'task' | 'agenda_entry'; id: number }, sizeBytes: number) =>
   ({ kind: 'file', target, name: 'a.pdf', sizeBytes, contentType: 'application/pdf' }) as const
 // The trail, read through @tc96/activity: only that package names its table.
 const eventsOf = async (w: Workspace, ref: { type: 'task'; id: number }) => {
-  const events = await listActivity(db, scope(w), ref, { readable: everyone })
+  const events = await listActivity(db, scope(w), ref, { readable: activityEveryone })
   if (events === 'not-found') throw new Error('expected the trail')
   return events
 }
@@ -272,11 +291,22 @@ describe('read access', () => {
       { readable: everyone },
     )
     const reservedB = await reserveFile(db, scope(ws.b), fileBody(targetB, 5), { readable: everyone })
-    if (typeof linkB === 'string' || typeof reservedB === 'string') throw new Error('setup')
+    const reservedB2 = await reserveFile(db, scope(ws.b), fileBody(targetB, 5), { readable: everyone })
+    if (typeof linkB === 'string' || typeof reservedB === 'string' || typeof reservedB2 === 'string') {
+      throw new Error('setup')
+    }
+    const stored = storage({
+      [documentKey(ws.b.organizationId, reservedB.id)]: 5,
+      [documentKey(ws.b.organizationId, reservedB2.id)]: 5,
+    })
+    // B's own file, confirmed and available: the download door must still refuse it to A's scope
+    await confirmDocument(db, scope(ws.b), reservedB2.id, stored)
+    expect(await getDownloadable(db, scope(ws.b), reservedB2.id, { readable: everyone })).toMatchObject({
+      document: { id: reservedB2.id },
+    })
+    expect(await getDownloadable(db, scope(ws.a), reservedB2.id, { readable: everyone })).toBe('not-found')
     const wrong = { organizationId: ws.a.organizationId, userId: ws.b.ownerId }
-    expect(
-      await confirmDocument(db, wrong, reservedB.id, storage({ [documentKey(ws.b.organizationId, reservedB.id)]: 5 })),
-    ).toBe('not-found')
+    expect(await confirmDocument(db, wrong, reservedB.id, stored)).toBe('not-found')
     expect(await getDownloadable(db, scope(ws.a), linkB.id, { readable: everyone })).toBe('not-found')
     expect(await listDocuments(db, scope(ws.a), targetB, { readable: everyone })).toBe('not-found')
     expect(await reserveFile(db, scope(ws.a), fileBody(targetB, 5), { readable: everyone })).toBe('target-not-found')
@@ -288,8 +318,111 @@ describe('read access', () => {
         { readable: everyone },
       ),
     ).toBe('target-not-found')
-    expect([...(await documentAdapter.readable(db, scope(ws.a), [linkB.id]))]).toEqual([])
-    expect((await documentAdapter.titles(db, scope(ws.b), [linkB.id])).get(linkB.id)).toBe('L')
+    const adapter = createDocumentAdapter({
+      task: { titles: async () => new Map(), readable: all },
+      agenda_entry: stub,
+    })
+    expect([...(await adapter.readable(db, scope(ws.a), [linkB.id]))]).toEqual([])
+    expect((await adapter.titles(db, scope(ws.b), [linkB.id])).get(linkB.id)).toBe('L')
+  })
+})
+
+const stub: RecordAdapter = { titles: async () => new Map(), readable: all }
+
+async function newAgendaEntry(w: Workspace) {
+  const [record] = await db
+    .insert(records)
+    .values({ type: 'agenda_entry', organizationId: w.organizationId })
+    .returning({ id: records.id })
+  await db.insert(agendaEntries).values({
+    id: record!.id,
+    organizationId: w.organizationId,
+    organizerUserId: w.ownerId,
+    title: 'E',
+    startsAt: new Date('2026-01-01T10:00:00Z'),
+    endsAt: new Date('2026-01-01T11:00:00Z'),
+  })
+  return { type: 'agenda_entry' as const, id: record!.id }
+}
+
+describe('target dispatch', () => {
+  const link = (target: { type: 'task' | 'agenda_entry'; id: number }) =>
+    ({ kind: 'link', target, name: `L${target.id}`, url: 'https://example.com' }) as const
+
+  test('C61: the document adapter keeps only documents whose target the caller reads (a restricted task hides its link)', async () => {
+    const w = await newWorkspace()
+    const open = await newTask(w)
+    const restricted = await newTask(w)
+    const entry = await newAgendaEntry(w)
+    const docs = []
+    for (const target of [open, restricted, entry]) {
+      const created = await createLinkDocument(db, scope(w), link(target), { readable: everyone })
+      if (typeof created === 'string') throw new Error(created)
+      docs.push(created)
+    }
+    const [onOpen, onRestricted, onEntry] = docs as [(typeof docs)[0], (typeof docs)[0], (typeof docs)[0]]
+    const adapter = createDocumentAdapter({
+      task: { titles: async () => new Map(), readable: readsOnly([open.id]) },
+      agenda_entry: stub,
+    })
+    const ids = docs.map((doc) => doc.id)
+    expect([...(await adapter.readable(db, scope(w, w.memberId), ids))].sort()).toEqual([onOpen.id, onEntry.id].sort())
+    const titles = await adapter.titles(db, scope(w, w.memberId), ids)
+    expect(titles.get(onOpen.id)).toBe(onOpen.name)
+    expect(titles.has(onRestricted.id)).toBe(false)
+    // and the agenda side is decided by the agenda adapter alone
+    const closedAgenda = createDocumentAdapter({ task: stub, agenda_entry: { ...stub, readable: none } })
+    expect([...(await closedAgenda.readable(db, scope(w), ids))].sort()).toEqual([onOpen.id, onRestricted.id].sort())
+  })
+
+  test('each door asks the adapter of the document target type, for a task and for an agenda entry', async () => {
+    const w = await newWorkspace()
+    const task = await newTask(w)
+    const entry = await newAgendaEntry(w)
+    const onlyTasks = { task: all, agenda_entry: none }
+    const onlyEntries = { task: none, agenda_entry: all }
+    for (const [target, yes, no] of [
+      [task, onlyTasks, onlyEntries],
+      [entry, onlyEntries, onlyTasks],
+    ] as const) {
+      expect(await createLinkDocument(db, scope(w), link(target), { readable: no })).toBe('target-not-found')
+      expect(await reserveFile(db, scope(w), fileBody(target, 5), { readable: no })).toBe('target-not-found')
+      const reserved = await reserveFile(db, scope(w), fileBody(target, 5), { readable: yes })
+      if (typeof reserved === 'string') throw new Error(reserved)
+      const key = documentKey(w.organizationId, reserved.id)
+      expect(await confirmDocument(db, scope(w), reserved.id, storage({ [key]: 5 }), { readable: no })).toBe(
+        'not-found',
+      )
+      expect(await confirmDocument(db, scope(w), reserved.id, storage({ [key]: 5 }), { readable: yes })).toMatchObject({
+        status: 'available',
+      })
+      expect(await listDocuments(db, scope(w), target, { readable: no })).toBe('not-found')
+      expect(await listDocuments(db, scope(w), target, { readable: yes })).toMatchObject([{ id: reserved.id }])
+      expect(await getDownloadable(db, scope(w), reserved.id, { readable: no })).toBe('not-found')
+      expect(await getDownloadable(db, scope(w), reserved.id, { readable: yes })).toMatchObject({ key })
+    }
+  })
+
+  test('a creator who lost read access to the target cannot confirm, and no event is written', async () => {
+    const w = await newWorkspace()
+    const target = await newTask(w)
+    const reserved = await reserveFile(db, scope(w), fileBody(target, 5), { readable: everyone })
+    if (typeof reserved === 'string') throw new Error(reserved)
+    const fake = storage({ [documentKey(w.organizationId, reserved.id)]: 5 })
+    expect(await confirmDocument(db, scope(w), reserved.id, fake, { readable: nobody })).toBe('not-found')
+    const [row] = await db.select().from(documents).where(eq(documents.id, reserved.id))
+    expect(row?.status).toBe('pending')
+    expect(await eventsOf(w, target)).toHaveLength(0)
+  })
+
+  test('reserve refuses a negative or non-finite size for input that skipped the contract', async () => {
+    const w = await newWorkspace()
+    const target = await newTask(w)
+    for (const size of [-1, Number.NaN]) {
+      await expect(reserveFile(db, scope(w), fileBody(target, size), { readable: everyone })).rejects.toThrow(
+        RangeError,
+      )
+    }
   })
 })
 
