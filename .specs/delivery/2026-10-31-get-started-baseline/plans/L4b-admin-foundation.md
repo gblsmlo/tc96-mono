@@ -72,6 +72,9 @@ feature; how Q12 is answered (thrown problem or problem as data), proved by I35.
 
 - **Surface:** `apps/admin/src/{router.tsx,routes/__root.tsx,routes/_app.tsx,routes/_app/$slug.tsx,routes/api,features/{core,auth}}`, `apps/admin/test`; widened by
   the owner on 2026-10-31: delete the template's `routes/index.tsx`, `routes/users.index.tsx`, `routes/users.$id.tsx` and the
-  `features/users` they alone use (workspace members live in L4d's settings; the root goes to `/$slug` through `_app`)
+  `features/users` they alone use (workspace members live in L4d's settings; the root goes to `/$slug` through `_app`); and,
+  after its gap: the root `vite.config.ts` (the admin may value-import `@tc96/{patterns,ui,utils,elements,helpers}` and
+  `@tc96/env`), `apps/admin/tsconfig.json` (`noUncheckedIndexedAccess` and `strictFunctionTypes` off, as in
+  `packages/patterns`, since tsc compiles the generated source) and `apps/admin/src/routes/_app/index.tsx`
 - **Size:** about 300 lines; frontend family; G3 (session guard, auth proxy, cookies)
 - **Done when:** the checks above green, and G1, G2 and G3 pass on this layer's pull request
