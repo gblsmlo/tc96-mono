@@ -26,6 +26,8 @@ without storage, R2 works when configured, and the manual invariants are reporte
 
 ### Must hold
 
+- Measure C219 (L2a.2) on an idle machine: `packages/core/users` suite under 12 s, its seed test under 3 s (owner,
+  2026-10-31)
 - Better Auth's `/api/auth/*` answers (disabled organization paths as plain-text 404, its own 400/403 as `{message, code}`)
   are not problem+json; decide whether to wrap them or record the exception — G3 of L3b (owner, 2026-10-31)
 - Consider a faster `createTestDb` (a migrated template or snapshot reused per run), since PGlite boot plus migrations

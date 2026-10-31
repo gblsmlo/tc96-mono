@@ -37,7 +37,8 @@ from a `test/` helper), fixtures.
 
 - **C219** (AC-51) `bun test` in `packages/core/users` finishes under 12 s wall clock, and "the users seed > writes only
   users that pass createUserBody unchanged" under 3 s (relaxed by the owner on 2026-10-31: `createTestDb` alone takes
-  about 2.2 s to boot PGlite and migrate; making it faster is noted for L6), still asserting 10 rows that each pass `createUserBody`
+  about 2.2 s to boot PGlite and migrate; making it faster is noted for L6; measured on an idle machine at L6, since at load 13–17 PGlite boot alone took
+  4.9–12 s while the seeding took 26–90 ms), still asserting 10 rows that each pass `createUserBody`
   unchanged · `integration`
 - **I63** (AC-50, AC-51) root `bun run test`, three runs in a row, each while another layer's test suite runs at the
   same time: every package green, no test times out, and the users and both auth seed suites pass unchanged · `integration`

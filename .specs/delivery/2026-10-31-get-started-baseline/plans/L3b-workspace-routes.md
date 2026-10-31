@@ -69,7 +69,8 @@ Problem `type` URIs, OpenAPI summaries, module split.
 
 - **Surface:** `apps/api/src/{utils/workspace,modules/workspaces,modules/members,modules/me}`, `apps/api/test`; widened by the owner on
   2026-10-31: `apps/api/src/modules/users` (closing the template's open `/users` routes, G3 of L3a),
-  `apps/api/src/app.ts` (mounting its modules) and `apps/api/src/utils/problem` (owner, 2026-10-31: `errors[].path` is
+  `apps/api/src/app.ts` (mounting its modules), `apps/api/src/utils/problem` and `apps/api/src/utils/auth` (401 before
+  validation, G3 of L3b) (owner, 2026-10-31: `errors[].path` is
   `string[]`, as the vocabulary says; L3a shipped a string)
 - **Size:** about 300 lines; backend http family; G3 (tenancy guard, sessions)
 - **Done when:** the checks above green, and G1, G2 and G3 pass on this layer's pull request
