@@ -7,6 +7,14 @@ import { z } from 'zod'
 
 export const RECORD_TYPES = ['task', 'agenda_entry', 'note', 'document'] as const
 
+// The types whose changes keep a trail (AC-38, AC-61). A document is a record but never a subject: its events go on
+// its target's trail. Named here because only the registry may name types; @tc96/activity reads this list.
+export const ACTIVITY_SUBJECT_TYPES = [
+  'task',
+  'agenda_entry',
+  'note',
+] as const satisfies readonly (typeof RECORD_TYPES)[number][]
+
 export const recordTypeSchema = z.enum(RECORD_TYPES)
 
 export const recordRef = z.object({ type: recordTypeSchema, id: z.number().int().positive() })
