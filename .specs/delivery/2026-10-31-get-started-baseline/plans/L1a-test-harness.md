@@ -61,6 +61,8 @@ every core package (negated group or one entry per package), settled by I01 (gap
 ### Surface, size, done
 
 - **Surface:** root `package.json`, `bunfig.toml`, `vite.config.ts`, `sdd.config.sh`,
-  `apps/web/{package.json,.env.example,test}`, `apps/admin/{bunfig.toml,test}`, root `test/`
+  `apps/web/{package.json,.env.example,test}`, `apps/admin/{bunfig.toml,test}`, root `test/`; widened by the owner on
+  2026-10-31 after review: every workspace `package.json` and `bun.lock` (versions moved to the root `catalog:`),
+  `apps/api/README.md` (vocabulary scan, AC-52) and `apps/web/tsconfig.json` (web tests)
 - **Size:** about 220 lines; tooling family
 - **Done when:** the checks above green, and G1 and G2 pass on this layer's pull request
