@@ -117,11 +117,11 @@ describe('archive and unarchive', () => {
       .insert(tasks)
       .values({ id: record.id, organizationId: a.organizationId, title: 'Ligar', createdByUserId: a.memberId })
 
-    const first = await archiveMember(db, scopeOf(a), { actorRole: 'owner', memberId })
+    const first = await archiveMember(db, scopeOf(a), { memberId })
     expect(first).toMatchObject({ id: memberId, archivedAt: expect.any(Date) })
     const instant = (await rowOf(memberId)).archivedAt
     await Bun.sleep(5)
-    await archiveMember(db, scopeOf(a), { actorRole: 'owner', memberId })
+    await archiveMember(db, scopeOf(a), { memberId })
     expect((await rowOf(memberId)).archivedAt).toEqual(instant)
 
     expect(await db.$count(users, eq(users.id, a.memberId))).toBe(1)
@@ -133,7 +133,7 @@ describe('archive and unarchive', () => {
     expect((await resolveWorkspaceAccess(db, { userId: a.archivedId, activeOrganizationId: null })).status).toBe(
       'archived',
     )
-    const result = await unarchiveMember(db, scopeOf(a), { actorRole: 'admin', memberId })
+    const result = await unarchiveMember(db, scopeOf(a), { memberId })
     expect(result).toMatchObject({ archivedAt: null })
     expect(await resolveWorkspaceAccess(db, { userId: a.archivedId, activeOrganizationId: null })).toMatchObject({
       status: 'ready',
@@ -145,21 +145,17 @@ describe('archive and unarchive', () => {
 describe('last owner', () => {
   test('C31: with one active owner and one archived owner, neither lowering nor archiving the active one', async () => {
     const second = await memberIdOf(a, a.secondOwnerId)
-    await archiveMember(db, scopeOf(a), { actorRole: 'owner', memberId: second })
+    await archiveMember(db, scopeOf(a), { memberId: second })
     const owner = await memberIdOf(a, a.ownerId)
-    expect(await updateMemberRole(db, scopeOf(a), { actorRole: 'owner', memberId: owner, role: 'admin' })).toBe(
-      'last-owner',
-    )
-    expect(await archiveMember(db, scopeOf(a), { actorRole: 'owner', memberId: owner })).toBe('last-owner')
+    expect(await updateMemberRole(db, scopeOf(a), { memberId: owner, role: 'admin' })).toBe('last-owner')
+    expect(await archiveMember(db, scopeOf(a), { memberId: owner })).toBe('last-owner')
     expect(await rowOf(owner)).toMatchObject({ role: 'owner', archivedAt: null })
   })
 
   test('C31: with two active owners, one lowers the other, then archives it', async () => {
     const second = await memberIdOf(a, a.secondOwnerId)
-    expect(
-      await updateMemberRole(db, scopeOf(a), { actorRole: 'owner', memberId: second, role: 'admin' }),
-    ).toMatchObject({ role: 'admin' })
-    expect(await archiveMember(db, scopeOf(a), { actorRole: 'owner', memberId: second })).toMatchObject({
+    expect(await updateMemberRole(db, scopeOf(a), { memberId: second, role: 'admin' })).toMatchObject({ role: 'admin' })
+    expect(await archiveMember(db, scopeOf(a), { memberId: second })).toMatchObject({
       archivedAt: expect.any(Date),
     })
   })
@@ -168,12 +164,12 @@ describe('last owner', () => {
 describe('roles', () => {
   test('C32: a role change is read back on the next resolve', async () => {
     const memberId = await memberIdOf(a, a.memberId)
-    await updateMemberRole(db, scopeOf(a), { actorRole: 'owner', memberId, role: 'admin' })
+    await updateMemberRole(db, scopeOf(a), { memberId, role: 'admin' })
     expect(await resolveWorkspaceAccess(db, { userId: a.memberId, activeOrganizationId: null })).toMatchObject({
       status: 'ready',
       role: 'admin',
     })
-    await updateMemberRole(db, scopeOf(a, a.adminId), { actorRole: 'admin', memberId, role: 'member' })
+    await updateMemberRole(db, scopeOf(a, a.adminId), { memberId, role: 'member' })
     expect(await resolveWorkspaceAccess(db, { userId: a.memberId, activeOrganizationId: null })).toMatchObject({
       role: 'member',
     })
@@ -183,9 +179,9 @@ describe('roles', () => {
     const admin = scopeOf(a, a.adminId)
     const memberId = await memberIdOf(a, a.memberId)
     const owner = await memberIdOf(a, a.secondOwnerId)
-    expect(await updateMemberRole(db, admin, { actorRole: 'admin', memberId, role: 'owner' })).toBe('forbidden')
-    expect(await updateMemberRole(db, admin, { actorRole: 'admin', memberId: owner, role: 'member' })).toBe('forbidden')
-    expect(await archiveMember(db, admin, { actorRole: 'admin', memberId: owner })).toBe('forbidden')
+    expect(await updateMemberRole(db, admin, { memberId, role: 'owner' })).toBe('forbidden')
+    expect(await updateMemberRole(db, admin, { memberId: owner, role: 'member' })).toBe('forbidden')
+    expect(await archiveMember(db, admin, { memberId: owner })).toBe('forbidden')
     expect((await rowOf(memberId)).role).toBe('member')
     expect(await rowOf(owner)).toMatchObject({ role: 'owner', archivedAt: null })
   })
@@ -193,13 +189,11 @@ describe('roles', () => {
   test('C173: an owner does each of them', async () => {
     const memberId = await memberIdOf(a, a.memberId)
     const owner = await memberIdOf(a, a.secondOwnerId)
-    expect(await updateMemberRole(db, scopeOf(a), { actorRole: 'owner', memberId, role: 'owner' })).toMatchObject({
+    expect(await updateMemberRole(db, scopeOf(a), { memberId, role: 'owner' })).toMatchObject({
       role: 'owner',
     })
-    expect(
-      await updateMemberRole(db, scopeOf(a), { actorRole: 'owner', memberId: owner, role: 'admin' }),
-    ).toMatchObject({ role: 'admin' })
-    expect(await archiveMember(db, scopeOf(a), { actorRole: 'owner', memberId })).toMatchObject({
+    expect(await updateMemberRole(db, scopeOf(a), { memberId: owner, role: 'admin' })).toMatchObject({ role: 'admin' })
+    expect(await archiveMember(db, scopeOf(a), { memberId })).toMatchObject({
       archivedAt: expect.any(Date),
     })
   })
@@ -208,11 +202,9 @@ describe('roles', () => {
     const actor = scopeOf(a, a.memberId)
     const target = await memberIdOf(a, a.adminId)
     const archived = await memberIdOf(a, a.archivedId)
-    expect(await archiveMember(db, actor, { actorRole: 'member', memberId: target })).toBe('forbidden')
-    expect(await unarchiveMember(db, actor, { actorRole: 'member', memberId: archived })).toBe('forbidden')
-    expect(await updateMemberRole(db, actor, { actorRole: 'member', memberId: target, role: 'member' })).toBe(
-      'forbidden',
-    )
+    expect(await archiveMember(db, actor, { memberId: target })).toBe('forbidden')
+    expect(await unarchiveMember(db, actor, { memberId: archived })).toBe('forbidden')
+    expect(await updateMemberRole(db, actor, { memberId: target, role: 'member' })).toBe('forbidden')
     expect(await rowOf(target)).toMatchObject({ role: 'admin', archivedAt: null })
     expect((await rowOf(archived)).archivedAt).not.toBeNull()
   })
@@ -223,11 +215,9 @@ describe('another workspace', () => {
     const target = await memberIdOf(b, b.memberId)
     const archived = await memberIdOf(b, b.archivedId)
     const before = await db.select().from(members).where(eq(members.organizationId, b.organizationId))
-    expect(await archiveMember(db, scopeOf(a), { actorRole: 'owner', memberId: target })).toBe('not-found')
-    expect(await unarchiveMember(db, scopeOf(a), { actorRole: 'owner', memberId: archived })).toBe('not-found')
-    expect(await updateMemberRole(db, scopeOf(a), { actorRole: 'owner', memberId: target, role: 'admin' })).toBe(
-      'not-found',
-    )
+    expect(await archiveMember(db, scopeOf(a), { memberId: target })).toBe('not-found')
+    expect(await unarchiveMember(db, scopeOf(a), { memberId: archived })).toBe('not-found')
+    expect(await updateMemberRole(db, scopeOf(a), { memberId: target, role: 'admin' })).toBe('not-found')
     expect(await db.select().from(members).where(eq(members.organizationId, b.organizationId))).toEqual(before)
   })
 
@@ -244,25 +234,25 @@ describe('another workspace', () => {
 
 describe('renameWorkspace', () => {
   test('C34: an owner or an admin renames, trimmed upstream, the slug kept', async () => {
-    expect(await renameWorkspace(db, scopeOf(a), { actorRole: 'owner', name: 'Novo Nome' })).toEqual({
+    expect(await renameWorkspace(db, scopeOf(a), { name: 'Novo Nome' })).toEqual({
       id: a.organizationId,
       name: 'Novo Nome',
       slug: a.slug,
     })
-    expect(await renameWorkspace(db, scopeOf(a, a.adminId), { actorRole: 'admin', name: 'Outro' })).toMatchObject({
+    expect(await renameWorkspace(db, scopeOf(a, a.adminId), { name: 'Outro' })).toMatchObject({
       name: 'Outro',
       slug: a.slug,
     })
   })
 
   test('C34: a member is forbidden and the name stays', async () => {
-    expect(await renameWorkspace(db, scopeOf(a, a.memberId), { actorRole: 'member', name: 'X Y' })).toBe('forbidden')
+    expect(await renameWorkspace(db, scopeOf(a, a.memberId), { name: 'X Y' })).toBe('forbidden')
     const [row] = await db.select().from(organizations).where(eq(organizations.id, a.organizationId))
     expect(row?.name).toBe(`Workspace ${a.slug}`)
   })
 
   test("C34: B's id under A's user answers not-found and B is unchanged", async () => {
-    expect(await renameWorkspace(db, scopeOf(b, a.ownerId), { actorRole: 'owner', name: 'Invasão' })).toBe('not-found')
+    expect(await renameWorkspace(db, scopeOf(b, a.ownerId), { name: 'Invasão' })).toBe('not-found')
     const [row] = await db.select().from(organizations).where(eq(organizations.id, b.organizationId))
     expect(row?.name).toBe(`Workspace ${b.slug}`)
   })

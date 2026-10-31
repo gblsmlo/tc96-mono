@@ -55,17 +55,18 @@ export async function createWorkspace(
 
 type Tx = Parameters<Parameters<Database['transaction']>[0]>[0]
 
-// Locks the workspace row for the rest of the transaction and checks the scope's user is an active member of
-// it. `false` means the workspace is not the caller's: 'not-found'.
-async function lockWorkspace(tx: Tx, scope: Scope): Promise<boolean> {
+// Locks the workspace row for the rest of the transaction and reads the scope's user's role under that lock, so
+// every decision uses the role as it is now, never one read before the transaction. `null` means the user is not
+// an active member of the workspace: 'not-found'.
+async function lockWorkspace(tx: Tx, scope: Scope): Promise<MemberRole | null> {
   const locked = await tx
     .select({ id: organizations.id })
     .from(organizations)
     .where(eq(organizations.id, scope.organizationId))
     .for('update')
-  if (locked.length === 0) return false
+  if (locked.length === 0) return null
   const [actor] = await tx
-    .select({ id: members.id })
+    .select({ role: members.role })
     .from(members)
     .where(
       and(
@@ -74,16 +75,17 @@ async function lockWorkspace(tx: Tx, scope: Scope): Promise<boolean> {
         isNull(members.archivedAt),
       ),
     )
-  return actor !== undefined
+  return actor?.role ?? null
 }
 
 export async function renameWorkspace(
   db: Database,
   scope: Scope,
-  { actorRole, name }: { actorRole: MemberRole; name: string },
+  { name }: { name: string },
 ): Promise<WorkspaceResponse | 'not-found' | 'forbidden'> {
   return db.transaction(async (tx) => {
-    if (!(await lockWorkspace(tx, scope))) return 'not-found' as const
+    const actorRole = await lockWorkspace(tx, scope)
+    if (actorRole === null) return 'not-found' as const
     if (!canManageWorkspace(actorRole)) return 'forbidden' as const
     // The slug is never in the SET: it is fixed at creation (AC-15).
     const [workspace] = await tx
@@ -106,18 +108,20 @@ export async function listMembers(db: Database, scope: Scope): Promise<MemberRes
 }
 
 export type MemberOutcome = MemberResponse | 'not-found' | 'forbidden' | 'last-owner'
-export type MemberAction = { actorRole: MemberRole; memberId: number }
+// The actor's role is not an input: it is read under the workspace lock.
+export type MemberAction = { memberId: number }
 
 type Change = { kind: 'archive' } | { kind: 'unarchive' } | { kind: 'role'; role: MemberRole }
 
 async function changeMember(
   db: Database,
   scope: Scope,
-  { actorRole, memberId }: MemberAction,
+  { memberId }: MemberAction,
   change: Change,
 ): Promise<MemberOutcome> {
   return db.transaction(async (tx) => {
-    if (!(await lockWorkspace(tx, scope))) return 'not-found' as const
+    const actorRole = await lockWorkspace(tx, scope)
+    if (actorRole === null) return 'not-found' as const
     const inWorkspace = and(eq(members.id, memberId), eq(members.organizationId, scope.organizationId))
     const [target] = await tx
       .select({ role: members.role, archivedAt: members.archivedAt })
