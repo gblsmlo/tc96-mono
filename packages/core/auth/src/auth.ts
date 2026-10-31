@@ -19,6 +19,11 @@ export type AuthOptions = {
   cookieDomain?: string
   /** Exactly the origins the api trusts besides its own, passed through untouched. */
   trustedOrigins?: string[]
+  /** Replaces Better Auth's scrypt. Only `@tc96/auth/testing` passes one: production keeps the default. */
+  passwordHasher?: {
+    hash(password: string): Promise<string>
+    verify(data: { hash: string; password: string }): Promise<boolean>
+  }
 }
 
 /** The most memberships a workspace holds, archived ones included (AC-21). */
@@ -86,7 +91,10 @@ const workspacePlugin = (db: Database) =>
  * Better Auth answers every id as a string (`session.user.id` is `'1'`); a core function takes it
  * back with `Number()`.
  */
-export const createAuth = (db: Database, { secret, baseURL, cookieDomain, trustedOrigins }: AuthOptions) => {
+export const createAuth = (
+  db: Database,
+  { secret, baseURL, cookieDomain, trustedOrigins, passwordHasher }: AuthOptions,
+) => {
   const workspaces = workspacePlugin(db)
   const disabledPaths = Object.values(workspaces.endpoints).flatMap((endpoint) =>
     typeof endpoint.path === 'string' ? [endpoint.path] : [],
@@ -111,7 +119,7 @@ export const createAuth = (db: Database, { secret, baseURL, cookieDomain, truste
       database: { generateId: 'serial' },
       ...(cookieDomain ? { crossSubDomainCookies: { enabled: true, domain: cookieDomain } } : {}),
     },
-    emailAndPassword: { enabled: true },
+    emailAndPassword: { enabled: true, ...(passwordHasher ? { password: passwordHasher } : {}) },
     databaseHooks: {
       user: {
         create: {
