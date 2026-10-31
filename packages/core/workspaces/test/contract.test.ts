@@ -82,6 +82,16 @@ describe('roles (AC-55, AC-56)', () => {
   })
 })
 
+describe('suggestSlug (AC-07)', () => {
+  test('C25: the three named cases', () => {
+    expect(suggestSlug('Ação Rápida & Cia')).toBe('acao-rapida-cia')
+    const long = suggestSlug('Estúdio de Advocacia Silva Santos e Associados Consultoria Ltda')
+    expect(long?.length).toBeLessThanOrEqual(48)
+    expect(long?.endsWith('-')).toBe(false)
+    expect(suggestSlug('!!!')).toBeNull()
+  })
+})
+
 describe('suggestSlug', () => {
   test('folds accents, case and punctuation into one valid slug', () => {
     expect(suggestSlug('Estúdio da Ana & Cia.')).toBe('estudio-da-ana-cia')
