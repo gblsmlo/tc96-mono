@@ -83,6 +83,9 @@ A layer that adds a contract also adds its rows to the shared parity test
 Where a Surface lists `packages/infra/database/src/seeds`, the layer writes only `seeds/<its domain>.ts` and adds its own
 line to `seeds/index.ts` and `seeds/run.ts`; layers sharing that folder run side by side, and the orchestrator merges
 those shared lines (owner, 2026-10-31).
+A cross-cutting layer that needs a record-type constant (I04 bans the literals in its `src/`) adds it to the registry,
+`packages/core/records/src/contract/query.ts` (as `ACTIVITY_SUBJECT_TYPES` was), with its parity row (owner, 2026-10-31,
+L2h gap).
 
 | Layer | Goal | Owner | Depends on | File | Status | PR |
 | --- | --- | --- | --- | --- | --- | --- |
