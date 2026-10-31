@@ -21,7 +21,9 @@ contract, with the generic types, status, priority and visibility values.
   assigneeUserId → users | null, startAt, endAt, isAllDay, recurrenceFrequency, recurrenceInterval, recurrenceUntil,
   reminderOffsetsMinutes int[], dueAt, completedAt, archivedAt, visibility task_visibility default 'workspace',
   createdByUserId → users, timestamps }`;
-  `task_checklist_items { id, taskId → tasks on delete cascade, title, position ≥ 0, completedAt | null, createdAt }`.
+  `task_checklist_items { id, organizationId → organizations, taskId → tasks on delete cascade, title, position ≥ 0,
+  completedAt | null, createdAt }`, with `(taskId, organizationId)` → `tasks (id, organization_id)` so an item never
+  sits in another workspace than its task (ADR-0001 §2, I02; owner, 2026-10-31).
 - Enums: `task_type` `call`·`email`·`meeting`·`follow_up`·`internal_activity`·`other`; `task_status`
   `pending`·`in_progress`·`completed`·`canceled`; `task_priority` `low`·`medium`·`high`·`urgent`;
   `task_visibility` `workspace`·`restricted`; `task_recurrence_frequency` as the vocabulary.
