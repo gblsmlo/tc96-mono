@@ -163,6 +163,54 @@ describe('I46: a write input and its door schema are one rule', () => {
         { kind: 'link', target: { type: 'note', id: 3 }, name: 'Spec', url: 'https://example.com', status: 'pending' },
       ],
     },
+    createTagInput: {
+      valid: [{ name: ' Alta   prioridade ', color: 'red' }],
+      invalid: [
+        {},
+        { name: 'Urgent' },
+        { name: '  ', color: 'red' },
+        { name: 'Urgent', color: 'magenta' },
+        { name: 'Urgent', color: 'red', normalizedName: 'urgent' },
+      ],
+    },
+    updateTagInput: {
+      valid: [{ name: 'Urgent' }, { color: 'blue' }],
+      invalid: [{}, { name: '' }, { color: 'magenta' }, { archivedAt: null }],
+    },
+    recordTagsInput: {
+      valid: [{ tagIds: [] }, { tagIds: [1, 2, 3] }],
+      invalid: [{}, { tagIds: [1, 1] }, { tagIds: [0] }, { tagIds: Array.from({ length: 21 }, (_, i) => i + 1) }],
+    },
+    createRecordLinkInput: {
+      valid: [{ from: { type: 'task', id: 1 }, to: { type: 'agenda_entry', id: 2 } }],
+      invalid: [
+        {},
+        { from: { type: 'task', id: 1 } },
+        { from: { type: 'task', id: 1 }, to: { type: 'task', id: 1 } },
+        { from: { type: 'task', id: 1 }, to: { type: 'nothing', id: 2 } },
+        { from: { type: 'task', id: 1 }, to: { type: 'note', id: 2 }, organizationId: 1 },
+      ],
+    },
+    createSavedViewInput: {
+      valid: [
+        {
+          name: ' Open tasks ',
+          collection: 'task',
+          configuration: { filters: { status: 'pending' }, sort: { field: 'dueAt', direction: 'asc' }, layout: 'list' },
+        },
+      ],
+      invalid: [
+        {},
+        { name: 'V', collection: 'nothing', configuration: { filters: {}, sort: null, layout: 'list' } },
+        { name: 'V', collection: 'task', configuration: { filters: { secret: 1 }, sort: null, layout: 'list' } },
+        { name: 'V', collection: 'task', configuration: 'x' },
+        { name: 'V', collection: 'task', configuration: { filters: {}, sort: null, layout: 'list' }, ownerUserId: 1 },
+      ],
+    },
+    renameSavedViewInput: {
+      valid: [{ name: 'Renamed' }],
+      invalid: [{}, { name: ' ' }, { name: 'Renamed', collection: 'note' }],
+    },
     reserveFileInput: {
       valid: [
         {
@@ -244,6 +292,8 @@ describe('I47: a vocabulary the database also declares is the same list', () => 
     CREATOR_ONLY_FIELDS: null,
     RECORD_TYPES: 'record_type',
     ACTIVITY_ACTIONS: null,
+    tagColors: 'tag_color',
+    savedViewFilterKeys: null,
   }
 
   test('workspaceRoles equals members.role', () => {
