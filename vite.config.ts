@@ -1,8 +1,18 @@
 import { defineConfig } from 'vite-plus'
 
-type Pattern = { group: string[]; message: string; allowTypeImports?: boolean }
+type Pattern = { group: string[]; message: string; allowTypeImports?: boolean; importNames?: string[] }
 
-const restrict = (...patterns: Pattern[]) => ({ 'no-restricted-imports': ['error', { patterns }] as ['error', object] })
+// The activity trail has one writer and one reader (ADR-0002 invariants): only @tc96/activity imports its table, so
+// `recordActivity`'s guarded insert is the only way a row gets in. Every override below carries this pattern, except
+// the one for @tc96/activity itself.
+const noActivityTable: Pattern = {
+  group: ['@tc96/database', '@tc96/database/schemas'],
+  importNames: ['activityEvents', 'activityActorType', 'activityEventSelectSchema', 'activityEventInsertSchema'],
+  message: 'Only @tc96/activity imports the activity table (ADR-0002): call recordActivity or listActivity.',
+}
+
+const rules = (patterns: Pattern[]) => ({ 'no-restricted-imports': ['error', { patterns }] as ['error', object] })
+const restrict = (...patterns: Pattern[]) => rules([...patterns, noActivityTable])
 
 const apps: Pattern = {
   group: ['@tc96/api', '@tc96/api/**', '@tc96/admin', '@tc96/admin/**', '**/apps/**'],
@@ -28,8 +38,9 @@ const infraNeverCore: Pattern = {
 }
 
 // The cross-cutting packages serve every domain, so none of them imports one.
+const activityFiles = ['packages/core/activity/**']
 const crossCuttingFiles = [
-  'packages/core/activity/**',
+  ...activityFiles,
   'packages/core/tags/**',
   'packages/core/links/**',
   'packages/core/saved-views/**',
@@ -135,6 +146,8 @@ export default defineConfig({
         rules: { 'typescript/no-base-to-string': 'off', 'typescript/no-floating-promises': 'off' },
       },
       { files: crossCuttingFiles, rules: restrict(apps, crossCuttingNeverDomain) },
+      // @tc96/activity is the one package that owns its table.
+      { files: activityFiles, rules: rules([apps, crossCuttingNeverDomain]) },
       // The schemas a browser bundle imports: built on no table (apps/admin/test/build.test.ts).
       { files: ['packages/core/*/src/contract/query.ts'], rules: restrict(apps, queryOnlyZod) },
       {
@@ -145,6 +158,14 @@ export default defineConfig({
           { ...queryOnlyZod, group: [...queryOnlyZod.group, ...domainQuery] },
           crossCuttingNeverDomain,
         ),
+      },
+      { files: ['apps/**'], rules: restrict() },
+      // A namespace import (`import * as schema`) hands a drizzle adapter or a parity test every table without naming
+      // one, and the rule cannot tell: these two are exempt, and the name scan in @tc96/activity's ownership test
+      // still fails if either one names the activity table.
+      {
+        files: ['packages/core/auth/src/auth.ts', 'packages/core/shared/test/contracts.test.ts'],
+        rules: rules([apps]),
       },
       // The admin reads the domain through the api, never the database.
       { files: ['apps/admin/**'], rules: restrict(adminValueImports) },
