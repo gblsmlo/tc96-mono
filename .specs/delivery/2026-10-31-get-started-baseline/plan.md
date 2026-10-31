@@ -86,7 +86,7 @@ dependency: the lockfile changes whenever a package is added (owner, 2026-10-31,
 | L1e | agenda and notes tables and contracts | backend-developer | L1d | `plans/L1e-agenda-notes-model.md` | planned | — |
 | L1f | documents and activity tables and contracts | backend-developer | L1e | `plans/L1f-documents-activity-model.md` | planned | — |
 | L1g | tags, links and saved-views tables and contracts | backend-developer | L1f | `plans/L1g-tags-links-views-model.md` | planned | — |
-| L2a † | Better Auth organization plugin with its HTTP paths closed, cookie domain, trusted origins | backend-developer | L1c | `plans/L2a-auth-organization.md` | planned | — |
+| L2a † | Better Auth organization plugin with its HTTP paths closed, cookie domain, trusted origins | backend-developer | L1c | `plans/L2a-auth-organization.md` | running | — |
 | L2b † | access decision, workspace creation, rename and member management with owner rules | backend-developer | L2a, L1g | `plans/L2b-workspaces-core.md` | planned | — |
 | L2c | record registry writes and the activity trail | backend-developer | L1g | `plans/L2c-records-activity-core.md` | planned | — |
 | L2d † | task repository with visibility, writers, fields and archive | backend-developer | L2c | `plans/L2d-tasks-repository.md` | planned | — |
