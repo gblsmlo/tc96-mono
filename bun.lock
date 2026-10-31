@@ -136,6 +136,23 @@
         "typescript": "catalog:",
       },
     },
+    "packages/core/links": {
+      "name": "@tc96/links",
+      "version": "0.0.0",
+      "dependencies": {
+        "@tc96/database": "workspace:*",
+        "@tc96/records": "workspace:*",
+        "@tc96/shared": "workspace:*",
+        "zod": "catalog:",
+      },
+      "devDependencies": {
+        "@electric-sql/pglite": "catalog:",
+        "@tc96/config": "workspace:*",
+        "@types/bun": "catalog:",
+        "drizzle-orm": "catalog:",
+        "typescript": "catalog:",
+      },
+    },
     "packages/core/notes": {
       "name": "@tc96/notes",
       "version": "0.0.0",
@@ -165,6 +182,22 @@
         "typescript": "catalog:",
       },
     },
+    "packages/core/saved-views": {
+      "name": "@tc96/saved-views",
+      "version": "0.0.0",
+      "dependencies": {
+        "@tc96/database": "workspace:*",
+        "@tc96/records": "workspace:*",
+        "zod": "catalog:",
+      },
+      "devDependencies": {
+        "@electric-sql/pglite": "catalog:",
+        "@tc96/config": "workspace:*",
+        "@types/bun": "catalog:",
+        "drizzle-orm": "catalog:",
+        "typescript": "catalog:",
+      },
+    },
     "packages/core/shared": {
       "name": "@tc96/shared",
       "version": "0.0.0",
@@ -175,6 +208,21 @@
         "@tc96/config": "workspace:*",
         "@tc96/database": "workspace:*",
         "@types/bun": "catalog:",
+        "typescript": "catalog:",
+      },
+    },
+    "packages/core/tags": {
+      "name": "@tc96/tags",
+      "version": "0.0.0",
+      "dependencies": {
+        "@tc96/database": "workspace:*",
+        "zod": "catalog:",
+      },
+      "devDependencies": {
+        "@electric-sql/pglite": "catalog:",
+        "@tc96/config": "workspace:*",
+        "@types/bun": "catalog:",
+        "drizzle-orm": "catalog:",
         "typescript": "catalog:",
       },
     },
@@ -995,6 +1043,8 @@
 
     "@tc96/helpers": ["@tc96/helpers@workspace:packages/helpers"],
 
+    "@tc96/links": ["@tc96/links@workspace:packages/core/links"],
+
     "@tc96/notes": ["@tc96/notes@workspace:packages/core/notes"],
 
     "@tc96/observability": ["@tc96/observability@workspace:packages/infra/observability"],
@@ -1005,9 +1055,13 @@
 
     "@tc96/records": ["@tc96/records@workspace:packages/core/records"],
 
+    "@tc96/saved-views": ["@tc96/saved-views@workspace:packages/core/saved-views"],
+
     "@tc96/shared": ["@tc96/shared@workspace:packages/core/shared"],
 
     "@tc96/storage": ["@tc96/storage@workspace:packages/infra/storage"],
+
+    "@tc96/tags": ["@tc96/tags@workspace:packages/core/tags"],
 
     "@tc96/tasks": ["@tc96/tasks@workspace:packages/core/tasks"],
 
