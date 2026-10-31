@@ -114,6 +114,22 @@
         "typescript": "catalog:",
       },
     },
+    "packages/core/tasks": {
+      "name": "@tc96/tasks",
+      "version": "0.0.0",
+      "dependencies": {
+        "@tc96/database": "workspace:*",
+        "@tc96/shared": "workspace:*",
+        "zod": "catalog:",
+      },
+      "devDependencies": {
+        "@electric-sql/pglite": "catalog:",
+        "@tc96/config": "workspace:*",
+        "@types/bun": "catalog:",
+        "drizzle-orm": "catalog:",
+        "typescript": "catalog:",
+      },
+    },
     "packages/core/users": {
       "name": "@tc96/users",
       "version": "0.0.0",
@@ -700,6 +716,8 @@
     "@tc96/records": ["@tc96/records@workspace:packages/core/records"],
 
     "@tc96/shared": ["@tc96/shared@workspace:packages/core/shared"],
+
+    "@tc96/tasks": ["@tc96/tasks@workspace:packages/core/tasks"],
 
     "@tc96/users": ["@tc96/users@workspace:packages/core/users"],
 
