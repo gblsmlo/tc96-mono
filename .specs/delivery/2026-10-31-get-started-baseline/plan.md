@@ -107,7 +107,7 @@ L2h gap).
 | L2g † | optional R2 storage client with `stat` | backend-developer | L1a | `plans/L2g-storage-client.md` | merged | [#5](https://github.com/gblsmlo/tc96-mono/pull/5) |
 | L2h † | documents repository: reserve, confirm on stored bytes, workspace quota, read through target | backend-developer | L2c, L2g | `plans/L2h-documents-repository.md` | fixing | — |
 | L2i | tag catalog and tag applications | backend-developer | L2c | `plans/L2i-tags-repository.md` | merged | [#20](https://github.com/gblsmlo/tc96-mono/pull/20) |
-| L2j | record links and saved views, with their removal | backend-developer | L2c | `plans/L2j-links-views-repository.md` | in-review | — |
+| L2j | record links and saved views, with their removal | backend-developer | L2c | `plans/L2j-links-views-repository.md` | fixing | — |
 | L3a † | api conventions, env, auth wiring, CORS, optional storage in the composition root | backend-developer | L2a, L2g | `plans/L3a-api-conventions.md` | merged | [#14](https://github.com/gblsmlo/tc96-mono/pull/14) |
 | L3b † | `workspace` macro and the workspaces, members and me routes | backend-developer | L3a, L2b | `plans/L3b-workspace-routes.md` | merged | [#18](https://github.com/gblsmlo/tc96-mono/pull/18) |
 | L3c | tasks and checklist routes | backend-developer | L3b, L2e | `plans/L3c-tasks-routes.md` | planned | — |
@@ -118,7 +118,7 @@ L2h gap).
 | L3g † | document removal: stored object first, then row and event, route | backend-developer | L3e, L3f | `plans/L3g-document-removal.md` | planned | — |
 | L3h | note deletion with its trail kept, route | backend-developer | L3d, L3f | `plans/L3h-note-deletion.md` | planned | — |
 | L4a † | web login and signup islands with the admin redirect rule | frontend-developer | L3a, L1b | `plans/L4a-web-auth.md` | merged | [#15](https://github.com/gblsmlo/tc96-mono/pull/15) |
-| L4b † | admin data flow, guards, auth proxy, logout and page-state surfaces | frontend-developer | L3b, L1b | `plans/L4b-admin-foundation.md` | running | — |
+| L4b † | admin data flow, guards, auth proxy, logout and page-state surfaces | frontend-developer | L3b, L1b | `plans/L4b-admin-foundation.md` | in-review | — |
 | L4c | onboarding, no-access, app shell, settings nav, profile, preferences | frontend-developer | L4b | `plans/L4c-admin-shell-onboarding.md` | planned | — |
 | L4d | workspace, members and tags settings screens | frontend-developer | L4c, L3f | `plans/L4d-workspace-settings.md` | planned | — |
 | L4e | task list and task screens | frontend-developer | L4c, L3c | `plans/L4e-tasks-screens.md` | planned | — |
