@@ -2,7 +2,8 @@ import { beforeAll, describe, expect, test } from 'bun:test'
 import { agendaEntries, recordLinks, records, tasks } from '@tc96/database/schemas'
 import { createTestDb, seedWorkspaces } from '@tc96/database/testing'
 import { isSqlState } from '@tc96/shared'
-import { eq } from 'drizzle-orm'
+import type { Scope } from '@tc96/records/contract'
+import { eq, inArray } from 'drizzle-orm'
 import { createRecordLink, listRecordLinks, recordLinkResponse, removeRecordLink } from '../src'
 
 type Db = Awaited<ReturnType<typeof createTestDb>>
@@ -40,8 +41,25 @@ const newEntry = async (organizationId: number, organizerUserId: number, title =
 }
 
 // What the adapters answer, simplified: a record is readable unless it is in `hidden`.
+// One readable adapter per type, as the api's composition root passes them (ADR-0002 §5): each throws when it is asked
+// about an id that is not a record of its own type, and logs what it was asked.
+const calls: { type: string; ids: number[] }[] = []
 const adapter = (hidden: number[] = []) => ({
-  readable: (ids: number[]) => Promise.resolve(new Set(ids.filter((id) => !hidden.includes(id)))),
+  readable: Object.fromEntries(
+    (['task', 'agenda_entry'] as const).map((type) => [
+      type,
+      async (_db: unknown, _scope: unknown, ids: number[]) => {
+        calls.push({ type, ids })
+        const rows = await db
+          .select({ id: records.id, type: records.type })
+          .from(records)
+          .where(inArray(records.id, ids))
+        if (rows.some((row) => row.type !== type))
+          throw new Error(`the ${type} adapter was asked about ${ids.join(',')}`)
+        return new Set(ids.filter((id) => !hidden.includes(id)))
+      },
+    ]),
+  ) as Record<'task' | 'agenda_entry', (db: Db, scope: Scope, ids: number[]) => Promise<Set<number>>>,
   titles: async (ids: number[]) => {
     const found = new Map<number, string>()
     for (const id of ids) {
@@ -121,6 +139,29 @@ describe('the record links repository', () => {
     const other = await newEntry(a.organizationId, a.ownerId)
     expect(await createRecordLink(db, scopeA(a.memberId), { from: other, to: restricted }, blind)).toBe('not-found')
     expect(await createRecordLink(db, scopeA(a.memberId), { from: restricted, to: other }, blind)).toBe('not-found')
+  })
+
+  test('ADR-0002 §5: each adapter is asked only about ids of its own type, and a restricted task linked to an entry stays hidden', async () => {
+    const restricted = await newTask(a.organizationId, a.ownerId, 'Restricted')
+    const entry = await newEntry(a.organizationId, a.ownerId, 'Open entry')
+    const blind = adapter([restricted.id])
+
+    calls.length = 0
+    // The caller reads the entry but not the task: the link is not made, and the entry adapter never saw the task's id.
+    expect(await createRecordLink(db, scopeA(a.memberId), { from: entry, to: restricted }, blind)).toBe('not-found')
+    expect(calls).toContainEqual({ type: 'task', ids: [restricted.id] })
+    expect(calls).toContainEqual({ type: 'agenda_entry', ids: [entry.id] })
+
+    const link = await createRecordLink(db, scopeA(), { from: restricted, to: entry }, adapter())
+    if (typeof link === 'string') throw new Error(link)
+
+    calls.length = 0
+    expect(await listRecordLinks(db, scopeA(a.memberId), entry, blind)).toEqual([])
+    expect(await removeRecordLink(db, scopeA(a.memberId), link.id, blind)).toBe('not-found')
+    expect(await listRecordLinks(db, scopeA(), entry, adapter())).toHaveLength(1)
+    for (const call of calls) {
+      expect(call.ids).toEqual(call.type === 'task' ? [restricted.id] : [entry.id])
+    }
   })
 
   test('C182: a member who reads both ends removes the link, and one who cannot read an end cannot', async () => {

@@ -1,19 +1,35 @@
 import type { Database } from '@tc96/database'
 import { recordLinks, records } from '@tc96/database/schemas'
 import { LINKABLE_TYPES, type RecordRef } from '@tc96/records/contract/query'
-import type { Scope } from '@tc96/records/contract'
+import type { RecordAdapter, Scope } from '@tc96/records/contract'
 import { and, desc, eq, inArray, or } from 'drizzle-orm'
 import type { CreateRecordLinkBody, RecordLinkResponse } from './contract'
 
 // Record links (AC-42, AC-64). A link joins two tasks or agenda entries of the workspace and shows from both ends,
 // to whoever reads both. What a member reads is the record adapters' answer (`readable`), passed in by the caller
-// since this package knows no table of a record. Every statement carries the scope's workspace (ADR-0001 §3), and a
-// known failure is a string value, never a throw.
+// since this package knows no table of a record: one adapter per linkable type (ADR-0002 §5), each called only with
+// ids of its own type. Every statement carries the scope's workspace (ADR-0001 §3), and a known failure is a string
+// value, never a throw.
 
-type Readable = (ids: number[]) => Promise<Set<number>>
+type LinkableType = (typeof LINKABLE_TYPES)[number]
+export type Readable = Record<LinkableType, RecordAdapter['readable']>
 type Titles = (ids: number[]) => Promise<Map<number, string>>
 
-const linkable = (type: string) => (LINKABLE_TYPES as readonly string[]).includes(type)
+const linkable = (type: string): type is LinkableType => (LINKABLE_TYPES as readonly string[]).includes(type)
+
+// Which of `refs` the caller may read: the ids are grouped by their type and each adapter answers for its own group
+// only. A ref of a type with no adapter is not readable.
+async function readableAmong(db: Database, scope: Scope, readable: Readable, refs: RecordRef[]): Promise<Set<number>> {
+  const visible = new Set<number>()
+  await Promise.all(
+    LINKABLE_TYPES.map(async (type) => {
+      const ids = [...new Set(refs.filter((ref) => ref.type === type).map((ref) => ref.id))]
+      if (ids.length === 0) return
+      for (const id of await readable[type](db, scope, ids)) if (ids.includes(id)) visible.add(id)
+    }),
+  )
+  return visible
+}
 
 // The records of the workspace among `refs` whose type matches what the caller named and may be linked. One
 // statement; an id of another workspace or a wrong type is simply missing.
@@ -37,7 +53,7 @@ export async function createRecordLink(
   const { from, to } = body
   if (from.id === to.id) return 'self-link'
   if (!(await resolve(db, scope, [from, to]))) return 'not-found'
-  const visible = await readable([from.id, to.id])
+  const visible = await readableAmong(db, scope, readable, [from, to])
   if (!visible.has(from.id) || !visible.has(to.id)) return 'not-found'
 
   // One row per unordered pair is the database's rule (a unique index on least/greatest), so the same pair, in either
@@ -65,7 +81,9 @@ export async function listRecordLinks(
     .select({ id: records.id })
     .from(records)
     .where(and(eq(records.id, ref.id), eq(records.type, ref.type), eq(records.organizationId, scope.organizationId)))
-  if (!self || !(await readable([ref.id])).has(ref.id)) return 'not-found'
+  if (!self || !linkable(ref.type) || !(await readableAmong(db, scope, readable, [ref])).has(ref.id)) {
+    return 'not-found'
+  }
 
   const links = await db
     .select({ id: recordLinks.id, from: recordLinks.fromRecordId, to: recordLinks.toRecordId })
@@ -81,15 +99,20 @@ export async function listRecordLinks(
 
   const others = links.map((link) => ({ id: link.id, otherId: link.from === ref.id ? link.to : link.from }))
   const otherIds = others.map((link) => link.otherId)
-  const [types, visible, names] = await Promise.all([
+  const [types, names] = await Promise.all([
     db
       .select({ id: records.id, type: records.type })
       .from(records)
       .where(and(inArray(records.id, otherIds), eq(records.organizationId, scope.organizationId))),
-    readable(otherIds),
     titles(otherIds),
   ])
   const typeOf = new Map(types.map((row) => [row.id, row.type]))
+  const visible = await readableAmong(
+    db,
+    scope,
+    readable,
+    types.map((row) => ({ type: row.type, id: row.id })),
+  )
   const result: RecordLinkResponse[] = []
   for (const { id, otherId } of others) {
     const type = typeOf.get(otherId)
@@ -112,7 +135,11 @@ export async function removeRecordLink(
     .from(recordLinks)
     .where(where)
   if (!link) return 'not-found'
-  const visible = await readable([link.from, link.to])
+  const ends = await db
+    .select({ id: records.id, type: records.type })
+    .from(records)
+    .where(and(inArray(records.id, [link.from, link.to]), eq(records.organizationId, scope.organizationId)))
+  const visible = await readableAmong(db, scope, readable, ends)
   if (!visible.has(link.from) || !visible.has(link.to)) return 'not-found'
   const deleted = await db.delete(recordLinks).where(where).returning({ id: recordLinks.id })
   return deleted.length > 0 ? true : 'not-found'

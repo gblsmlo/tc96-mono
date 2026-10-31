@@ -36,11 +36,11 @@ export async function listSavedViews(db: Database, scope: Scope, collection: Rec
 export async function createSavedView(
   db: Database,
   scope: Scope,
-  body: CreateSavedViewBody,
+  { name, collection, configuration }: CreateSavedViewBody,
 ): Promise<SavedViewResponse | 'duplicate'> {
   const [row] = await db
     .insert(savedViews)
-    .values({ ...body, organizationId: scope.organizationId, ownerUserId: scope.userId })
+    .values({ name, collection, configuration, organizationId: scope.organizationId, ownerUserId: scope.userId })
     .onConflictDoNothing()
     .returning(columns)
   return row ? toResponse(row) : 'duplicate'

@@ -24,7 +24,7 @@ const scopeA = (userId = a.ownerId) => ({ organizationId: a.organizationId, user
 const scopeB = () => ({ organizationId: b.organizationId, userId: b.ownerId })
 
 const configuration = {
-  filters: { status: 'pending' },
+  filters: { status: 'pending' as const },
   sort: { field: 'dueAt', direction: 'asc' as const },
   layout: 'list',
 }
