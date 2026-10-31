@@ -66,7 +66,8 @@ export const createApiApp = ({ db, auth, log }: ApiDeps, { webOrigin }: ApiConfi
             problem(422, 'Invalid request', {
               errors: error.all.map((issue) => ({
                 path: 'path' in issue ? issuePath(issue.path) : [],
-                message: issue.summary ?? ('message' in issue ? String(issue.message) : ''),
+                // Fixed text: a Zod or TypeBox message may carry a key the client sent (`unrecognized_keys`).
+                message: 'Invalid value',
               })),
             }),
           )

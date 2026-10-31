@@ -75,6 +75,34 @@ describe('GET and PATCH /users/:id', () => {
     expect(res.headers.get('content-type')).toStartWith('application/problem+json')
   })
 
+  test('the e-mail is read-only: an email key is refused and the e-mail stays (AC-49)', async () => {
+    const { call, cookie } = await signedIn()
+    const res = await call({ method: 'PATCH', path: '/users/1', cookie, body: { email: 'new@example.com' } })
+    expect(res.status).toBe(422)
+    const both = await call({ method: 'PATCH', path: '/users/1', cookie, body: { name: 'Ada King', email: 'x@y.com' } })
+    expect(both.status).toBe(422)
+    expect((await call({ method: 'GET', path: '/users/1', cookie })).body).toMatchObject({ email: ada.email })
+  })
+
+  test('a 422 echoes no input: a hostile unknown key never comes back', async () => {
+    const { call, cookie } = await signedIn()
+    const hostile = '<img src=x onerror=alert(1)>'
+    const body = await call({ method: 'PATCH', path: '/users/1', cookie, body: { [hostile]: 1 } })
+    const query = await call({ method: 'GET', path: `/users?${encodeURIComponent(hostile)}=1`, cookie })
+    for (const res of [body, query]) {
+      expect(res.status).toBe(422)
+      expect(JSON.stringify(res.body)).not.toContain('onerror')
+      const { errors } = res.body as { errors: { path: string[]; message: string }[] }
+      expect(errors.every((e) => Array.isArray(e.path))).toBe(true)
+    }
+  })
+
+  test('no session is a 401 before any validation, even with a bad body or id', async () => {
+    const { call } = await signedIn()
+    expect((await call({ method: 'PATCH', path: '/users/abc', body: { email: 1 } })).status).toBe(401)
+    expect((await call({ method: 'GET', path: '/users?limit=0' })).status).toBe(401)
+  })
+
   test('sends dates as ISO strings, which Eden reads back as Date, the type the contract declares', async () => {
     const { call, cookie } = await signedIn()
     const json = (await call({ method: 'GET', path: '/users/1', cookie })).body as { createdAt: unknown }

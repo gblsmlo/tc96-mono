@@ -38,6 +38,12 @@ export const accessOf = async (db: Database, { user, session }: SessionLike) => 
 export const workspacePlugin = (db: Database, auth: Auth) =>
   new Elysia({ name: 'workspace' }).use(authPlugin(auth)).macro({
     workspace: {
+      // Before validation, so a request with no session is a 401, not a 422 (deny by default).
+      async transform({ set, status, request: { headers } }) {
+        if (await auth.api.getSession({ headers })) return
+        set.headers['content-type'] = PROBLEM_CONTENT_TYPE
+        throw status(401, problem(401, 'Unauthorized'))
+      },
       async resolve({ set, status, request: { headers } }) {
         const session = await auth.api.getSession({ headers })
         // A resolve that answers skips the app's onAfterHandle, so it sets the content type itself.

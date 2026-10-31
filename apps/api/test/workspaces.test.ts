@@ -257,10 +257,11 @@ describe('members', () => {
   })
 
   test('a role an admin was given is seen on that member next request (C89)', async () => {
-    const { org, owner, member } = await team()
+    const { org, admin, member } = await team()
     expect((await send('PATCH', '/workspaces/current', member, { name: 'Member Try' })).status).toBe(403)
     const id = await memberIdOf(org, member.id)
-    const res = await send('PATCH', `/members/${id}/role`, owner, { role: 'admin' })
+    const res = await send('PATCH', `/members/${id}/role`, admin, { role: 'admin' })
+    expect(res.status).toBe(200)
     expect(res.body).toMatchObject({ role: 'admin' })
     expect((await get('/workspaces/current', member)).body).toMatchObject({ status: 'ready', role: 'admin' })
     expect((await send('PATCH', '/workspaces/current', member, { name: 'Member Try' })).status).toBe(200)
@@ -350,14 +351,6 @@ describe('/users is closed by default', () => {
     expect(res.status).toBe(404)
     const [row] = await db.select().from(users).where(eq(users.id, admin.id))
     expect(row?.name).toBe('Person admin')
-  })
-
-  test('a 409 for an email in use does not echo the email', async () => {
-    const { owner, admin } = await team()
-    const res = await send('PATCH', `/users/${owner.id}`, owner, { email: 'admin@example.com' })
-    expect(res.status).toBe(409)
-    expect(JSON.stringify(res.body)).not.toContain('admin@example.com')
-    expect(admin.id).toBeGreaterThan(0)
   })
 
   test('has no DELETE', async () => {

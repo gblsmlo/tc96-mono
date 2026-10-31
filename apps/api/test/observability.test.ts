@@ -4,6 +4,7 @@ import { Elysia } from 'elysia'
 import { createApiApp } from '../src/app'
 import { observability } from '../src/utils/observability'
 import { createTestDb } from '@tc96/database/testing'
+import { createCaller, signIn } from './caller'
 import { createTestAuth, TEST_WEB_URL } from './test-auth'
 
 let db: Awaited<ReturnType<typeof createTestDb>>
@@ -46,9 +47,15 @@ describe('observability plugin', () => {
   test('a 404 and a 422 are logged at info with their status, and no input', async () => {
     const missing = await run('/nope')
     expect(missing.events[0]).toMatchObject({ level: 'info', context: { status: 404 } })
+    // Authentication decides before validation, so the invalid body needs a session to reach the 422.
+    const cookie = await signIn(createCaller({ db, auth: createTestAuth(db), storage: null }), {
+      name: 'Obs User',
+      email: 'obs@example.com',
+      password: 'correct horse battery',
+    })
     const invalid = await run('/users/1', {
       method: 'PATCH',
-      headers: { 'content-type': 'application/json' },
+      headers: { 'content-type': 'application/json', cookie },
       body: JSON.stringify({ name: 'x', email: 'not-an-email', password: 'hunter2' }),
     })
     expect(invalid.events[0]).toMatchObject({ context: { status: 422 } })
