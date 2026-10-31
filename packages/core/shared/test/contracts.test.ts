@@ -150,6 +150,51 @@ describe('I46: a write input and its door schema are one rule', () => {
       valid: [{ title: 'Renamed' }, { body: [{ type: 'p', children: [{ text: 'x' }] }] }],
       invalid: [{}, { title: '' }, { body: 'text' }, { ownerUserId: 1 }],
     },
+    createLinkInput: {
+      valid: [
+        { kind: 'link', target: { type: 'note', id: 3 }, name: ' Spec ', url: 'https://example.com/a' },
+        { kind: 'link', target: { type: 'task', id: 1 }, name: 'Site', url: 'http://example.com' },
+      ],
+      invalid: [
+        {},
+        { kind: 'link', target: { type: 'note', id: 3 }, name: 'Spec', url: 'javascript:alert(1)' },
+        { kind: 'link', target: { type: 'note', id: 3 }, name: 'Spec', url: 'ftp://x' },
+        { kind: 'link', target: { type: 'nothing', id: 3 }, name: 'Spec', url: 'https://example.com' },
+        { kind: 'link', target: { type: 'note', id: 3 }, name: 'Spec', url: 'https://example.com', status: 'pending' },
+      ],
+    },
+    reserveFileInput: {
+      valid: [
+        {
+          kind: 'file',
+          target: { type: 'note', id: 3 },
+          name: ' a.pdf ',
+          sizeBytes: 0,
+          contentType: 'application/pdf',
+        },
+        {
+          kind: 'file',
+          target: { type: 'note', id: 3 },
+          name: 'b',
+          sizeBytes: 5 * 1024 ** 3,
+          contentType: 'text/plain',
+        },
+      ],
+      invalid: [
+        {},
+        { kind: 'file', target: { type: 'note', id: 3 }, name: 'b', sizeBytes: 5 * 1024 ** 3 + 1, contentType: 'x/y' },
+        { kind: 'file', target: { type: 'note', id: 3 }, name: 'b', sizeBytes: -1, contentType: 'x/y' },
+        { kind: 'file', target: { type: 'note', id: 3 }, name: 'b', sizeBytes: 1 },
+        {
+          kind: 'file',
+          target: { type: 'note', id: 3 },
+          name: 'b',
+          sizeBytes: 1,
+          contentType: 'x/y',
+          createdByUserId: 1,
+        },
+      ],
+    },
   }
 
   for (const { pkg, index, query } of contracts) {
@@ -197,6 +242,8 @@ describe('I47: a vocabulary the database also declares is the same list', () => 
     taskVisibilities: 'task_visibility',
     taskRecurrenceFrequencies: 'task_recurrence_frequency',
     CREATOR_ONLY_FIELDS: null,
+    RECORD_TYPES: 'record_type',
+    ACTIVITY_ACTIONS: null,
   }
 
   test('workspaceRoles equals members.role', () => {

@@ -72,6 +72,21 @@
       "name": "@tc96/config",
       "version": "0.0.0",
     },
+    "packages/core/activity": {
+      "name": "@tc96/activity",
+      "version": "0.0.0",
+      "dependencies": {
+        "@tc96/database": "workspace:*",
+        "zod": "catalog:",
+      },
+      "devDependencies": {
+        "@electric-sql/pglite": "catalog:",
+        "@tc96/config": "workspace:*",
+        "@types/bun": "catalog:",
+        "drizzle-orm": "catalog:",
+        "typescript": "catalog:",
+      },
+    },
     "packages/core/agenda": {
       "name": "@tc96/agenda",
       "version": "0.0.0",
@@ -101,6 +116,22 @@
         "@electric-sql/pglite": "catalog:",
         "@tc96/config": "workspace:*",
         "@types/bun": "catalog:",
+        "typescript": "catalog:",
+      },
+    },
+    "packages/core/documents": {
+      "name": "@tc96/documents",
+      "version": "0.0.0",
+      "dependencies": {
+        "@tc96/database": "workspace:*",
+        "@tc96/records": "workspace:*",
+        "zod": "catalog:",
+      },
+      "devDependencies": {
+        "@electric-sql/pglite": "catalog:",
+        "@tc96/config": "workspace:*",
+        "@types/bun": "catalog:",
+        "drizzle-orm": "catalog:",
         "typescript": "catalog:",
       },
     },
@@ -941,6 +972,8 @@
 
     "@tanstack/virtual-file-routes": ["@tanstack/virtual-file-routes@1.162.0", "", {}, "sha512-uhOeFyxLcU41HzvrxsGpiWdcMbScY1EDgbZ5K7DVRMYInbLYWAC0EA/kx9wXAoSM8q82bUG2hRl8+EAjE6XAbA=="],
 
+    "@tc96/activity": ["@tc96/activity@workspace:packages/core/activity"],
+
     "@tc96/admin": ["@tc96/admin@workspace:apps/admin"],
 
     "@tc96/agenda": ["@tc96/agenda@workspace:packages/core/agenda"],
@@ -952,6 +985,8 @@
     "@tc96/config": ["@tc96/config@workspace:packages/config"],
 
     "@tc96/database": ["@tc96/database@workspace:packages/infra/database"],
+
+    "@tc96/documents": ["@tc96/documents@workspace:packages/core/documents"],
 
     "@tc96/elements": ["@tc96/elements@workspace:packages/elements"],
 
