@@ -136,6 +136,10 @@ L3h in parallel · L4a after L3a; L4b after L3b; L4c; then L4d, L4e, L4f in para
 
 ### 6. Risks and open gaps
 
+- ADR-0004 says `trustedOrigins` is exactly `[WEB_URL, ADMIN_URL]`, but Better Auth always adds the api's own origin, and
+  L3a's test pins `[api origin, WEB_URL, ADMIN_URL]`. ADR-0004 needs a superseding note that records it — decides:
+  software-architect (G3 of L3a).
+
 - For the next delivery (invitations, adding members): the 25-member limit has no door in this one; the layer that
   adds a membership must count it under `lockWorkspace`, not rely on Better Auth's `membershipLimit` (G3 of L2b).
 
