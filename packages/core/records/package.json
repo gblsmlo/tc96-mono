@@ -1,0 +1,23 @@
+{
+  "name": "@tc96/records",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./contract": "./src/contract/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "bun test"
+  },
+  "dependencies": {
+    "@tc96/database": "workspace:*",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@tc96/config": "workspace:*",
+    "@types/bun": "catalog:",
+    "typescript": "catalog:"
+  }
+}
