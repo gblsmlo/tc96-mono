@@ -79,6 +79,7 @@
         "@tc96/database": "workspace:*",
         "@tc96/users": "workspace:*",
         "better-auth": "catalog:",
+        "drizzle-orm": "catalog:",
         "zod": "catalog:",
       },
       "devDependencies": {
