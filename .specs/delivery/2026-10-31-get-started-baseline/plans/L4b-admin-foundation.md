@@ -70,6 +70,8 @@ feature; how Q12 is answered (thrown problem or problem as data), proved by I35.
 
 ### Surface, size, done
 
-- **Surface:** `apps/admin/src/{router.tsx,routes/__root.tsx,routes/_app.tsx,routes/_app/$slug.tsx,routes/api,features/{core,auth}}`, `apps/admin/test`
+- **Surface:** `apps/admin/src/{router.tsx,routes/__root.tsx,routes/_app.tsx,routes/_app/$slug.tsx,routes/api,features/{core,auth}}`, `apps/admin/test`; widened by
+  the owner on 2026-10-31: delete the template's `routes/index.tsx`, `routes/users.index.tsx`, `routes/users.$id.tsx` and the
+  `features/users` they alone use (workspace members live in L4d's settings; the root goes to `/$slug` through `_app`)
 - **Size:** about 300 lines; frontend family; G3 (session guard, auth proxy, cookies)
 - **Done when:** the checks above green, and G1, G2 and G3 pass on this layer's pull request
