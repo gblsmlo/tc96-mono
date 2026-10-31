@@ -74,6 +74,9 @@ browser (cookie, `localStorage`), the parttens registry, each app's `.env`.
 
 G1 and G2 hold on every layer's pull request, from L1a on. G3 on the layers marked †.
 
+Every layer's Surface also covers `bun.lock`, and the workspace `package.json` files where it adds or catalogs a
+dependency: the lockfile changes whenever a package is added (owner, 2026-10-31, after the L1a and L2g reviews).
+
 | Layer | Goal | Owner | Depends on | File | Status | PR |
 | --- | --- | --- | --- | --- | --- | --- |
 | L1a | test environment, DOM preload, lint direction and vocabulary scan every later gate runs in | backend-developer | — | `plans/L1a-test-harness.md` | merged | [#3](https://github.com/gblsmlo/tc96-mono/pull/3) |
