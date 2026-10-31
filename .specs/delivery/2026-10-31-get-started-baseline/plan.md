@@ -80,6 +80,9 @@ A layer that creates a package also owns its scaffolding: `package.json`, `tscon
 `src/index.ts` barrel (owner, 2026-10-31, after the L1d review).
 A layer that adds a contract also adds its rows to the shared parity test
 `packages/core/shared/test/contracts.test.ts` (I46, I47) (owner, 2026-10-31, after the L1e review).
+Where a Surface lists `packages/infra/database/src/seeds`, the layer writes only `seeds/<its domain>.ts` and adds its own
+line to `seeds/index.ts` and `seeds/run.ts`; layers sharing that folder run side by side, and the orchestrator merges
+those shared lines (owner, 2026-10-31).
 
 | Layer | Goal | Owner | Depends on | File | Status | PR |
 | --- | --- | --- | --- | --- | --- | --- |
