@@ -26,6 +26,11 @@ without storage, R2 works when configured, and the manual invariants are reporte
 
 ### Must hold
 
+- Deny by default, in order: with no session, malformed JSON answers 401, not 400 (Elysia parses before `transform`);
+  for a signed-in user whose access is not `ready`, invalid input answers 403, not 422 (access is checked in `resolve`,
+  after validation) — G3 of L3b round 1 (owner, 2026-10-31)
+- I63 (L2a.2): root `bun run test` three runs in a row while another suite runs; and `seeds/workspaces.ts` still hashes
+  with scrypt (owner, 2026-10-31)
 - Measure C219 (L2a.2) on an idle machine: `packages/core/users` suite under 12 s, its seed test under 3 s (owner,
   2026-10-31)
 - Better Auth's `/api/auth/*` answers (disabled organization paths as plain-text 404, its own 400/403 as `{message, code}`)
