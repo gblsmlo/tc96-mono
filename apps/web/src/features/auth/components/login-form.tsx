@@ -2,6 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { Button } from '@tc96/ui/button'
 import { Input } from '@tc96/ui/input'
 import { useForm } from 'react-hook-form'
+import { useHydrated } from '../hooks/use-hydrated'
 import { useRedirectParam } from '../hooks/use-redirect-param'
 import { adminRedirectTarget } from '../lib/redirect'
 import { type AuthApi, authErrorMessage, genericMessage } from '../lib/errors'
@@ -22,6 +23,7 @@ const goTo = (url: string) => window.location.assign(url)
 
 export function LoginForm({ adminUrl, client, navigate = goTo }: LoginFormProps) {
   const redirect = useRedirectParam()
+  const hydrated = useHydrated()
   const {
     register,
     handleSubmit,
@@ -46,7 +48,8 @@ export function LoginForm({ adminUrl, client, navigate = goTo }: LoginFormProps)
 
   return (
     <AuthCard title="Entrar" description="Acesse sua conta para continuar.">
-      <form className="flex flex-col gap-4" noValidate onSubmit={onSubmit}>
+      {/* method="post": a submit before hydration must never put the credentials in the URL (ASVS 14.2.1). */}
+      <form className="flex flex-col gap-4" method="post" noValidate onSubmit={onSubmit}>
         <FieldRow label="E-mail" error={errors.email?.message}>
           <Input type="email" autoComplete="email" aria-invalid={Boolean(errors.email)} {...register('email')} />
         </FieldRow>
@@ -63,7 +66,7 @@ export function LoginForm({ adminUrl, client, navigate = goTo }: LoginFormProps)
             {errors.root.server.message}
           </p>
         )}
-        <Button type="submit" loading={isSubmitting}>
+        <Button type="submit" disabled={!hydrated} loading={isSubmitting}>
           Entrar
         </Button>
       </form>

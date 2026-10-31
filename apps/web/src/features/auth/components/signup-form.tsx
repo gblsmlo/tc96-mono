@@ -2,6 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { Button } from '@tc96/ui/button'
 import { Input } from '@tc96/ui/input'
 import { useForm } from 'react-hook-form'
+import { useHydrated } from '../hooks/use-hydrated'
 import { useRedirectParam } from '../hooks/use-redirect-param'
 import { adminRedirectTarget } from '../lib/redirect'
 import { type AuthApi, authErrorMessage, genericMessage } from '../lib/errors'
@@ -22,6 +23,7 @@ const goTo = (url: string) => window.location.assign(url)
 
 export function SignupForm({ adminUrl, client, navigate = goTo }: SignupFormProps) {
   const redirect = useRedirectParam()
+  const hydrated = useHydrated()
   const {
     register,
     handleSubmit,
@@ -47,7 +49,8 @@ export function SignupForm({ adminUrl, client, navigate = goTo }: SignupFormProp
 
   return (
     <AuthCard title="Criar conta" description="Cadastre-se para acessar o painel.">
-      <form className="flex flex-col gap-4" noValidate onSubmit={onSubmit}>
+      {/* method="post": a submit before hydration must never put the credentials in the URL (ASVS 14.2.1). */}
+      <form className="flex flex-col gap-4" method="post" noValidate onSubmit={onSubmit}>
         <FieldRow label="Nome" error={errors.name?.message}>
           <Input type="text" autoComplete="name" aria-invalid={Boolean(errors.name)} {...register('name')} />
         </FieldRow>
@@ -67,7 +70,7 @@ export function SignupForm({ adminUrl, client, navigate = goTo }: SignupFormProp
             {errors.root.server.message}
           </p>
         )}
-        <Button type="submit" loading={isSubmitting}>
+        <Button type="submit" disabled={!hydrated} loading={isSubmitting}>
           Criar conta
         </Button>
       </form>
