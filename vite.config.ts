@@ -175,7 +175,7 @@ export default defineConfig({
       // one, and the rule cannot tell: these two are exempt, and the name scan in @tc96/activity's ownership test
       // still fails if either one names the activity table.
       {
-        files: ['packages/core/auth/src/auth.ts', 'packages/core/shared/test/contracts.test.ts'],
+        files: ['packages/core/auth/src/builder.ts', 'packages/core/shared/test/contracts.test.ts'],
         rules: rules([apps]),
       },
       // The admin reads the domain through the api, never the database.
@@ -204,6 +204,14 @@ export default defineConfig({
         excludeFiles: notTesting,
         rules: restrict(apps, crossCuttingNeverDomain, testingOnly),
       },
+      // The two activity-table allowances again, now for the src/ overrides above, which replaced them: only
+      // @tc96/activity names its table, and the builder's namespace import is exempt (see above). Both keep `testingOnly`.
+      {
+        files: srcOnly(activityFiles),
+        excludeFiles: notTesting,
+        rules: rules([apps, crossCuttingNeverDomain, testingOnly]),
+      },
+      { files: ['packages/core/auth/src/builder.ts'], rules: rules([apps, testingOnly]) },
       {
         files: ['packages/core/*/src/contract/query.ts'],
         rules: restrict(apps, queryOnlyZod, testingOnly),
