@@ -92,7 +92,7 @@ A layer that adds a contract also adds its rows to the shared parity test
 | L1g | tags, links and saved-views tables and contracts | backend-developer | L1f | `plans/L1g-tags-links-views-model.md` | merged | [#11](https://github.com/gblsmlo/tc96-mono/pull/11) |
 | L2a † | Better Auth organization plugin with its HTTP paths closed, cookie domain, trusted origins | backend-developer | L1c | `plans/L2a-auth-organization.md` | merged | [#10](https://github.com/gblsmlo/tc96-mono/pull/10) |
 | L2a.1 † | fast lane: test-only fast password hashing in `createTestAuth` and the seed's tests, production keeps scrypt | backend-developer | L2a | `plans/L2a.1-fast-test-auth.md` | merged | [#12](https://github.com/gblsmlo/tc96-mono/pull/12) |
-| L2a.2 | fast lane: the users seed test and other user-seeding tests hash with the fast test hasher, no timeout raised | backend-developer | L2a.1 | `plans/L2a.2-fast-test-users.md` | in-review | — |
+| L2a.2 | fast lane: the users seed test and other user-seeding tests hash with the fast test hasher, no timeout raised | backend-developer | L2a.1 | `plans/L2a.2-fast-test-users.md` | merged | [#16](https://github.com/gblsmlo/tc96-mono/pull/16) |
 | L2b † | access decision, workspace creation, rename and member management with owner rules | backend-developer | L2a, L1g | `plans/L2b-workspaces-core.md` | merged | [#13](https://github.com/gblsmlo/tc96-mono/pull/13) |
 | L2c | record registry writes and the activity trail | backend-developer | L1g | `plans/L2c-records-activity-core.md` | gates-failed | — |
 | L2d † | task repository with visibility, writers, fields and archive | backend-developer | L2c | `plans/L2d-tasks-repository.md` | planned | — |
