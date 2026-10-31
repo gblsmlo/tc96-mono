@@ -3,7 +3,9 @@ import { reset } from 'drizzle-seed'
 import { createDb } from '../clients/postgres'
 import * as schema from '../schemas'
 import { seedAgenda } from './agenda'
+import { seedLinks } from './links'
 import { seedNotes } from './notes'
+import { seedSavedViews } from './savedViews'
 import { SEED_PASSWORD, seedUsers } from './users'
 import { seedWorkspace } from './workspaces'
 
@@ -17,5 +19,7 @@ await seedUsers(db)
 const workspace = await seedWorkspace(db)
 await seedAgenda(db, workspace)
 await seedNotes(db, workspace)
+await seedLinks(db, workspace)
+await seedSavedViews(db, workspace)
 await db.$client.close()
 console.log(`seed applied: every user signs in with its email and the password ${SEED_PASSWORD}`)

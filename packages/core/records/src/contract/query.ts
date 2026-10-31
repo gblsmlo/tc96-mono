@@ -15,6 +15,10 @@ export const ACTIVITY_SUBJECT_TYPES = [
   'note',
 ] as const satisfies readonly (typeof RECORD_TYPES)[number][]
 
+// The types a link may join (AC-42): a task or an agenda entry. Named here because only the registry may name types;
+// @tc96/links reads this list.
+export const LINKABLE_TYPES = ['task', 'agenda_entry'] as const satisfies readonly (typeof RECORD_TYPES)[number][]
+
 export const recordTypeSchema = z.enum(RECORD_TYPES)
 
 export const recordRef = z.object({ type: recordTypeSchema, id: z.number().int().positive() })
