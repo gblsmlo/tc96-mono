@@ -94,7 +94,7 @@ A layer that adds a contract also adds its rows to the shared parity test
 | L2a.1 † | fast lane: test-only fast password hashing in `createTestAuth` and the seed's tests, production keeps scrypt | backend-developer | L2a | `plans/L2a.1-fast-test-auth.md` | merged | [#12](https://github.com/gblsmlo/tc96-mono/pull/12) |
 | L2a.2 | fast lane: the users seed test and other user-seeding tests hash with the fast test hasher, no timeout raised | backend-developer | L2a.1 | `plans/L2a.2-fast-test-users.md` | merged | [#16](https://github.com/gblsmlo/tc96-mono/pull/16) |
 | L2b † | access decision, workspace creation, rename and member management with owner rules | backend-developer | L2a, L1g | `plans/L2b-workspaces-core.md` | merged | [#13](https://github.com/gblsmlo/tc96-mono/pull/13) |
-| L2c | record registry writes and the activity trail | backend-developer | L1g | `plans/L2c-records-activity-core.md` | gates-failed | — |
+| L2c | record registry writes and the activity trail | backend-developer | L1g | `plans/L2c-records-activity-core.md` | merged | [#17](https://github.com/gblsmlo/tc96-mono/pull/17) |
 | L2d † | task repository with visibility, writers, fields and archive | backend-developer | L2c | `plans/L2d-tasks-repository.md` | planned | — |
 | L2e | task checklist repository | backend-developer | L2d | `plans/L2e-task-checklist.md` | planned | — |
 | L2f | agenda and notes repositories | backend-developer | L2c | `plans/L2f-agenda-notes-repository.md` | planned | — |
