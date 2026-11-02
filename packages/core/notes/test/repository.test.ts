@@ -1,7 +1,16 @@
 import { beforeAll, describe, expect, test } from 'bun:test'
-import { listActivity } from '@tc96/activity'
+import { listActivity, listActivityOfDeleted } from '@tc96/activity'
 import { createTestDb, seedWorkspaces } from '@tc96/database/testing'
-import { createNote, createNoteBody, getNote, listNotes, noteAdapter, noteResponse, updateNote } from '../src'
+import {
+  createNote,
+  createNoteBody,
+  deleteNote,
+  getNote,
+  listNotes,
+  noteAdapter,
+  noteResponse,
+  updateNote,
+} from '../src'
 
 type Db = Awaited<ReturnType<typeof createTestDb>>
 type Workspace = Awaited<ReturnType<typeof seedWorkspaces>>['a']
@@ -86,6 +95,35 @@ describe('the notes repository', () => {
     if (events === 'not-found') throw new Error('expected the trail')
     expect(events.map((event) => event.action)).toEqual(['updated', 'created'])
     expect(events[0]?.changes).toEqual([{ field: 'title', from: 'Nota', to: 'Renamed' }])
+  })
+
+  test('C196, C197: the author deletes; the note is gone and its trail is kept, ended by deleted', async () => {
+    const note = await newNote()
+    await updateNote(db, scopeA(), note.id, { title: 'Renamed' })
+    expect(await deleteNote(db, scopeA(), note.id)).toBe(true)
+    expect(await getNote(db, scopeA(), note.id)).toBe('not-found')
+    expect((await listNotes(db, scopeA(), PAGE)).items.map((item) => item.id)).not.toContain(note.id)
+    expect(await noteAdapter.readable(db, scopeA(), [note.id])).toEqual(new Set())
+    const trail = await listActivityOfDeleted(db, scopeA(), { type: 'note', id: note.id })
+    expect(trail.map((event) => event.action)).toEqual(['deleted', 'updated', 'created'])
+    expect(trail[0]?.actor?.id).toBe(a.ownerId)
+    expect(trail[0]?.at).toBeInstanceOf(Date)
+    expect(await deleteNote(db, scopeA(), note.id)).toBe('not-found')
+  })
+
+  test('C198: another member is forbidden; the note stays and no deleted event is written', async () => {
+    const note = await newNote()
+    expect(await deleteNote(db, scopeA(a.memberId), note.id)).toBe('forbidden')
+    expect(await getNote(db, scopeA(), note.id)).toEqual(note)
+    const trail = await listActivityOfDeleted(db, scopeA(), { type: 'note', id: note.id })
+    expect(trail.map((event) => event.action)).toEqual(['created'])
+  })
+
+  test("C199: another workspace's note is not-found and stays unchanged", async () => {
+    const theirs = await newNote(scopeB())
+    expect(await deleteNote(db, scopeA(), theirs.id)).toBe('not-found')
+    expect(await getNote(db, scopeB(), theirs.id)).toEqual(theirs)
+    expect(await listActivityOfDeleted(db, scopeB(), { type: 'note', id: theirs.id })).toHaveLength(1)
   })
 
   test('the list pages, most recently changed first', async () => {
