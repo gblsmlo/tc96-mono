@@ -1,5 +1,6 @@
 node_modules
 .output
+test-results
 .tanstack
 # Env files hold local values and secrets. Only the template and, where a test needs one, .env.test are committed.
 .env*

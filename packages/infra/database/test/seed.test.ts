@@ -1,7 +1,8 @@
 import { describe, expect, test } from 'bun:test'
 import { createHash } from 'node:crypto'
 import { accounts, userInsertSchema, users } from '../src/schemas'
-import { SEED_PASSWORD, seedUsers } from '../src/seeds'
+import { eq } from 'drizzle-orm'
+import { SEED_OWNER_EMAIL, SEED_PASSWORD, seedUsers, seedWorkspace } from '../src/seeds'
 import { createTestDb } from '../src/testing'
 
 // The table's side only: the rows fit the columns. Whether they pass the business rules is checked
@@ -21,6 +22,17 @@ describe('seedUsers', () => {
       expect({ emailVerified, image }).toEqual({ emailVerified: false, image: null })
       expect(updatedAt.getTime()).toBeGreaterThanOrEqual(createdAt.getTime())
     }
+    await db.$client.close()
+  })
+
+  test('leaves the id sequence past the seeded ids, so the workspace owner inserts on an empty database', async () => {
+    // What could go wrong: drizzle-seed writes explicit ids, the sequence stays at 1, and `db:seed` dies on users_pkey.
+    const db = await createTestDb()
+    await seedUsers(db, 20, { hashPassword: fastHash })
+    await seedWorkspace(db)
+    const [owner] = await db.select().from(users).where(eq(users.email, SEED_OWNER_EMAIL))
+    expect(owner?.id).toBeGreaterThan(20)
+    expect(await db.select().from(users)).toHaveLength(24)
     await db.$client.close()
   })
 

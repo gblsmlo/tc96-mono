@@ -26,7 +26,8 @@
     "start:web": "bun run --filter '@tc96/web' preview",
     "typecheck": "bun run --parallel --filter '*' typecheck",
     "test": "bun test ./test && bun run --filter '*' test",
-    "test:pg": "bun run --filter '@tc96/users' test:pg",
+    "test:e2e": "bun e2e/prepare.ts && bunx playwright test --config e2e/playwright.config.ts",
+    "test:pg": "bun run --filter '@tc96/users' --filter '@tc96/database' test:pg",
     "lint": "vp lint",
     "format": "vp check --fix",
     "check": "bun run lint && vp check && bun run typecheck && bun run test && bun run test:pg",
@@ -35,6 +36,7 @@
     "db:seed": "bun run --filter '@tc96/database' db:seed"
   },
   "devDependencies": {
+    "@playwright/test": "^1.64.1",
     "vite": "catalog:",
     "vite-plus": "catalog:"
   },

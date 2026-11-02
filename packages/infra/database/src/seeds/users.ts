@@ -1,4 +1,5 @@
 import { hashPassword } from 'better-auth/crypto'
+import { sql } from 'drizzle-orm'
 import { seed } from 'drizzle-seed'
 import type { Database } from '../clients/postgres'
 import { accounts, users } from '../schemas'
@@ -34,6 +35,9 @@ export const seedUsers = async (
       },
     },
   }))
+  // drizzle-seed writes explicit ids (1..count) and leaves the identity sequence at its start, so the next
+  // insert that takes the default id (the workspace owner) would collide: move the sequence past the last id.
+  await db.execute(sql`select setval(pg_get_serial_sequence('users', 'id'), (select max(id) from users))`)
   const password = await hash(SEED_PASSWORD)
   const ids = await db.select({ id: users.id }).from(users)
   await db

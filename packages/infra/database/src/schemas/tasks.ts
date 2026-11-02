@@ -2,6 +2,7 @@ import { sql } from 'drizzle-orm'
 import {
   boolean,
   check,
+  customType,
   foreignKey,
   index,
   integer,
@@ -13,6 +14,7 @@ import {
   unique,
 } from 'drizzle-orm/pg-core'
 import { createInsertSchema, createSelectSchema, createUpdateSchema } from 'drizzle-zod'
+import { z } from 'zod'
 import { organizations } from './auth'
 import { timestamps } from './columns'
 import { records } from './records'
@@ -30,6 +32,16 @@ export const taskRecurrenceFrequency = pgEnum('task_recurrence_frequency', [
   'monthly',
   'yearly',
 ])
+
+// `integer[]` read back as a plain `number[]` on every driver: Bun SQL answers an array-like that is not an `Array`
+// (so `z.array` rejects it), PGlite a plain one. The SQL type is the one `integer().array()` gives: no migration.
+const integerArray = customType<{ data: number[]; driverData: ArrayLike<number> }>({
+  dataType: () => 'integer[]',
+  fromDriver: (value) => Array.from(value),
+  // A plain array as a parameter reaches Bun SQL with no element type ("insufficient data left in message"):
+  // the Postgres array literal is what `integer().array()` sent, and every driver parses it.
+  toDriver: (value) => `{${value.join(',')}}` as unknown as ArrayLike<number>,
+})
 
 // A task is a record (ADR-0002): its id is the `records` row's id, and the composite FK keeps both in one
 // workspace. A task is archived, never deleted: no delete door exists (AC-27).
@@ -53,8 +65,7 @@ export const tasks = pgTable(
     recurrenceFrequency: taskRecurrenceFrequency(),
     recurrenceInterval: integer(),
     recurrenceUntil: timestamp({ withTimezone: true }),
-    reminderOffsetsMinutes: integer()
-      .array()
+    reminderOffsetsMinutes: integerArray()
       .notNull()
       .default(sql`'{}'::integer[]`),
     dueAt: timestamp({ withTimezone: true }),
@@ -131,9 +142,11 @@ export const taskChecklistItems = pgTable(
 )
 
 // The tables as Zod, with no business rule: @tc96/tasks narrows these and adds the rules.
-export const taskSelectSchema = createSelectSchema(tasks)
-export const taskInsertSchema = createInsertSchema(tasks)
-export const taskUpdateSchema = createUpdateSchema(tasks)
+// drizzle-zod types a custom column as unknown: say what it holds.
+const reminders = { reminderOffsetsMinutes: z.array(z.number()) }
+export const taskSelectSchema = createSelectSchema(tasks, reminders)
+export const taskInsertSchema = createInsertSchema(tasks, reminders)
+export const taskUpdateSchema = createUpdateSchema(tasks, reminders)
 export const taskChecklistItemSelectSchema = createSelectSchema(taskChecklistItems)
 export const taskChecklistItemInsertSchema = createInsertSchema(taskChecklistItems)
 export const taskChecklistItemUpdateSchema = createUpdateSchema(taskChecklistItems)
