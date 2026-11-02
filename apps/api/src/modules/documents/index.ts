@@ -173,6 +173,7 @@ export const documentsModule = (db: Database, auth: Auth, storage: StorageClient
           401: problemSchema,
           403: problemSchema,
           404: problemSchema,
+          500: problemSchema,
           502: problemSchema,
           503: problemSchema,
         },

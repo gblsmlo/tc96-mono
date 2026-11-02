@@ -272,6 +272,8 @@ export async function removeDocument(
   const row = await load(db, scope, id)
   if (!row) return 'not-found'
   if (!(await canRead(db, scope, row.targetType, row.targetId, { readable }))) return 'not-found'
+  // A pending file is the uploader's alone (AC-13): to anyone else it is not there, as in the list and the download.
+  if (row.status === 'pending' && row.createdById !== scope.userId) return 'not-found'
   if (row.createdById !== scope.userId) return 'forbidden'
 
   if (row.kind === 'file') {
@@ -284,13 +286,14 @@ export async function removeDocument(
   }
 
   return db.transaction(async (tx) => {
+    // Delete first: a concurrent removal that won leaves no row, and the event is written only when this call deleted
+    // one, so one removal, one event. The competing delete waits on the row lock and then finds nothing.
+    if ((await deleteRecord(tx, scope, { type: DOCUMENT_RECORD_TYPE, id })) === 'not-found') return 'not-found' as const
     await recordActivity(tx, scope, {
       record: { type: row.targetType, id: row.targetId },
       action: 'document_removed',
       documentName: row.name,
     })
-    // Gone already (a concurrent removal): the event is written only with the delete, so one removal, one event.
-    if ((await deleteRecord(tx, scope, { type: DOCUMENT_RECORD_TYPE, id })) === 'not-found') return 'not-found' as const
     return true as const
   })
 }

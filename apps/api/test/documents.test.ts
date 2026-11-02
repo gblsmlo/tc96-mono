@@ -430,6 +430,16 @@ describe('document removal', () => {
     expect(await rowExists(id)).toBe(false)
   })
 
+  test("AC-13: another member removing someone's pending file gets 404, nothing is deleted", async () => {
+    const { ada, bob, entry } = await setup()
+    const id = idOf(await send('POST', '/documents', ada, fileBody(entry)))
+    const res = await send('DELETE', `/documents/${id}`, bob)
+    expect(res.status).toBe(404)
+    expect(await rowExists(id)).toBe(true)
+    expect(storage.keys.deleted).toEqual([])
+    expect(await events(ada, entry)).toEqual([])
+  })
+
   test('C217: the uploader removes a pending file: 204, the object delete called, the row gone', async () => {
     const { ada, acme, entry } = await setup()
     const id = idOf(await send('POST', '/documents', ada, fileBody(entry)))
