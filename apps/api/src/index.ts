@@ -1,6 +1,6 @@
 import { createAuth } from '@tc96/auth'
 import { createDb } from '@tc96/database'
-import { sweepExpiredUploads } from '@tc96/documents'
+import { reconcileWorkspaceObjects, sweepExpiredUploads } from '@tc96/documents'
 import { initLogging, initTracing } from '@tc96/observability/runtime'
 import { createOptionalStorageClient } from '@tc96/storage'
 import { createAdapters } from './adapters'
@@ -49,13 +49,32 @@ console.log(`api on http://${app.server?.hostname}:${app.server?.port}`)
 const SWEEP_INTERVAL_MS = 5 * 60 * 1000
 let sweeping: NodeJS.Timeout | undefined
 if (storage) {
-  const sweep = () =>
-    sweepExpiredUploads(db, storage, new Date()).then(
-      ({ removed, failed }) => {
-        if (removed > 0 || failed > 0) console.log(`upload sweep: removed ${removed}, failed ${failed}`)
-      },
-      (error: unknown) => console.error('upload sweep failed', error instanceof Error ? error.name : 'error'),
-    )
+  // The reconcile reads one page of the bucket's `org/` prefix per run and resumes after it on the next, so a run is
+  // bounded and the whole prefix is read over several runs.
+  let cursor: string | null = null
+  let running = false
+  const sweep = async () => {
+    // A run that outlasts the interval is not started twice.
+    if (running) return
+    running = true
+    try {
+      const { removed, failed } = await sweepExpiredUploads(db, storage, new Date())
+      if (removed > 0 || failed > 0) console.log(`upload sweep: removed ${removed}, failed ${failed}`)
+    } catch (error) {
+      console.error('upload sweep failed', error instanceof Error ? error.name : 'error')
+    }
+    try {
+      const page = await reconcileWorkspaceObjects(db, storage, cursor)
+      cursor = page.next
+      if (page.deleted > 0 || page.corrected > 0 || page.failed > 0) {
+        console.log(`upload reconcile: deleted ${page.deleted}, corrected ${page.corrected}, failed ${page.failed}`)
+      }
+    } catch (error) {
+      console.error('upload reconcile failed', error instanceof Error ? error.name : 'error')
+    } finally {
+      running = false
+    }
+  }
   void sweep()
   sweeping = setInterval(() => void sweep(), SWEEP_INTERVAL_MS)
 }

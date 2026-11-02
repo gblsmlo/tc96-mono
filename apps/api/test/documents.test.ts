@@ -1,6 +1,12 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
 import { Glob } from 'bun'
-import { DOCUMENT_QUOTA_BYTES, MAX_OPEN_UPLOADS, sweepExpiredUploads, UPLOAD_EXPIRES_IN } from '@tc96/documents'
+import {
+  DOCUMENT_QUOTA_BYTES,
+  MAX_OPEN_UPLOADS,
+  sweepExpiredUploads,
+  UPLOAD_EXPIRES_IN,
+  UPLOAD_SETTLE_AFTER,
+} from '@tc96/documents'
 import { documents, members, organizations, users } from '@tc96/database/schemas'
 import { createTestDb } from '@tc96/database/testing'
 import { createStorageClient, documentKey, type StorageClient } from '@tc96/storage'
@@ -51,6 +57,7 @@ const fakeStorage = () => {
       keys.deleted.push(key)
       objects.delete(key)
     },
+    listObjects: async () => ({ objects: [...objects].map(([key, size]) => ({ key, size })), next: null }),
   }
   return { client, objects, keys, options }
 }
@@ -498,10 +505,10 @@ describe('api hardening (L6.1)', () => {
     const { ada, acme, entry } = await setup()
     const id = idOf(await send('POST', '/documents', ada, fileBody(entry)))
     storage.objects.set(documentKey(acme, id), 1000)
-    // The upload URL expired: the reserve is older than the expiry.
+    // The upload URL expired and the grace for a PUT still running has passed: the reserve is older than both.
     await db
       .update(documents)
-      .set({ createdAt: new Date(Date.now() - (UPLOAD_EXPIRES_IN + 5) * 1000) })
+      .set({ createdAt: new Date(Date.now() - (UPLOAD_SETTLE_AFTER + 5) * 1000) })
       .where(eq(documents.id, id))
     expect(await sweepExpiredUploads(db, storage.client, new Date())).toEqual({ removed: 1, failed: 0 })
     expect(storage.keys.deleted).toEqual([documentKey(acme, id)])

@@ -18,8 +18,10 @@ export type AuthPluginOptions = {
 
 const digest = (value: string) => createHash('sha256').update(value).digest()
 
+// An empty configured secret and an empty header are never a match: `''` equals `''`, and a secret that is not set must
+// trust nothing.
 const secretMatches = (given: string | null, secret: string | undefined) =>
-  secret !== undefined && given !== null && timingSafeEqual(digest(given), digest(secret))
+  !!secret && !!given && timingSafeEqual(digest(given), digest(secret))
 
 // What Better Auth may read as the client address (apps/api/README.md, "Endereço do cliente"): the forwarded one only
 // from a request to `/api/auth/*` that carries the proxy secret and a real address, and the connecting peer otherwise.

@@ -1,4 +1,4 @@
-import { assertKey } from './keys'
+import { assertKey, isDocumentKey, WORKSPACES_PREFIX } from './keys'
 
 export interface StorageConfig {
   accountId: string
@@ -13,6 +13,14 @@ export interface StorageClient {
   presignDownload(key: string, options?: { fileName?: string; expiresIn?: number; contentType?: string }): string
   stat(key: string): Promise<{ size: number } | null>
   deleteObject(key: string): Promise<void>
+  /**
+   * One page of the objects stored under `org/`, in key order, after `startAfter`. Only keys of the shape
+   * `documentKey` builds are returned; `next` is the cursor for the following page, `null` after the last one.
+   */
+  listObjects(options?: { startAfter?: string; maxKeys?: number }): Promise<{
+    objects: { key: string; size: number }[]
+    next: string | null
+  }>
 }
 
 /** The slice of `Bun.S3Client` this package uses; tests pass a fake. */
@@ -23,6 +31,11 @@ export interface S3Like {
   ): string
   stat(key: string): Promise<{ size: number }>
   delete(key: string): Promise<void>
+  list(options: {
+    prefix: string
+    startAfter?: string
+    maxKeys: number
+  }): Promise<{ contents?: { key: string; size?: number }[]; isTruncated?: boolean }>
 }
 
 export type S3Factory = (options: {
@@ -34,13 +47,22 @@ export type S3Factory = (options: {
 
 export const DEFAULT_EXPIRES_IN = 300
 export const MAX_EXPIRES_IN = 3600
+const DEFAULT_LIST_PAGE = 1000
 
 function clampExpiry(expiresIn: number | undefined): number {
   if (expiresIn === undefined || !Number.isFinite(expiresIn) || expiresIn <= 0) return DEFAULT_EXPIRES_IN
   return Math.min(Math.floor(expiresIn) || DEFAULT_EXPIRES_IN, MAX_EXPIRES_IN)
 }
 
-const defaultFactory: S3Factory = (options) => new Bun.S3Client(options)
+const defaultFactory: S3Factory = (options) => {
+  const client = new Bun.S3Client(options)
+  return {
+    presign: (key, o) => client.presign(key, o),
+    stat: (key) => client.stat(key),
+    delete: (key) => client.delete(key),
+    list: (o) => client.list(o),
+  }
+}
 
 // `S3File.stat()` rejects with an `S3Error` whose `code` is `NoSuchKey` for a missing key (probed against a local
 // 404 server; confirmed against R2 in L6, gap Q20).
@@ -84,6 +106,21 @@ export function createStorageClient(config: StorageConfig, s3Factory: S3Factory 
     },
     async deleteObject(key) {
       await s3.delete(assertKey(key))
+    },
+    async listObjects({ startAfter, maxKeys = DEFAULT_LIST_PAGE } = {}) {
+      const page = await s3.list({
+        prefix: WORKSPACES_PREFIX,
+        maxKeys: Math.min(Math.max(Math.floor(maxKeys) || DEFAULT_LIST_PAGE, 1), DEFAULT_LIST_PAGE),
+        ...(startAfter === undefined ? {} : { startAfter }),
+      })
+      const contents = page.contents ?? []
+      const last = contents[contents.length - 1]
+      return {
+        objects: contents
+          .filter((entry) => isDocumentKey(entry.key))
+          .map((entry) => ({ key: entry.key, size: entry.size ?? 0 })),
+        next: page.isTruncated && last ? last.key : null,
+      }
     },
   }
 }

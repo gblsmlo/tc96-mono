@@ -23,7 +23,7 @@ import { taskAdapter } from '@tc96/tasks'
 import { Elysia, ParseError } from 'elysia'
 import { z } from 'zod'
 import { problem, problemSchema } from '../../utils/problem'
-import { workspacePlugin } from '../../utils/workspace'
+import { requireReadyAccess, workspacePlugin } from '../../utils/workspace'
 
 // Read access follows the target (AC-32): a document of a `restricted` task is as hidden as the task.
 const readable: ReadableOptions = {
@@ -48,18 +48,23 @@ const DOWNLOAD_CONTENT_TYPE = 'application/octet-stream'
 // The documents POST routes read a JSON body and nothing else: a form body (files included) is never parsed (ADR-0003,
 // the api accepts no file bytes). No content type and no body is no body (the confirm sends none). A throw here
 // reaches the app's `onError` as a 400 Problem Details.
-const jsonOnly = async ({ request }: { request: Request }) => {
-  const type = request.headers.get('content-type')?.split(';')[0]?.trim().toLowerCase()
-  if (!type) return undefined
-  if (type !== 'application/json') throw new ParseError()
-  const text = await request.text()
-  if (text === '') return {}
-  try {
-    return JSON.parse(text) as unknown
-  } catch {
-    throw new ParseError()
+// A route's own `parse` replaces the `workspace` macro's, so this one checks access first: a signed-in caller whose
+// access is not `ready` is a 403 whatever the body is, and the body is read only for one who may call.
+const jsonOnly =
+  (db: Database, auth: Auth) =>
+  async ({ request }: { request: Request }) => {
+    await requireReadyAccess(db, auth, request)
+    const type = request.headers.get('content-type')?.split(';')[0]?.trim().toLowerCase()
+    if (!type) return undefined
+    if (type !== 'application/json') throw new ParseError()
+    const text = await request.text()
+    if (text === '') return {}
+    try {
+      return JSON.parse(text) as unknown
+    } catch {
+      throw new ParseError()
+    }
   }
-}
 
 /**
  * Documents on tasks and agenda entries. The api accepts no file bytes: a reserve answers a signed upload URL and the
@@ -112,7 +117,7 @@ export const documentsModule = (db: Database, auth: Auth, storage: StorageClient
       },
       {
         workspace: true,
-        parse: jsonOnly,
+        parse: jsonOnly(db, auth),
         body: documentBody,
         response: {
           // The reserved shape first: a link has no `uploadUrl` and falls through to the plain one.
@@ -142,7 +147,7 @@ export const documentsModule = (db: Database, auth: Auth, storage: StorageClient
       },
       {
         workspace: true,
-        parse: jsonOnly,
+        parse: jsonOnly(db, auth),
         params: documentParams,
         response: {
           200: documentResponse,

@@ -9,9 +9,12 @@ import {
   confirmDocument,
   DOCUMENT_QUOTA_BYTES,
   MAX_OPEN_UPLOADS,
+  reconcileWorkspaceObjects,
   reserveFile,
   sweepExpiredUploads,
   UPLOAD_EXPIRES_IN,
+  UPLOAD_PUT_GRACE,
+  UPLOAD_SETTLE_AFTER,
 } from '../src'
 
 // The upload sweep, the reservation cap and the overwrite bound, on PGlite with a fake storage client and a fixed
@@ -106,16 +109,27 @@ const fakeStorage = (sizes: Record<string, number> = {}, failOn: string[] = []) 
       deleted.push(key)
       delete sizes[key]
     }),
+    listObjects: mock(async ({ startAfter, maxKeys = 1000 }: { startAfter?: string; maxKeys?: number } = {}) => {
+      const keys = Object.keys(sizes)
+        .filter((key) => startAfter === undefined || key > startAfter)
+        .sort()
+      const page = keys.slice(0, maxKeys)
+      return {
+        objects: page.map((key) => ({ key, size: sizes[key]! })),
+        next: keys.length > page.length ? (page.at(-1) ?? null) : null,
+      }
+    }),
   }
 }
 
 const at = new Date('2026-11-02T12:00:00.000Z')
-const expiredBy = (ms: number) => new Date(at.getTime() - UPLOAD_EXPIRES_IN * 1000 - ms)
+// A reservation settled `ms` ago: its URL expired and the grace for a PUT still running has passed (negative: not yet).
+const expiredBy = (ms: number) => new Date(at.getTime() - UPLOAD_SETTLE_AFTER * 1000 - ms)
 const fileBody = (w: Workspace, sizeBytes: number) =>
   ({ kind: 'file', target: w.target, name: 'a.pdf', sizeBytes, contentType: 'application/pdf' }) as const
 
 describe('C221: the sweep', () => {
-  test('removes a pending file expired 1 ms ago, object first, with no event; keeps the rest', async () => {
+  test('removes a pending file settled 1 ms ago (URL expiry plus the grace), object first, with no event; keeps the rest', async () => {
     const w = await newWorkspace()
     const old = await insertDocument(w, { kind: 'file', status: 'pending', createdAt: expiredBy(1) })
     const live = await insertDocument(w, { kind: 'file', status: 'pending', createdAt: expiredBy(-1) })
@@ -234,7 +248,7 @@ describe('C222: the overwrite bound', () => {
     // The still-valid PUT URL overwrites the object after the confirm.
     fake.sizes[key] = DOCUMENT_QUOTA_BYTES
     const row = await rowOf(reserved.id)
-    const expired = new Date(row!.createdAt.getTime() + UPLOAD_EXPIRES_IN * 1000 + 1000)
+    const expired = new Date(row!.createdAt.getTime() + UPLOAD_SETTLE_AFTER * 1000 + 1000)
 
     // Before expiry the bound has nothing to do, and a reserve within the counted quota still passes.
     await sweepExpiredUploads(db, fake, row!.createdAt)
@@ -255,5 +269,185 @@ describe('C222: the overwrite bound', () => {
     const calls = fake.stat.mock.calls.length
     await sweepExpiredUploads(db, fake, new Date(at.getTime() + 60_000))
     expect(fake.stat.mock.calls.length).toBe(calls)
+  })
+})
+
+// ADR-0013 rule 4: stored bytes under `org/<id>/` never stay uncounted. A PUT that starts before the URL expires can end
+// after it, so nothing is settled until the URL expired and the grace for such a PUT has passed.
+describe('a PUT that outlives its URL is still counted (fixed clock)', () => {
+  const createdAt = new Date('2026-11-02T08:00:00.000Z')
+  const afterUrlExpiry = new Date(createdAt.getTime() + UPLOAD_EXPIRES_IN * 1000 + 1000)
+  const afterGrace = new Date(createdAt.getTime() + UPLOAD_SETTLE_AFTER * 1000 + 1000)
+
+  test('the grace is one named value: the URL expiry plus an hour', () => {
+    expect(UPLOAD_PUT_GRACE).toBe(3600)
+    expect(UPLOAD_SETTLE_AFTER).toBe(UPLOAD_EXPIRES_IN + UPLOAD_PUT_GRACE)
+  })
+
+  test('never confirmed: the URL expired 1 s ago, the PUT is still running: the row stays, and the object that lands is confirmed and counted', async () => {
+    const w = await newWorkspace()
+    const id = await insertDocument(w, { kind: 'file', status: 'pending', createdAt, sizeBytes: 10 })
+    const key = documentKey(w.organizationId, id)
+    const fake = fakeStorage()
+
+    expect(await sweepExpiredUploads(db, fake, afterUrlExpiry)).toEqual({ removed: 0, failed: 0 })
+    expect(fake.deleteObject).not.toHaveBeenCalled()
+    expect(await rowOf(id)).toBeDefined()
+
+    // The PUT ends after the sweep's pass.
+    fake.sizes[key] = 700
+    expect(await confirmDocument(db, scope(w), id, fake, everyone)).toMatchObject({
+      status: 'available',
+      sizeBytes: 700,
+    })
+    expect(await reserveFile(db, scope(w, w.memberId), fileBody(w, DOCUMENT_QUOTA_BYTES - 699), everyone)).toBe(
+      'quota-exceeded',
+    )
+  })
+
+  test('never confirmed, a PUT that ends after the sweep removed the reservation: the reconcile deletes the object that has no row', async () => {
+    const w = await newWorkspace()
+    const id = await insertDocument(w, { kind: 'file', status: 'pending', createdAt })
+    const key = documentKey(w.organizationId, id)
+    const fake = fakeStorage()
+    expect(await sweepExpiredUploads(db, fake, afterGrace)).toEqual({ removed: 1, failed: 0 })
+
+    fake.sizes[key] = 700
+    expect(await reconcileWorkspaceObjects(db, fake)).toEqual({ deleted: 1, corrected: 0, failed: 0, next: null })
+    expect(key in fake.sizes).toBe(false)
+  })
+
+  test('confirmed small, the overwrite runs mid-pass: no re-stat before the grace, and the later re-stat counts the overwrite', async () => {
+    const w = await newWorkspace()
+    const id = await insertDocument(w, { kind: 'file', status: 'available', createdAt, sizeBytes: 10 })
+    const key = documentKey(w.organizationId, id)
+    const fake = fakeStorage({ [key]: 10 })
+
+    await sweepExpiredUploads(db, fake, afterUrlExpiry)
+    expect(fake.stat).not.toHaveBeenCalled()
+
+    fake.sizes[key] = DOCUMENT_QUOTA_BYTES
+    await sweepExpiredUploads(db, fake, afterGrace)
+    expect((await rowOf(id))?.sizeBytes).toBe(DOCUMENT_QUOTA_BYTES)
+  })
+
+  test('an overwrite that lands after the re-stat (a PUT longer than the grace) is counted by the reconcile, read fresh', async () => {
+    const w = await newWorkspace()
+    const id = await insertDocument(w, { kind: 'file', status: 'available', createdAt, sizeBytes: 10 })
+    const key = documentKey(w.organizationId, id)
+    const fake = fakeStorage({ [key]: 10 })
+    await sweepExpiredUploads(db, fake, afterGrace)
+
+    fake.sizes[key] = 5000
+    expect(await reconcileWorkspaceObjects(db, fake)).toMatchObject({ deleted: 0, corrected: 1, failed: 0 })
+    expect((await rowOf(id))?.sizeBytes).toBe(5000)
+
+    // A listing that predates a confirm shows a stale size: the fresh stat decides, so the row is not lowered.
+    fake.listObjects.mockImplementationOnce(async () => ({ objects: [{ key, size: 1 }], next: null }))
+    expect(await reconcileWorkspaceObjects(db, fake)).toMatchObject({ corrected: 0 })
+    expect((await rowOf(id))?.sizeBytes).toBe(5000)
+  })
+})
+
+describe('the reconcile of the workspace prefix', () => {
+  test('keeps what a row owns, deletes what none does, and only keys under org/', async () => {
+    const w = await newWorkspace()
+    const other = await newWorkspace()
+    const pending = await insertDocument(w, { kind: 'file', status: 'pending', createdAt: new Date() })
+    const settled = await insertDocument(w, { kind: 'file', status: 'available', createdAt: new Date(), sizeBytes: 3 })
+    const foreignId = await insertDocument(other, { kind: 'file', status: 'pending', createdAt: new Date() })
+    const keep = [documentKey(w.organizationId, pending), documentKey(w.organizationId, settled)]
+    // A row of another workspace is no owner: the key names this workspace and that document id.
+    const stray = [documentKey(w.organizationId, foreignId), documentKey(w.organizationId, 2147483000)]
+    const fake = fakeStorage({ [keep[0]!]: 1, [keep[1]!]: 3, [stray[0]!]: 9, [stray[1]!]: 9 })
+
+    const outcome = await reconcileWorkspaceObjects(db, fake)
+    expect(outcome).toEqual({ deleted: 2, corrected: 0, failed: 0, next: null })
+    expect(Object.keys(fake.sizes).sort()).toEqual([...keep].sort())
+    for (const key of fake.deleted) expect(key.startsWith(`org/${w.organizationId}/`)).toBe(true)
+  })
+
+  test('a delete that throws counts failed and the next run takes it; the cursor resumes after a key', async () => {
+    const w = await newWorkspace()
+    const first = documentKey(w.organizationId, 2147483001)
+    const second = documentKey(w.organizationId, 2147483002)
+    const down = fakeStorage({ [first]: 1, [second]: 1 }, [first])
+    expect(await reconcileWorkspaceObjects(db, down)).toMatchObject({ deleted: 1, failed: 1 })
+    const up = fakeStorage({ [first]: 1, [second]: 1 })
+    // Resuming after `first` reads only what follows it.
+    expect(await reconcileWorkspaceObjects(db, up, first)).toMatchObject({ deleted: 1, failed: 0 })
+    expect(Object.keys(up.sizes)).toEqual([first])
+  })
+})
+
+describe('the sweep holds no lock across the bucket (ADR-0003)', () => {
+  test('a reserve in the same workspace completes while the sweep waits on the bucket', async () => {
+    const w = await newWorkspace()
+    const id = await insertDocument(w, { kind: 'file', status: 'pending', createdAt: expiredBy(1) })
+    const fake = fakeStorage({ [documentKey(w.organizationId, id)]: 1 })
+    let reserved: Awaited<ReturnType<typeof reserveFile>> | undefined
+    fake.deleteObject.mockImplementation(async (key: string) => {
+      // On one PGlite connection a lock held across this call would make the reserve wait for the sweep forever.
+      reserved = await reserveFile(db, scope(w, w.memberId), fileBody(w, 1), everyone)
+      fake.deleted.push(key)
+      delete fake.sizes[key]
+    })
+    expect(await sweepExpiredUploads(db, fake, at)).toEqual({ removed: 1, failed: 0 })
+    expect(reserved).toMatchObject({ status: 'pending' })
+  })
+
+  test('a confirm that arrives while the sweep waits on the bucket is not-found, and the row is then removed', async () => {
+    const w = await newWorkspace()
+    const id = await insertDocument(w, { kind: 'file', status: 'pending', createdAt: expiredBy(1) })
+    const key = documentKey(w.organizationId, id)
+    const fake = fakeStorage({ [key]: 1 })
+    let confirmed: Awaited<ReturnType<typeof confirmDocument>> | undefined
+    fake.deleteObject.mockImplementation(async (deleting: string) => {
+      confirmed = await confirmDocument(db, scope(w), id, fake, everyone)
+      fake.deleted.push(deleting)
+      delete fake.sizes[deleting]
+    })
+    expect(await sweepExpiredUploads(db, fake, at)).toEqual({ removed: 1, failed: 0 })
+    expect(confirmed).toBe('not-found')
+    expect(await rowOf(id)).toBeUndefined()
+    expect(key in fake.sizes).toBe(false)
+  })
+
+  test('a confirm that came first wins: the sweep leaves the row and the object', async () => {
+    const w = await newWorkspace()
+    const id = await insertDocument(w, { kind: 'file', status: 'pending', createdAt: expiredBy(1) })
+    const key = documentKey(w.organizationId, id)
+    const fake = fakeStorage({ [key]: 7 })
+    expect(await confirmDocument(db, scope(w), id, fake, everyone)).toMatchObject({ status: 'available' })
+    expect(await sweepExpiredUploads(db, fake, at)).toEqual({ removed: 0, failed: 0 })
+    expect(fake.deleteObject).not.toHaveBeenCalled()
+    expect(await rowOf(id)).toMatchObject({ status: 'available', sizeBytes: 7 })
+    expect(key in fake.sizes).toBe(true)
+  })
+
+  test('a failed delete leaves the row marked: a confirm of it is not-found, and the next run removes it', async () => {
+    const w = await newWorkspace()
+    const id = await insertDocument(w, { kind: 'file', status: 'pending', createdAt: expiredBy(1) })
+    const key = documentKey(w.organizationId, id)
+    const down = fakeStorage({ [key]: 1 }, [key])
+    expect(await sweepExpiredUploads(db, down, at)).toEqual({ removed: 0, failed: 1 })
+    expect(await confirmDocument(db, scope(w), id, down, everyone)).toBe('not-found')
+    const up = fakeStorage({ [key]: 1 })
+    expect(await sweepExpiredUploads(db, up, at)).toEqual({ removed: 1, failed: 0 })
+  })
+})
+
+describe('a reservation within the grace is not swept (C221)', () => {
+  test('expired by the URL but inside the grace: kept, no delete', async () => {
+    const w = await newWorkspace()
+    const id = await insertDocument(w, {
+      kind: 'file',
+      status: 'pending',
+      createdAt: new Date(at.getTime() - (UPLOAD_EXPIRES_IN + 1) * 1000),
+    })
+    const fake = fakeStorage()
+    expect(await sweepExpiredUploads(db, fake, at)).toEqual({ removed: 0, failed: 0 })
+    expect(fake.deleteObject).not.toHaveBeenCalled()
+    expect(await rowOf(id)).toBeDefined()
   })
 })

@@ -3,7 +3,8 @@ import { listActivity } from '@tc96/activity'
 import type { Database } from '@tc96/database'
 import { documents, members, organizations, records, tasks, users } from '@tc96/database/schemas'
 import { createPostgresTestDb } from '@tc96/database/testing'
-import { confirmDocument, DOCUMENT_QUOTA_BYTES, removeDocument, reserveFile } from '../src'
+import { and, eq, inArray } from 'drizzle-orm'
+import { confirmDocument, DOCUMENT_QUOTA_BYTES, MAX_OPEN_UPLOADS, removeDocument, reserveFile } from '../src'
 
 // The workspace lock on a real PostgreSQL through Bun SQL (several connections): PGlite has one, so it serializes
 // and cannot show the race. `bun run test:pg` sets the URL; without it the file is skipped.
@@ -83,6 +84,60 @@ describe.skipIf(!url)('documents on PostgreSQL (Bun SQL)', () => {
     expect(outcomes.filter((outcome) => outcome === 'available')).toHaveLength(1)
     expect(outcomes.filter((outcome) => outcome === 'quota-exceeded')).toHaveLength(uploaders.length - 1)
     expect(storage.deleteObject).toHaveBeenCalledTimes(uploaders.length - 1)
+  })
+
+  // Bun SQL with prepared statements hung under concurrent transactions (a bind for another connection's statement,
+  // connections left idle in transaction holding the workspace lock); `createDb` runs with `prepare: false`.
+  test('40 concurrent reserves in one workspace all complete', async () => {
+    const [organization] = await db.insert(organizations).values({ name: 'Conc', slug: 'conc' }).returning()
+    if (!organization) throw new Error('setup')
+    const people = await db
+      .insert(users)
+      .values([{ name: 'C0', email: 'c0@example.com' }])
+      .returning()
+    await db
+      .insert(members)
+      .values(people.map((user) => ({ organizationId: organization.id, userId: user.id, role: 'member' as const })))
+    const [targetRecord] = await db
+      .insert(records)
+      .values({ type: 'task', organizationId: organization.id })
+      .returning({ id: records.id })
+    if (!targetRecord || !people[0]) throw new Error('setup')
+    await db
+      .insert(tasks)
+      .values({ id: targetRecord.id, organizationId: organization.id, title: 'T', createdByUserId: people[0].id })
+
+    // A `readable` that reads the table, as the tasks' adapter does: the statement runs outside the reserve's
+    // transaction, on a connection of its own, while other reserves hold the workspace lock on theirs.
+    const readable = async (database: Database, scope: { organizationId: number }, ids: number[]) => {
+      const rows = await database
+        .select({ id: tasks.id })
+        .from(tasks)
+        .where(and(inArray(tasks.id, ids), eq(tasks.organizationId, scope.organizationId)))
+      return new Set(rows.map((row) => row.id))
+    }
+    const options = { readable: { task: readable, agenda_entry: readable } }
+    const target = { type: 'task' as const, id: targetRecord.id }
+    // 40 requests of one member at once: the same statements run on several connections at the same time, as
+    // concurrent requests of the api do, and the cap answers the ones past it.
+    const results = await Promise.all(
+      people.flatMap((user) =>
+        Array.from({ length: 40 }, () =>
+          reserveFile(
+            db,
+            { organizationId: organization.id, userId: user.id },
+            { kind: 'file', target, name: 'a.bin', sizeBytes: 1, contentType: 'application/octet-stream' },
+            options,
+          ),
+        ),
+      ),
+    )
+    expect(results).toHaveLength(40)
+    expect(results.filter((result) => typeof result !== 'string' && result.status === 'pending')).toHaveLength(
+      MAX_OPEN_UPLOADS,
+    )
+    expect(results.filter((result) => result === 'upload-limit')).toHaveLength(40 - MAX_OPEN_UPLOADS)
+    expect(await db.$count(documents, eq(documents.organizationId, organization.id))).toBe(MAX_OPEN_UPLOADS)
   })
 
   test('AC-61: two concurrent removals of one document: one true, one not-found, exactly one event', async () => {

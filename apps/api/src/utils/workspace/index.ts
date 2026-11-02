@@ -47,19 +47,37 @@ const decide = (db: Database, auth: Auth, request: Request) => {
   return read
 }
 
+const forbidden = (access: Access) =>
+  status(403, problem(403, 'Forbidden', { code: 'forbidden', detail: `Access is ${access.status}` }))
+
+/**
+ * Throws the 403 problem when the caller has a session whose access is not `ready`. It runs while the body is still
+ * unread, so a malformed or non-JSON body from a caller who may not call is a 403 and never a 400. A request with no
+ * session is not its business: the `onParse` hook of `authPlugin` answers that 401 first. A route that brings its own
+ * `parse` (which replaces the macro's) calls this first.
+ */
+export const requireReadyAccess = async (db: Database, auth: Auth, request: Request) => {
+  const decision = await decide(db, auth, request)
+  if (decision && decision.access.status !== 'ready') throw forbidden(decision.access)
+}
+
 /**
  * The `workspace` macro a route opts into with `{ workspace: true }`: the caller's workspace comes from the
  * session only (ADR-0001 §5), never from a slug or an id in the request. It answers 401 without a session and
  * 403 when the access decision is not `ready`; otherwise the handler receives `userId`, `sessionId`,
  * `workspace`, `organizationId` and `role`.
  *
- * Deny by default, in order: both answers come from `transform`, which runs before Elysia validates `body`, `query`
- * and `params`, so an invalid input is a 401 or a 403 for a caller who may not call, and a 422 only for one who may.
- * A request with a body is already a 401 before the body is parsed (the `onParse` hook of `authPlugin`).
+ * Deny by default, in order: a request with a body is a 401 before the body is parsed (the `onParse` hook of
+ * `authPlugin`) and a 403 for a caller whose access is not `ready` (this macro's `parse`, run next); the same answers
+ * come from `transform`, which runs before Elysia validates `body`, `query` and `params`. So an invalid input,
+ * malformed JSON included, is a 401 or a 403 for a caller who may not call, and a 422 or 400 only for one who may.
  */
 export const workspacePlugin = (db: Database, auth: Auth) =>
   new Elysia({ name: 'workspace' }).use(authPlugin(auth)).macro({
     workspace: {
+      async parse({ request }) {
+        await requireReadyAccess(db, auth, request)
+      },
       async transform({ set, request }) {
         const decision = await decide(db, auth, request)
         if (!decision) {

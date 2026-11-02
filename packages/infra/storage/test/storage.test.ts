@@ -1,6 +1,12 @@
 import { describe, expect, test } from 'bun:test'
 import { Glob } from 'bun'
-import { createOptionalStorageClient, createStorageClient, documentKey, StorageKeyError } from '../src'
+import {
+  createOptionalStorageClient,
+  createStorageClient,
+  documentKey,
+  parseDocumentKey,
+  StorageKeyError,
+} from '../src'
 import type { S3Like, StorageConfig } from '../src'
 
 const config: StorageConfig = {
@@ -32,6 +38,16 @@ function fakeFactory(objects: Record<string, number>) {
       },
       async delete(key) {
         delete objects[key]
+      },
+      async list({ prefix, startAfter, maxKeys }) {
+        const keys = Object.keys(objects)
+          .filter((key) => key.startsWith(prefix) && (startAfter === undefined || key > startAfter))
+          .sort()
+        const page = keys.slice(0, maxKeys)
+        return {
+          contents: page.map((key) => ({ key, size: objects[key] as number })),
+          isTruncated: keys.length > page.length,
+        }
       },
     }
   }
@@ -129,6 +145,7 @@ describe('stat and delete (I48)', () => {
         throw Object.assign(new Error('denied'), { code: 'AccessDenied' })
       },
       delete: async () => {},
+      list: async () => ({}),
     }))
     expect(await rejection(client.stat('org/1/2'))).toMatchObject({ message: 'denied' })
   })
@@ -185,5 +202,29 @@ describe('presigned URL target (C57)', () => {
     expect(download.host).toBe('acct123.r2.cloudflarestorage.com')
     expect(download.pathname).toBe('/tc96-files/org/7/42')
     expect(download.searchParams.get('response-content-disposition')).toContain('attachment')
+  })
+})
+
+describe('listObjects (reconcile)', () => {
+  test('lists only workspace keys under org/, in pages, with the cursor of the next page', async () => {
+    const objects = { 'org/1/2': 10, 'org/1/3': 20, 'org/2/9': 30, 'org/1/stray.txt': 5, 'other/1/2': 7 }
+    const client = createStorageClient(config, fakeFactory(objects))
+    // Keys sort as org/1/2, org/1/3, org/1/stray.txt, org/2/9: the stray one is skipped, not an error.
+    const first = await client.listObjects({ maxKeys: 2 })
+    expect(first).toEqual({
+      objects: [
+        { key: 'org/1/2', size: 10 },
+        { key: 'org/1/3', size: 20 },
+      ],
+      next: 'org/1/3',
+    })
+    const second = await client.listObjects({ maxKeys: 2, startAfter: first.next ?? undefined })
+    expect(second.objects).toEqual([{ key: 'org/2/9', size: 30 }])
+    expect(second.next).toBeNull()
+  })
+
+  test('parseDocumentKey reads the workspace and the document, and refuses a foreign key', () => {
+    expect(parseDocumentKey('org/7/42')).toEqual({ organizationId: 7, documentId: 42 })
+    for (const bad of ['org/7', 'org/a/1', 'usr/1/2', 'org/1/2/3', '']) expect(parseDocumentKey(bad)).toBeNull()
   })
 })

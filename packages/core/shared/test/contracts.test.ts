@@ -362,6 +362,19 @@ describe('I71: every id a request carries is bounded to the int4 range', () => {
       for (const id of refused) expect(input.safeParse(build(asRequest(name, id))).success, `${id}`).toBe(false)
     })
   }
+
+  // A path or query id is canonical decimal digits: `Number()` alone reads these as ids, so two spellings of one id
+  // (or an exponent, hex or signed one) would reach the repository.
+  test('every path and query id refuses a non-canonical spelling, and accepts the canonical one', () => {
+    const asString = rows.filter(([name]) => /Params|Query|\bquery\b/.test(name))
+    expect(asString.length).toBeGreaterThan(10)
+    for (const [name, input, build] of asString) {
+      for (const spelling of ['01', '1e3', '0x10', '+1', '-1', ' 1', '1 ', '1.0', '0', '', '١']) {
+        expect(input.safeParse(build(spelling)).success, `${name}: "${spelling}"`).toBe(false)
+      }
+      expect(input.safeParse(build('10')).success, `${name}: "10"`).toBe(true)
+    }
+  })
 })
 
 describe('I47: a vocabulary the database also declares is the same list', () => {

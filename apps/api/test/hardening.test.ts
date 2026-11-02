@@ -88,6 +88,32 @@ describe('I72: deny by default, in order', () => {
     }
   })
 
+  test('a first_access user and an archived one are 403 forbidden (was 400) for a malformed JSON body and a non-JSON one', async () => {
+    const fresh = await person('fresh')
+    const gone = await person('gone')
+    await join('gone-co', gone, new Date())
+    for (const who of [fresh, gone]) {
+      for (const path of ['/tasks', '/notes', '/documents', '/documents/1/confirm']) {
+        const json = await malformed(path, who.cookie)
+        expect([json.status, json.body], `${who.id} ${path} json`).toEqual([
+          403,
+          expect.objectContaining({ type: 'urn:tc96:problem:forbidden', status: 403 }),
+        ])
+        expect(json.headers.get('content-type'), `${who.id} ${path}`).toStartWith(problemType)
+      }
+      for (const path of ['/documents', '/documents/1/confirm']) {
+        const form = await call({
+          method: 'POST',
+          path,
+          cookie: who.cookie,
+          headers: { 'content-type': 'application/x-www-form-urlencoded' },
+          rawBody: 'a=b',
+        })
+        expect(form.status, `${who.id} ${path} form`).toBe(403)
+      }
+    }
+  })
+
   test('a ready member sending the same input gets 422', async () => {
     const ada = await person('ada')
     await join('acme', ada)
@@ -119,6 +145,14 @@ describe('I70: an id past int4 is 422 naming the field, never 500', () => {
     const assignee = await send('POST', '/tasks', { title: 'T', assigneeUserId: PAST })
     expect([assignee.status, pathsOf(assignee)]).toEqual([422, ['assigneeUserId']])
     for (const res of [task, note, tag, assignee]) expect(res.headers.get('content-type')).toStartWith(problemType)
+
+    // Only canonical decimal digits are an id: another spelling of one is refused, not read as that id.
+    for (const spelling of ['01', '1e3', '0x10', '+1']) {
+      const path = await send('GET', `/tasks/${spelling.replace('+', '%2B')}`)
+      expect([path.status, pathsOf(path)], spelling).toEqual([422, ['id']])
+      const query = await send('GET', `/tasks?tag=${spelling.replace('+', '%2B')}`)
+      expect([query.status, pathsOf(query)], spelling).toEqual([422, ['tag']])
+    }
 
     expect((await send('GET', `/tasks/${MAX}`)).status).toBe(404)
     expect((await send('DELETE', `/notes/${MAX}`)).status).toBe(404)
@@ -194,6 +228,16 @@ describe('I73: the client address behind the admin', () => {
     const b = limited(SECRET, '198.51.100.14')
     expect(await statuses(a, {}, 5)).toContain(429)
     expect(await statuses(b, {}, 1)).toEqual([401])
+  })
+
+  test('an empty configured secret and an empty header never match: the address is not trusted', async () => {
+    const caller = limited('', '198.51.100.16')
+    const seen: number[] = []
+    for (const address of ['203.0.113.30', '203.0.113.31', '203.0.113.32', '203.0.113.33', '203.0.113.34']) {
+      seen.push((await attempt(caller, forwarded(address, ''))).status)
+    }
+    expect(seen[0]).toBe(401)
+    expect(seen.at(-1)).toBe(429)
   })
 
   test('an address that is not an IP is not trusted, even with the secret', async () => {

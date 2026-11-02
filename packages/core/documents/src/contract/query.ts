@@ -12,6 +12,18 @@ export const DOCUMENT_QUOTA_BYTES = 5 * 1024 ** 3
 // an object cannot be written (or overwritten after a confirm) long after the reserve. The sweep counts from it too.
 export const UPLOAD_EXPIRES_IN = 120
 
+// How long after its URL expired a reservation may still be mid-PUT, in seconds. A PUT that starts before the URL
+// expires can run for as long as the bytes take to arrive (a file is up to `DOCUMENT_QUOTA_BYTES`), and the bucket
+// counts the expiry at the start of the request, not at its end. The sweep acts on a reservation only once its URL
+// expired this long ago, so no object can land after the pass that settled it: the row is neither removed under a
+// running PUT nor re-stat-ed before the PUT ends. The same slack covers the gap between the reserve's transaction (the
+// clock the expiry is counted from) and the api signing the URL, and clock skew. An object that still lands later (a
+// PUT longer than this) has no row, or a stale size, and the workspace reconcile corrects it.
+export const UPLOAD_PUT_GRACE = 60 * 60
+
+// When the sweep may settle a reservation, counted from its creation: the URL's expiry plus the grace.
+export const UPLOAD_SETTLE_AFTER = UPLOAD_EXPIRES_IN + UPLOAD_PUT_GRACE
+
 // The most `pending` file reservations (upload URL still valid) one member holds in a workspace at once.
 export const MAX_OPEN_UPLOADS = 10
 
