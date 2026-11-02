@@ -2,7 +2,7 @@
 layer: L6
 delivery: 2026-10-31-get-started-baseline
 owner: qa-engineer
-depends: [L5, L6.1, L6.2, L6.3, L6.4]
+depends: [L5, L6.1, L6.2, L6.3, L6.4, L6.5]
 status: Approved
 ---
 

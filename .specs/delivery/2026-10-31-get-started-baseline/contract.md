@@ -115,3 +115,4 @@ Fast lanes L6.1 to L6.4 take L6's code follow-ups out of it (owner, 2026-11-02, 
 ### Met when
 
 Every row above has all its checks green on the feature branch, and the gates pass there.
+- L6.5 (final G3 fixes, G3) adds C229, I89 and I90 (owner, 2026-11-02).
