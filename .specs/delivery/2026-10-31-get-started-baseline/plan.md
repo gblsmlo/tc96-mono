@@ -53,7 +53,7 @@ browser (cookie, `localStorage`), the parttens registry, each app's `.env`.
 | preferences | `theme` `system`·`light`·`dark` (default `system`), `fontSize` `small`·`default`·`large`, `underlineLinks` (default off), per device | AC-44, AC-45 |
 | surfaces | error (with retry), not-found (one neutral line, back to list), permission, no-access page | AC-11, AC-46 to AC-48 |
 | problem body | `{ type, title, status, detail?, errors?: { path: string[]; message }[] }`, `application/problem+json`, English | ADR-0005 §6 |
-| client statuses | 401 no session · 403 not ready, role, author or creator-only (`forbidden`, `creator-only`) · 404 missing, other workspace or unreadable · 409 `slug-taken`, `already-has-workspace`, `last-owner`, `duplicate`, `quota-exceeded`, `already-available`, `upload-missing` · 422 validation · 502 `storage-failed` · 503 `storage-unavailable` | ADR-0001 §5; ADR-0003; AC-09, AC-20, AC-36, AC-63 |
+| client statuses | 401 no session · 403 not ready, role, author or creator-only (`forbidden`, `creator-only`) · 404 missing, other workspace or unreadable · 409 `slug-taken`, `already-has-workspace`, `last-owner`, `duplicate`, `quota-exceeded`, `already-available`, `upload-missing`, `upload-limit` (L6.1) · 422 validation · 502 `storage-failed` · 503 `storage-unavailable` | ADR-0001 §5; ADR-0003; AC-09, AC-20, AC-36, AC-63 |
 | expected outcome | a repository answers a known failure as a string value, never a throw; another workspace's row is `'not-found'` | ADR-0001 §3 |
 | table-free runtime contract | a core package's `contract/query.ts`: read schemas, write field rules and write schemas, pure helpers; the only part the browser imports | ADR-0006 |
 | client vocabulary | `lemind`, lawsuit/`Processo`, matter/`Caso`, legal phases, contacts person/company, sensitive-data | AC-52 |
@@ -91,6 +91,8 @@ An admin layer that fills a record page's slot (record group, row action) also o
 `apps/admin/src/routes/_app/$slug/<collection>/$id.tsx` (owner, 2026-11-02, after the L4g review).
 An api layer that adds modules also owns their import and `.use(...)` lines in `apps/api/src/app.ts` (owner, 2026-11-01,
 after the L3d review).
+L6.1 may touch the id lines of every core `contract/query.ts` and `records/src/contract/record.ts`; L6.3 may touch the
+`seedWorkspace` call lines in the tests that seed workspaces (owner, 2026-11-02, L6 split).
 Faster cycles (owner, 2026-11-01): before review, G1 and G2 run on the packages the layer changed (lint over the whole
 repo); the full `run-gates` runs once, at delivery, after the feature branch is merged in. A fix round that closes only
 low findings is re-checked by the contract review alone, without a second G3.
@@ -140,14 +142,19 @@ IDs, and writes new tests only where none exist (owner, 2026-11-01).
 | L4i | tag filter and saved views on collections | frontend-developer | L4h, L3i | `plans/L4i-views-tag-filter.md` | merged | [#47](https://github.com/gblsmlo/tc96-mono/pull/47) |
 | L4j | remove-document and delete-note actions | frontend-developer | L4g, L4f, L3g, L3h | `plans/L4j-removal-actions.md` | merged | [#45](https://github.com/gblsmlo/tc96-mono/pull/45) |
 | L5 | journeys across web, admin and api, the seed acceptance, E2E isolation | qa-engineer | L4a to L4j | `plans/L5-journeys.md` | merged | [#48](https://github.com/gblsmlo/tc96-mono/pull/48) |
-| L6 | security review, fresh-fork check, R2 and manual invariants | qa-engineer | L5 | `plans/L6-gates.md` | planned | — |
+| L6.1 † | fast lane: api hardening — bounded ids, deny-by-default order, JSON-only documents POST, untrusted content type, rate limit by forwarded address, upload cap, sweep and overwrite bound, Better Auth error exception recorded | backend-developer | L5 | `plans/L6.1-api-hardening.md` | planned | — |
+| L6.2 † | fast lane: admin auth proxy and guard hardening, server-only api client and env, L4h/L4i/L4j follow-ups, admin README | frontend-developer | L5 | `plans/L6.2-admin-hardening.md` | planned | — |
+| L6.3 | fast lane: root `bun run test` green under load (I63), fast hasher in `seedWorkspace`, testing-import ban and boundary test, `test:pg` identity sequence, faster `createTestDb` | backend-developer | L5 | `plans/L6.3-test-infrastructure.md` | planned | — |
+| L6.4 | fast lane: `@tc96/ui` reconciled with the registry — scoped lint exception, theme lines out of generated `globals.css`, kept components reinstalled or listed as hand-kept | frontend-developer | L6.3 | `plans/L6.4-design-system-reconciliation.md` | planned | — |
+| L6 | security review, fresh-fork check, R2 and manual invariants | qa-engineer | L5, L6.1, L6.2, L6.3, L6.4 | `plans/L6-gates.md` | planned | — |
 
 ### 5. Order
 
 L1a → (L1b ∥ L1c) · L1c → L1d → L1e → L1f → L1g, one at a time because each writes a migration · L2a and L2g after
 L1c and L1a; L2b after L2a and L1g; L2c after L1g; then L2d, L2f, L2i, L2j in parallel and L2h after L2g too; L2e
 after L2d · L3a after L2a and L2g; L3b after L3a and L2b; L3c, L3d, L3e in parallel; L3f after them; then L3i, L3g,
-L3h in parallel · L4a after L3a; L4b after L3b; L4c; then L4d, L4e, L4f in parallel; L4g and L4h; L4i; L4j after L3g and L3h · L5 · L6.
+L3h in parallel · L4a after L3a; L4b after L3b; L4c; then L4d, L4e, L4f in parallel; L4g and L4h; L4i; L4j after L3g and L3h · L5 · L6.1 ∥ L6.2 ∥ L6.3, then L6.4 after L6.3 (both change the lint
+block of `vite.config.ts`) · L6.
 
 | Pull request | From → into | Merged when |
 | --- | --- | --- |
@@ -178,9 +185,9 @@ Open gaps:
 
 - Q12 (ADR-0005) Does a thrown problem keep `status` and `errors` across server-function serialization? —
   frontend-developer, by I35 in L4b
-- Q14 (ADR-0003) How never-confirmed objects are removed, and where the bucket's CORS rule lives. — devops-security
+- Q14 (ADR-0003) How never-confirmed objects are removed, and where the bucket's CORS rule lives. — devops-security **Answered 2026-11-02 (owner):** a sweep in the api removes never-confirmed reservations and objects past expiry (L6.1); the bucket CORS rule is set on the bucket and verified by I42 (L6).
 - Q16 (ADR-0004) Do target browsers accept `Domain=<name>.localhost` on the opt-in hosts? — qa-engineer, in L5 **Answered 2026-11-02:** `E2E_LOCALHOST_NAME=tc96 bun run test:e2e` (`tc96.localhost`, `app.tc96.localhost`, `api.tc96.localhost`, `AUTH_COOKIE_DOMAIN=tc96.localhost`) passed C161–C163 in Chromium, 3/3; other browsers not tried; not gated.
-- Q19 (ADR-0003) Does an overwrite after confirm, through a still-valid PUT URL, need a bound? — devops-security, in L6
+- Q19 (ADR-0003) Does an overwrite after confirm, through a still-valid PUT URL, need a bound? — devops-security, in L6 **Answered 2026-11-02 (owner):** yes — short-lived upload URLs, and the quota counts the stored object size after an overwrite (L6.1).
 - Q20 (ADR-0003) What `S3File.stat()` throws for a missing key, which `stat(key)` maps to `null`. —
   backend-developer in L2g, confirmed against R2 in L6
 - Q21 (ADR-0006) Does oxlint's `no-restricted-imports` accept a negated group, or must the admin override list every
