@@ -144,7 +144,7 @@ IDs, and writes new tests only where none exist (owner, 2026-11-01).
 | L5 | journeys across web, admin and api, the seed acceptance, E2E isolation | qa-engineer | L4a to L4j | `plans/L5-journeys.md` | merged | [#48](https://github.com/gblsmlo/tc96-mono/pull/48) |
 | L6.1 † | fast lane: api hardening — bounded ids, deny-by-default order, JSON-only documents POST, untrusted content type, rate limit by forwarded address, upload cap, sweep and overwrite bound, Better Auth error exception recorded | backend-developer | L5 | `plans/L6.1-api-hardening.md` | running | — |
 | L6.2 † | fast lane: admin auth proxy and guard hardening, server-only api client and env, L4h/L4i/L4j follow-ups, admin README | frontend-developer | L5 | `plans/L6.2-admin-hardening.md` | running | — |
-| L6.3 | fast lane: root `bun run test` green under load (I63), fast hasher in `seedWorkspace`, testing-import ban and boundary test, `test:pg` identity sequence, faster `createTestDb` | backend-developer | L5 | `plans/L6.3-test-infrastructure.md` | planned | — |
+| L6.3 | fast lane: root `bun run test` green under load (I63), fast hasher in `seedWorkspace`, testing-import ban and boundary test, `test:pg` identity sequence, faster `createTestDb` | backend-developer | L5 | `plans/L6.3-test-infrastructure.md` | running | — |
 | L6.4 | fast lane: `@tc96/ui` reconciled with the registry — scoped lint exception, theme lines out of generated `globals.css`, kept components reinstalled or listed as hand-kept | frontend-developer | L6.3 | `plans/L6.4-design-system-reconciliation.md` | planned | — |
 | L6 | security review, fresh-fork check, R2 and manual invariants | qa-engineer | L5, L6.1, L6.2, L6.3, L6.4 | `plans/L6-gates.md` | planned | — |
 
