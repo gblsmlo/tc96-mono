@@ -89,6 +89,9 @@ L2h gap).
 An admin layer that adds routes also owns the generated `apps/admin/src/routeTree.gen.ts` (owner, 2026-10-31).
 An api layer that adds modules also owns their import and `.use(...)` lines in `apps/api/src/app.ts` (owner, 2026-11-01,
 after the L3d review).
+Faster cycles (owner, 2026-11-01): before review, G1 and G2 run on the packages the layer changed (lint over the whole
+repo); the full `run-gates` runs once, at delivery, after the feature branch is merged in. A fix round that closes only
+low findings is re-checked by the contract review alone, without a second G3.
 
 | Layer | Goal | Owner | Depends on | File | Status | PR |
 | --- | --- | --- | --- | --- | --- | --- |
