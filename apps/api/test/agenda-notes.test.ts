@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
+import { listActivityOfDeleted } from '@tc96/activity'
 import { members, organizations, users } from '@tc96/database/schemas'
 import { createTestDb } from '@tc96/database/testing'
 import { eq, sql } from 'drizzle-orm'
@@ -213,5 +214,57 @@ describe('notes routes', () => {
     expect(res.status).toBe(403)
     expect(res.headers.get('content-type')).toStartWith('application/problem+json')
     expect((await get(`/notes/${id}`, ada)).body).toMatchObject({ title: 'Mine' })
+  })
+})
+
+describe('note deletion', () => {
+  const trailOf = async (slug: string, noteId: number) => {
+    const [org] = await db.select({ id: organizations.id }).from(organizations).where(eq(organizations.slug, slug))
+    if (!org) throw new Error('setup: organization')
+    return listActivityOfDeleted(db, { organizationId: org.id, userId: 0 }, { type: 'note', id: noteId })
+  }
+  const note = (who: Person, title = 'Plan') => send('POST', '/notes', who, { title, body: richBody }).then(idOf)
+
+  test('401 without a cookie', async () => {
+    expect((await call({ method: 'DELETE', path: '/notes/1' })).status).toBe(401)
+  })
+
+  test('the author deletes: 204, gone from the list, 404 at its address, trail kept and ended by deleted (C196, C197)', async () => {
+    const { ada, bob } = await setup()
+    const id = await note(ada)
+    await send('PATCH', `/notes/${id}`, ada, { title: 'Renamed' })
+    const kept = await note(ada, 'Kept')
+
+    expect((await send('DELETE', `/notes/${id}`, ada)).status).toBe(204)
+    expect((await get(`/notes/${id}`, bob)).status).toBe(404)
+    const list = (await get('/notes', ada)).body as { items: { id: number }[] }
+    expect(list.items.map((item) => item.id)).toEqual([kept])
+    expect((await send('DELETE', `/notes/${id}`, ada)).status).toBe(404)
+
+    const trail = await trailOf('acme', id)
+    expect(trail.map((event) => event.action)).toEqual(['deleted', 'updated', 'created'])
+    expect(trail[0]?.actor).toEqual({ id: ada.id, name: 'Person ada' })
+    expect(trail[0]?.at).toBeInstanceOf(Date)
+    expect((await get(`/records/note/${id}/activity`, ada)).status).toBe(404)
+  })
+
+  test('another active member gets 403, the note remains and no deleted event is written (C198)', async () => {
+    const { ada, bob } = await setup()
+    const id = await note(ada)
+    const res = await send('DELETE', `/notes/${id}`, bob)
+    expect(res.status).toBe(403)
+    expect(res.headers.get('content-type')).toStartWith('application/problem+json')
+    expect((await get(`/notes/${id}`, bob)).status).toBe(200)
+    const list = (await get('/notes', bob)).body as { items: { id: number }[] }
+    expect(list.items.map((item) => item.id)).toEqual([id])
+    expect((await trailOf('acme', id)).map((event) => event.action)).toEqual(['created'])
+  })
+
+  test("another workspace's note is 404 and stays untouched (C199)", async () => {
+    const { ada, eve } = await setup()
+    const theirs = await note(eve, 'Theirs')
+    expect((await send('DELETE', `/notes/${theirs}`, ada)).status).toBe(404)
+    expect((await get(`/notes/${theirs}`, eve)).status).toBe(200)
+    expect((await trailOf('other', theirs)).map((event) => event.action)).toEqual(['created'])
   })
 })
