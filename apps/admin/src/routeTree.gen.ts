@@ -1,4 +1,4 @@
-/* base */
+/* eslint-disable */
 
 // @ts-nocheck
 
