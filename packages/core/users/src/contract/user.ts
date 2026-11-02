@@ -28,7 +28,8 @@ export const updateUserBody = userUpdateSchema
 // Decides which columns leave: the repository reads only its keys. Hide a column with `.omit()`;
 // test/public-fields.test.ts pins the list. Never `.strict()`: Elysia would answer an extra field
 // with a 422 that echoes the row.
-export const userResponse = userSelectSchema
+// `image` stays out: Better Auth stores whatever a member sent, and every other member would download it (final G3).
+export const userResponse = userSelectSchema.omit({ image: true })
 
 export const userPage = z.object({
   items: z.array(userResponse),

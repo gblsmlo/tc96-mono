@@ -562,7 +562,7 @@ describe('api hardening (L6.1)', () => {
     expect(passed?.contentType?.toLowerCase()).not.toContain('html')
   })
 
-  test('I69: a multipart or urlencoded body on the documents POSTs is 400 as a problem; JSON is 201', async () => {
+  test('I69: a multipart or urlencoded body on the documents POSTs is 415 as a problem; JSON is 201', async () => {
     const { ada, acme, entry } = await setup()
     const form = new FormData()
     form.set('kind', 'file')
@@ -585,7 +585,7 @@ describe('api hardening (L6.1)', () => {
     for (const [label, rawBody, headers] of bodies) {
       for (const path of ['/documents', '/documents/1/confirm']) {
         const res = await call({ method: 'POST', path, cookie: ada.cookie, rawBody, headers })
-        expect(res.status, `${label} ${path}`).toBe(400)
+        expect(res.status, `${label} ${path}`).toBe(415)
         expect(res.headers.get('content-type'), `${label} ${path}`).toStartWith('application/problem+json')
       }
     }

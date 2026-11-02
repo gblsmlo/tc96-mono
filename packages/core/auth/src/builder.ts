@@ -6,7 +6,7 @@ import { drizzleAdapter } from 'better-auth/adapters/drizzle'
 import { APIError, createAuthMiddleware } from 'better-auth/api'
 import { betterAuth } from 'better-auth/minimal'
 import { organization } from 'better-auth/plugins/organization'
-import type { z } from 'zod'
+import { z } from 'zod'
 
 const { members } = schema
 
@@ -44,6 +44,16 @@ const orRefuse = <T>(result: z.ZodSafeParseResult<T>): T => {
   const message = result.error.issues.map((issue) => `${issue.path.join('.')}: ${issue.message}`).join('; ')
   throw APIError.from('BAD_REQUEST', { code: 'INVALID_USER_FIELDS', message })
 }
+
+/** The longest `image` a member may store: Better Auth's own endpoints check it for a string and nothing else. */
+export const IMAGE_MAX_LENGTH = 2048
+
+// Absent, `null`, or an `https:` URL within the bound: never a `javascript:` or `data:` URL, never a 5 MB string.
+const imageRule = z
+  .string()
+  .max(IMAGE_MAX_LENGTH)
+  .refine((value) => URL.canParse(value) && new URL(value).protocol === 'https:', { message: 'Must be an https URL' })
+  .nullish()
 
 const refuse = (status: 'BAD_REQUEST' | 'FORBIDDEN', code: string, message: string) =>
   APIError.from(status, { code, message })
@@ -128,14 +138,16 @@ export const buildAuth = (
     databaseHooks: {
       user: {
         create: {
-          before: async (user) => ({
-            data: { ...user, ...orRefuse(createUserBody.safeParse({ name: user.name, email: user.email })) },
-          }),
+          before: async (user) => {
+            orRefuse(z.object({ image: imageRule }).safeParse({ image: user.image }))
+            return { data: { ...user, ...orRefuse(createUserBody.safeParse({ name: user.name, email: user.email })) } }
+          },
         },
         update: {
           // Better Auth also updates the row on its own (`emailVerified`, `updatedAt`): only a write
-          // that carries `name` or `email` is parsed.
+          // that carries `name`, `email` or `image` is parsed.
           before: async (user) => {
+            if (user.image !== undefined) orRefuse(z.object({ image: imageRule }).safeParse({ image: user.image }))
             const fields = Object.fromEntries(
               (['name', 'email'] as const).filter((key) => user[key] !== undefined).map((key) => [key, user[key]]),
             )

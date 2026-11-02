@@ -56,6 +56,22 @@ export const sessionOf = (auth: Auth, request: Request): Promise<Session | null>
 /** Throws the 401 problem: Elysia carries a status thrown from a hook as the answer (the app's `onError` returns it). */
 export const unauthorized = () => status(401, problem(401, 'Unauthorized'))
 
+/** Throws the 415 problem: a route outside `/api/auth/*` reads `application/json` and nothing else. */
+export const unsupportedMediaType = () =>
+  status(415, problem(415, 'Unsupported media type', { detail: 'Send application/json' }))
+
+/**
+ * A body is JSON or there is none (ASVS 3.5.1: a cross-site form post is never parsed, whatever the cookie). A request
+ * with no content type and no body is no body (a confirm, a delete); anything else that is not `application/json` is a
+ * 415. It runs after the access checks (401, then 403), and before validation (422).
+ */
+export const requireJsonBody = (request: Request) => {
+  const type = request.headers.get('content-type')?.split(';')[0]?.trim().toLowerCase()
+  if (type === 'application/json') return
+  if (!type && request.body === null) return
+  throw unsupportedMediaType()
+}
+
 /**
  * Better Auth inside the api, as the Elysia integration suggests: its handler, and an `auth` macro a
  * route opts into with `{ auth: true }` to receive `user` and `session`, or answer 401.
@@ -84,6 +100,10 @@ export const authPlugin = (auth: Auth, options: AuthPluginOptions = {}) =>
     })
     .macro({
       auth: {
+        // Runs while the body is unread, after the global hook's 401: a form body is a 415 (a session is all it has).
+        parse({ request }) {
+          requireJsonBody(request)
+        },
         // Elysia validates before `resolve`; `transform` runs first, so a request with no session is a 401 even
         // when its query or JSON body is invalid (deny by default). A thrown status keeps the answer it carries.
         async transform({ set, request }) {
