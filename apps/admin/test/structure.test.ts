@@ -32,14 +32,15 @@ describe('loaders and server functions (I33)', () => {
   })
 
   test('no file under src/routes calls a data server function', async () => {
-    // The only server functions a route may name are the auth ones (guard and logout); anything else ending in `Fn`
-    // is a data server function, which a loader must reach through a query, not call.
+    // The only server functions a route may name are the auth ones (the two guards and logout); anything else
+    // ending in `Fn` is a data server function, which a loader must reach through a query, not call.
+    const authFns = ['getAppContextFn', 'getOnboardingFn', 'logoutFn']
     const files = await scan('routes/**/*.{ts,tsx}')
     const offenders: string[] = []
     for (const file of files) {
       const source = await Bun.file(`${srcDir}/${file}`).text()
       for (const match of source.matchAll(/\b(\w+Fn)\s*\(/g)) {
-        if (match[1] !== 'getAppContextFn' && match[1] !== 'logoutFn') offenders.push(`${file}: ${match[1]}`)
+        if (!authFns.includes(match[1] ?? '')) offenders.push(`${file}: ${match[1]}`)
       }
     }
     expect(offenders).toEqual([])

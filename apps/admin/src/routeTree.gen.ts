@@ -10,12 +10,27 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as AppRouteImport } from './routes/_app'
+import { Route as NoAccessRouteImport } from './routes/no-access'
+import { Route as OnboardingRouteImport } from './routes/onboarding'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
 import { Route as AppSlugRouteImport } from './routes/_app/$slug'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth.$'
+import { Route as AppSlugSettingsIndexRouteImport } from './routes/_app/$slug/settings/index'
+import { Route as AppSlugSettingsPreferencesRouteImport } from './routes/_app/$slug/settings/preferences'
+import { Route as AppSlugSettingsProfileRouteImport } from './routes/_app/$slug/settings/profile'
 
 const AppRoute = AppRouteImport.update({
   id: '/_app',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const NoAccessRoute = NoAccessRouteImport.update({
+  id: '/no-access',
+  path: '/no-access',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OnboardingRoute = OnboardingRouteImport.update({
+  id: '/onboarding',
+  path: '/onboarding',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AppIndexRoute = AppIndexRouteImport.update({
@@ -33,34 +48,93 @@ const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   path: '/api/auth/$',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AppSlugSettingsIndexRoute = AppSlugSettingsIndexRouteImport.update({
+  id: '/settings/',
+  path: '/settings/',
+  getParentRoute: () => AppSlugRoute,
+} as any)
+const AppSlugSettingsPreferencesRoute =
+  AppSlugSettingsPreferencesRouteImport.update({
+    id: '/settings/preferences',
+    path: '/settings/preferences',
+    getParentRoute: () => AppSlugRoute,
+  } as any)
+const AppSlugSettingsProfileRoute = AppSlugSettingsProfileRouteImport.update({
+  id: '/settings/profile',
+  path: '/settings/profile',
+  getParentRoute: () => AppSlugRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
-  '/$slug': typeof AppSlugRoute
+  '/no-access': typeof NoAccessRoute
+  '/onboarding': typeof OnboardingRoute
+  '/$slug': typeof AppSlugRouteWithChildren
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/$slug/settings/preferences': typeof AppSlugSettingsPreferencesRoute
+  '/$slug/settings/profile': typeof AppSlugSettingsProfileRoute
+  '/$slug/settings/': typeof AppSlugSettingsIndexRoute
 }
 export interface FileRoutesByTo {
-  '/$slug': typeof AppSlugRoute
+  '/no-access': typeof NoAccessRoute
+  '/onboarding': typeof OnboardingRoute
+  '/$slug': typeof AppSlugRouteWithChildren
   '/': typeof AppIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/$slug/settings/preferences': typeof AppSlugSettingsPreferencesRoute
+  '/$slug/settings/profile': typeof AppSlugSettingsProfileRoute
+  '/$slug/settings': typeof AppSlugSettingsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_app': typeof AppRouteWithChildren
-  '/_app/$slug': typeof AppSlugRoute
+  '/no-access': typeof NoAccessRoute
+  '/onboarding': typeof OnboardingRoute
+  '/_app/$slug': typeof AppSlugRouteWithChildren
   '/_app/': typeof AppIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/_app/$slug/settings/preferences': typeof AppSlugSettingsPreferencesRoute
+  '/_app/$slug/settings/profile': typeof AppSlugSettingsProfileRoute
+  '/_app/$slug/settings/': typeof AppSlugSettingsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/$slug' | '/api/auth/$'
+  fullPaths:
+    | '/'
+    | '/no-access'
+    | '/onboarding'
+    | '/$slug'
+    | '/api/auth/$'
+    | '/$slug/settings/preferences'
+    | '/$slug/settings/profile'
+    | '/$slug/settings/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/$slug' | '/' | '/api/auth/$'
-  id: '__root__' | '/_app' | '/_app/$slug' | '/_app/' | '/api/auth/$'
+  to:
+    | '/no-access'
+    | '/onboarding'
+    | '/$slug'
+    | '/'
+    | '/api/auth/$'
+    | '/$slug/settings/preferences'
+    | '/$slug/settings/profile'
+    | '/$slug/settings'
+  id:
+    | '__root__'
+    | '/_app'
+    | '/no-access'
+    | '/onboarding'
+    | '/_app/$slug'
+    | '/_app/'
+    | '/api/auth/$'
+    | '/_app/$slug/settings/preferences'
+    | '/_app/$slug/settings/profile'
+    | '/_app/$slug/settings/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   AppRoute: typeof AppRouteWithChildren
+  NoAccessRoute: typeof NoAccessRoute
+  OnboardingRoute: typeof OnboardingRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
 }
 
@@ -71,6 +145,20 @@ declare module '@tanstack/react-router' {
       path: ''
       fullPath: '/'
       preLoaderRoute: typeof AppRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/no-access': {
+      id: '/no-access'
+      path: '/no-access'
+      fullPath: '/no-access'
+      preLoaderRoute: typeof NoAccessRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/onboarding': {
+      id: '/onboarding'
+      path: '/onboarding'
+      fullPath: '/onboarding'
+      preLoaderRoute: typeof OnboardingRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_app/': {
@@ -94,16 +182,52 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAuthSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_app/$slug/settings/': {
+      id: '/_app/$slug/settings/'
+      path: '/settings'
+      fullPath: '/$slug/settings/'
+      preLoaderRoute: typeof AppSlugSettingsIndexRouteImport
+      parentRoute: typeof AppSlugRoute
+    }
+    '/_app/$slug/settings/preferences': {
+      id: '/_app/$slug/settings/preferences'
+      path: '/settings/preferences'
+      fullPath: '/$slug/settings/preferences'
+      preLoaderRoute: typeof AppSlugSettingsPreferencesRouteImport
+      parentRoute: typeof AppSlugRoute
+    }
+    '/_app/$slug/settings/profile': {
+      id: '/_app/$slug/settings/profile'
+      path: '/settings/profile'
+      fullPath: '/$slug/settings/profile'
+      preLoaderRoute: typeof AppSlugSettingsProfileRouteImport
+      parentRoute: typeof AppSlugRoute
+    }
   }
 }
 
+interface AppSlugRouteChildren {
+  AppSlugSettingsPreferencesRoute: typeof AppSlugSettingsPreferencesRoute
+  AppSlugSettingsProfileRoute: typeof AppSlugSettingsProfileRoute
+  AppSlugSettingsIndexRoute: typeof AppSlugSettingsIndexRoute
+}
+
+const AppSlugRouteChildren: AppSlugRouteChildren = {
+  AppSlugSettingsPreferencesRoute: AppSlugSettingsPreferencesRoute,
+  AppSlugSettingsProfileRoute: AppSlugSettingsProfileRoute,
+  AppSlugSettingsIndexRoute: AppSlugSettingsIndexRoute,
+}
+
+const AppSlugRouteWithChildren =
+  AppSlugRoute._addFileChildren(AppSlugRouteChildren)
+
 interface AppRouteChildren {
-  AppSlugRoute: typeof AppSlugRoute
+  AppSlugRoute: typeof AppSlugRouteWithChildren
   AppIndexRoute: typeof AppIndexRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
-  AppSlugRoute: AppSlugRoute,
+  AppSlugRoute: AppSlugRouteWithChildren,
   AppIndexRoute: AppIndexRoute,
 }
 
@@ -111,6 +235,8 @@ const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
 
 const rootRouteChildren: RootRouteChildren = {
   AppRoute: AppRouteWithChildren,
+  NoAccessRoute: NoAccessRoute,
+  OnboardingRoute: OnboardingRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
 }
 export const routeTree = rootRouteImport

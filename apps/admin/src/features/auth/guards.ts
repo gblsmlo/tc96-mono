@@ -43,6 +43,25 @@ export function resolveAppContext(session: AppSession, { path, webUrl }: { path:
 }
 
 /**
+ * The guard of `/onboarding`, which sits outside `_app` (it must not loop back to itself): only a signed-in user
+ * with no workspace yet may see the form. A user with a ready workspace goes to its home (AC-10), and archived or
+ * ambiguous access goes to no-access.
+ */
+export function resolveOnboarding(session: AppSession, { path, webUrl }: { path: string; webUrl: string }): void {
+  requireUser(session.user, path, webUrl)
+  const access = requireUser(session.access, path, webUrl)
+  switch (access.status) {
+    case 'first_access':
+      return
+    case 'archived':
+    case 'unresolved':
+      throw redirect({ href: '/no-access' })
+    case 'ready':
+      throw redirect({ href: `/${access.workspace.slug}` })
+  }
+}
+
+/**
  * The `$slug` segment is only an echo of the session's workspace (ADR-0001 §6): another slug is a page that does
  * not exist, whether or not that workspace does, so it answers like an unknown address (AC-13).
  */

@@ -5,3 +5,18 @@
 @source '../../../../packages/ui/src';
 @source '../../../../packages/elements/src';
 @source '../../../../packages/patterns/src';
+
+/* Interface preferences (AC-44): `applyInterfacePreferences` sets these attributes on <html>. */
+@layer base {
+  html[data-font-size='small'] {
+    font-size: 15px;
+  }
+
+  html[data-font-size='large'] {
+    font-size: 17px;
+  }
+
+  html[data-underline-links='true'] a {
+    text-decoration-line: underline;
+  }
+}

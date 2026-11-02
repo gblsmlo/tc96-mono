@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test'
 import { isNotFound, isRedirect } from '@tanstack/react-router'
 import type { User } from '@tc96/users/contract'
 import type { WorkspaceAccess } from '@tc96/workspaces/contract'
-import { assertWorkspaceSlug, loginUrl, requireUser, resolveAppContext } from '../src/features/auth'
+import { assertWorkspaceSlug, loginUrl, requireUser, resolveAppContext, resolveOnboarding } from '../src/features/auth'
 
 const WEB_URL = 'http://web.test'
 const user = { id: 1, name: 'Ana', email: 'ana@example.com' } as unknown as User
@@ -66,6 +66,28 @@ describe('resolveAppContext, the guard of _app', () => {
   test('ready answers user, workspace and role', () => {
     const access = { status: 'ready', workspace, role: 'owner' } as unknown as WorkspaceAccess
     expect(ask({ user, access })()).toEqual({ user, workspace, role: 'owner' })
+  })
+})
+
+describe('resolveOnboarding, the guard of /onboarding (C128)', () => {
+  const ask = (session: Parameters<typeof resolveOnboarding>[0]) => () =>
+    resolveOnboarding(session, { path: '/onboarding', webUrl: WEB_URL })
+
+  test('ready redirects to the workspace home', () => {
+    const access = { status: 'ready', workspace, role: 'owner' } as unknown as WorkspaceAccess
+    expect(redirectHref(ask({ user, access }))).toBe('/acme')
+  })
+
+  test('first_access may see the form', () => {
+    expect(ask({ user, access: { status: 'first_access' } as WorkspaceAccess })()).toBeUndefined()
+  })
+
+  test.each(['archived', 'unresolved'] as const)('%s redirects to /no-access', (status) => {
+    expect(redirectHref(ask({ user, access: { status } as WorkspaceAccess }))).toBe('/no-access')
+  })
+
+  test('a signed-out session goes to login', () => {
+    expect(redirectHref(ask({ user: null, access: null }))).toBe(`${WEB_URL}/login?redirect=%2Fonboarding`)
   })
 })
 
