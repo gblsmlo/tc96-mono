@@ -222,6 +222,36 @@ describe('saved views routes', () => {
     expect((await save(ada, withTags([mine, 99999]))).status).toBe(422)
   })
 
+  test('a sort field outside the collection is 422; its own is kept', async () => {
+    const { ada } = await setup()
+    const sorted = (collection: string, field: string) => ({
+      ...view(`Sort ${collection} ${field}`, collection),
+      configuration: { ...config, sort: { field, direction: 'asc' } },
+    })
+    for (const field of ['organization_id', 'title; drop table tasks', '__proto__', 'startsAt']) {
+      expect((await save(ada, sorted('task', field))).status).toBe(422)
+    }
+    expect((await save(ada, sorted('task', 'title'))).status).toBe(201)
+    expect((await save(ada, sorted('note', 'updatedAt'))).status).toBe(201)
+  })
+
+  test('a tag deleted after the save is dropped from the stored tagIds on read', async () => {
+    const { ada } = await setup()
+    const kept = idOf(await send('POST', '/tags', ada, { name: 'Kept', color: 'red' }))
+    const gone = idOf(await send('POST', '/tags', ada, { name: 'Gone', color: 'blue' }))
+    const both = idOf(
+      await save(ada, { ...view('Both'), configuration: { ...config, filters: { tagIds: [kept, gone] } } }),
+    )
+    const only = idOf(await save(ada, { ...view('Only'), configuration: { ...config, filters: { tagIds: [gone] } } }))
+    expect((await send('DELETE', `/tags/${gone}`, ada)).status).toBe(204)
+    const byName = Object.fromEntries((await listed('task', ada)).map((v) => [v.name, v.configuration]))
+    expect(byName.Both).toEqual({ ...config, filters: { tagIds: [kept] } })
+    expect(byName.Only).toEqual({ ...config, filters: {} })
+    const renamed = await send('PATCH', `/saved-views/${both}`, ada, { name: 'Both 2' })
+    expect(renamed.body).toMatchObject({ configuration: { filters: { tagIds: [kept] } } })
+    expect(only).toBeGreaterThan(0)
+  })
+
   test('the owner renames (200, listed with the new name) and deletes (204, no longer listed) (C201)', async () => {
     const { ada } = await setup()
     const id = idOf(await save(ada, view('Old')))

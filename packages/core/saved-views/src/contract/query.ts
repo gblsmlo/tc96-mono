@@ -36,10 +36,27 @@ const filtersSchema = z.object(filterRules).partial()
 
 export const DEFAULT_LAYOUT = 'list'
 
-const sortSchema = z.object({
-  field: z.string().trim().min(1).max(60),
-  direction: z.enum(['asc', 'desc']),
-})
+// The fields each collection's list already sorts on: the tasks list (`dueAt`, `createdAt`, `title`), the agenda's
+// start and the notes' last update. A copy, since a cross-cutting package imports no domain package. The field is a
+// key into this table and never a column name, so no raw string reaches a query.
+export const savedViewSortFields = {
+  task: ['dueAt', 'createdAt', 'title'],
+  agenda_entry: ['startsAt'],
+  note: ['updatedAt'],
+} as const satisfies Record<(typeof SAVED_VIEW_COLLECTIONS)[number], readonly string[]>
+
+type SortField = (typeof savedViewSortFields)[keyof typeof savedViewSortFields][number]
+
+const allSortFields = [...new Set(Object.values(savedViewSortFields).flat())] as unknown as [SortField, ...SortField[]]
+
+// The stored shape: a field some collection sorts on. That it is this collection's own is `checkSortField` on write
+// and `readConfiguration` on read.
+const sortSchema = z.object({ field: z.enum(allSortFields), direction: z.enum(['asc', 'desc']) })
+
+const sortFieldsOf = (collection: unknown): readonly string[] =>
+  typeof collection === 'string' && Object.hasOwn(savedViewSortFields, collection)
+    ? savedViewSortFields[collection as keyof typeof savedViewSortFields]
+    : []
 
 export const savedViewConfiguration = z.object({
   filters: filtersSchema,
@@ -55,7 +72,7 @@ const isObject = (value: unknown): value is Record<string, unknown> =>
 // Reads a stored configuration back: known keys kept when their value passes the key's schema, an unknown key or a
 // bad value dropped, a missing or malformed part replaced by its default. Pure: the same input gives the same answer,
 // and it never throws.
-export const readConfiguration = (raw: unknown): SavedViewConfiguration => {
+export const readConfiguration = (raw: unknown, collection: unknown): SavedViewConfiguration => {
   const source = isObject(raw) ? raw : {}
   const filters: Record<string, unknown> = {}
   if (isObject(source.filters)) {
@@ -69,7 +86,7 @@ export const readConfiguration = (raw: unknown): SavedViewConfiguration => {
   const layout = z.string().trim().min(1).max(30).safeParse(source.layout)
   return {
     filters: filters as SavedViewConfiguration['filters'],
-    sort: sort.success ? sort.data : null,
+    sort: sort.success && sortFieldsOf(collection).includes(sort.data.field) ? sort.data : null,
     layout: layout.success ? layout.data : DEFAULT_LAYOUT,
   }
 }
@@ -82,6 +99,17 @@ export const savedViewFieldRules = {
   configuration: savedViewConfiguration.extend({ filters: filtersSchema.strict() }),
 }
 
+// The sort field must be one of the collection's own: another collection's field is refused too.
+export const checkSortField = (
+  value: { collection: string; configuration: { sort: { field: string } | null } },
+  ctx: z.RefinementCtx,
+): void => {
+  const sort = value.configuration.sort
+  if (sort && !sortFieldsOf(value.collection).includes(sort.field)) {
+    ctx.addIssue({ code: 'custom', path: ['configuration', 'sort', 'field'], message: 'Invalid value' })
+  }
+}
+
 export const createSavedViewInput = z
   .object({
     name: savedViewFieldRules.name,
@@ -89,6 +117,7 @@ export const createSavedViewInput = z
     configuration: savedViewFieldRules.configuration,
   })
   .strict()
+  .superRefine(checkSortField)
 
 // Renaming is the only change a view takes (AC-65).
 export const renameSavedViewInput = z.object({ name: savedViewFieldRules.name }).strict()

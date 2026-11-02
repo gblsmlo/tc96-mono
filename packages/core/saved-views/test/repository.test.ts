@@ -25,11 +25,16 @@ const scopeB = () => ({ organizationId: b.organizationId, userId: b.ownerId })
 
 const configuration = {
   filters: { status: 'pending' as const },
-  sort: { field: 'dueAt', direction: 'asc' as const },
+  sort: { field: 'dueAt' as const, direction: 'asc' as const },
   layout: 'list',
 }
+const sortOf = { task: 'dueAt', agenda_entry: 'startsAt', note: 'updatedAt' } as const
 const body = (name: string, collection: 'task' | 'agenda_entry' | 'note' = 'task') =>
-  createSavedViewBody.parse({ name, collection, configuration })
+  createSavedViewBody.parse({
+    name,
+    collection,
+    configuration: { ...configuration, sort: { field: sortOf[collection], direction: 'asc' } },
+  })
 
 const created = async (scope: ReturnType<typeof scopeA>, name: string, collection?: 'task' | 'agenda_entry') => {
   const view = await createSavedView(db, scope, body(name, collection))
