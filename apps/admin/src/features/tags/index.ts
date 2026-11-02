@@ -1,3 +1,7 @@
+export { type RecordTagsApi, RecordTagsApiProvider, serverRecordTagsApi } from './api/record-tags-api'
+export { recordTagsQueries } from './api/record-tags-queries'
 export { tagsKeys } from './api/tags-keys'
 export { tagsQueryOptions } from './api/tags-queries'
+export { RecordTagsGroup } from './components/record-tags-group'
 export { TagsSettingsPage } from './components/tags-settings-page'
+export type { RecordTagsTarget } from './lib/target'

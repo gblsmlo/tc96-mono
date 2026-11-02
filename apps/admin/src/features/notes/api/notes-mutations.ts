@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import type { CreateNoteInput, UpdateNoteInput } from '@tc96/notes/contract/query'
+import { activityKeys } from '../../activity'
 import { unwrap } from '../../core'
 import type { NoteRecord } from './note-record'
 import { createNoteFn, updateNoteFn } from './notes-functions'
@@ -37,6 +38,7 @@ export function useUpdateNote(
       return Promise.all([
         queryClient.invalidateQueries({ queryKey: notesKeys.detail(id), refetchType: 'none' }),
         queryClient.invalidateQueries({ queryKey: notesKeys.lists() }),
+        queryClient.invalidateQueries({ queryKey: activityKeys.record({ type: 'note', id }) }),
       ])
     },
   })
