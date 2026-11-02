@@ -66,8 +66,10 @@ if (storage) {
     try {
       const page = await reconcileWorkspaceObjects(db, storage, cursor)
       cursor = page.next
-      if (page.deleted > 0 || page.corrected > 0 || page.failed > 0) {
-        console.log(`upload reconcile: deleted ${page.deleted}, corrected ${page.corrected}, failed ${page.failed}`)
+      if (page.deleted > 0 || page.corrected > 0 || page.skipped > 0 || page.failed > 0) {
+        console.log(
+          `upload reconcile: deleted ${page.deleted}, corrected ${page.corrected}, skipped ${page.skipped}, failed ${page.failed}`,
+        )
       }
     } catch (error) {
       console.error('upload reconcile failed', error instanceof Error ? error.name : 'error')

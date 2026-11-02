@@ -100,8 +100,11 @@ const rowOf = async (id: number) => (await db.select().from(documents).where(eq(
 
 const fakeStorage = (sizes: Record<string, number> = {}, failOn: string[] = []) => {
   const deleted: string[] = []
+  // `LastModified` of each object: long ago unless a case sets one.
+  const modified: Record<string, Date> = {}
   return {
     sizes,
+    modified,
     deleted,
     stat: mock(async (key: string) => (key in sizes ? { size: sizes[key]! } : null)),
     deleteObject: mock(async (key: string) => {
@@ -115,7 +118,11 @@ const fakeStorage = (sizes: Record<string, number> = {}, failOn: string[] = []) 
         .sort()
       const page = keys.slice(0, maxKeys)
       return {
-        objects: page.map((key) => ({ key, size: sizes[key]! })),
+        objects: page.map((key) => ({
+          key,
+          size: sizes[key]!,
+          lastModified: (modified[key] ?? new Date(0)) as Date | null,
+        })),
         next: keys.length > page.length ? (page.at(-1) ?? null) : null,
       }
     }),
@@ -313,7 +320,13 @@ describe('a PUT that outlives its URL is still counted (fixed clock)', () => {
     expect(await sweepExpiredUploads(db, fake, afterGrace)).toEqual({ removed: 1, failed: 0 })
 
     fake.sizes[key] = 700
-    expect(await reconcileWorkspaceObjects(db, fake)).toEqual({ deleted: 1, corrected: 0, failed: 0, next: null })
+    expect(await reconcileWorkspaceObjects(db, fake)).toEqual({
+      deleted: 1,
+      corrected: 0,
+      skipped: 0,
+      failed: 0,
+      next: null,
+    })
     expect(key in fake.sizes).toBe(false)
   })
 
@@ -343,7 +356,10 @@ describe('a PUT that outlives its URL is still counted (fixed clock)', () => {
     expect((await rowOf(id))?.sizeBytes).toBe(5000)
 
     // A listing that predates a confirm shows a stale size: the fresh stat decides, so the row is not lowered.
-    fake.listObjects.mockImplementationOnce(async () => ({ objects: [{ key, size: 1 }], next: null }))
+    fake.listObjects.mockImplementationOnce(async () => ({
+      objects: [{ key, size: 1, lastModified: new Date(0) }],
+      next: null,
+    }))
     expect(await reconcileWorkspaceObjects(db, fake)).toMatchObject({ corrected: 0 })
     expect((await rowOf(id))?.sizeBytes).toBe(5000)
   })
@@ -362,9 +378,56 @@ describe('the reconcile of the workspace prefix', () => {
     const fake = fakeStorage({ [keep[0]!]: 1, [keep[1]!]: 3, [stray[0]!]: 9, [stray[1]!]: 9 })
 
     const outcome = await reconcileWorkspaceObjects(db, fake)
-    expect(outcome).toEqual({ deleted: 2, corrected: 0, failed: 0, next: null })
+    expect(outcome).toEqual({ deleted: 2, corrected: 0, skipped: 0, failed: 0, next: null })
     expect(Object.keys(fake.sizes).sort()).toEqual([...keep].sort())
     for (const key of fake.deleted) expect(key.startsWith(`org/${w.organizationId}/`)).toBe(true)
+  })
+
+  describe('the guard on an object with no row (fixed clock)', () => {
+    const now = new Date('2026-11-02T12:00:00.000Z')
+    const old = new Date(now.getTime() - UPLOAD_SETTLE_AFTER * 1000 - 1000)
+    const fresh = new Date(now.getTime() - UPLOAD_SETTLE_AFTER * 1000 + 1000)
+
+    test('an object under a workspace this database does not know is kept', async () => {
+      const unknown = documentKey(2147480000, 5)
+      const fake = fakeStorage({ [unknown]: 9 })
+      fake.modified[unknown] = old
+      expect(await reconcileWorkspaceObjects(db, fake, null, now)).toEqual({
+        deleted: 0,
+        corrected: 0,
+        skipped: 1,
+        failed: 0,
+        next: null,
+      })
+      expect(unknown in fake.sizes).toBe(true)
+      expect(fake.deleteObject).not.toHaveBeenCalled()
+    })
+
+    test('a fresh object with no row is kept, and one with no LastModified too', async () => {
+      const w = await newWorkspace()
+      const young = documentKey(w.organizationId, 2147483001)
+      const undated = documentKey(w.organizationId, 2147483002)
+      const fake = fakeStorage({ [young]: 1, [undated]: 1 })
+      fake.modified[young] = fresh
+      fake.listObjects.mockImplementationOnce(async () => ({
+        objects: [
+          { key: young, size: 1, lastModified: fresh },
+          { key: undated, size: 1, lastModified: null },
+        ],
+        next: null,
+      }))
+      expect(await reconcileWorkspaceObjects(db, fake, null, now)).toMatchObject({ deleted: 0, skipped: 2 })
+      expect(fake.deleteObject).not.toHaveBeenCalled()
+    })
+
+    test('an old object with no row under a known workspace is deleted', async () => {
+      const w = await newWorkspace()
+      const orphan = documentKey(w.organizationId, 2147483003)
+      const fake = fakeStorage({ [orphan]: 1 })
+      fake.modified[orphan] = old
+      expect(await reconcileWorkspaceObjects(db, fake, null, now)).toMatchObject({ deleted: 1, skipped: 0 })
+      expect(fake.deleted).toEqual([orphan])
+    })
   })
 
   test('a delete that throws counts failed and the next run takes it; the cursor resumes after a key', async () => {

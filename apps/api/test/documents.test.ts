@@ -57,7 +57,10 @@ const fakeStorage = () => {
       keys.deleted.push(key)
       objects.delete(key)
     },
-    listObjects: async () => ({ objects: [...objects].map(([key, size]) => ({ key, size })), next: null }),
+    listObjects: async () => ({
+      objects: [...objects].map(([key, size]) => ({ key, size, lastModified: new Date(0) })),
+      next: null,
+    }),
   }
   return { client, objects, keys, options }
 }

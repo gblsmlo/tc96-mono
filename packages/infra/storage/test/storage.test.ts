@@ -213,18 +213,41 @@ describe('listObjects (reconcile)', () => {
     const first = await client.listObjects({ maxKeys: 2 })
     expect(first).toEqual({
       objects: [
-        { key: 'org/1/2', size: 10 },
-        { key: 'org/1/3', size: 20 },
+        { key: 'org/1/2', size: 10, lastModified: null },
+        { key: 'org/1/3', size: 20, lastModified: null },
       ],
       next: 'org/1/3',
     })
     const second = await client.listObjects({ maxKeys: 2, startAfter: first.next ?? undefined })
-    expect(second.objects).toEqual([{ key: 'org/2/9', size: 30 }])
+    expect(second.objects).toEqual([{ key: 'org/2/9', size: 30, lastModified: null }])
     expect(second.next).toBeNull()
+  })
+
+  test('reads LastModified as a Date, and null when it is missing or unreadable', async () => {
+    const s3: S3Like = {
+      ...fakeFactory({})(config as never),
+      list: async () => ({
+        contents: [
+          { key: 'org/1/1', size: 1, lastModified: '2026-11-01T10:00:00.000Z' },
+          { key: 'org/1/2', size: 1, lastModified: 'not a date' },
+          { key: 'org/1/3', size: 1 },
+        ],
+      }),
+    }
+    const client = createStorageClient(config, () => s3)
+    const { objects } = await client.listObjects()
+    expect(objects.map((object) => object.lastModified)).toEqual([new Date('2026-11-01T10:00:00.000Z'), null, null])
   })
 
   test('parseDocumentKey reads the workspace and the document, and refuses a foreign key', () => {
     expect(parseDocumentKey('org/7/42')).toEqual({ organizationId: 7, documentId: 42 })
     for (const bad of ['org/7', 'org/a/1', 'usr/1/2', 'org/1/2/3', '']) expect(parseDocumentKey(bad)).toBeNull()
+  })
+
+  test('a key with a leading zero is not canonical', () => {
+    for (const bad of ['org/03/9', 'org/3/09', 'org/0/1', 'org/1/0', 'org/00/1']) {
+      expect(parseDocumentKey(bad)).toBeNull()
+    }
+    expect(parseDocumentKey('org/3/9')).toEqual({ organizationId: 3, documentId: 9 })
   })
 })

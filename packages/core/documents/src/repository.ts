@@ -483,8 +483,10 @@ const RECONCILE_PAGE = 500
 // stored under a workspace are the bytes its rows count, whenever a PUT landed.
 //
 // - An object with no row (a PUT that outlived the grace, after the sweep removed its reservation, or an object whose
-//   removal failed half way) is deleted. A row is always written before its URL is signed and only a removal or the
-//   sweep deletes it, so an object whose row is gone can never be confirmed.
+//   removal failed half way) is deleted, but only when this database can vouch for it: the key is canonical, its
+//   workspace exists here and its `LastModified` is older than `UPLOAD_SETTLE_AFTER`. Anything else is skipped and
+//   counted, so an api on a fresh or restored database, or holding another environment's bucket credentials, deletes
+//   nothing it cannot prove is its own orphan.
 // - An `available` file whose stored size differs from the counted one (an overwrite through a PUT URL, however late)
 //   takes the stored size, read again with `stat` so a listing that predates a confirm never lowers it.
 // - An object of a `pending` file stays: its confirm or its sweep decides.
@@ -495,7 +497,8 @@ export async function reconcileWorkspaceObjects(
   db: Database,
   storage: Pick<StorageClient, 'listObjects' | 'stat' | 'deleteObject'>,
   startAfter?: string | null,
-): Promise<{ deleted: number; corrected: number; failed: number; next: string | null }> {
+  at: Date = new Date(),
+): Promise<{ deleted: number; corrected: number; skipped: number; failed: number; next: string | null }> {
   const page = await storage.listObjects({ maxKeys: RECONCILE_PAGE, ...(startAfter ? { startAfter } : {}) })
   const named = page.objects.flatMap((object) => {
     const parsed = parseDocumentKey(object.key)
@@ -503,8 +506,10 @@ export async function reconcileWorkspaceObjects(
   })
   let deleted = 0
   let corrected = 0
+  let skipped = 0
   let failed = 0
-  if (named.length === 0) return { deleted, corrected, failed, next: page.next }
+  if (named.length === 0) return { deleted, corrected, skipped, failed, next: page.next }
+  const settledBefore = at.getTime() - UPLOAD_SETTLE_AFTER * 1000
 
   // Read after the listing: an object listed had its row written first, so a row missing now was deleted.
   const rows = await db
@@ -523,11 +528,26 @@ export async function reconcileWorkspaceObjects(
       ),
     )
   const rowOf = new Map(rows.map((row) => [`${row.organizationId}/${row.id}`, row]))
+  const known = await db
+    .select({ id: organizations.id })
+    .from(organizations)
+    .where(
+      inArray(
+        organizations.id,
+        named.map((object) => object.organizationId),
+      ),
+    )
+  const workspaces = new Set(known.map((organization) => organization.id))
 
   for (const object of named) {
     try {
       const row = rowOf.get(`${object.organizationId}/${object.documentId}`)
       if (!row) {
+        const settled = object.lastModified !== null && object.lastModified.getTime() < settledBefore
+        if (!workspaces.has(object.organizationId) || !settled) {
+          skipped++
+          continue
+        }
         await storage.deleteObject(object.key)
         deleted++
         continue
@@ -551,7 +571,7 @@ export async function reconcileWorkspaceObjects(
       failed++
     }
   }
-  return { deleted, corrected, failed, next: page.next }
+  return { deleted, corrected, skipped, failed, next: page.next }
 }
 
 // What the cross-cutting packages ask of a document. A document is as readable as its target, which only the target

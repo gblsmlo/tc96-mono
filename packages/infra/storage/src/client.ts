@@ -18,7 +18,8 @@ export interface StorageClient {
    * `documentKey` builds are returned; `next` is the cursor for the following page, `null` after the last one.
    */
   listObjects(options?: { startAfter?: string; maxKeys?: number }): Promise<{
-    objects: { key: string; size: number }[]
+    /** `lastModified` is `null` when the bucket sent none or an unreadable one. */
+    objects: { key: string; size: number; lastModified: Date | null }[]
     next: string | null
   }>
 }
@@ -35,7 +36,7 @@ export interface S3Like {
     prefix: string
     startAfter?: string
     maxKeys: number
-  }): Promise<{ contents?: { key: string; size?: number }[]; isTruncated?: boolean }>
+  }): Promise<{ contents?: { key: string; size?: number; lastModified?: string | Date }[]; isTruncated?: boolean }>
 }
 
 export type S3Factory = (options: {
@@ -48,6 +49,12 @@ export type S3Factory = (options: {
 export const DEFAULT_EXPIRES_IN = 300
 export const MAX_EXPIRES_IN = 3600
 const DEFAULT_LIST_PAGE = 1000
+
+function toDate(value: string | Date | undefined): Date | null {
+  if (value === undefined) return null
+  const date = new Date(value)
+  return Number.isNaN(date.getTime()) ? null : date
+}
 
 function clampExpiry(expiresIn: number | undefined): number {
   if (expiresIn === undefined || !Number.isFinite(expiresIn) || expiresIn <= 0) return DEFAULT_EXPIRES_IN
@@ -118,7 +125,7 @@ export function createStorageClient(config: StorageConfig, s3Factory: S3Factory 
       return {
         objects: contents
           .filter((entry) => isDocumentKey(entry.key))
-          .map((entry) => ({ key: entry.key, size: entry.size ?? 0 })),
+          .map((entry) => ({ key: entry.key, size: entry.size ?? 0, lastModified: toDate(entry.lastModified) })),
         next: page.isTruncated && last ? last.key : null,
       }
     },
