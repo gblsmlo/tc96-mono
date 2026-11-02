@@ -83,10 +83,28 @@ const queryOnlyZod: Pattern = {
 
 // At runtime the admin takes from a core package only `contract/query` (a type import of anything else is erased).
 const adminValueImports: Pattern = {
-  group: ['@tc96/*', '@tc96/**', '!@tc96/api', '!@tc96/config', '!@tc96/*/contract/query'],
+  group: [
+    '@tc96/*',
+    '@tc96/**',
+    '!@tc96/api',
+    '!@tc96/config',
+    '!@tc96/env',
+    '!@tc96/env/**',
+    '!@tc96/patterns',
+    '!@tc96/patterns/**',
+    '!@tc96/ui',
+    '!@tc96/ui/**',
+    '!@tc96/utils',
+    '!@tc96/utils/**',
+    '!@tc96/elements',
+    '!@tc96/elements/**',
+    '!@tc96/helpers',
+    '!@tc96/helpers/**',
+    '!@tc96/*/contract/query',
+  ],
   allowTypeImports: true,
   message:
-    'The admin reads the domain through the api (Eden): at runtime import only @tc96/<name>/contract/query; the rest is import type.',
+    'The admin reads the domain through the api (Eden): at runtime import only @tc96/<name>/contract/query, the design system (@tc96/{patterns,ui,utils,elements,helpers}) and @tc96/env; the rest is import type.',
 }
 
 // The design system goes down only (ADR-0007 §4): patterns → elements → ui → utils. Each layer bans every layer above
