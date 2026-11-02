@@ -179,7 +179,7 @@ Open gaps:
 - Q12 (ADR-0005) Does a thrown problem keep `status` and `errors` across server-function serialization? —
   frontend-developer, by I35 in L4b
 - Q14 (ADR-0003) How never-confirmed objects are removed, and where the bucket's CORS rule lives. — devops-security
-- Q16 (ADR-0004) Do target browsers accept `Domain=<name>.localhost` on the opt-in hosts? — qa-engineer, in L5
+- Q16 (ADR-0004) Do target browsers accept `Domain=<name>.localhost` on the opt-in hosts? — qa-engineer, in L5 **Answered 2026-11-02:** `E2E_LOCALHOST_NAME=tc96 bun run test:e2e` (`tc96.localhost`, `app.tc96.localhost`, `api.tc96.localhost`, `AUTH_COOKIE_DOMAIN=tc96.localhost`) passed C161–C163 in Chromium, 3/3; other browsers not tried; not gated.
 - Q19 (ADR-0003) Does an overwrite after confirm, through a still-valid PUT URL, need a bound? — devops-security, in L6
 - Q20 (ADR-0003) What `S3File.stat()` throws for a missing key, which `stat(key)` maps to `null`. —
   backend-developer in L2g, confirmed against R2 in L6

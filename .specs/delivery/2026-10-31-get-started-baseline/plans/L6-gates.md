@@ -73,6 +73,8 @@ without storage, R2 works when configured, and the manual invariants are reporte
   `describe-event` import in `activity-record-group.tsx`
 - Applying a saved view whose tag was deleted sets `?tag=<gone id>` and shows "Todas" over an empty list: clear the tag
   when it is not in the catalog, with a test — L4i review (owner, 2026-11-02)
+- A `test:pg` assertion that the users seed advances the identity sequence on Postgres (today proved only through the
+  E2E prepare step) — L5 review (owner, 2026-11-02)
 
 ### Free to decide
 
