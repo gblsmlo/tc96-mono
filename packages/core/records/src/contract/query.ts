@@ -30,6 +30,18 @@ export const DOCUMENT_TARGET_TYPES = [
   'agenda_entry',
 ] as const satisfies readonly (typeof RECORD_TYPES)[number][]
 
+// The types a link may join (AC-42): a task or an agenda entry. Named here because only the registry may name types;
+// @tc96/links reads this list.
+export const LINKABLE_TYPES = ['task', 'agenda_entry'] as const satisfies readonly (typeof RECORD_TYPES)[number][]
+
+// The types a saved view may be kept on (AC-43): tasks, agenda entries and notes. A document is a record but has no
+// list of its own to filter. Named here because only the registry may name types; @tc96/saved-views reads this list.
+export const SAVED_VIEW_COLLECTIONS = [
+  'task',
+  'agenda_entry',
+  'note',
+] as const satisfies readonly (typeof RECORD_TYPES)[number][]
+
 export const recordTypeSchema = z.enum(RECORD_TYPES)
 
 export const recordRef = z.object({ type: recordTypeSchema, id: z.number().int().positive() })

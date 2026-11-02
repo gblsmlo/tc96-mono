@@ -3,9 +3,11 @@ import { reset } from 'drizzle-seed'
 import { createDb } from '../clients/postgres'
 import * as schema from '../schemas'
 import { seedAgenda } from './agenda'
+import { seedLinks } from './links'
 import { seedNotes } from './notes'
 import { seedTags } from './tags'
 import { seedDocuments } from './documents'
+import { seedSavedViews } from './savedViews'
 import { SEED_PASSWORD, seedUsers } from './users'
 import { seedTasks } from './tasks'
 import { seedWorkspace } from './workspaces'
@@ -23,5 +25,7 @@ await seedNotes(db, workspace)
 await seedTags(db, workspace.organizationId)
 await seedTasks(db, workspace)
 await seedDocuments(db)
+await seedLinks(db, workspace)
+await seedSavedViews(db, workspace)
 await db.$client.close()
 console.log(`seed applied: every user signs in with its email and the password ${SEED_PASSWORD}`)
