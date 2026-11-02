@@ -43,6 +43,8 @@ Fixtures, selectors, file naming that keeps `bun test` away, how servers are sta
 
 ### Surface, size, done
 
-- **Surface:** `e2e/` (or the folder the skill picks), root `package.json` scripts, root `test/`, `apps/api/test`
+- **Surface:** `e2e/` (or the folder the skill picks), root `package.json` scripts, root `test/`, `apps/api/test`, and
+  `packages/infra/database/src/seeds/` and its tests, to make the seed run once on an empty database (the users seed writes
+  explicit ids and must advance the identity sequence) (owner, 2026-11-02, L5 gap)
 - **Size:** about 240 lines; qa family
 - **Done when:** the checks above green, and G1 and G2 pass on this layer's pull request
