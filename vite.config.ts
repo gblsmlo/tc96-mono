@@ -54,7 +54,7 @@ const crossCuttingNeverDomain: Pattern = {
 // A package's `testing` entry (fixtures, test doubles such as a fast password hasher) is for test files only. Production
 // code under `src/` never imports it; the package's own `src/testing.ts` is the one file exempt (see `srcOnly`).
 const testingOnly: Pattern = {
-  group: ['@tc96/*/testing', '@tc96/*/testing/**', '**/testing'],
+  group: ['@tc96/*/testing', '@tc96/*/testing/**', '@tc96/*/testing.*', '**/testing', '**/testing.*'],
   message: 'A `testing` entry is for tests: production code under src/ never imports it.',
 }
 // The same files, narrowed to what runs in production. A later override replaces an earlier one's rule, so each of
