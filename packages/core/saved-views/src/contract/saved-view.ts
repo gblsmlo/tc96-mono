@@ -1,6 +1,6 @@
 import { savedViewInsertSchema, savedViewSelectSchema } from '@tc96/database/schemas'
 import type { z } from 'zod'
-import { savedViewConfiguration, savedViewFieldRules } from './query'
+import { checkSortField, savedViewConfiguration, savedViewFieldRules } from './query'
 
 // The schemas built on the table. The rules replace the generated fields.
 // The client never sends `organizationId` or `ownerUserId`: the server adds them after parsing.
@@ -12,6 +12,7 @@ export const createSavedViewBody = savedViewInsertSchema
     configuration: savedViewFieldRules.configuration,
   })
   .strict()
+  .superRefine(checkSortField)
 
 export const renameSavedViewBody = savedViewInsertSchema
   .pick({ name: true })

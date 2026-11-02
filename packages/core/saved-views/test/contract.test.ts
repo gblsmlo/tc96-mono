@@ -20,8 +20,10 @@ const fallback = { filters: {}, sort: null, layout: 'list' }
 
 describe('readConfiguration (AC-43)', () => {
   test('C19: known keys are kept', () => {
-    expect(readConfiguration(configuration)).toEqual(configuration)
-    expect(readConfiguration({ filters: { tagIds: [1, 2], overdue: true }, sort: null, layout: 'board' })).toEqual({
+    expect(readConfiguration(configuration, 'task')).toEqual(configuration)
+    expect(
+      readConfiguration({ filters: { tagIds: [1, 2], overdue: true }, sort: null, layout: 'board' }, 'task'),
+    ).toEqual({
       filters: { tagIds: [1, 2], overdue: true },
       sort: null,
       layout: 'board',
@@ -29,46 +31,74 @@ describe('readConfiguration (AC-43)', () => {
   })
 
   test('C19: an unknown filter key is dropped, and so is an unknown top-level key', () => {
-    const read = readConfiguration({ ...configuration, filters: { status: 'pending', secret: 'x' }, extra: 1 })
+    const read = readConfiguration({ ...configuration, filters: { status: 'pending', secret: 'x' }, extra: 1 }, 'task')
     expect(read).toEqual(configuration)
     expect(read).not.toHaveProperty('extra')
   })
 
   test('C19: a non-object gives the default', () => {
     for (const raw of [null, undefined, 'x', 7, [], [configuration], true]) {
-      expect(readConfiguration(raw)).toEqual(fallback)
+      expect(readConfiguration(raw, 'task')).toEqual(fallback)
     }
   })
 
   test('a stored filter value that breaks its key schema is dropped, the valid ones are kept', () => {
-    const read = readConfiguration({
-      ...configuration,
-      filters: {
-        status: { $ne: 'pending' },
-        priority: 'high',
-        tagIds: [1, 'x', -2],
-        search: 'x'.repeat(MAX_SEARCH_LENGTH + 1),
-        overdue: false,
+    const read = readConfiguration(
+      {
+        ...configuration,
+        filters: {
+          status: { $ne: 'pending' },
+          priority: 'high',
+          tagIds: [1, 'x', -2],
+          search: 'x'.repeat(MAX_SEARCH_LENGTH + 1),
+          overdue: false,
+        },
       },
-    })
+      'task',
+    )
     expect(read.filters).toEqual({ priority: 'high', overdue: false })
-    expect(readConfiguration({ ...configuration, filters: { tagIds: [1, 2], search: ' a ' } }).filters).toEqual({
-      tagIds: [1, 2],
-      search: 'a',
-    })
+    expect(readConfiguration({ ...configuration, filters: { tagIds: [1, 2], search: ' a ' } }, 'task').filters).toEqual(
+      {
+        tagIds: [1, 2],
+        search: 'a',
+      },
+    )
   })
 
   test('a malformed part falls back alone, the rest is kept', () => {
-    expect(readConfiguration({ ...configuration, sort: { field: 'dueAt', direction: 'up' } }).sort).toBeNull()
-    expect(readConfiguration({ ...configuration, layout: 3 }).layout).toBe('list')
-    expect(readConfiguration({ ...configuration, filters: 'x' }).filters).toEqual({})
-    expect(readConfiguration({ ...configuration, layout: 3 }).filters).toEqual(configuration.filters)
+    expect(readConfiguration({ ...configuration, sort: { field: 'dueAt', direction: 'up' } }, 'task').sort).toBeNull()
+    expect(readConfiguration({ ...configuration, layout: 3 }, 'task').layout).toBe('list')
+    expect(readConfiguration({ ...configuration, filters: 'x' }, 'task').filters).toEqual({})
+    expect(readConfiguration({ ...configuration, layout: 3 }, 'task').filters).toEqual(configuration.filters)
+  })
+
+  test('a sort field outside the collection is dropped on read: raw column, SQL, __proto__, another collection', () => {
+    const sorted = (field: unknown, collection: unknown = 'task') =>
+      readConfiguration({ ...configuration, sort: { field, direction: 'asc' } }, collection).sort
+    for (const field of [
+      'organization_id',
+      'due_at',
+      'title; drop table tasks',
+      "x' or 1=1 --",
+      '__proto__',
+      'constructor',
+    ]) {
+      expect(sorted(field)).toBeNull()
+    }
+    expect(sorted('startsAt')).toBeNull()
+    expect(sorted('dueAt', 'note')).toBeNull()
+    expect(sorted('updatedAt', 'note')).toEqual({ field: 'updatedAt', direction: 'asc' })
+    expect(sorted('dueAt', '__proto__')).toBeNull()
+    expect(sorted('dueAt', 'document')).toBeNull()
+    expect(
+      readConfiguration({ ...configuration, sort: JSON.parse('{"field":"__proto__","direction":"asc"}') }, 'task').sort,
+    ).toBeNull()
   })
 
   test('it is pure: the input is not changed and the answer does not alias it', () => {
     const raw = { filters: { status: 'pending', secret: 1 }, sort: null, layout: 'list' }
     const before = structuredClone(raw)
-    const read = readConfiguration(raw)
+    const read = readConfiguration(raw, 'task')
     expect(raw).toEqual(before)
     expect(read.filters).not.toBe(raw.filters)
   })
@@ -88,8 +118,9 @@ describe.each([
 
   test('a collection that is not a record type is refused', () => {
     expect(create.safeParse({ ...valid, collection: 'nothing' }).success).toBe(false)
-    expect(create.safeParse({ ...valid, collection: 'agenda_entry' }).success).toBe(true)
-    expect(create.safeParse({ ...valid, collection: 'note' }).success).toBe(true)
+    const unsorted = { ...configuration, sort: null }
+    expect(create.safeParse({ ...valid, collection: 'agenda_entry', configuration: unsorted }).success).toBe(true)
+    expect(create.safeParse({ ...valid, collection: 'note', configuration: unsorted }).success).toBe(true)
   })
 
   test('a document is a record type but not a collection', () => {
@@ -125,6 +156,32 @@ describe.each([
     expect(create.safeParse({ ...valid, name: '  ' }).success).toBe(false)
     expect(create.safeParse({ ...valid, configuration: 'x' }).success).toBe(false)
     expect(create.safeParse({ ...valid, configuration: { ...configuration, layout: '' } }).success).toBe(false)
+  })
+
+  test("the sort field is one of the collection's own, never a raw column, a fragment or __proto__", () => {
+    const sorted = (collection: string, field: unknown) =>
+      create.safeParse({ ...valid, collection, configuration: { ...configuration, sort: { field, direction: 'asc' } } })
+    expect(sorted('task', 'title').success).toBe(true)
+    expect(sorted('task', 'createdAt').success).toBe(true)
+    expect(sorted('agenda_entry', 'startsAt').success).toBe(true)
+    expect(sorted('note', 'updatedAt').success).toBe(true)
+    for (const field of [
+      'organization_id',
+      'due_at',
+      'title; drop table tasks',
+      "x' or 1=1 --",
+      '__proto__',
+      'constructor',
+      '',
+    ]) {
+      expect(sorted('task', field).success).toBe(false)
+    }
+    // Another collection's field is refused too, and the path names the field.
+    expect(sorted('task', 'startsAt').success).toBe(false)
+    expect(sorted('note', 'dueAt').success).toBe(false)
+    expect(sorted('agenda_entry', 'updatedAt').success).toBe(false)
+    const refused = sorted('task', 'organization_id')
+    expect(refused.error?.issues.some((issue) => issue.path.join('.') === 'configuration.sort.field')).toBe(true)
   })
 
   test('the owner and the workspace are not the client to send', () => {
