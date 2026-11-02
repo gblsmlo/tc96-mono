@@ -125,7 +125,7 @@ IDs, and writes new tests only where none exist (owner, 2026-11-01).
 | L3f | adapter registry, activity and tags routes | backend-developer | L3c, L3d, L3e, L2i | `plans/L3f-cross-cutting-routes.md` | merged | [#38](https://github.com/gblsmlo/tc96-mono/pull/38) |
 | L3i | links and saved-views routes, with removal and rename | backend-developer | L3f, L2j | `plans/L3i-links-views-routes.md` | running | — |
 | L3g † | document removal: stored object first, then row and event, route | backend-developer | L3e, L3f | `plans/L3g-document-removal.md` | running | — |
-| L3h | note deletion with its trail kept, route | backend-developer | L3d, L3f | `plans/L3h-note-deletion.md` | running | — |
+| L3h | note deletion with its trail kept, route | backend-developer | L3d, L3f | `plans/L3h-note-deletion.md` | merged | [#40](https://github.com/gblsmlo/tc96-mono/pull/40) |
 | L4a † | web login and signup islands with the admin redirect rule | frontend-developer | L3a, L1b | `plans/L4a-web-auth.md` | merged | [#15](https://github.com/gblsmlo/tc96-mono/pull/15) |
 | L4b † | admin data flow, guards, auth proxy, logout and page-state surfaces | frontend-developer | L3b, L1b | `plans/L4b-admin-foundation.md` | merged | [#23](https://github.com/gblsmlo/tc96-mono/pull/23) |
 | L4b.1 | fast lane: admin tests never unregister the shared DOM, so any file order passes | frontend-developer | L4b | `plans/L4b.1-admin-test-isolation.md` | merged | [#24](https://github.com/gblsmlo/tc96-mono/pull/24) |

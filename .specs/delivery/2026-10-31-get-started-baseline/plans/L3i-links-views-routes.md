@@ -50,6 +50,8 @@ Route grouping, OpenAPI summaries.
 
 ### Surface, size, done
 
-- **Surface:** `apps/api/src/modules/{record-links,saved-views}`, `apps/api/test`
+- **Surface:** `apps/api/src/modules/{record-links,saved-views}`, `apps/api/test`; widened by the owner
+  on 2026-11-02 after review: `packages/core/saved-views/src/contract/query.ts` and its test (a per-collection enum for
+  `sort.field`)
 - **Size:** about 220 lines; backend http family
 - **Done when:** the checks above green, and G1 and G2 pass on this layer's pull request
