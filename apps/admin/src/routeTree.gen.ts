@@ -25,6 +25,8 @@ import { Route as AppSlugSettingsPreferencesRouteImport } from './routes/_app/$s
 import { Route as AppSlugSettingsProfileRouteImport } from './routes/_app/$slug/settings/profile'
 import { Route as AppSlugSettingsTagsRouteImport } from './routes/_app/$slug/settings/tags'
 import { Route as AppSlugSettingsWorkspaceRouteImport } from './routes/_app/$slug/settings/workspace'
+import { Route as AppSlugTasksIndexRouteImport } from './routes/_app/$slug/tasks/index'
+import { Route as AppSlugTasksIdRouteImport } from './routes/_app/$slug/tasks/$id'
 
 const AppRoute = AppRouteImport.update({
   id: '/_app',
@@ -107,6 +109,16 @@ const AppSlugSettingsWorkspaceRoute =
     path: '/settings/workspace',
     getParentRoute: () => AppSlugRoute,
   } as any)
+const AppSlugTasksIndexRoute = AppSlugTasksIndexRouteImport.update({
+  id: '/tasks/',
+  path: '/tasks/',
+  getParentRoute: () => AppSlugRoute,
+} as any)
+const AppSlugTasksIdRoute = AppSlugTasksIdRouteImport.update({
+  id: '/tasks/$id',
+  path: '/tasks/$id',
+  getParentRoute: () => AppSlugRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
@@ -121,9 +133,11 @@ export interface FileRoutesByFullPath {
   '/$slug/settings/profile': typeof AppSlugSettingsProfileRoute
   '/$slug/settings/tags': typeof AppSlugSettingsTagsRoute
   '/$slug/settings/workspace': typeof AppSlugSettingsWorkspaceRoute
+  '/$slug/tasks/$id': typeof AppSlugTasksIdRoute
   '/$slug/agenda/': typeof AppSlugAgendaIndexRoute
   '/$slug/notes/': typeof AppSlugNotesIndexRoute
   '/$slug/settings/': typeof AppSlugSettingsIndexRoute
+  '/$slug/tasks/': typeof AppSlugTasksIndexRoute
 }
 export interface FileRoutesByTo {
   '/no-access': typeof NoAccessRoute
@@ -138,9 +152,11 @@ export interface FileRoutesByTo {
   '/$slug/settings/profile': typeof AppSlugSettingsProfileRoute
   '/$slug/settings/tags': typeof AppSlugSettingsTagsRoute
   '/$slug/settings/workspace': typeof AppSlugSettingsWorkspaceRoute
+  '/$slug/tasks/$id': typeof AppSlugTasksIdRoute
   '/$slug/agenda': typeof AppSlugAgendaIndexRoute
   '/$slug/notes': typeof AppSlugNotesIndexRoute
   '/$slug/settings': typeof AppSlugSettingsIndexRoute
+  '/$slug/tasks': typeof AppSlugTasksIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -157,9 +173,11 @@ export interface FileRoutesById {
   '/_app/$slug/settings/profile': typeof AppSlugSettingsProfileRoute
   '/_app/$slug/settings/tags': typeof AppSlugSettingsTagsRoute
   '/_app/$slug/settings/workspace': typeof AppSlugSettingsWorkspaceRoute
+  '/_app/$slug/tasks/$id': typeof AppSlugTasksIdRoute
   '/_app/$slug/agenda/': typeof AppSlugAgendaIndexRoute
   '/_app/$slug/notes/': typeof AppSlugNotesIndexRoute
   '/_app/$slug/settings/': typeof AppSlugSettingsIndexRoute
+  '/_app/$slug/tasks/': typeof AppSlugTasksIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -176,9 +194,11 @@ export interface FileRouteTypes {
     | '/$slug/settings/profile'
     | '/$slug/settings/tags'
     | '/$slug/settings/workspace'
+    | '/$slug/tasks/$id'
     | '/$slug/agenda/'
     | '/$slug/notes/'
     | '/$slug/settings/'
+    | '/$slug/tasks/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/no-access'
@@ -193,9 +213,11 @@ export interface FileRouteTypes {
     | '/$slug/settings/profile'
     | '/$slug/settings/tags'
     | '/$slug/settings/workspace'
+    | '/$slug/tasks/$id'
     | '/$slug/agenda'
     | '/$slug/notes'
     | '/$slug/settings'
+    | '/$slug/tasks'
   id:
     | '__root__'
     | '/_app'
@@ -211,9 +233,11 @@ export interface FileRouteTypes {
     | '/_app/$slug/settings/profile'
     | '/_app/$slug/settings/tags'
     | '/_app/$slug/settings/workspace'
+    | '/_app/$slug/tasks/$id'
     | '/_app/$slug/agenda/'
     | '/_app/$slug/notes/'
     | '/_app/$slug/settings/'
+    | '/_app/$slug/tasks/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -337,6 +361,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSlugSettingsWorkspaceRouteImport
       parentRoute: typeof AppSlugRoute
     }
+    '/_app/$slug/tasks/': {
+      id: '/_app/$slug/tasks/'
+      path: '/tasks'
+      fullPath: '/$slug/tasks/'
+      preLoaderRoute: typeof AppSlugTasksIndexRouteImport
+      parentRoute: typeof AppSlugRoute
+    }
+    '/_app/$slug/tasks/$id': {
+      id: '/_app/$slug/tasks/$id'
+      path: '/tasks/$id'
+      fullPath: '/$slug/tasks/$id'
+      preLoaderRoute: typeof AppSlugTasksIdRouteImport
+      parentRoute: typeof AppSlugRoute
+    }
   }
 }
 
@@ -348,9 +386,11 @@ interface AppSlugRouteChildren {
   AppSlugSettingsProfileRoute: typeof AppSlugSettingsProfileRoute
   AppSlugSettingsTagsRoute: typeof AppSlugSettingsTagsRoute
   AppSlugSettingsWorkspaceRoute: typeof AppSlugSettingsWorkspaceRoute
+  AppSlugTasksIdRoute: typeof AppSlugTasksIdRoute
   AppSlugAgendaIndexRoute: typeof AppSlugAgendaIndexRoute
   AppSlugNotesIndexRoute: typeof AppSlugNotesIndexRoute
   AppSlugSettingsIndexRoute: typeof AppSlugSettingsIndexRoute
+  AppSlugTasksIndexRoute: typeof AppSlugTasksIndexRoute
 }
 
 const AppSlugRouteChildren: AppSlugRouteChildren = {
@@ -361,9 +401,11 @@ const AppSlugRouteChildren: AppSlugRouteChildren = {
   AppSlugSettingsProfileRoute: AppSlugSettingsProfileRoute,
   AppSlugSettingsTagsRoute: AppSlugSettingsTagsRoute,
   AppSlugSettingsWorkspaceRoute: AppSlugSettingsWorkspaceRoute,
+  AppSlugTasksIdRoute: AppSlugTasksIdRoute,
   AppSlugAgendaIndexRoute: AppSlugAgendaIndexRoute,
   AppSlugNotesIndexRoute: AppSlugNotesIndexRoute,
   AppSlugSettingsIndexRoute: AppSlugSettingsIndexRoute,
+  AppSlugTasksIndexRoute: AppSlugTasksIndexRoute,
 }
 
 const AppSlugRouteWithChildren =
