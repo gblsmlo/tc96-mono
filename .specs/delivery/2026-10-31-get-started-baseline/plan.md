@@ -92,6 +92,9 @@ after the L3d review).
 Faster cycles (owner, 2026-11-01): before review, G1 and G2 run on the packages the layer changed (lint over the whole
 repo); the full `run-gates` runs once, at delivery, after the feature branch is merged in. A fix round that closes only
 low findings is re-checked by the contract review alone, without a second G3.
+The reference project already has tests for the same capabilities (`lemind-mono/apps/{api,admin,web}/test`,
+`lemind-mono/packages/core/*/test`): a layer starts from them, ports and adapts them to this delivery's rules and check
+IDs, and writes new tests only where none exist (owner, 2026-11-01).
 
 | Layer | Goal | Owner | Depends on | File | Status | PR |
 | --- | --- | --- | --- | --- | --- | --- |
