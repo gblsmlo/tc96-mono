@@ -139,7 +139,7 @@ IDs, and writes new tests only where none exist (owner, 2026-11-01).
 | L4h | activity, links and tags groups on records | frontend-developer | L4e, L4f, L3f, L3i | `plans/L4h-activity-links-tags-groups.md` | merged | [#46](https://github.com/gblsmlo/tc96-mono/pull/46) |
 | L4i | tag filter and saved views on collections | frontend-developer | L4h, L3i | `plans/L4i-views-tag-filter.md` | merged | [#47](https://github.com/gblsmlo/tc96-mono/pull/47) |
 | L4j | remove-document and delete-note actions | frontend-developer | L4g, L4f, L3g, L3h | `plans/L4j-removal-actions.md` | merged | [#45](https://github.com/gblsmlo/tc96-mono/pull/45) |
-| L5 | journeys across web, admin and api, the seed acceptance, E2E isolation | qa-engineer | L4a to L4j | `plans/L5-journeys.md` | running | — |
+| L5 | journeys across web, admin and api, the seed acceptance, E2E isolation | qa-engineer | L4a to L4j | `plans/L5-journeys.md` | merged | [#48](https://github.com/gblsmlo/tc96-mono/pull/48) |
 | L6 | security review, fresh-fork check, R2 and manual invariants | qa-engineer | L5 | `plans/L6-gates.md` | planned | — |
 
 ### 5. Order
