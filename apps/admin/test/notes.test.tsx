@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, mock, test } from 'bun:test'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query'
 import { createMemoryHistory, createRootRoute, createRoute, createRouter, RouterProvider } from '@tanstack/react-router'
 import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react'
 import type { ReactNode } from 'react'
@@ -264,6 +264,32 @@ describe('deleting a note (C215, AC-62, AC-60)', () => {
     expect(await screen.findByText('Não foi possível excluir a nota, tente de novo.')).toBeTruthy()
     expect(screen.queryByText('Lista de notas')).toBeNull()
     expect(screen.getByRole('button', { name: 'Excluir nota' })).toBeTruthy()
+  })
+
+  test('C226: a 404 shows "A nota não existe mais." and it is still there after the list refetch', async () => {
+    const remove = mock(async () => {
+      throw new ApiProblemError(problem(404))
+    })
+    const readList = mock(async () => [note()])
+    const ListProbe = () => {
+      useQuery({ queryKey: notesKeys.list({ limit: 20, offset: 0 }), queryFn: readList })
+      return null
+    }
+    const client = seededClient((c) => c.setQueryData(notesKeys.detail(1), note()))
+    renderNote(client, () => (
+      <>
+        <NotePage id={1} remove={remove} userId={AUTHOR} />
+        <ListProbe />
+      </>
+    ))
+    await waitFor(() => expect(readList).toHaveBeenCalledTimes(1))
+
+    await confirmDelete()
+
+    expect(await screen.findByText('A nota não existe mais.')).toBeTruthy()
+    expect(readList).toHaveBeenCalledTimes(2)
+    expect(screen.queryByText('Lista de notas')).toBeNull()
+    expect(screen.queryByText('English title')).toBeNull()
   })
 
   test('a deletion invalidates the notes list and detail, and nothing else (I53)', async () => {

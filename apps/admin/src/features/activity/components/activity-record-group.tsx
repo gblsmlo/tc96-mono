@@ -13,9 +13,8 @@ import {
   ACTIVITY_RETRY_LABEL,
   ACTIVITY_TITLE,
 } from '../config/messages'
-import { type DescribedEvent, describeEvent } from '../lib/describe-event'
+import { type DescribedEvent, describeEvent, formatInstant } from '../lib/describe-event'
 import type { ActivityTarget } from '../lib/target'
-import { formatInstant } from '../lib/describe-event'
 
 function EventItem({ event }: { event: DescribedEvent }) {
   return (

@@ -11,6 +11,7 @@ import {
 import { Button } from '@tc96/ui/button'
 import { useState } from 'react'
 import { PermissionSurface, problemMessage, toProblem } from '../../core'
+import { useRemovalNotice } from '../api/removal-notice'
 import { useRemoveDocument } from '../api/use-document-mutations'
 import { removeDocumentMessages } from '../config/messages'
 
@@ -28,6 +29,8 @@ type RemoveDocumentActionProps = {
 export function RemoveDocumentAction({ document, viewerId }: RemoveDocumentActionProps) {
   const [confirming, setConfirming] = useState(false)
   const remove = useRemoveDocument()
+  // Inside a group, a 404 is the group's line: the list refetch drops this row, and its message with it.
+  const notice = useRemovalNotice()
 
   if (document.createdBy.id !== viewerId) return null
   if (remove.error && toProblem(remove.error).status === 403) return <PermissionSurface />
@@ -43,7 +46,7 @@ export function RemoveDocumentAction({ document, viewerId }: RemoveDocumentActio
       >
         Remover
       </Button>
-      {remove.error ? (
+      {remove.error && !(notice && toProblem(remove.error).status === 404) ? (
         <p className="w-full text-destructive-foreground text-sm" role="alert">
           {problemMessage(toProblem(remove.error), removeDocumentMessages)}
         </p>

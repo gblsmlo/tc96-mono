@@ -2,7 +2,7 @@ import type { RecordLinkResponse } from '@tc96/links/contract'
 import type { CreateRecordLinkInput } from '@tc96/links/contract/query'
 import { createContext, type ReactNode, useContext } from 'react'
 import { unwrap } from '../../core'
-import type { LinkCandidate, LinkTarget } from '../lib/target'
+import { isLinkableType, type LinkCandidate, type LinkTarget } from '../lib/target'
 import {
   createRecordLinkFn,
   listLinkCandidatesFn,
@@ -28,7 +28,7 @@ export const serverRecordLinksApi: RecordLinksApi = {
     unwrap(await removeRecordLinkFn({ data: { id } }))
   },
   candidates: async (type, search) => {
-    if (type !== 'task' && type !== 'agenda_entry') return []
+    if (!isLinkableType(type)) return []
     return unwrap(await listLinkCandidatesFn({ data: { type, search } }))
   },
 }

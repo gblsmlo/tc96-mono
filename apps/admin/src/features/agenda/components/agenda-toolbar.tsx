@@ -46,7 +46,15 @@ export function AgendaToolbar({
       <SavedViewsPicker
         collection={agendaSavedView.collection}
         current={agendaSavedView.toConfiguration(search)}
-        onApply={(configuration) => onSearchChange(agendaSavedView.toSearch(configuration, search))}
+        onApply={(configuration) =>
+          onSearchChange(
+            agendaSavedView.toSearch(
+              configuration,
+              search,
+              catalog.data?.map((tag) => tag.id),
+            ),
+          )
+        }
       />
     </div>
   )

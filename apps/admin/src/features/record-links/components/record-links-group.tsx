@@ -1,7 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link, useParams } from '@tanstack/react-router'
 import type { RecordLinkResponse } from '@tc96/links/contract'
-import { LINKABLE_TYPES } from '@tc96/records/contract/query'
 import { Badge } from '@tc96/ui/badge'
 import { Button } from '@tc96/ui/button'
 import { useId, useState } from 'react'
@@ -21,19 +20,20 @@ import {
   PICKER_OPEN_LABEL,
   unlinkLabel,
 } from '../config/messages'
-import type { LinkTarget } from '../lib/target'
+import { linkedRecordRoutes } from '../config/routes'
+import { isLinkableType, type LinkTarget } from '../lib/target'
 import { LinkPicker } from './link-picker'
 
-/** The other record's own page: a task opens at its tasks route, an agenda entry at its agenda route (AC-42). */
+/** The other record's own page, by the registry's type (AC-42). */
 function OtherLink({ other }: { other: RecordLinkResponse['other'] }) {
   const { slug = '' } = useParams({ strict: false })
-  const id = String(other.id)
-  return other.type === 'agenda_entry' ? (
-    <Link className="truncate text-sm underline underline-offset-2" params={{ slug, id }} to="/$slug/agenda/$id">
-      {other.title}
-    </Link>
-  ) : (
-    <Link className="truncate text-sm underline underline-offset-2" params={{ slug, id }} to="/$slug/tasks/$id">
+  if (!isLinkableType(other.type)) return <span className="truncate text-sm">{other.title}</span>
+  return (
+    <Link
+      className="truncate text-sm underline underline-offset-2"
+      params={{ slug, id: String(other.id) }}
+      to={linkedRecordRoutes[other.type]}
+    >
       {other.title}
     </Link>
   )
@@ -41,11 +41,11 @@ function OtherLink({ other }: { other: RecordLinkResponse['other'] }) {
 
 function LinkRow({ link, target }: { link: RecordLinkResponse; target: LinkTarget }) {
   const remove = useRemoveRecordLink(target)
-  const type = link.other.type === 'agenda_entry' ? 'agenda_entry' : 'task'
+  const { type } = link.other
   return (
     <li className="flex flex-wrap items-center justify-between gap-2">
       <div className="flex min-w-0 items-center gap-2">
-        <Badge variant="secondary">{linkTypeLabels[type]}</Badge>
+        {isLinkableType(type) ? <Badge variant="secondary">{linkTypeLabels[type]}</Badge> : null}
         <OtherLink other={link.other} />
       </div>
       <Button
@@ -119,6 +119,6 @@ function Links({ target }: { target: LinkTarget }) {
  * blocks the page it sits in. A type that takes no link (a note, a document) renders nothing.
  */
 export function RecordLinksGroup({ target }: { target: LinkTarget }) {
-  if (!(LINKABLE_TYPES as readonly string[]).includes(target.type)) return null
+  if (!isLinkableType(target.type)) return null
   return <Links target={target} />
 }

@@ -2,7 +2,10 @@ import { afterEach, describe, expect, test } from 'bun:test'
 import { QueryClientProvider } from '@tanstack/react-query'
 import { act, cleanup, fireEvent, render, renderHook, screen, waitFor, within } from '@testing-library/react'
 import type { ActivityEventResponse } from '@tc96/activity/contract'
+import type { AgendaResponse } from '@tc96/agenda/contract'
 import type { ReactNode } from 'react'
+import { useCancelAgendaEntry, useUpdateAgendaEntry } from '../src/features/agenda/api/agenda-mutations'
+import { useUpdateNote } from '../src/features/notes/api/notes-mutations'
 import { ApiProblemError } from '../src/features/core'
 import {
   type ActivityApi,
@@ -174,5 +177,106 @@ describe('the trail refreshes after a write to its record (I40, ADR-0005 §4)', 
 
     await waitFor(() => expect(client.getQueryState(['activity', 'task', 1])?.isInvalidated).toBe(true))
     expect(client.getQueryState(['activity', 'task', 2])?.isInvalidated).toBe(false)
+  })
+})
+
+describe('an agenda or note write refreshes the open trail (C224, AC-38)', () => {
+  /** The trail on screen beside a write hook: the api answers what the "server" holds, which a write then extends. */
+  function trailBesideWrite<TWrite>(target: ActivityTarget, useWrite: () => TWrite) {
+    let events = [makeEvent({ id: 1, action: 'created' })]
+    const reads: ActivityTarget[] = []
+    const api: ActivityApi = {
+      list: async (asked) => {
+        reads.push(asked)
+        return events
+      },
+    }
+    let write: TWrite | undefined
+    const Writer = () => {
+      write = useWrite()
+      return null
+    }
+    const client = testQueryClient()
+    render(
+      <QueryClientProvider client={client}>
+        <ActivityApiProvider api={api}>
+          <ActivityRecordGroup target={target} />
+          <Writer />
+        </ActivityApiProvider>
+      </QueryClientProvider>,
+    )
+    return {
+      reads,
+      client,
+      write: () => write as TWrite,
+      record: (event: ActivityEventResponse) => {
+        events = [event, ...events]
+      },
+    }
+  }
+
+  const entry = (fields: Partial<AgendaResponse> = {}): AgendaResponse => ({
+    id: 4,
+    organizerUserId: 7,
+    title: 'Reunião',
+    startsAt: new Date('2026-11-12T12:00:00Z'),
+    endsAt: new Date('2026-11-12T13:00:00Z'),
+    isAllDay: false,
+    description: null,
+    location: null,
+    cancelledAt: null,
+    createdAt: new Date('2026-11-01T12:00:00Z'),
+    updatedAt: new Date('2026-11-01T12:00:00Z'),
+    ...fields,
+  })
+
+  test('C224: after an agenda entry is changed, then cancelled, its trail is read again and shows each new event', async () => {
+    const target: ActivityTarget = { type: 'agenda_entry', id: 4 }
+    const probe = trailBesideWrite(target, () => ({
+      update: useUpdateAgendaEntry(4, async () => entry({ title: 'Reunião 2' })),
+      cancel: useCancelAgendaEntry(4, async () => entry({ cancelledAt: new Date('2026-11-05T15:30:00Z') })),
+    }))
+    expect(await screen.findByText('Criado')).toBeTruthy()
+    expect(probe.reads).toHaveLength(1)
+
+    probe.record(
+      makeEvent({ id: 2, action: 'updated', changes: [{ field: 'title', from: 'Reunião', to: 'Reunião 2' }] }),
+    )
+    await act(async () => {
+      await probe.write().update.mutateAsync({ title: 'Reunião 2' })
+    })
+    await waitFor(() => expect(document.body.textContent).toContain('Título: de Reunião para Reunião 2'))
+    expect(probe.reads).toHaveLength(2)
+
+    probe.record(makeEvent({ id: 3, action: 'cancelled' }))
+    await act(async () => {
+      await probe.write().cancel.mutateAsync()
+    })
+    expect(await screen.findByText('Cancelado')).toBeTruthy()
+    expect(probe.reads).toHaveLength(3)
+    expect(probe.reads.every((read) => read.type === 'agenda_entry' && read.id === 4)).toBe(true)
+  })
+
+  test('C224: after a note is changed, its trail is read again and shows the new event', async () => {
+    const target: ActivityTarget = { type: 'note', id: 2 }
+    const probe = trailBesideWrite(target, () =>
+      useUpdateNote(2, async () => ({
+        id: 2,
+        ownerUserId: 7,
+        title: 'Ata 2',
+        body: [],
+        createdAt: new Date('2026-11-01T12:00:00Z'),
+        updatedAt: new Date('2026-11-02T12:00:00Z'),
+      })),
+    )
+    expect(await screen.findByText('Criado')).toBeTruthy()
+
+    probe.record(makeEvent({ id: 2, action: 'updated', changes: [{ field: 'title', from: 'Ata', to: 'Ata 2' }] }))
+    await act(async () => {
+      await probe.write().mutateAsync({ title: 'Ata 2' })
+    })
+
+    await waitFor(() => expect(document.body.textContent).toContain('Título: de Ata para Ata 2'))
+    expect(probe.reads).toHaveLength(2)
   })
 })
