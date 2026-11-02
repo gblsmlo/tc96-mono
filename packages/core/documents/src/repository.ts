@@ -1,0 +1,325 @@
+import { recordActivity } from '@tc96/activity'
+import type { Database } from '@tc96/database'
+import { documents, organizations, records, users } from '@tc96/database/schemas'
+import { createRecord, type RecordAdapter, type RecordRef, type Scope } from '@tc96/records'
+import { DOCUMENT_RECORD_TYPE, DOCUMENT_TARGET_TYPES } from '@tc96/records/contract/query'
+import { documentKey, type StorageClient } from '@tc96/storage'
+import { and, asc, eq, inArray, or, sql } from 'drizzle-orm'
+import { alias } from 'drizzle-orm/pg-core'
+import { DOCUMENT_QUOTA_BYTES, type CreateLinkInput, type DocumentResponse, type ReserveFileInput } from './contract'
+
+// Documents attached to tasks and agenda entries (ADR-0002, ADR-0003). A document is a record: its row and its
+// `records` row are written in one transaction. Read access follows the target through its adapter: the caller passes
+// the `readable` of each target type, and the document's own target type picks which one runs, so a document of a
+// `restricted` task is as hidden as the task. Every query carries the workspace of the scope (ADR-0001 §3); another
+// workspace's row is `'not-found'`.
+
+type Readable = RecordAdapter['readable']
+type TargetType = (typeof DOCUMENT_TARGET_TYPES)[number]
+export type ReadableOptions = { readable: Record<TargetType, Readable> }
+
+const isTargetType = (type: string): type is TargetType => (DOCUMENT_TARGET_TYPES as readonly string[]).includes(type)
+
+// Whether the caller may read one record of a target type, by that type's `readable`.
+async function canRead(db: Database, scope: Scope, type: string, id: number, { readable }: ReadableOptions) {
+  if (!isTargetType(type)) return false
+  return (await readable[type](db, scope, [id])).has(id)
+}
+
+const target = alias(records, 'target')
+
+const columns = {
+  id: documents.id,
+  kind: documents.kind,
+  status: documents.status,
+  name: documents.name,
+  url: documents.url,
+  sizeBytes: documents.sizeBytes,
+  contentType: documents.contentType,
+  confirmedAt: documents.confirmedAt,
+  createdAt: documents.createdAt,
+  createdById: documents.createdByUserId,
+  createdByName: users.name,
+  targetId: documents.targetRecordId,
+  targetType: target.type,
+}
+
+type Row = {
+  id: number
+  kind: DocumentResponse['kind']
+  status: DocumentResponse['status']
+  name: string
+  url: string | null
+  sizeBytes: number | null
+  contentType: string | null
+  confirmedAt: Date | null
+  createdAt: Date
+  createdById: number
+  createdByName: string
+  targetId: number
+  targetType: DocumentResponse['target']['type']
+}
+
+const toResponse = (row: Row): DocumentResponse => ({
+  id: row.id,
+  kind: row.kind,
+  status: row.status,
+  name: row.name,
+  url: row.url,
+  sizeBytes: row.sizeBytes,
+  contentType: row.contentType,
+  confirmedAt: row.confirmedAt,
+  createdAt: row.createdAt,
+  target: { type: row.targetType, id: row.targetId },
+  createdBy: { id: row.createdById, name: row.createdByName },
+})
+
+// One document of the caller's workspace, with its target and its creator.
+async function load(db: Database, scope: Scope, id: number): Promise<Row | undefined> {
+  const [row] = await db
+    .select(columns)
+    .from(documents)
+    .innerJoin(users, eq(users.id, documents.createdByUserId))
+    .innerJoin(
+      target,
+      and(eq(target.id, documents.targetRecordId), eq(target.organizationId, documents.organizationId)),
+    )
+    .where(and(eq(documents.id, id), eq(documents.organizationId, scope.organizationId)))
+  return row
+}
+
+// A target the caller may attach to or read from: a record of a target type in the caller's workspace that the
+// type's adapter lets the caller read.
+async function targetReadable(db: Database, scope: Scope, ref: RecordRef, options: ReadableOptions) {
+  if (!isTargetType(ref.type)) return false
+  const [found] = await db
+    .select({ id: records.id })
+    .from(records)
+    .where(and(eq(records.id, ref.id), eq(records.type, ref.type), eq(records.organizationId, scope.organizationId)))
+  if (!found) return false
+  return canRead(db, scope, ref.type, ref.id, options)
+}
+
+// Stored bytes of the available files of every member of the workspace, archived included. Pending files and
+// links are out (AC-36).
+async function storedBytes(db: Database, organizationId: number): Promise<number> {
+  const [row] = await db
+    .select({ total: sql<number>`coalesce(sum(${documents.sizeBytes}), 0)::float8` })
+    .from(documents)
+    .where(
+      and(eq(documents.organizationId, organizationId), eq(documents.kind, 'file'), eq(documents.status, 'available')),
+    )
+  return row?.total ?? 0
+}
+
+async function insertDocument(
+  db: Database,
+  scope: Scope,
+  ref: RecordRef,
+  values: Pick<
+    typeof documents.$inferInsert,
+    'kind' | 'status' | 'name' | 'url' | 'sizeBytes' | 'contentType' | 'confirmedAt'
+  >,
+): Promise<number> {
+  return db.transaction(async (tx) => {
+    const id = await createRecord(tx, scope, DOCUMENT_RECORD_TYPE)
+    await tx.insert(documents).values({
+      ...values,
+      id,
+      organizationId: scope.organizationId,
+      targetRecordId: ref.id,
+      createdByUserId: scope.userId,
+    })
+    if (values.status === 'available') {
+      await recordActivity(tx, scope, { record: ref, action: 'document_attached', documentName: values.name })
+    }
+    return id
+  })
+}
+
+async function responseOf(db: Database, scope: Scope, id: number): Promise<DocumentResponse> {
+  const row = await load(db, scope, id)
+  if (!row) throw new Error('documents: the row just written is gone')
+  return toResponse(row)
+}
+
+// Reserves a file: a `pending` row, no event, no storage call (the route signs the upload URL with `documentKey`).
+// The declared size is checked against what is stored now, so an upload that cannot fit is refused early; the
+// confirm checks again on the stored size.
+export async function reserveFile(
+  db: Database,
+  scope: Scope,
+  body: ReserveFileInput,
+  options: ReadableOptions,
+): Promise<DocumentResponse | 'target-not-found' | 'quota-exceeded'> {
+  // The route parses the body; a caller that skips it must not reach the quota arithmetic with a size that lowers it.
+  if (!Number.isFinite(body.sizeBytes) || body.sizeBytes < 0) throw new RangeError('documents: sizeBytes must be >= 0')
+  if (!(await targetReadable(db, scope, body.target, options))) return 'target-not-found'
+  if ((await storedBytes(db, scope.organizationId)) + body.sizeBytes > DOCUMENT_QUOTA_BYTES) return 'quota-exceeded'
+  const id = await insertDocument(db, scope, body.target, {
+    kind: 'file',
+    status: 'pending',
+    name: body.name,
+    url: null,
+    sizeBytes: body.sizeBytes,
+    contentType: body.contentType,
+    confirmedAt: null,
+  })
+  return responseOf(db, scope, id)
+}
+
+// A link needs no storage: it is `available` on creation and writes its event at once (AC-35, AC-61).
+export async function createLinkDocument(
+  db: Database,
+  scope: Scope,
+  body: CreateLinkInput,
+  options: ReadableOptions,
+): Promise<DocumentResponse | 'target-not-found'> {
+  if (!(await targetReadable(db, scope, body.target, options))) return 'target-not-found'
+  const id = await insertDocument(db, scope, body.target, {
+    kind: 'link',
+    status: 'available',
+    name: body.name,
+    url: body.url,
+    sizeBytes: null,
+    contentType: null,
+    confirmedAt: new Date(),
+  })
+  return responseOf(db, scope, id)
+}
+
+// Confirms an upload on what the bucket holds, not on what the client says (ADR-0003). Only the member who reserved
+// it may confirm; to anyone else the document is not there. The workspace's row is locked while the quota is checked
+// and the row flips, so two confirms never pass the quota together. An object over the quota is deleted and the row
+// stays `pending`. A creator who can no longer read the target gets `'not-found'` and no event.
+export async function confirmDocument(
+  db: Database,
+  scope: Scope,
+  id: number,
+  storage: Pick<StorageClient, 'stat' | 'deleteObject'>,
+  options: ReadableOptions,
+): Promise<DocumentResponse | 'not-found' | 'already-available' | 'upload-missing' | 'quota-exceeded'> {
+  const row = await load(db, scope, id)
+  if (!row || row.createdById !== scope.userId) return 'not-found'
+  if (!(await canRead(db, scope, row.targetType, row.targetId, options))) return 'not-found'
+  if (row.status === 'available') return 'already-available'
+
+  const key = documentKey(scope.organizationId, id)
+  const stored = await storage.stat(key)
+  if (!stored) return 'upload-missing'
+
+  const outcome = await db.transaction(async (tx) => {
+    await tx
+      .select({ id: organizations.id })
+      .from(organizations)
+      .where(eq(organizations.id, scope.organizationId))
+      .for('update')
+    const [current] = await tx
+      .select({ status: documents.status })
+      .from(documents)
+      .where(and(eq(documents.id, id), eq(documents.organizationId, scope.organizationId)))
+    if (!current) return 'not-found' as const
+    if (current.status === 'available') return 'already-available' as const
+    if ((await storedBytes(tx, scope.organizationId)) + stored.size > DOCUMENT_QUOTA_BYTES) {
+      return 'quota-exceeded' as const
+    }
+    await tx
+      .update(documents)
+      .set({ status: 'available', confirmedAt: new Date(), sizeBytes: stored.size })
+      .where(and(eq(documents.id, id), eq(documents.organizationId, scope.organizationId)))
+    await recordActivity(tx, scope, {
+      record: { type: row.targetType, id: row.targetId },
+      action: 'document_attached',
+      documentName: row.name,
+    })
+    return 'confirmed' as const
+  })
+
+  if (outcome === 'quota-exceeded') {
+    await storage.deleteObject(key)
+    return outcome
+  }
+  if (outcome !== 'confirmed') return outcome
+  return responseOf(db, scope, id)
+}
+
+// The stored file and where it lives, for the route to sign. A link has no stored object, a pending file has none
+// yet, and a file of a target the caller cannot read is not there.
+export async function getDownloadable(
+  db: Database,
+  scope: Scope,
+  id: number,
+  options: ReadableOptions,
+): Promise<{ document: DocumentResponse; key: string } | 'not-found'> {
+  const row = await load(db, scope, id)
+  if (!row || row.kind !== 'file' || row.status !== 'available') return 'not-found'
+  if (!(await canRead(db, scope, row.targetType, row.targetId, options))) return 'not-found'
+  return { document: toResponse(row), key: documentKey(scope.organizationId, id) }
+}
+
+// The documents of one record, oldest first. A pending file shows only to who reserved it (flagged by its status);
+// a target the caller cannot read, or of another workspace, is `'not-found'`.
+export async function listDocuments(
+  db: Database,
+  scope: Scope,
+  ref: RecordRef,
+  options: ReadableOptions,
+): Promise<DocumentResponse[] | 'not-found'> {
+  if (!(await targetReadable(db, scope, ref, options))) return 'not-found'
+  const rows = await db
+    .select(columns)
+    .from(documents)
+    .innerJoin(users, eq(users.id, documents.createdByUserId))
+    .innerJoin(
+      target,
+      and(eq(target.id, documents.targetRecordId), eq(target.organizationId, documents.organizationId)),
+    )
+    .where(
+      and(
+        eq(documents.organizationId, scope.organizationId),
+        eq(documents.targetRecordId, ref.id),
+        or(eq(documents.status, 'available'), eq(documents.createdByUserId, scope.userId)),
+      ),
+    )
+    .orderBy(asc(documents.createdAt), asc(documents.id))
+  return rows.map(toResponse)
+}
+
+// What the cross-cutting packages ask of a document. A document is as readable as its target, which only the target
+// type's adapter knows, so the composition root builds this one from them: a document is listed and named only when
+// its target is readable by the caller, and a pending file only to who reserved it (as `listDocuments` does).
+export function createDocumentAdapter(targets: Record<TargetType, RecordAdapter>): RecordAdapter {
+  async function visible(db: Database, scope: Scope, ids: number[]) {
+    if (ids.length === 0) return []
+    const rows = await db
+      .select({ id: documents.id, name: documents.name, targetId: documents.targetRecordId, targetType: target.type })
+      .from(documents)
+      .innerJoin(
+        target,
+        and(eq(target.id, documents.targetRecordId), eq(target.organizationId, documents.organizationId)),
+      )
+      .where(
+        and(
+          eq(documents.organizationId, scope.organizationId),
+          inArray(documents.id, ids),
+          or(eq(documents.status, 'available'), eq(documents.createdByUserId, scope.userId)),
+        ),
+      )
+    const kept: typeof rows = []
+    for (const type of DOCUMENT_TARGET_TYPES) {
+      const ofType = rows.filter((row) => row.targetType === type)
+      if (ofType.length === 0) continue
+      const allowed = await targets[type].readable(db, scope, [...new Set(ofType.map((row) => row.targetId))])
+      kept.push(...ofType.filter((row) => allowed.has(row.targetId)))
+    }
+    return kept
+  }
+  return {
+    async titles(db, scope, ids) {
+      return new Map((await visible(db, scope, ids)).map((row) => [row.id, row.name]))
+    },
+    async readable(db, scope, ids) {
+      return new Set((await visible(db, scope, ids)).map((row) => row.id))
+    },
+  }
+}

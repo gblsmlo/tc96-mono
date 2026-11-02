@@ -1,4 +1,5 @@
 export { type AgendaSeedPeople, seedAgenda } from './agenda'
+export { seedDocuments } from './documents'
 export { type NotesSeedPeople, seedNotes } from './notes'
 export { seedTasks, seedTaskValues } from './tasks'
 export { SEED_PASSWORD, seedUsers } from './users'
