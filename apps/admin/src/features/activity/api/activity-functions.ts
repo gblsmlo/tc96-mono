@@ -2,7 +2,8 @@ import { createServerFn } from '@tanstack/react-start'
 import { getRequestHeader } from '@tanstack/react-start/server'
 import { ACTIVITY_SUBJECT_TYPES } from '@tc96/records/contract/query'
 import { z } from 'zod'
-import { createApiClient, type Settled, serverEnv, settleRead } from '../../core'
+import { type Settled, settleRead } from '../../core'
+import { createApiClient, serverEnv } from '../../core/server'
 
 // The activity trail's server function (ADR-0005 §5): it builds the api client with the request's cookie, and answers
 // `Settled` so the problem's `status` survives the boundary. The barrel exports none of it.

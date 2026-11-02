@@ -1,6 +1,6 @@
 import { createServerFn } from '@tanstack/react-start'
 import { appendResponseHeader, getRequestHeader } from '@tanstack/react-start/server'
-import { serverEnv } from '../../core'
+import { serverEnv } from '../../core/server'
 import { signOut } from './sign-out'
 
 /**

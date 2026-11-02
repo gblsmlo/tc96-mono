@@ -1,4 +1,5 @@
 import type { SavedViewConfiguration } from '@tc96/saved-views/contract/query'
+import { appliedTagId } from '../../saved-views'
 import { type TasksSearch, taskLayouts } from './search'
 
 type TaskSort = NonNullable<TasksSearch['sort']>
@@ -35,11 +36,16 @@ export const tasksSavedView = {
     sort: search.sort ? VIEW_SORTS[search.sort] : null,
     layout: search.layout,
   }),
-  toSearch: (configuration: SavedViewConfiguration, current: TasksSearch): TasksSearch => ({
+  /** `catalog` is the ids of the tags that exist: a stored tag that is not among them is cleared. */
+  toSearch: (
+    configuration: SavedViewConfiguration,
+    current: TasksSearch,
+    catalog?: readonly number[],
+  ): TasksSearch => ({
     ...current,
     archived: 'exclude',
     status: configuration.filters.status,
-    tag: configuration.filters.tagIds?.[0],
+    tag: appliedTagId(configuration.filters.tagIds, catalog),
     q: configuration.filters.search,
     sort: sortOf(configuration.sort),
     layout: taskLayouts.find((layout) => layout === configuration.layout) ?? 'list',

@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import type { CreateNoteInput, UpdateNoteInput } from '@tc96/notes/contract/query'
 import { activityKeys } from '../../activity'
-import { unwrap } from '../../core'
+import { toProblem, unwrap } from '../../core'
 import type { NoteRecord } from './note-record'
 import { createNoteFn, deleteNoteFn, updateNoteFn } from './notes-functions'
 import { notesKeys } from './notes-keys'
@@ -23,13 +23,17 @@ export function useDeleteNote(
   },
 ) {
   const queryClient = useQueryClient()
+  const refreshGone = () =>
+    Promise.all([
+      queryClient.invalidateQueries({ queryKey: notesKeys.detail(id), refetchType: 'none' }),
+      queryClient.invalidateQueries({ queryKey: notesKeys.lists() }),
+    ])
   return useMutation({
     mutationFn: remove,
-    onSuccess: () =>
-      Promise.all([
-        queryClient.invalidateQueries({ queryKey: notesKeys.detail(id), refetchType: 'none' }),
-        queryClient.invalidateQueries({ queryKey: notesKeys.lists() }),
-      ]),
+    onSuccess: refreshGone,
+    // A 404 says the note is already gone (another tab, another session): the lists are out of date too. The note's own
+    // entry is only marked, never refetched, so the page keeps showing its "A nota não existe mais." line (AC-62).
+    onError: (error) => (toProblem(error).status === 404 ? refreshGone() : undefined),
   })
 }
 

@@ -3,7 +3,8 @@ import { getRequestHeader } from '@tanstack/react-start/server'
 import type { MemberResponse } from '@tc96/workspaces/contract'
 import { memberParams, memberRoleInput } from '@tc96/workspaces/contract/query'
 import { z } from 'zod'
-import { createApiClient, type Settled, serverEnv, settle } from '../../core'
+import { type Settled, settle } from '../../core'
+import { createApiClient, serverEnv } from '../../core/server'
 
 // The members' server functions (ADR-0005 §5). The api decides who may act on whom (AC-22, AC-55); the admin only
 // validates the shape. There is no delete: a member is archived, never removed (AC-19).

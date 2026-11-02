@@ -1,8 +1,9 @@
 import { createServerFn } from '@tanstack/react-start'
 import { getRequestHeader } from '@tanstack/react-start/server'
-import { z } from 'zod'
-import { type ApiClient, createApiClient, type Settled, serverEnv, settle } from '../../core'
+import { type Settled, settle } from '../../core'
+import { type ApiClient, createApiClient, serverEnv } from '../../core/server'
 import { type AppContext, type AppSession, resolveAppContext, resolveOnboarding } from '../guards'
+import { guardInput } from './guard-input'
 
 /**
  * The caller's user and access decision, read from the api with the request's cookie. A 401 on either read is
@@ -24,7 +25,7 @@ export async function readAppSession(api: ApiClient): Promise<Settled<AppSession
  * The path is the one the user asked for, so login can bring them back to it.
  */
 export const getAppContextFn = createServerFn({ method: 'GET' })
-  .validator(z.object({ path: z.string() }))
+  .validator(guardInput)
   .handler(async ({ data }): Promise<Settled<AppContext>> => {
     const env = serverEnv()
     const session = await readAppSession(createApiClient(getRequestHeader('cookie'), env.API_URL))
@@ -37,7 +38,7 @@ export const getAppContextFn = createServerFn({ method: 'GET' })
  * (login, workspace home, no-access) otherwise. A read failure travels as data, like `getAppContextFn`.
  */
 export const getOnboardingFn = createServerFn({ method: 'GET' })
-  .validator(z.object({ path: z.string() }))
+  .validator(guardInput)
   .handler(async ({ data }): Promise<Settled<null>> => {
     const env = serverEnv()
     const session = await readAppSession(createApiClient(getRequestHeader('cookie'), env.API_URL))

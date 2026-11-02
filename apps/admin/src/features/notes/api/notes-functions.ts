@@ -3,7 +3,8 @@ import { getRequestHeader } from '@tanstack/react-start/server'
 import type { CreateNoteBody, UpdateNoteBody } from '@tc96/notes/contract'
 import { createNoteInput, listNotesQuery, noteParams, updateNoteInput } from '@tc96/notes/contract/query'
 import { z } from 'zod'
-import { createApiClient, type Settled, serverEnv, settle, settleRead } from '../../core'
+import { type Settled, settle, settleRead } from '../../core'
+import { createApiClient, serverEnv } from '../../core/server'
 import type { NoteRecord } from './note-record'
 
 // The notes' server functions: the admin's only door to the api for note data (ADR-0005 §5). Each validates its own

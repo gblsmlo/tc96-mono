@@ -4,7 +4,7 @@ import { createMemoryHistory, createRootRoute, createRoute, createRouter, Router
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import type { AgendaResponse } from '@tc96/agenda/contract'
 import type { SavedViewResponse } from '@tc96/saved-views/contract'
-import { createSavedViewInput, readConfiguration } from '@tc96/saved-views/contract/query'
+import { createSavedViewInput, readConfiguration, type SavedViewConfiguration } from '@tc96/saved-views/contract/query'
 import type { TagResponse } from '@tc96/tags/contract'
 import { AgendaPage, agendaKeys, agendaListQueryOptions, agendaSearch, agendaWindow } from '../src/features/agenda'
 import { agendaSavedView } from '../src/features/agenda/route/saved-view'
@@ -145,7 +145,7 @@ describe('the tag filter on the agenda (C159, AC-41)', () => {
     expect(await screen.findByRole('link', { name: 'Almoço' })).toBeTruthy()
 
     change(await control('Filtrar por tag'), '1')
-    await waitFor(() => expect(screen.queryByRole('link', { name: 'Almoço' })).toBeNull())
+    await waitFor(() => expect(taskTitles()).not.toContain('Almoço'))
     expect(screen.getByRole('link', { name: 'Reunião' })).toBeTruthy()
     expect(searchOf(router)).toMatchObject({ month: '2026-11', tag: 1 })
 
@@ -183,7 +183,7 @@ describe('the tag filter on the agenda (C159, AC-41)', () => {
     await waitFor(() => expect(optionLabels(screen.getByLabelText('Visões salvas'))).toContain('Clientes'))
     change(screen.getByLabelText('Visões salvas'), '4')
     await waitFor(() => expect(searchOf(router)).toMatchObject({ month: '2026-11', tag: 1 }))
-    await waitFor(() => expect(screen.queryByRole('link', { name: 'Almoço' })).toBeNull())
+    await waitFor(() => expect(taskTitles()).not.toContain('Almoço'))
   })
 })
 
@@ -239,6 +239,32 @@ describe('saved views on the task list (C160, AC-43)', () => {
     await waitFor(() => expect(searchOf(router).tag).toBeUndefined())
     expect(searchOf(router)).toMatchObject({ offset: 0, archived: 'exclude', layout: 'list' })
     expect(searchOf(router).status).toBeUndefined()
+  })
+
+  test('C227: applying a view whose tag was deleted leaves no ?tag=, shows "Todas" and lists what its other filters match', async () => {
+    const GONE = 9
+    const views = fakeSavedViewsApi([
+      view({ id: 1, name: 'Tag apagada', configuration: { filters: { tagIds: [GONE] }, sort: null, layout: 'list' } }),
+    ])
+    const fake = fakeTasksApi({ tasks: TASKS, taggedWith: TAGGED })
+    const { router } = renderTasks({
+      api: fake.api,
+      tags: CATALOG,
+      savedViews: views.api,
+      path: `/${SLUG}/tasks?tag=2`,
+    })
+    await waitFor(() => expect(optionLabels(screen.getByLabelText('Visões salvas'))).toContain('Tag apagada'))
+    await waitFor(() => expect(taskTitles()).toEqual(['Revisar contrato']))
+
+    change(screen.getByLabelText('Visões salvas'), '1')
+
+    await waitFor(() => expect(searchOf(router).tag).toBeUndefined())
+    expect('tag' in searchOf(router)).toBe(false)
+    const filter = (await control('Filtrar por tag')) as HTMLSelectElement
+    expect(filter.value).toBe('')
+    expect(filter.options[filter.selectedIndex]?.text).toBe('Todas')
+    await waitFor(() => expect(taskTitles()).toHaveLength(3))
+    expect(fake.calls.list.some((call) => (call as { tag?: number }).tag === GONE)).toBe(false)
   })
 
   test('a name that is empty is refused in pt-BR before any request', async () => {
@@ -387,6 +413,16 @@ describe('the mapping between search params and a stored configuration (AC-43)',
       offset: 0,
     })
     expect(tasksSavedView.toConfiguration(applied)).toEqual(configuration)
+  })
+
+  test('a stored tag that is not in the catalog is cleared, and kept while there is no catalog to say (C227)', () => {
+    const stored: SavedViewConfiguration = { filters: { tagIds: [9] }, sort: null, layout: 'list' }
+    const empty = tasksSearchSchema.parse({})
+    expect(tasksSavedView.toSearch(stored, empty, [1, 2]).tag).toBeUndefined()
+    expect(tasksSavedView.toSearch(stored, empty, [1, 9]).tag).toBe(9)
+    expect(tasksSavedView.toSearch(stored, empty).tag).toBe(9)
+    expect(agendaSavedView.toSearch(stored, { month: '2026-11' }, [1, 2]).tag).toBeUndefined()
+    expect(agendaSavedView.toSearch(stored, { month: '2026-11' }, [9]).tag).toBe(9)
   })
 
   test('a stored sort or layout the list does not know falls back to the default one', () => {

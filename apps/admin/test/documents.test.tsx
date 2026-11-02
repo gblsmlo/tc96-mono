@@ -2,7 +2,7 @@ import { afterEach, describe, expect, spyOn, test } from 'bun:test'
 import { QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import type { DocumentResponse, ReservedDocumentResponse } from '@tc96/documents/contract'
-import { ApiProblemError, type Problem } from '../src/features/core'
+import { ApiProblemError, coreMessages, type Problem } from '../src/features/core'
 import {
   documentKeys,
   type DocumentsApi,
@@ -441,7 +441,6 @@ describe('removing a document (C214, AC-63, AC-34)', () => {
 
     expect(await screen.findByText(/Arquivos indisponíveis/)).toBeTruthy()
     expect(screen.getByText('contrato.pdf')).toBeTruthy()
-    expect(screen.queryByText('English title')).toBeNull()
   })
 
   test('a 502 shows the retry message, keeps the row, and a second try that answers 204 removes it', async () => {
@@ -483,6 +482,61 @@ describe('removing a document (C214, AC-63, AC-34)', () => {
     await remove()
 
     expect(await screen.findByText('Sem permissão')).toBeTruthy()
+  })
+
+  test('C226: a 404 shows "O documento não existe mais.", and it is still there after the list refetch drops the row', async () => {
+    const fake = fakeDocumentsApi({ documents: [makeDocument()] })
+    // Someone else removed it first: the api answers 404 and the list no longer holds it.
+    const api: DocumentsApi = {
+      ...fake.api,
+      remove: async (id) => {
+        await fake.api.remove(id)
+        throw new ApiProblemError(problem(404))
+      },
+    }
+    renderRemovable(api, ME)
+
+    await remove()
+
+    expect(await screen.findByText('Nenhum documento ainda.')).toBeTruthy()
+    expect(screen.queryByText('contrato.pdf')).toBeNull()
+    expect(screen.getByText('O documento não existe mais.')).toBeTruthy()
+    expect(fake.calls.filter((call) => call[0] === 'list').length).toBeGreaterThan(1)
+    expect(screen.queryByText('English title')).toBeNull()
+  })
+
+  test('the next removal clears the 404 line', async () => {
+    const fake = fakeDocumentsApi({ documents: [makeDocument(), makeDocument({ id: 2, name: 'outro.pdf' })] })
+    const api: DocumentsApi = {
+      ...fake.api,
+      remove: async (id) => {
+        await fake.api.remove(id)
+        if (id === 1) throw new ApiProblemError(problem(404))
+      },
+    }
+    renderRemovable(api, ME)
+
+    await remove()
+    expect(await screen.findByText('O documento não existe mais.')).toBeTruthy()
+    fireEvent.click(await screen.findByRole('button', { name: 'Remover outro.pdf' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Confirmar remoção' }))
+
+    expect(await screen.findByText('Nenhum documento ainda.')).toBeTruthy()
+    expect(screen.queryByText('O documento não existe mais.')).toBeNull()
+  })
+})
+
+describe('too many uploads in progress (AC-33, L6.1)', () => {
+  test('a 409 upload-limit says to finish or wait, and is not the generic 409 line', async () => {
+    const fake = fakeDocumentsApi({ refuse: { on: 'reserve', problem: problem(409, 'upload-limit') } })
+    renderGroup(fake.api)
+
+    await pickFile()
+
+    expect(await screen.findByText(/Há envios demais em andamento/)).toBeTruthy()
+    expect(screen.queryByText(coreMessages.status[409] ?? '')).toBeNull()
+    expect(screen.queryByText('English title')).toBeNull()
+    expect(fake.calls.some((call) => call[0] === 'put')).toBe(false)
   })
 })
 

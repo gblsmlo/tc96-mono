@@ -1,7 +1,8 @@
 import { coreMessages, type ProblemMessages } from '../../core'
 
 /**
- * pt-BR for a documents call the api refused. The code decides first (`quota-exceeded`, `upload-missing`), then the
+ * pt-BR for a documents call the api refused. The code decides first (`quota-exceeded`, `upload-missing`,
+ * `upload-limit`: too many uploads in progress, which is not the generic 409), then the
  * field a 422 names, then the status. The api's English `title` never shows (ADR-0005 §6).
  */
 export const documentMessages = {
@@ -17,6 +18,7 @@ export const documentMessages = {
     'upload-missing': 'Envio não concluído. O arquivo não chegou ao armazenamento: envie de novo.',
     'storage-failed': 'Não foi possível enviar o arquivo. Tente de novo.',
     'already-available': 'Este arquivo já foi enviado.',
+    'upload-limit': 'Há envios demais em andamento. Conclua os envios pendentes ou aguarde e tente de novo.',
   },
 } as const satisfies ProblemMessages
 
