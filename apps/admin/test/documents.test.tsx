@@ -9,6 +9,7 @@ import {
   DocumentsApiProvider,
   DocumentsRecordGroup,
   type DocumentTarget,
+  RemoveDocumentAction,
   uploadDocumentFile,
 } from '../src/features/documents'
 import { testQueryClient } from './tasks-fixtures'
@@ -39,7 +40,10 @@ const makeDocument = (fields: Partial<DocumentResponse> = {}): DocumentResponse 
   ...fields,
 })
 
-type Refusal = { on: 'list' | 'reserve' | 'put' | 'confirm' | 'attachLink' | 'download'; problem: Problem }
+type Refusal = {
+  on: 'list' | 'reserve' | 'put' | 'confirm' | 'attachLink' | 'download' | 'remove'
+  problem: Problem
+}
 
 /** An in-memory api that keeps state as the api does: a reserve adds a `pending` row, a confirm makes it available. */
 function fakeDocumentsApi(state: { documents?: DocumentResponse[]; refuse?: Refusal } = {}) {
@@ -90,6 +94,11 @@ function fakeDocumentsApi(state: { documents?: DocumentResponse[]; refuse?: Refu
       calls.push(['download', id])
       refuse('download')
       return { url: `https://r2.test/get/${id}` }
+    },
+    remove: async (id) => {
+      calls.push(['remove', id])
+      refuse('remove')
+      documents = documents.filter((document) => document.id !== id)
     },
   }
   return { api, calls, names: () => documents.filter((d) => d.status === 'available').map((d) => d.name) }
@@ -366,7 +375,145 @@ describe('a link (C154, AC-35)', () => {
   })
 })
 
+describe('removing a document (C214, AC-63, AC-34)', () => {
+  const ME = 1
+  const OTHER = 2
+
+  function renderRemovable(api: DocumentsApi, viewerId: number) {
+    const client = testQueryClient()
+    const view = render(
+      <QueryClientProvider client={client}>
+        <DocumentsApiProvider api={api}>
+          <DocumentsRecordGroup
+            rowAction={(document) => <RemoveDocumentAction document={document} viewerId={viewerId} />}
+            target={TARGET}
+          />
+        </DocumentsApiProvider>
+      </QueryClientProvider>,
+    )
+    return { ...view, client }
+  }
+  const remove = async () => {
+    fireEvent.click(await screen.findByRole('button', { name: 'Remover contrato.pdf' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Confirmar remoção' }))
+  }
+
+  test('the uploader confirms, then the document leaves the group', async () => {
+    const fake = fakeDocumentsApi({ documents: [makeDocument()] })
+    renderRemovable(fake.api, ME)
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Remover contrato.pdf' }))
+    expect(await screen.findByText('Remover este documento?')).toBeTruthy()
+    expect(fake.calls.some((call) => call[0] === 'remove')).toBe(false)
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmar remoção' }))
+
+    expect(await screen.findByText('Nenhum documento ainda.')).toBeTruthy()
+    expect(fake.calls.filter((call) => call[0] === 'remove')).toEqual([['remove', 1]])
+  })
+
+  test('declining the confirmation sends nothing', async () => {
+    const fake = fakeDocumentsApi({ documents: [makeDocument()] })
+    renderRemovable(fake.api, ME)
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Remover contrato.pdf' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Manter documento' }))
+
+    expect(fake.calls.some((call) => call[0] === 'remove')).toBe(false)
+    expect(screen.getByText('contrato.pdf')).toBeTruthy()
+  })
+
+  test('another member has no "Remover"', async () => {
+    const fake = fakeDocumentsApi({ documents: [makeDocument()] })
+    renderRemovable(fake.api, OTHER)
+
+    expect(await screen.findByText('contrato.pdf')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /Remover/ })).toBeNull()
+  })
+
+  test('a 503 says files are unavailable and the row stays', async () => {
+    const fake = fakeDocumentsApi({
+      documents: [makeDocument()],
+      refuse: { on: 'remove', problem: problem(503, 'storage-unavailable') },
+    })
+    renderRemovable(fake.api, ME)
+
+    await remove()
+
+    expect(await screen.findByText(/Arquivos indisponíveis/)).toBeTruthy()
+    expect(screen.getByText('contrato.pdf')).toBeTruthy()
+    expect(screen.queryByText('English title')).toBeNull()
+  })
+
+  test('a 502 shows the retry message, keeps the row, and a second try that answers 204 removes it', async () => {
+    const state = {
+      documents: [makeDocument()],
+      refuse: { on: 'remove', problem: problem(502, 'storage-failed') } as Refusal | undefined,
+    }
+    const fake = fakeDocumentsApi(state)
+    renderRemovable(fake.api, ME)
+
+    await remove()
+    expect(await screen.findByText('Não foi possível remover, tente de novo.')).toBeTruthy()
+    expect(screen.getByText('contrato.pdf')).toBeTruthy()
+
+    state.refuse = undefined
+    await remove()
+
+    expect(await screen.findByText('Nenhum documento ainda.')).toBeTruthy()
+    expect(fake.calls.filter((call) => call[0] === 'remove')).toEqual([
+      ['remove', 1],
+      ['remove', 1],
+    ])
+  })
+
+  test('a 500 shows the same retry message and keeps the row', async () => {
+    const fake = fakeDocumentsApi({ documents: [makeDocument()], refuse: { on: 'remove', problem: problem(500) } })
+    renderRemovable(fake.api, ME)
+
+    await remove()
+
+    expect(await screen.findByText('Não foi possível remover, tente de novo.')).toBeTruthy()
+    expect(screen.getByText('contrato.pdf')).toBeTruthy()
+  })
+
+  test('a 403 shows the permission surface', async () => {
+    const fake = fakeDocumentsApi({ documents: [makeDocument()], refuse: { on: 'remove', problem: problem(403) } })
+    renderRemovable(fake.api, ME)
+
+    await remove()
+
+    expect(await screen.findByText('Sem permissão')).toBeTruthy()
+  })
+})
+
 describe('the keys (I39)', () => {
+  test('a removal invalidates that target list and the activity, and no other target list (I53)', async () => {
+    const fake = fakeDocumentsApi({ documents: [makeDocument()] })
+    const client = testQueryClient()
+    render(
+      <QueryClientProvider client={client}>
+        <DocumentsApiProvider api={fake.api}>
+          <DocumentsRecordGroup
+            rowAction={(document) => <RemoveDocumentAction document={document} viewerId={1} />}
+            target={TARGET}
+          />
+        </DocumentsApiProvider>
+      </QueryClientProvider>,
+    )
+    const other = documentKeys.list({ type: 'agenda_entry', id: 9 })
+    client.setQueryData(other, [])
+    client.setQueryData(['activity', 'task', 1], [])
+    const stale = (key: readonly unknown[]) => client.getQueryState(key)?.isInvalidated
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Remover contrato.pdf' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Confirmar remoção' }))
+    await screen.findByText('Nenhum documento ainda.')
+
+    expect(stale(['activity', 'task', 1])).toBe(true)
+    expect(stale(other)).toBe(false)
+    expect(fake.calls.filter((call) => call[0] === 'list').length).toBe(2)
+  })
+
   test('document keys are rooted [documents] and include the target', () => {
     expect(documentKeys.list({ type: 'task', id: 1 })).toEqual(['documents', 'list', 'task', 1])
     expect(documentKeys.list({ type: 'agenda_entry', id: 1 })).not.toEqual(documentKeys.list({ type: 'task', id: 1 }))

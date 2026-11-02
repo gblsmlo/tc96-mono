@@ -3,4 +3,5 @@ export { type DocumentsApi, DocumentsApiProvider, serverDocumentsApi } from './a
 export { documentKeys } from './api/documents-keys'
 export { uploadDocumentFile } from './api/upload-document-file'
 export { DocumentsRecordGroup } from './components/documents-record-group'
+export { RemoveDocumentAction } from './components/remove-document-action'
 export type { DocumentTarget } from './lib/target'

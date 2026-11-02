@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { DocumentsRecordGroup } from '../../../../features/documents'
+import { DocumentsRecordGroup, RemoveDocumentAction } from '../../../../features/documents'
 import { loadTask, TaskNotFound, TaskPage } from '../../../../features/tasks'
 
 // An unknown, foreign or unreadable id is not-found, with a link back to the list (AC-13, AC-25, AC-47). The record
@@ -16,7 +16,12 @@ function Task() {
   return (
     <TaskPage
       id={Number(id)}
-      recordGroups={<DocumentsRecordGroup target={{ type: 'task', id: Number(id) }} />}
+      recordGroups={
+        <DocumentsRecordGroup
+          rowAction={(document) => <RemoveDocumentAction document={document} viewerId={user.id} />}
+          target={{ type: 'task', id: Number(id) }}
+        />
+      }
       slug={slug}
       viewerId={user.id}
     />

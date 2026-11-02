@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import type { CreateLinkInput } from '@tc96/documents/contract/query'
+import type { DocumentResponse } from '@tc96/documents/contract'
 import type { DocumentTarget } from '../lib/target'
 import { useDocumentsApi } from './documents-api'
 import { ACTIVITY_KEY_ROOT, documentKeys } from './documents-keys'
@@ -18,6 +19,24 @@ export function useAttachLink(target: DocumentTarget) {
     onSettled: () =>
       Promise.all([
         queryClient.invalidateQueries({ queryKey: documentKeys.list(target) }),
+        queryClient.invalidateQueries({ queryKey: ACTIVITY_KEY_ROOT }),
+      ]),
+  })
+}
+
+/**
+ * Removes a document its uploader attached (AC-63). It settles by invalidating the target's list and the activity:
+ * the `document_removed` event lands on the target's trail (AC-61), and a refusal (404, 403) leaves a list that may
+ * be out of date, so a failure refreshes too. The target comes from the document itself.
+ */
+export function useRemoveDocument() {
+  const api = useDocumentsApi()
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (document: Pick<DocumentResponse, 'id' | 'target'>) => api.remove(document.id),
+    onSettled: (_data, _error, document) =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: documentKeys.list(document.target) }),
         queryClient.invalidateQueries({ queryKey: ACTIVITY_KEY_ROOT }),
       ]),
   })

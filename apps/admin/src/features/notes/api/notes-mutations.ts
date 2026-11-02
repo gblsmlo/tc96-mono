@@ -2,11 +2,35 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import type { CreateNoteInput, UpdateNoteInput } from '@tc96/notes/contract/query'
 import { unwrap } from '../../core'
 import type { NoteRecord } from './note-record'
-import { createNoteFn, updateNoteFn } from './notes-functions'
+import { createNoteFn, deleteNoteFn, updateNoteFn } from './notes-functions'
 import { notesKeys } from './notes-keys'
 
 export type CreateNote = (input: CreateNoteInput) => Promise<NoteRecord>
 export type UpdateNote = (input: UpdateNoteInput) => Promise<NoteRecord>
+export type DeleteNote = () => Promise<void>
+
+/**
+ * The delete write: the note and every list go stale (ADR-0005 §4). The note's own entry is only marked, never
+ * refetched, since its address now answers 404 and the page is about to leave it; the lists refetch when next
+ * shown. Navigating to the list belongs to the `mutate` call (TSQ-MUT-03). The write is a parameter so a test can
+ * replace the server function.
+ */
+export function useDeleteNote(
+  id: number,
+  remove: DeleteNote = async () => {
+    unwrap(await deleteNoteFn({ data: { id } }))
+  },
+) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: remove,
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: notesKeys.detail(id), refetchType: 'none' }),
+        queryClient.invalidateQueries({ queryKey: notesKeys.lists() }),
+      ]),
+  })
+}
 
 /**
  * The create write: a new note joins every page of the list, so every list is invalidated, and the callback returns
