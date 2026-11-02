@@ -14,7 +14,8 @@
     "db:migrate": "bun --bun drizzle-kit migrate",
     "db:seed": "bun src/seeds/run.ts",
     "typecheck": "tsc --noEmit",
-    "test": "bun test"
+    "test": "bun test",
+    "test:pg": "TEST_POSTGRES_URL=postgres://postgres:postgres@localhost:5432/postgres bun test test/postgres.test.ts"
   },
   "dependencies": {
     "@tc96/env": "workspace:*",
