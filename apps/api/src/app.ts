@@ -7,6 +7,7 @@ import type { Auth } from '@tc96/auth'
 import type { Database } from '@tc96/database'
 import type { StorageClient } from '@tc96/storage'
 import { agendaModule } from './modules/agenda'
+import { documentsModule } from './modules/documents'
 import { meModule } from './modules/me'
 import { membersModule } from './modules/members'
 import { notesModule } from './modules/notes'
@@ -37,7 +38,7 @@ export type ApiConfig = { webOrigin: string }
  * in `modules/` with its controller (`index.ts`), service (`service.ts`) and model (`model.ts`);
  * what the modules share lives in `utils/`. The database comes from `@tc96/database`.
  */
-export const createApiApp = ({ db, auth, log }: ApiDeps, { webOrigin }: ApiConfig) =>
+export const createApiApp = ({ db, auth, storage, log }: ApiDeps, { webOrigin }: ApiConfig) =>
   new Elysia()
     .use(observability(log))
     // Before cors, so a preflight answered in `onRequest` carries it too: every response is `no-store` (HTTP-CACHE-02).
@@ -98,6 +99,7 @@ export const createApiApp = ({ db, auth, log }: ApiDeps, { webOrigin }: ApiConfi
     .use(membersModule(db, auth))
     .use(agendaModule(db, auth))
     .use(notesModule(db, auth))
+    .use(documentsModule(db, auth, storage))
     .use(tasksModule(db, auth))
     .use(usersModule(db, auth))
 

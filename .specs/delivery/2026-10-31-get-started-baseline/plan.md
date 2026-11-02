@@ -119,9 +119,9 @@ IDs, and writes new tests only where none exist (owner, 2026-11-01).
 | L2j | record links and saved views, with their removal | backend-developer | L2c | `plans/L2j-links-views-repository.md` | merged | [#26](https://github.com/gblsmlo/tc96-mono/pull/26) |
 | L3a † | api conventions, env, auth wiring, CORS, optional storage in the composition root | backend-developer | L2a, L2g | `plans/L3a-api-conventions.md` | merged | [#14](https://github.com/gblsmlo/tc96-mono/pull/14) |
 | L3b † | `workspace` macro and the workspaces, members and me routes | backend-developer | L3a, L2b | `plans/L3b-workspace-routes.md` | merged | [#18](https://github.com/gblsmlo/tc96-mono/pull/18) |
-| L3c | tasks and checklist routes | backend-developer | L3b, L2e | `plans/L3c-tasks-routes.md` | planned | — |
+| L3c | tasks and checklist routes | backend-developer | L3b, L2e | `plans/L3c-tasks-routes.md` | running | — |
 | L3d | agenda and notes routes | backend-developer | L3b, L2f | `plans/L3d-agenda-notes-routes.md` | merged | [#27](https://github.com/gblsmlo/tc96-mono/pull/27) |
-| L3e † | documents routes over the optional storage | backend-developer | L3b, L2h | `plans/L3e-documents-routes.md` | running | — |
+| L3e † | documents routes over the optional storage | backend-developer | L3b, L2h | `plans/L3e-documents-routes.md` | merged | [#34](https://github.com/gblsmlo/tc96-mono/pull/34) |
 | L3f | adapter registry, activity and tags routes | backend-developer | L3c, L3d, L3e, L2i | `plans/L3f-cross-cutting-routes.md` | planned | — |
 | L3i | links and saved-views routes, with removal and rename | backend-developer | L3f, L2j | `plans/L3i-links-views-routes.md` | planned | — |
 | L3g † | document removal: stored object first, then row and event, route | backend-developer | L3e, L3f | `plans/L3g-document-removal.md` | planned | — |
@@ -129,10 +129,10 @@ IDs, and writes new tests only where none exist (owner, 2026-11-01).
 | L4a † | web login and signup islands with the admin redirect rule | frontend-developer | L3a, L1b | `plans/L4a-web-auth.md` | merged | [#15](https://github.com/gblsmlo/tc96-mono/pull/15) |
 | L4b † | admin data flow, guards, auth proxy, logout and page-state surfaces | frontend-developer | L3b, L1b | `plans/L4b-admin-foundation.md` | merged | [#23](https://github.com/gblsmlo/tc96-mono/pull/23) |
 | L4b.1 | fast lane: admin tests never unregister the shared DOM, so any file order passes | frontend-developer | L4b | `plans/L4b.1-admin-test-isolation.md` | merged | [#24](https://github.com/gblsmlo/tc96-mono/pull/24) |
-| L4c | onboarding, no-access, app shell, settings nav, profile, preferences | frontend-developer | L4b | `plans/L4c-admin-shell-onboarding.md` | running | — |
+| L4c | onboarding, no-access, app shell, settings nav, profile, preferences | frontend-developer | L4b | `plans/L4c-admin-shell-onboarding.md` | merged | [#35](https://github.com/gblsmlo/tc96-mono/pull/35) |
 | L4d | workspace, members and tags settings screens | frontend-developer | L4c, L3f | `plans/L4d-workspace-settings.md` | planned | — |
 | L4e | task list and task screens | frontend-developer | L4c, L3c | `plans/L4e-tasks-screens.md` | planned | — |
-| L4f | agenda and notes screens | frontend-developer | L4c, L3d | `plans/L4f-agenda-notes-screens.md` | planned | — |
+| L4f | agenda and notes screens | frontend-developer | L4c, L3d | `plans/L4f-agenda-notes-screens.md` | running | — |
 | L4g | documents group on tasks and agenda entries | frontend-developer | L4e, L4f, L3e | `plans/L4g-documents-group.md` | planned | — |
 | L4h | activity, links and tags groups on records | frontend-developer | L4e, L4f, L3f, L3i | `plans/L4h-activity-links-tags-groups.md` | planned | — |
 | L4i | tag filter and saved views on collections | frontend-developer | L4h, L3i | `plans/L4i-views-tag-filter.md` | planned | — |
