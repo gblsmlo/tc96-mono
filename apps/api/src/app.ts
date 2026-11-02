@@ -11,6 +11,7 @@ import { documentsModule } from './modules/documents'
 import { meModule } from './modules/me'
 import { membersModule } from './modules/members'
 import { notesModule } from './modules/notes'
+import { tasksModule } from './modules/tasks'
 import { usersModule } from './modules/users'
 import { workspacesModule } from './modules/workspaces'
 import { authPlugin } from './utils/auth'
@@ -99,6 +100,7 @@ export const createApiApp = ({ db, auth, storage, log }: ApiDeps, { webOrigin }:
     .use(agendaModule(db, auth))
     .use(notesModule(db, auth))
     .use(documentsModule(db, auth, storage))
+    .use(tasksModule(db, auth))
     .use(usersModule(db, auth))
 
 /**
