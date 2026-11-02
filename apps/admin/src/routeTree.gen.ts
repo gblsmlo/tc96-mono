@@ -18,6 +18,8 @@ import { Route as ApiAuthSplatRouteImport } from './routes/api/auth.$'
 import { Route as AppSlugSettingsIndexRouteImport } from './routes/_app/$slug/settings/index'
 import { Route as AppSlugSettingsPreferencesRouteImport } from './routes/_app/$slug/settings/preferences'
 import { Route as AppSlugSettingsProfileRouteImport } from './routes/_app/$slug/settings/profile'
+import { Route as AppSlugTasksIndexRouteImport } from './routes/_app/$slug/tasks/index'
+import { Route as AppSlugTasksIdRouteImport } from './routes/_app/$slug/tasks/$id'
 
 const AppRoute = AppRouteImport.update({
   id: '/_app',
@@ -64,6 +66,16 @@ const AppSlugSettingsProfileRoute = AppSlugSettingsProfileRouteImport.update({
   path: '/settings/profile',
   getParentRoute: () => AppSlugRoute,
 } as any)
+const AppSlugTasksIndexRoute = AppSlugTasksIndexRouteImport.update({
+  id: '/tasks/',
+  path: '/tasks/',
+  getParentRoute: () => AppSlugRoute,
+} as any)
+const AppSlugTasksIdRoute = AppSlugTasksIdRouteImport.update({
+  id: '/tasks/$id',
+  path: '/tasks/$id',
+  getParentRoute: () => AppSlugRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
@@ -73,7 +85,9 @@ export interface FileRoutesByFullPath {
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/$slug/settings/preferences': typeof AppSlugSettingsPreferencesRoute
   '/$slug/settings/profile': typeof AppSlugSettingsProfileRoute
+  '/$slug/tasks/$id': typeof AppSlugTasksIdRoute
   '/$slug/settings/': typeof AppSlugSettingsIndexRoute
+  '/$slug/tasks/': typeof AppSlugTasksIndexRoute
 }
 export interface FileRoutesByTo {
   '/no-access': typeof NoAccessRoute
@@ -83,7 +97,9 @@ export interface FileRoutesByTo {
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/$slug/settings/preferences': typeof AppSlugSettingsPreferencesRoute
   '/$slug/settings/profile': typeof AppSlugSettingsProfileRoute
+  '/$slug/tasks/$id': typeof AppSlugTasksIdRoute
   '/$slug/settings': typeof AppSlugSettingsIndexRoute
+  '/$slug/tasks': typeof AppSlugTasksIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -95,7 +111,9 @@ export interface FileRoutesById {
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/_app/$slug/settings/preferences': typeof AppSlugSettingsPreferencesRoute
   '/_app/$slug/settings/profile': typeof AppSlugSettingsProfileRoute
+  '/_app/$slug/tasks/$id': typeof AppSlugTasksIdRoute
   '/_app/$slug/settings/': typeof AppSlugSettingsIndexRoute
+  '/_app/$slug/tasks/': typeof AppSlugTasksIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -107,7 +125,9 @@ export interface FileRouteTypes {
     | '/api/auth/$'
     | '/$slug/settings/preferences'
     | '/$slug/settings/profile'
+    | '/$slug/tasks/$id'
     | '/$slug/settings/'
+    | '/$slug/tasks/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/no-access'
@@ -117,7 +137,9 @@ export interface FileRouteTypes {
     | '/api/auth/$'
     | '/$slug/settings/preferences'
     | '/$slug/settings/profile'
+    | '/$slug/tasks/$id'
     | '/$slug/settings'
+    | '/$slug/tasks'
   id:
     | '__root__'
     | '/_app'
@@ -128,7 +150,9 @@ export interface FileRouteTypes {
     | '/api/auth/$'
     | '/_app/$slug/settings/preferences'
     | '/_app/$slug/settings/profile'
+    | '/_app/$slug/tasks/$id'
     | '/_app/$slug/settings/'
+    | '/_app/$slug/tasks/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -203,19 +227,37 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSlugSettingsProfileRouteImport
       parentRoute: typeof AppSlugRoute
     }
+    '/_app/$slug/tasks/': {
+      id: '/_app/$slug/tasks/'
+      path: '/tasks'
+      fullPath: '/$slug/tasks/'
+      preLoaderRoute: typeof AppSlugTasksIndexRouteImport
+      parentRoute: typeof AppSlugRoute
+    }
+    '/_app/$slug/tasks/$id': {
+      id: '/_app/$slug/tasks/$id'
+      path: '/tasks/$id'
+      fullPath: '/$slug/tasks/$id'
+      preLoaderRoute: typeof AppSlugTasksIdRouteImport
+      parentRoute: typeof AppSlugRoute
+    }
   }
 }
 
 interface AppSlugRouteChildren {
   AppSlugSettingsPreferencesRoute: typeof AppSlugSettingsPreferencesRoute
   AppSlugSettingsProfileRoute: typeof AppSlugSettingsProfileRoute
+  AppSlugTasksIdRoute: typeof AppSlugTasksIdRoute
   AppSlugSettingsIndexRoute: typeof AppSlugSettingsIndexRoute
+  AppSlugTasksIndexRoute: typeof AppSlugTasksIndexRoute
 }
 
 const AppSlugRouteChildren: AppSlugRouteChildren = {
   AppSlugSettingsPreferencesRoute: AppSlugSettingsPreferencesRoute,
   AppSlugSettingsProfileRoute: AppSlugSettingsProfileRoute,
+  AppSlugTasksIdRoute: AppSlugTasksIdRoute,
   AppSlugSettingsIndexRoute: AppSlugSettingsIndexRoute,
+  AppSlugTasksIndexRoute: AppSlugTasksIndexRoute,
 }
 
 const AppSlugRouteWithChildren =
