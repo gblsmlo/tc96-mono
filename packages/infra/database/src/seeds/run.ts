@@ -6,6 +6,7 @@ import { seedAgenda } from './agenda'
 import { seedNotes } from './notes'
 import { seedTags } from './tags'
 import { SEED_PASSWORD, seedUsers } from './users'
+import { seedTasks } from './tasks'
 import { seedWorkspace } from './workspaces'
 
 // Empties every table, then seeds. NODE_ENV defaults to production, so an unset shell is refused.
@@ -19,5 +20,6 @@ const workspace = await seedWorkspace(db)
 await seedAgenda(db, workspace)
 await seedNotes(db, workspace)
 await seedTags(db, workspace.organizationId)
+await seedTasks(db, workspace)
 await db.$client.close()
 console.log(`seed applied: every user signs in with its email and the password ${SEED_PASSWORD}`)
