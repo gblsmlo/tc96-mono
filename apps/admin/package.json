@@ -22,6 +22,7 @@
     "@tc96/helpers": "workspace:*",
     "@tc96/notes": "workspace:*",
     "@tc96/patterns": "workspace:*",
+    "@tc96/tags": "workspace:*",
     "@tc96/tasks": "workspace:*",
     "@tc96/ui": "workspace:*",
     "@tc96/users": "workspace:*",
