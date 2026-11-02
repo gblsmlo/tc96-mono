@@ -1,3 +1,4 @@
+import { existsSync, mkdirSync, renameSync, rmSync } from 'node:fs'
 import { PGlite } from '@electric-sql/pglite'
 import { SQL } from 'bun'
 import { drizzle } from 'drizzle-orm/pglite'
@@ -9,11 +10,70 @@ import { members, organizations, users } from './schemas'
 
 const migrationsFolder = `${import.meta.dir}/../drizzle`
 
+// The migrated data directory. Running every migration costs about 2 s of CPU (far more when every package's suite
+// boots one at once), loading the dump of its result a fraction of that. The dump is a file named by a hash of the
+// migrations and PGlite's version, so a changed migration builds a new one and no stale template is ever loaded; one
+// process builds it (a lock directory), the others wait for the file. Only the immutable dump is shared: every
+// database loads its own copy, so a row written in one never reaches another.
+const cacheDir = `${import.meta.dir}/../node_modules/.cache/tc96-pglite`
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+
+async function templateKey() {
+  const hash = new Bun.CryptoHasher('sha256')
+  const pglite = (await Bun.file(
+    Bun.fileURLToPath(import.meta.resolve('@electric-sql/pglite/package.json')),
+  ).json()) as {
+    version: string
+  }
+  hash.update(pglite.version)
+  const files = [...new Bun.Glob('**/*').scanSync({ cwd: migrationsFolder })].sort()
+  for (const file of files) hash.update(`${file}\0`).update(await Bun.file(`${migrationsFolder}/${file}`).bytes())
+  return hash.digest('hex').slice(0, 16)
+}
+
+async function buildTemplate(path: string) {
+  const client = new PGlite()
+  await migrate(drizzle({ client, schema, casing: 'snake_case' }), { migrationsFolder })
+  const dump = await client.dumpDataDir('none')
+  await client.close()
+  const partial = `${path}.${process.pid}.partial`
+  await Bun.write(partial, dump)
+  renameSync(partial, path) // atomic: a reader sees the whole file or none
+}
+
+async function ensureTemplate(path: string) {
+  const lock = `${path}.lock`
+  mkdirSync(cacheDir, { recursive: true })
+  for (let waited = 0; !existsSync(path); waited += 100) {
+    try {
+      mkdirSync(lock)
+    } catch {
+      // Another process builds it. A lock older than a minute belongs to a process that died: take it over.
+      if (waited >= 60_000) rmSync(lock, { force: true, recursive: true })
+      await sleep(100)
+      continue
+    }
+    try {
+      if (!existsSync(path)) await buildTemplate(path)
+    } finally {
+      rmSync(lock, { force: true, recursive: true })
+    }
+  }
+}
+
+let template: Promise<Blob> | undefined
+const migratedTemplate = () =>
+  (template ??= (async () => {
+    const path = `${cacheDir}/${await templateKey()}.tar`
+    await ensureTemplate(path)
+    return new Blob([await Bun.file(path).arrayBuffer()])
+  })())
+
 // PGlite built from the migrations, so a test runs the same SQL the deploy runs.
 export async function createTestDb() {
-  const db = drizzle({ client: new PGlite(), schema, casing: 'snake_case' })
-  await migrate(db, { migrationsFolder })
-  return db
+  const loadDataDir = await migratedTemplate()
+  const client = await PGlite.create({ loadDataDir })
+  return drizzle({ client, schema, casing: 'snake_case' })
 }
 
 export type WorkspaceFixture = {
