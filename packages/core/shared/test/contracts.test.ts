@@ -294,6 +294,8 @@ describe('I47: a vocabulary the database also declares is the same list', () => 
     // A subset of the record types, so no enum declares it; `satisfies` pins its members to RECORD_TYPES.
     ACTIVITY_SUBJECT_TYPES: null,
     TAGGABLE_RECORD_TYPES: null,
+    // Also a subset of the record types.
+    DOCUMENT_TARGET_TYPES: null,
     // A subset of the record types too, pinned the same way.
     LINKABLE_TYPES: null,
     ACTIVITY_ACTIONS: null,

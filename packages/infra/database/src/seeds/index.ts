@@ -1,4 +1,5 @@
 export { type AgendaSeedPeople, seedAgenda } from './agenda'
+export { seedDocuments } from './documents'
 export { type LinksSeedPeople, seedLinks } from './links'
 export { type NotesSeedPeople, seedNotes } from './notes'
 export { type SavedViewsSeedPeople, seedSavedViews } from './savedViews'

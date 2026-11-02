@@ -28,6 +28,9 @@ Under `{ workspace: true }`:
 
 ### Must hold
 
+- A saved view's `tagIds` are re-checked against the caller's workspace before use, and `sort.field` maps to a fixed set
+  of columns, never used raw; link titles are asked only for ids already filtered through `readable`, per type — G3 of
+  L2j (owner, 2026-11-01)
 - Links shown only to who reads both ends; made and removed only by such a member — AC-42, AC-64
 - Linkable types `task`, `agenda_entry` — AC-42
 - A saved view is listed, renamed and deleted only by its owner; another member gets 404 — AC-43, AC-65
