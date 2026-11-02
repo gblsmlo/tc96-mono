@@ -15,6 +15,20 @@
       "when": 1793293653470,
       "tag": "0001_auth",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1793584827586,
+      "tag": "0002_organizations",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1793584832544,
+      "tag": "0003_app_role",
+      "breakpoints": true
     }
   ]
 }

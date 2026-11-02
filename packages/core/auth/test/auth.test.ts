@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
-import { accounts, sessions, users } from '@tc96/database/schemas'
+import { accounts, members, organizations, sessions, users } from '@tc96/database/schemas'
 import { createTestDb } from '@tc96/database/testing'
 import { eq } from 'drizzle-orm'
 import { createAuth } from '../src'
@@ -44,5 +44,26 @@ describe('createAuth', () => {
     const res = await auth.api.signInEmail({ body: { email: ada.email, password: 'wrong password' }, asResponse: true })
     expect(res.status).toBe(401)
     expect(await auth.api.getSession({ headers: new Headers() })).toBeNull()
+  })
+
+  test('creates an organization with its owner and activates it on the session, as integer ids', async () => {
+    const res = await auth.api.signInEmail({ body: { email: ada.email, password: ada.password }, asResponse: true })
+    const cookie = res.headers.get('set-cookie')
+    if (!cookie) throw new Error('setup: no session cookie')
+    const headers = new Headers({ cookie })
+
+    const created = await auth.api.createOrganization({ body: { name: 'Lovelace Ltd', slug: 'lovelace' }, headers })
+    const [org] = await db.select().from(organizations).where(eq(organizations.slug, 'lovelace'))
+    expect(org?.id).toBe(Number(created?.id))
+    const [member] = await db
+      .select()
+      .from(members)
+      .where(eq(members.organizationId, org?.id ?? 0))
+    expect(member).toMatchObject({ userId: 1, role: 'owner' })
+
+    await auth.api.setActiveOrganization({ body: { organizationId: created?.id ?? '' }, headers })
+    const session = await auth.api.getSession({ headers })
+    expect(Number(session?.session.activeOrganizationId)).toBe(org?.id ?? 0)
+    expect(await db.$count(sessions, eq(sessions.activeOrganizationId, org?.id ?? 0))).toBe(1)
   })
 })
