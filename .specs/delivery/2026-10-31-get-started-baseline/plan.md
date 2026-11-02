@@ -87,6 +87,8 @@ A cross-cutting layer that needs a record-type constant (I04 bans the literals i
 `packages/core/records/src/contract/query.ts` (as `ACTIVITY_SUBJECT_TYPES` was), with its parity row (owner, 2026-10-31,
 L2h gap).
 An admin layer that adds routes also owns the generated `apps/admin/src/routeTree.gen.ts` (owner, 2026-10-31).
+An admin layer that fills a record page's slot (record group, row action) also owns the mount lines in that record's
+`apps/admin/src/routes/_app/$slug/<collection>/$id.tsx` (owner, 2026-11-02, after the L4g review).
 An api layer that adds modules also owns their import and `.use(...)` lines in `apps/api/src/app.ts` (owner, 2026-11-01,
 after the L3d review).
 Faster cycles (owner, 2026-11-01): before review, G1 and G2 run on the packages the layer changed (lint over the whole
