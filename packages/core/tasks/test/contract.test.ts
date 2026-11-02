@@ -266,7 +266,8 @@ describe('response (C12)', () => {
 describe('no delete door (AC-27)', () => {
   test('the contract exports no delete schema', async () => {
     const names = [...Object.keys(await import('../src/contract')), ...Object.keys(await import('../src/index'))]
-    expect(names.filter((name) => /delete|remove/i.test(name))).toEqual([])
+    // A task is never removed; the checklist's own item door (AC-29) is the one removal.
+    expect(names.filter((name) => /delete|remove/i.test(name) && name !== 'removeChecklistItem')).toEqual([])
   })
 })
 
