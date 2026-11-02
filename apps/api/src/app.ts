@@ -13,6 +13,8 @@ import { documentsModule } from './modules/documents'
 import { meModule } from './modules/me'
 import { membersModule } from './modules/members'
 import { notesModule } from './modules/notes'
+import { recordLinksModule } from './modules/record-links'
+import { savedViewsModule } from './modules/saved-views'
 import { tagsModule } from './modules/tags'
 import { tasksModule } from './modules/tasks'
 import { usersModule } from './modules/users'
@@ -113,6 +115,8 @@ export const createApiApp = (
     .use(tasksModule(db, auth, adapters))
     .use(activityModule(db, auth, adapters))
     .use(tagsModule(db, auth, adapters))
+    .use(recordLinksModule(db, auth, adapters))
+    .use(savedViewsModule(db, auth))
     .use(usersModule(db, auth))
 
 /**

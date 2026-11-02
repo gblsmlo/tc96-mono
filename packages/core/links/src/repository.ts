@@ -13,7 +13,8 @@ import type { CreateRecordLinkBody, RecordLinkResponse } from './contract'
 
 type LinkableType = (typeof LINKABLE_TYPES)[number]
 export type Readable = Record<LinkableType, RecordAdapter['readable']>
-type Titles = (ids: number[]) => Promise<Map<number, string>>
+// The titles of the refs it is given, by record id; the caller groups them by type, one adapter call per type.
+export type Titles = (refs: RecordRef[]) => Promise<Map<number, string>>
 
 const linkable = (type: string): type is LinkableType => (LINKABLE_TYPES as readonly string[]).includes(type)
 
@@ -64,7 +65,7 @@ export async function createRecordLink(
     .onConflictDoNothing()
     .returning({ id: recordLinks.id })
   if (!row) return 'duplicate'
-  const title = (await titles?.([to.id]))?.get(to.id) ?? ''
+  const title = (await titles?.([to]))?.get(to.id) ?? ''
   return { id: row.id, other: { type: to.type, id: to.id, title } }
 }
 
@@ -99,20 +100,15 @@ export async function listRecordLinks(
 
   const others = links.map((link) => ({ id: link.id, otherId: link.from === ref.id ? link.to : link.from }))
   const otherIds = others.map((link) => link.otherId)
-  const [types, names] = await Promise.all([
-    db
-      .select({ id: records.id, type: records.type })
-      .from(records)
-      .where(and(inArray(records.id, otherIds), eq(records.organizationId, scope.organizationId))),
-    titles(otherIds),
-  ])
+  const types = await db
+    .select({ id: records.id, type: records.type })
+    .from(records)
+    .where(and(inArray(records.id, otherIds), eq(records.organizationId, scope.organizationId)))
   const typeOf = new Map(types.map((row) => [row.id, row.type]))
-  const visible = await readableAmong(
-    db,
-    scope,
-    readable,
-    types.map((row) => ({ type: row.type, id: row.id })),
-  )
+  const readableRefs = types.map((row) => ({ type: row.type, id: row.id }))
+  const visible = await readableAmong(db, scope, readable, readableRefs)
+  // Titles are asked only for the ends the caller may read.
+  const names = await titles(readableRefs.filter((ref) => visible.has(ref.id)))
   const result: RecordLinkResponse[] = []
   for (const { id, otherId } of others) {
     const type = typeOf.get(otherId)

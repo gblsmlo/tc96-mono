@@ -18,7 +18,10 @@ const columns = {
 }
 
 type Row = { id: number; name: string; collection: RecordType; configuration: unknown }
-const toResponse = (row: Row): SavedViewResponse => ({ ...row, configuration: readConfiguration(row.configuration) })
+const toResponse = (row: Row): SavedViewResponse => ({
+  ...row,
+  configuration: readConfiguration(row.configuration, row.collection),
+})
 
 const ownedBy = (scope: Scope) =>
   and(eq(savedViews.organizationId, scope.organizationId), eq(savedViews.ownerUserId, scope.userId))
