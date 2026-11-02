@@ -1,3 +1,4 @@
+import type { MemberRole } from '@tc96/workspaces/contract/query'
 import { coreMessages, type ProblemMessages } from '../../core'
 
 /**
@@ -14,6 +15,21 @@ export const workspaceMessages = {
     slug: 'Esse endereço não pode ser usado. Escolha outro.',
   },
 } as const satisfies ProblemMessages
+
+/** pt-BR for the settings' writes. A 403 is shown as the permission surface; the rest is a line under the control. */
+export const settingsMessages = {
+  ...coreMessages,
+  codes: {
+    'last-owner': 'O workspace precisa manter ao menos um proprietário ativo.',
+  },
+} as const satisfies ProblemMessages
+
+/** The role vocabulary of `workspaceRoles`, in pt-BR (PRD "User-facing language"). */
+export const roleLabels = {
+  owner: 'Proprietário',
+  admin: 'Administrador',
+  member: 'Membro',
+} as const satisfies Record<MemberRole, string>
 
 type FormField = 'name' | 'slug'
 
