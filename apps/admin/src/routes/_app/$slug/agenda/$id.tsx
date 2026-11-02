@@ -1,4 +1,5 @@
 import { createFileRoute, notFound } from '@tanstack/react-router'
+import { DocumentsRecordGroup } from '../../../../features/documents'
 import { AgendaEntryPage, AgendaNotFound, agendaEntryQueryOptions, parseRecordId } from '../../../../features/agenda'
 
 // An id that is not a record id, an unknown id and another workspace's id are the same screen: not found, with the
@@ -18,5 +19,11 @@ function AgendaEntry() {
   const { user } = Route.useRouteContext()
   const id = parseRecordId(Route.useParams().id)
   if (id === null) throw notFound()
-  return <AgendaEntryPage id={id} userId={user.id} />
+  return (
+    <AgendaEntryPage
+      id={id}
+      recordGroups={<DocumentsRecordGroup target={{ type: 'agenda_entry', id }} />}
+      userId={user.id}
+    />
+  )
 }
