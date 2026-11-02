@@ -71,6 +71,8 @@ without storage, R2 works when configured, and the manual invariants are reporte
   literal `task`/`agenda_entry`; a document or note removal answered 404 keeps its pt-BR message visible after the
   refetch, with a test; drop the leftover `'English title'` assertion in the documents 503 test; merge the duplicate
   `describe-event` import in `activity-record-group.tsx`
+- Applying a saved view whose tag was deleted sets `?tag=<gone id>` and shows "Todas" over an empty list: clear the tag
+  when it is not in the catalog, with a test — L4i review (owner, 2026-11-02)
 
 ### Free to decide
 
