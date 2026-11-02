@@ -20,8 +20,11 @@ import { Route as AppSlugAgendaIdRouteImport } from './routes/_app/$slug/agenda/
 import { Route as AppSlugNotesIndexRouteImport } from './routes/_app/$slug/notes/index'
 import { Route as AppSlugNotesIdRouteImport } from './routes/_app/$slug/notes/$id'
 import { Route as AppSlugSettingsIndexRouteImport } from './routes/_app/$slug/settings/index'
+import { Route as AppSlugSettingsMembersRouteImport } from './routes/_app/$slug/settings/members'
 import { Route as AppSlugSettingsPreferencesRouteImport } from './routes/_app/$slug/settings/preferences'
 import { Route as AppSlugSettingsProfileRouteImport } from './routes/_app/$slug/settings/profile'
+import { Route as AppSlugSettingsTagsRouteImport } from './routes/_app/$slug/settings/tags'
+import { Route as AppSlugSettingsWorkspaceRouteImport } from './routes/_app/$slug/settings/workspace'
 
 const AppRoute = AppRouteImport.update({
   id: '/_app',
@@ -77,6 +80,11 @@ const AppSlugSettingsIndexRoute = AppSlugSettingsIndexRouteImport.update({
   path: '/settings/',
   getParentRoute: () => AppSlugRoute,
 } as any)
+const AppSlugSettingsMembersRoute = AppSlugSettingsMembersRouteImport.update({
+  id: '/settings/members',
+  path: '/settings/members',
+  getParentRoute: () => AppSlugRoute,
+} as any)
 const AppSlugSettingsPreferencesRoute =
   AppSlugSettingsPreferencesRouteImport.update({
     id: '/settings/preferences',
@@ -88,6 +96,17 @@ const AppSlugSettingsProfileRoute = AppSlugSettingsProfileRouteImport.update({
   path: '/settings/profile',
   getParentRoute: () => AppSlugRoute,
 } as any)
+const AppSlugSettingsTagsRoute = AppSlugSettingsTagsRouteImport.update({
+  id: '/settings/tags',
+  path: '/settings/tags',
+  getParentRoute: () => AppSlugRoute,
+} as any)
+const AppSlugSettingsWorkspaceRoute =
+  AppSlugSettingsWorkspaceRouteImport.update({
+    id: '/settings/workspace',
+    path: '/settings/workspace',
+    getParentRoute: () => AppSlugRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
@@ -97,8 +116,11 @@ export interface FileRoutesByFullPath {
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/$slug/agenda/$id': typeof AppSlugAgendaIdRoute
   '/$slug/notes/$id': typeof AppSlugNotesIdRoute
+  '/$slug/settings/members': typeof AppSlugSettingsMembersRoute
   '/$slug/settings/preferences': typeof AppSlugSettingsPreferencesRoute
   '/$slug/settings/profile': typeof AppSlugSettingsProfileRoute
+  '/$slug/settings/tags': typeof AppSlugSettingsTagsRoute
+  '/$slug/settings/workspace': typeof AppSlugSettingsWorkspaceRoute
   '/$slug/agenda/': typeof AppSlugAgendaIndexRoute
   '/$slug/notes/': typeof AppSlugNotesIndexRoute
   '/$slug/settings/': typeof AppSlugSettingsIndexRoute
@@ -111,8 +133,11 @@ export interface FileRoutesByTo {
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/$slug/agenda/$id': typeof AppSlugAgendaIdRoute
   '/$slug/notes/$id': typeof AppSlugNotesIdRoute
+  '/$slug/settings/members': typeof AppSlugSettingsMembersRoute
   '/$slug/settings/preferences': typeof AppSlugSettingsPreferencesRoute
   '/$slug/settings/profile': typeof AppSlugSettingsProfileRoute
+  '/$slug/settings/tags': typeof AppSlugSettingsTagsRoute
+  '/$slug/settings/workspace': typeof AppSlugSettingsWorkspaceRoute
   '/$slug/agenda': typeof AppSlugAgendaIndexRoute
   '/$slug/notes': typeof AppSlugNotesIndexRoute
   '/$slug/settings': typeof AppSlugSettingsIndexRoute
@@ -127,8 +152,11 @@ export interface FileRoutesById {
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/_app/$slug/agenda/$id': typeof AppSlugAgendaIdRoute
   '/_app/$slug/notes/$id': typeof AppSlugNotesIdRoute
+  '/_app/$slug/settings/members': typeof AppSlugSettingsMembersRoute
   '/_app/$slug/settings/preferences': typeof AppSlugSettingsPreferencesRoute
   '/_app/$slug/settings/profile': typeof AppSlugSettingsProfileRoute
+  '/_app/$slug/settings/tags': typeof AppSlugSettingsTagsRoute
+  '/_app/$slug/settings/workspace': typeof AppSlugSettingsWorkspaceRoute
   '/_app/$slug/agenda/': typeof AppSlugAgendaIndexRoute
   '/_app/$slug/notes/': typeof AppSlugNotesIndexRoute
   '/_app/$slug/settings/': typeof AppSlugSettingsIndexRoute
@@ -143,8 +171,11 @@ export interface FileRouteTypes {
     | '/api/auth/$'
     | '/$slug/agenda/$id'
     | '/$slug/notes/$id'
+    | '/$slug/settings/members'
     | '/$slug/settings/preferences'
     | '/$slug/settings/profile'
+    | '/$slug/settings/tags'
+    | '/$slug/settings/workspace'
     | '/$slug/agenda/'
     | '/$slug/notes/'
     | '/$slug/settings/'
@@ -157,8 +188,11 @@ export interface FileRouteTypes {
     | '/api/auth/$'
     | '/$slug/agenda/$id'
     | '/$slug/notes/$id'
+    | '/$slug/settings/members'
     | '/$slug/settings/preferences'
     | '/$slug/settings/profile'
+    | '/$slug/settings/tags'
+    | '/$slug/settings/workspace'
     | '/$slug/agenda'
     | '/$slug/notes'
     | '/$slug/settings'
@@ -172,8 +206,11 @@ export interface FileRouteTypes {
     | '/api/auth/$'
     | '/_app/$slug/agenda/$id'
     | '/_app/$slug/notes/$id'
+    | '/_app/$slug/settings/members'
     | '/_app/$slug/settings/preferences'
     | '/_app/$slug/settings/profile'
+    | '/_app/$slug/settings/tags'
+    | '/_app/$slug/settings/workspace'
     | '/_app/$slug/agenda/'
     | '/_app/$slug/notes/'
     | '/_app/$slug/settings/'
@@ -265,6 +302,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSlugSettingsIndexRouteImport
       parentRoute: typeof AppSlugRoute
     }
+    '/_app/$slug/settings/members': {
+      id: '/_app/$slug/settings/members'
+      path: '/settings/members'
+      fullPath: '/$slug/settings/members'
+      preLoaderRoute: typeof AppSlugSettingsMembersRouteImport
+      parentRoute: typeof AppSlugRoute
+    }
     '/_app/$slug/settings/preferences': {
       id: '/_app/$slug/settings/preferences'
       path: '/settings/preferences'
@@ -279,14 +323,31 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSlugSettingsProfileRouteImport
       parentRoute: typeof AppSlugRoute
     }
+    '/_app/$slug/settings/tags': {
+      id: '/_app/$slug/settings/tags'
+      path: '/settings/tags'
+      fullPath: '/$slug/settings/tags'
+      preLoaderRoute: typeof AppSlugSettingsTagsRouteImport
+      parentRoute: typeof AppSlugRoute
+    }
+    '/_app/$slug/settings/workspace': {
+      id: '/_app/$slug/settings/workspace'
+      path: '/settings/workspace'
+      fullPath: '/$slug/settings/workspace'
+      preLoaderRoute: typeof AppSlugSettingsWorkspaceRouteImport
+      parentRoute: typeof AppSlugRoute
+    }
   }
 }
 
 interface AppSlugRouteChildren {
   AppSlugAgendaIdRoute: typeof AppSlugAgendaIdRoute
   AppSlugNotesIdRoute: typeof AppSlugNotesIdRoute
+  AppSlugSettingsMembersRoute: typeof AppSlugSettingsMembersRoute
   AppSlugSettingsPreferencesRoute: typeof AppSlugSettingsPreferencesRoute
   AppSlugSettingsProfileRoute: typeof AppSlugSettingsProfileRoute
+  AppSlugSettingsTagsRoute: typeof AppSlugSettingsTagsRoute
+  AppSlugSettingsWorkspaceRoute: typeof AppSlugSettingsWorkspaceRoute
   AppSlugAgendaIndexRoute: typeof AppSlugAgendaIndexRoute
   AppSlugNotesIndexRoute: typeof AppSlugNotesIndexRoute
   AppSlugSettingsIndexRoute: typeof AppSlugSettingsIndexRoute
@@ -295,8 +356,11 @@ interface AppSlugRouteChildren {
 const AppSlugRouteChildren: AppSlugRouteChildren = {
   AppSlugAgendaIdRoute: AppSlugAgendaIdRoute,
   AppSlugNotesIdRoute: AppSlugNotesIdRoute,
+  AppSlugSettingsMembersRoute: AppSlugSettingsMembersRoute,
   AppSlugSettingsPreferencesRoute: AppSlugSettingsPreferencesRoute,
   AppSlugSettingsProfileRoute: AppSlugSettingsProfileRoute,
+  AppSlugSettingsTagsRoute: AppSlugSettingsTagsRoute,
+  AppSlugSettingsWorkspaceRoute: AppSlugSettingsWorkspaceRoute,
   AppSlugAgendaIndexRoute: AppSlugAgendaIndexRoute,
   AppSlugNotesIndexRoute: AppSlugNotesIndexRoute,
   AppSlugSettingsIndexRoute: AppSlugSettingsIndexRoute,
