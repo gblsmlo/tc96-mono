@@ -2,7 +2,7 @@ import { createServerFn } from '@tanstack/react-start'
 import { getRequestHeader } from '@tanstack/react-start/server'
 import { z } from 'zod'
 import { type ApiClient, createApiClient, type Settled, serverEnv, settle } from '../../core'
-import { type AppContext, type AppSession, resolveAppContext } from '../guards'
+import { type AppContext, type AppSession, resolveAppContext, resolveOnboarding } from '../guards'
 
 /**
  * The caller's user and access decision, read from the api with the request's cookie. A 401 on either read is
@@ -30,4 +30,18 @@ export const getAppContextFn = createServerFn({ method: 'GET' })
     const session = await readAppSession(createApiClient(getRequestHeader('cookie'), env.API_URL))
     if (!session.ok) return session
     return { ok: true, data: resolveAppContext(session.data, { path: data.path, webUrl: env.WEB_URL }) }
+  })
+
+/**
+ * The guard of `/onboarding`, on the server: it answers when the user may see the form, and throws the redirect
+ * (login, workspace home, no-access) otherwise. A read failure travels as data, like `getAppContextFn`.
+ */
+export const getOnboardingFn = createServerFn({ method: 'GET' })
+  .validator(z.object({ path: z.string() }))
+  .handler(async ({ data }): Promise<Settled<null>> => {
+    const env = serverEnv()
+    const session = await readAppSession(createApiClient(getRequestHeader('cookie'), env.API_URL))
+    if (!session.ok) return session
+    resolveOnboarding(session.data, { path: data.path, webUrl: env.WEB_URL })
+    return { ok: true, data: null }
   })

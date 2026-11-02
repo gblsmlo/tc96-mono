@@ -1,0 +1,5 @@
+export { AppShell } from './components/app-shell'
+export { ProfilePage } from './components/profile-page'
+export { ShellNav } from './components/shell-nav'
+export { settingsNavigation, workspaceNavigation } from './navigation'
+export type { ShellNavGroup, ShellNavItem, ShellUser } from './types'
