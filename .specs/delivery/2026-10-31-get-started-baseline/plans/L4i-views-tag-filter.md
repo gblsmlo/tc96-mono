@@ -43,6 +43,8 @@ Mapping between search params and the stored configuration, picker placement, de
 
 ### Surface, size, done
 
-- **Surface:** `apps/admin/src/features/{saved-views,tasks,agenda,notes}` (toolbars), `apps/admin/test`
+- **Surface:** `apps/admin/src/features/{saved-views,tasks,agenda,notes}` (toolbars), `apps/admin/test`, and the tag search param in
+  `apps/admin/src/routes/_app/$slug/agenda/index.tsx` (`loaderDeps`, loader query, page props) (owner, 2026-11-02, after
+  the L4i review: C159 needs the loader to warm the filtered key)
 - **Size:** about 240 lines; frontend family
 - **Done when:** the checks above green, and G1 and G2 pass on this layer's pull request
