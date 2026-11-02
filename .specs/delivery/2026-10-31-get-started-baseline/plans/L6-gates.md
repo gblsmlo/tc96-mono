@@ -50,6 +50,13 @@ check without storage. R2 works when configured, and the manual invariants are r
     components (hand-kept when the registry no longer ships them), and the chat and composer comparison →
     `plans/L6.4-design-system-reconciliation.md`
 
+- Report, not fix: each prefixed api module registers its own copy of the Better Auth route (`/agenda/api/auth/*`, …);
+  without a session they answer 401 and never reach Better Auth — L6.1 G3, low, pre-existing (owner, 2026-11-02)
+
+- Report, not fix (L6.2 G3, low, not exploitable — owner, 2026-11-02): the guard accepts paths that normalise to `//host`
+  (`/.//evil.test`, `/\t/evil.test`) though the web keeps them on the admin origin; the proxy relays `//` and `%25`-encoded
+  separators though the upstream stays on `/api/auth/`; the server-only fence in `server-only.test.ts` is file-level
+
 ### Free to decide
 
 Report format, the timing method for the README run (it also measures OBJ-1).
