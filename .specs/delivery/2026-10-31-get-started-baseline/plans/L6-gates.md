@@ -26,6 +26,10 @@ without storage, R2 works when configured, and the manual invariants are reporte
 
 ### Must hold
 
+- After the origin/main reconciliation (owner, 2026-11-01): scope the `packages/ui/src/**` lint override to the files that
+  need it; fold the 156 hand-added theme lines in `packages/ui/src/styles/globals.css` into the registry reinstall or a
+  non-generated stylesheet; check `packages/ui/src/chat/*` and `composer.tsx` against the registry's `chats-panel` and
+  `rich-text-editor`; fix `apps/admin/README.md`, which still lists the removed `users` routes
 - The `@tc96/ui` components kept from the owner's origin/main work (alert, alert-dialog, autocomplete, breadcrumb, command,
   context-menu, group, label, number-field, progress, radio-group, sidebar, tabs, toast, segmented-control, composer, chat)
   came from an earlier registry install, unedited; reconcile them with a registry reinstall so I45 reproduces them, or
