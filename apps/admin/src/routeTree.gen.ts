@@ -15,6 +15,10 @@ import { Route as OnboardingRouteImport } from './routes/onboarding'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
 import { Route as AppSlugRouteImport } from './routes/_app/$slug'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth.$'
+import { Route as AppSlugAgendaIndexRouteImport } from './routes/_app/$slug/agenda/index'
+import { Route as AppSlugAgendaIdRouteImport } from './routes/_app/$slug/agenda/$id'
+import { Route as AppSlugNotesIndexRouteImport } from './routes/_app/$slug/notes/index'
+import { Route as AppSlugNotesIdRouteImport } from './routes/_app/$slug/notes/$id'
 import { Route as AppSlugSettingsIndexRouteImport } from './routes/_app/$slug/settings/index'
 import { Route as AppSlugSettingsPreferencesRouteImport } from './routes/_app/$slug/settings/preferences'
 import { Route as AppSlugSettingsProfileRouteImport } from './routes/_app/$slug/settings/profile'
@@ -50,6 +54,26 @@ const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   path: '/api/auth/$',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AppSlugAgendaIndexRoute = AppSlugAgendaIndexRouteImport.update({
+  id: '/agenda/',
+  path: '/agenda/',
+  getParentRoute: () => AppSlugRoute,
+} as any)
+const AppSlugAgendaIdRoute = AppSlugAgendaIdRouteImport.update({
+  id: '/agenda/$id',
+  path: '/agenda/$id',
+  getParentRoute: () => AppSlugRoute,
+} as any)
+const AppSlugNotesIndexRoute = AppSlugNotesIndexRouteImport.update({
+  id: '/notes/',
+  path: '/notes/',
+  getParentRoute: () => AppSlugRoute,
+} as any)
+const AppSlugNotesIdRoute = AppSlugNotesIdRouteImport.update({
+  id: '/notes/$id',
+  path: '/notes/$id',
+  getParentRoute: () => AppSlugRoute,
+} as any)
 const AppSlugSettingsIndexRoute = AppSlugSettingsIndexRouteImport.update({
   id: '/settings/',
   path: '/settings/',
@@ -83,9 +107,13 @@ export interface FileRoutesByFullPath {
   '/onboarding': typeof OnboardingRoute
   '/$slug': typeof AppSlugRouteWithChildren
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/$slug/agenda/$id': typeof AppSlugAgendaIdRoute
+  '/$slug/notes/$id': typeof AppSlugNotesIdRoute
   '/$slug/settings/preferences': typeof AppSlugSettingsPreferencesRoute
   '/$slug/settings/profile': typeof AppSlugSettingsProfileRoute
   '/$slug/tasks/$id': typeof AppSlugTasksIdRoute
+  '/$slug/agenda/': typeof AppSlugAgendaIndexRoute
+  '/$slug/notes/': typeof AppSlugNotesIndexRoute
   '/$slug/settings/': typeof AppSlugSettingsIndexRoute
   '/$slug/tasks/': typeof AppSlugTasksIndexRoute
 }
@@ -95,9 +123,13 @@ export interface FileRoutesByTo {
   '/$slug': typeof AppSlugRouteWithChildren
   '/': typeof AppIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/$slug/agenda/$id': typeof AppSlugAgendaIdRoute
+  '/$slug/notes/$id': typeof AppSlugNotesIdRoute
   '/$slug/settings/preferences': typeof AppSlugSettingsPreferencesRoute
   '/$slug/settings/profile': typeof AppSlugSettingsProfileRoute
   '/$slug/tasks/$id': typeof AppSlugTasksIdRoute
+  '/$slug/agenda': typeof AppSlugAgendaIndexRoute
+  '/$slug/notes': typeof AppSlugNotesIndexRoute
   '/$slug/settings': typeof AppSlugSettingsIndexRoute
   '/$slug/tasks': typeof AppSlugTasksIndexRoute
 }
@@ -109,9 +141,13 @@ export interface FileRoutesById {
   '/_app/$slug': typeof AppSlugRouteWithChildren
   '/_app/': typeof AppIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/_app/$slug/agenda/$id': typeof AppSlugAgendaIdRoute
+  '/_app/$slug/notes/$id': typeof AppSlugNotesIdRoute
   '/_app/$slug/settings/preferences': typeof AppSlugSettingsPreferencesRoute
   '/_app/$slug/settings/profile': typeof AppSlugSettingsProfileRoute
   '/_app/$slug/tasks/$id': typeof AppSlugTasksIdRoute
+  '/_app/$slug/agenda/': typeof AppSlugAgendaIndexRoute
+  '/_app/$slug/notes/': typeof AppSlugNotesIndexRoute
   '/_app/$slug/settings/': typeof AppSlugSettingsIndexRoute
   '/_app/$slug/tasks/': typeof AppSlugTasksIndexRoute
 }
@@ -123,9 +159,13 @@ export interface FileRouteTypes {
     | '/onboarding'
     | '/$slug'
     | '/api/auth/$'
+    | '/$slug/agenda/$id'
+    | '/$slug/notes/$id'
     | '/$slug/settings/preferences'
     | '/$slug/settings/profile'
     | '/$slug/tasks/$id'
+    | '/$slug/agenda/'
+    | '/$slug/notes/'
     | '/$slug/settings/'
     | '/$slug/tasks/'
   fileRoutesByTo: FileRoutesByTo
@@ -135,9 +175,13 @@ export interface FileRouteTypes {
     | '/$slug'
     | '/'
     | '/api/auth/$'
+    | '/$slug/agenda/$id'
+    | '/$slug/notes/$id'
     | '/$slug/settings/preferences'
     | '/$slug/settings/profile'
     | '/$slug/tasks/$id'
+    | '/$slug/agenda'
+    | '/$slug/notes'
     | '/$slug/settings'
     | '/$slug/tasks'
   id:
@@ -148,9 +192,13 @@ export interface FileRouteTypes {
     | '/_app/$slug'
     | '/_app/'
     | '/api/auth/$'
+    | '/_app/$slug/agenda/$id'
+    | '/_app/$slug/notes/$id'
     | '/_app/$slug/settings/preferences'
     | '/_app/$slug/settings/profile'
     | '/_app/$slug/tasks/$id'
+    | '/_app/$slug/agenda/'
+    | '/_app/$slug/notes/'
     | '/_app/$slug/settings/'
     | '/_app/$slug/tasks/'
   fileRoutesById: FileRoutesById
@@ -206,6 +254,34 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAuthSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_app/$slug/agenda/': {
+      id: '/_app/$slug/agenda/'
+      path: '/agenda'
+      fullPath: '/$slug/agenda/'
+      preLoaderRoute: typeof AppSlugAgendaIndexRouteImport
+      parentRoute: typeof AppSlugRoute
+    }
+    '/_app/$slug/agenda/$id': {
+      id: '/_app/$slug/agenda/$id'
+      path: '/agenda/$id'
+      fullPath: '/$slug/agenda/$id'
+      preLoaderRoute: typeof AppSlugAgendaIdRouteImport
+      parentRoute: typeof AppSlugRoute
+    }
+    '/_app/$slug/notes/': {
+      id: '/_app/$slug/notes/'
+      path: '/notes'
+      fullPath: '/$slug/notes/'
+      preLoaderRoute: typeof AppSlugNotesIndexRouteImport
+      parentRoute: typeof AppSlugRoute
+    }
+    '/_app/$slug/notes/$id': {
+      id: '/_app/$slug/notes/$id'
+      path: '/notes/$id'
+      fullPath: '/$slug/notes/$id'
+      preLoaderRoute: typeof AppSlugNotesIdRouteImport
+      parentRoute: typeof AppSlugRoute
+    }
     '/_app/$slug/settings/': {
       id: '/_app/$slug/settings/'
       path: '/settings'
@@ -245,17 +321,25 @@ declare module '@tanstack/react-router' {
 }
 
 interface AppSlugRouteChildren {
+  AppSlugAgendaIdRoute: typeof AppSlugAgendaIdRoute
+  AppSlugNotesIdRoute: typeof AppSlugNotesIdRoute
   AppSlugSettingsPreferencesRoute: typeof AppSlugSettingsPreferencesRoute
   AppSlugSettingsProfileRoute: typeof AppSlugSettingsProfileRoute
   AppSlugTasksIdRoute: typeof AppSlugTasksIdRoute
+  AppSlugAgendaIndexRoute: typeof AppSlugAgendaIndexRoute
+  AppSlugNotesIndexRoute: typeof AppSlugNotesIndexRoute
   AppSlugSettingsIndexRoute: typeof AppSlugSettingsIndexRoute
   AppSlugTasksIndexRoute: typeof AppSlugTasksIndexRoute
 }
 
 const AppSlugRouteChildren: AppSlugRouteChildren = {
+  AppSlugAgendaIdRoute: AppSlugAgendaIdRoute,
+  AppSlugNotesIdRoute: AppSlugNotesIdRoute,
   AppSlugSettingsPreferencesRoute: AppSlugSettingsPreferencesRoute,
   AppSlugSettingsProfileRoute: AppSlugSettingsProfileRoute,
   AppSlugTasksIdRoute: AppSlugTasksIdRoute,
+  AppSlugAgendaIndexRoute: AppSlugAgendaIndexRoute,
+  AppSlugNotesIndexRoute: AppSlugNotesIndexRoute,
   AppSlugSettingsIndexRoute: AppSlugSettingsIndexRoute,
   AppSlugTasksIndexRoute: AppSlugTasksIndexRoute,
 }
@@ -284,12 +368,3 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-import type { createStart } from '@tanstack/react-start'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-  }
-}

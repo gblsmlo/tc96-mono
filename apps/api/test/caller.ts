@@ -1,3 +1,4 @@
+import { createAdapters } from '../src/adapters'
 import { createApiApp } from '../src/app'
 import type { ApiDeps } from '../src/app'
 import { TEST_WEB_URL } from './test-auth'
@@ -19,8 +20,11 @@ export type Caller = (req: CallerRequest) => Promise<CallerResponse>
  * The seam every route test goes through: the whole api in-process (no port), asked with a plain request and
  * answered with the status, the headers and the parsed body. `webOrigin` is the one CORS allows.
  */
-export const createCaller = (deps: ApiDeps, { webOrigin = TEST_WEB_URL } = {}): Caller => {
-  const app = createApiApp(deps, { webOrigin })
+export const createCaller = (
+  deps: Omit<ApiDeps, 'adapters'> & Partial<Pick<ApiDeps, 'adapters'>>,
+  { webOrigin = TEST_WEB_URL, openapiUi = false } = {},
+): Caller => {
+  const app = createApiApp({ adapters: createAdapters(), ...deps }, { webOrigin, openapiUi })
   return async ({ method, path, body, cookie, origin }) => {
     const headers = new Headers()
     if (body !== undefined) headers.set('content-type', 'application/json')
