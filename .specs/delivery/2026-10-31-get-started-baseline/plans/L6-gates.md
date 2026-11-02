@@ -26,6 +26,10 @@ without storage, R2 works when configured, and the manual invariants are reporte
 
 ### Must hold
 
+- Admin auth proxy hardening, G3 of L4b (owner, 2026-10-31): forward the connecting client's address (never the client's own
+  header); assert the `/api/auth/` prefix case-sensitively and reject `%2f`/`%5c`; copy back only an allow list of
+  response headers (no CORS headers on the admin host); validate the guard's `path` as `^/(?![/\\])`; keep `createApiClient`
+  and `serverEnv` out of the browser import graph (a server-only entry)
 - Better Auth rate limits per client IP behind the admin proxy: the api reads the forwarded address the admin sets from the
   connecting peer (`advanced.ipAddress`) — G3 of L4b, ASVS 2.2.1 (owner, 2026-10-31)
 - Stored bytes cannot escape the per-workspace quota: never-confirmed objects are removed (R2 lifecycle on pending keys or a
