@@ -236,6 +236,30 @@ describe('cross-organization access on a tenantTable, as the application role', 
     }
   })
 
+  test('nested in the same organization it runs in the outer transaction without setting it again', async () => {
+    const seen = await withOrganization(db, orgA, (outer) =>
+      withOrganization(outer, orgA, async (inner) => (await inner.select().from(probe)).map((row) => row.label)),
+    )
+    expect(seen).toEqual(['a1'])
+  })
+
+  test('nested in another organization it throws, and the outer scope keeps its own', async () => {
+    let afterNested: string[] = []
+    const error = await rejection(() =>
+      withOrganization(db, orgA, async (outer) => {
+        try {
+          await withOrganization(outer, orgB, async (inner) => inner.select().from(probe))
+        } catch (nested) {
+          afterNested = (await outer.select().from(probe)).map((row) => row.label)
+          throw nested
+        }
+      }),
+    )
+    expect(String(error)).toContain(`withOrganization(${orgB}) nested inside the scope of organization ${orgA}`)
+    expect(afterNested).toEqual(['a1'])
+    expect(await labels(orgB)).toEqual(['b1'])
+  })
+
   test('withOrganization refuses an organization id that is not a positive integer', async () => {
     for (const bad of [0, -1, 1.5, Number.NaN]) {
       expect(withOrganization(db, bad, async () => 1)).rejects.toThrow(TypeError)

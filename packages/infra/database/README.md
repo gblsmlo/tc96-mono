@@ -85,6 +85,7 @@ O mesmo teste prova o comportamento numa tabela-sonda, como `tc96_app` (não sup
 ### Roles
 
 - A migration `0003_app_role.sql` cria `tc96_app` (`NOLOGIN`) com os grants. A api conecta como um role que herda dele e não é dono nem superusuário, por exemplo `tc96_api`; o dono roda as migrations e o seed.
+- O dono das migrations precisa de `CREATEROLE`: o `0003_app_role.sql` cria o role `tc96_app` se ele não existir.
 - Local: o compose monta `docker/init-roles.sql`, que cria `tc96_api`. O init só roda com volume vazio: quem já tem o banco roda `docker compose down -v`.
 - Produção: o operador roda uma vez `CREATE ROLE tc96_api LOGIN PASSWORD '…' IN ROLE tc96_app;`. A senha não entra em migration.
 - Backfill: num Postgres gerenciado o dono das migrations não é superusuário, e com `FORCE` ele não vê as linhas de uma tabela de tenant. O backfill faz `set_config('app.organization_id', ..., true)` por organização ou usa um role com `BYPASSRLS`.
