@@ -8,9 +8,13 @@ import {
   RouterProvider,
 } from '@tanstack/react-router'
 import { render } from '@testing-library/react'
+import type { SavedViewResponse } from '@tc96/saved-views/contract'
+import type { TagResponse } from '@tc96/tags/contract'
 import type { ChecklistItemResponse, TaskResponse } from '@tc96/tasks/contract'
 import type { MemberResponse } from '@tc96/workspaces/contract'
 import { ApiProblemError, createQueryClient, type Problem, RouteError, RouteNotFound } from '../src/features/core'
+import { type SavedViewCollection, type SavedViewsApi, SavedViewsApiProvider } from '../src/features/saved-views'
+import { tagsKeys } from '../src/features/tags'
 import {
   loadTask,
   loadTasksList,
@@ -87,6 +91,8 @@ type FakeState = {
   tasks: TaskResponse[]
   members?: MemberResponse[]
   items?: ChecklistItemResponse[]
+  /** The tags each task carries, by task id: what the api's `?tag=` filter reads. */
+  taggedWith?: Record<number, number[]>
   /** Makes the named write refuse with this problem, once (or always when `always`). */
   refuse?: { write: 'update' | 'archive' | 'addItem' | 'patchItem'; problem: Problem }
 }
@@ -121,7 +127,12 @@ export function fakeTasksApi(state: FakeState) {
         if (query.archived === 'only') return task.archivedAt !== null
         return true
       })
-      return { items: items.filter((task) => !query.status || task.status === query.status), total: items.length }
+      const shown = items.filter(
+        (task) =>
+          (!query.status || task.status === query.status) &&
+          (query.tag === undefined || (state.taggedWith?.[task.id] ?? []).includes(query.tag)),
+      )
+      return { items: shown, total: shown.length }
     },
     get: async (id) => {
       calls.get += 1
@@ -195,12 +206,21 @@ export function renderTasks({
   viewerId = ME,
   path = `/${SLUG}/tasks`,
   client = testQueryClient(),
+  tags = [],
+  savedViews = fakeSavedViewsApi().api,
 }: {
   api: TasksApi
   viewerId?: number
   path?: string
   client?: QueryClient
+  /** The workspace's tag catalog the list's tag filter offers. */
+  tags?: TagResponse[]
+  /** The member's saved views; none by default. */
+  savedViews?: SavedViewsApi
 }) {
+  // The filter reads the catalog through the tags feature's own query: seed it, and keep it fresh so no server runs.
+  client.setQueryDefaults(tagsKeys.list(), { staleTime: Number.POSITIVE_INFINITY })
+  client.setQueryData(tagsKeys.list(), tags)
   const root = createRootRouteWithContext<{ queryClient: QueryClient }>()({})
   const list = createRoute({
     getParentRoute: () => root,
@@ -244,9 +264,65 @@ export function renderTasks({
   const view = render(
     <QueryClientProvider client={client}>
       <TasksApiProvider api={api}>
-        <RouterProvider router={router} />
+        <SavedViewsApiProvider api={savedViews}>
+          <RouterProvider router={router} />
+        </SavedViewsApiProvider>
       </TasksApiProvider>
     </QueryClientProvider>,
   )
   return { ...view, router, client }
+}
+
+/**
+ * An in-memory saved-views api that behaves as the api does for one member: it keeps state per collection, refuses a
+ * name the member already uses in a collection with `duplicate`, and answers 404 for a view that is not theirs.
+ * `refuse` makes the named write fail with a problem.
+ */
+export function fakeSavedViewsApi(
+  initial: SavedViewResponse[] = [],
+  refuse?: { write: 'create' | 'rename' | 'remove'; problem: Problem },
+) {
+  let views = initial
+  let next = Math.max(0, ...views.map((view) => view.id)) + 1
+  const calls = {
+    list: [] as SavedViewCollection[],
+    create: [] as unknown[],
+    rename: [] as { id: number; name: string }[],
+    remove: [] as number[],
+  }
+  const fail = (write: 'create' | 'rename' | 'remove') => {
+    if (refuse?.write === write) throw new ApiProblemError(refuse.problem)
+  }
+  const api: SavedViewsApi = {
+    list: async (collection) => {
+      calls.list.push(collection)
+      return views.filter((view) => view.collection === collection)
+    },
+    create: async (input) => {
+      calls.create.push(input)
+      fail('create')
+      if (views.some((view) => view.collection === input.collection && view.name === input.name)) {
+        throw new ApiProblemError(problem(409, { type: 'urn:tc96:problem:duplicate' }))
+      }
+      const created = { id: next++, name: input.name, collection: input.collection, configuration: input.configuration }
+      views = [...views, created]
+      return created
+    },
+    rename: async (id, changes) => {
+      calls.rename.push({ id, name: changes.name })
+      fail('rename')
+      const found = views.find((view) => view.id === id)
+      if (!found) throw new ApiProblemError(problem(404))
+      const renamed = { ...found, name: changes.name }
+      views = views.map((view) => (view.id === id ? renamed : view))
+      return renamed
+    },
+    remove: async (id) => {
+      calls.remove.push(id)
+      fail('remove')
+      if (!views.some((view) => view.id === id)) throw new ApiProblemError(problem(404))
+      views = views.filter((view) => view.id !== id)
+    },
+  }
+  return { api, calls }
 }

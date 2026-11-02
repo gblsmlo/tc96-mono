@@ -9,18 +9,33 @@ import { agendaListQueryOptions } from '../api/agenda-queries'
 import { type CreateAgendaEntry, useCreateAgendaEntry } from '../api/agenda-mutations'
 import { agendaWindow, formatMonth, monthOf, shiftMonth } from '../config/calendar'
 import { emptyAgendaFormValues } from '../forms/agenda-entry-form'
+import type { AgendaSearch } from '../route/search'
 import { AgendaEntryForm } from './agenda-entry-form'
+import { AgendaToolbar } from './agenda-toolbar'
 import { formatEntryRange } from './entry-range'
 
 /**
  * The agenda of one month: every entry that overlaps it, cancelled ones included, each linking to its page. Every
- * member reads; the form to create an entry sits behind "Novo compromisso". The month is the URL's (`month`).
+ * member reads; the form to create an entry sits behind "Novo compromisso". The month and the tag filter are the URL's
+ * (`month`, `tag`); moving to another month keeps the tag.
  */
-export function AgendaPage({ slug, month, create }: { slug: string; month?: string; create?: CreateAgendaEntry }) {
+export function AgendaPage({
+  slug,
+  month,
+  tag,
+  onSearchChange,
+  create,
+}: {
+  slug: string
+  month?: string
+  tag?: number
+  onSearchChange: (search: AgendaSearch) => void
+  create?: CreateAgendaEntry
+}) {
   // The month is read once per mount: a page left open across midnight keeps its month until the URL says otherwise.
   const [now] = useState(() => new Date())
   const shown = month ?? monthOf(now)
-  const { data: entries } = useSuspenseQuery(agendaListQueryOptions(agendaWindow(month, now)))
+  const { data: entries } = useSuspenseQuery(agendaListQueryOptions(agendaWindow(month, now), tag))
   const [creating, setCreating] = useState(false)
   const [denied, setDenied] = useState(false)
   const createEntry = useCreateAgendaEntry(create)
@@ -39,7 +54,7 @@ export function AgendaPage({ slug, month, create }: { slug: string; month?: stri
         <Link
           className={buttonVariants({ variant: 'outline', size: 'sm' })}
           params={{ slug }}
-          search={{ month: shiftMonth(shown, -1) }}
+          search={{ month: shiftMonth(shown, -1), tag }}
           to="/$slug/agenda"
         >
           Mês anterior
@@ -48,12 +63,14 @@ export function AgendaPage({ slug, month, create }: { slug: string; month?: stri
         <Link
           className={buttonVariants({ variant: 'outline', size: 'sm' })}
           params={{ slug }}
-          search={{ month: shiftMonth(shown, 1) }}
+          search={{ month: shiftMonth(shown, 1), tag }}
           to="/$slug/agenda"
         >
           Próximo mês
         </Link>
       </nav>
+
+      <AgendaToolbar onSearchChange={onSearchChange} search={{ month, tag }} />
 
       {denied ? (
         <PermissionSurface />

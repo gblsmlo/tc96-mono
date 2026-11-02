@@ -2,11 +2,13 @@ import { z } from 'zod'
 import { isMonth } from '../config/calendar'
 
 /**
- * The agenda route's search: the month on screen, `YYYY-MM`. Absent means the current month, and an invalid value
- * is treated as absent, so a mistyped URL still opens the agenda (TSR-SEARCH-03).
+ * The agenda route's search: the month on screen, `YYYY-MM`, and the tag the entries are filtered by, a tag id. Absent
+ * means the current month and every entry, and an invalid value is treated as absent, so a mistyped URL still opens
+ * the agenda (TSR-SEARCH-03). The URL owns both (REACT-PAT-10).
  */
 export const agendaSearch = z.object({
   month: z.string().refine(isMonth).optional().catch(undefined),
+  tag: z.coerce.number().int().positive().optional().catch(undefined),
 })
 
 export type AgendaSearch = z.infer<typeof agendaSearch>

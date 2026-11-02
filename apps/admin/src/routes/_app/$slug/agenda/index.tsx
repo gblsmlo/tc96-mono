@@ -5,10 +5,10 @@ import { AgendaPage, agendaListQueryOptions, agendaSearch, agendaWindow } from '
 // reads, through a cache-respecting read, and returns nothing it fetched (ADR-0005 §2).
 export const Route = createFileRoute('/_app/$slug/agenda/')({
   validateSearch: agendaSearch,
-  loaderDeps: ({ search }) => ({ month: search.month }),
+  loaderDeps: ({ search }) => ({ month: search.month, tag: search.tag }),
   loader: async ({ context, deps }) => {
     await context.queryClient.query({
-      ...agendaListQueryOptions(agendaWindow(deps.month, new Date())),
+      ...agendaListQueryOptions(agendaWindow(deps.month, new Date()), deps.tag),
       staleTime: 'static',
     })
   },
@@ -17,6 +17,7 @@ export const Route = createFileRoute('/_app/$slug/agenda/')({
 
 function Agenda() {
   const { slug } = Route.useParams()
-  const { month } = Route.useSearch()
-  return <AgendaPage month={month} slug={slug} />
+  const { month, tag } = Route.useSearch()
+  const navigate = Route.useNavigate()
+  return <AgendaPage month={month} onSearchChange={(next) => navigate({ search: next })} slug={slug} tag={tag} />
 }

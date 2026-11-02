@@ -11,11 +11,11 @@ import { createApiClient, type Settled, serverEnv, settle, settleRead } from '..
 
 const client = () => createApiClient(getRequestHeader('cookie'), serverEnv().API_URL)
 
-/** The entries that overlap a window, cancelled ones included. */
+/** The entries that overlap a window, cancelled ones included, only those carrying `tag` when one is given. */
 export const listAgendaFn = createServerFn({ method: 'GET' })
   .validator(listAgendaQuery)
   .handler(async ({ data }): Promise<Settled<AgendaResponse[]>> => {
-    const result = settle(await client().agenda.get({ query: { from: data.from, to: data.to } }))
+    const result = settle(await client().agenda.get({ query: { from: data.from, to: data.to, tag: data.tag } }))
     return result.ok ? { ok: true, data: result.data.items } : result
   })
 

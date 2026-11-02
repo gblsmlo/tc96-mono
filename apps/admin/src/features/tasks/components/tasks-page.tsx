@@ -5,12 +5,12 @@ import { Button } from '@tc96/ui/button'
 import { Suspense, useState } from 'react'
 import { taskQueries } from '../api/task-queries'
 import { useTasksApi } from '../api/tasks-api'
-import { STATUS_OPTIONS } from '../config/vocabulary'
 import { formatInstant } from '../lib/format'
 import type { TasksSearch } from '../route/search'
-import { CheckboxRow, SelectRow } from './form-controls'
 import { NewTaskForm } from './new-task-form'
 import { TaskBadges } from './task-badges'
+import { TaskBoard } from './task-board'
+import { TasksToolbar } from './tasks-toolbar'
 
 type TasksPageProps = {
   /** The workspace's slug, only to build the links to a task. */
@@ -31,7 +31,6 @@ export function TasksPage({ slug, search, onSearchChange, onOpenTask }: TasksPag
   const { data } = useSuspenseQuery(taskQueries.list(search, api))
   const [creating, setCreating] = useState(false)
   const { limit, offset } = search
-  const showArchived = search.archived === 'all'
 
   return (
     <div className="mx-auto flex w-full max-w-4xl flex-col gap-6 py-4">
@@ -54,31 +53,12 @@ export function TasksPage({ slug, search, onSearchChange, onOpenTask }: TasksPag
         </section>
       ) : null}
 
-      <div className="flex flex-wrap items-end gap-4">
-        <SelectRow
-          label="Filtrar por status"
-          onChange={(event) =>
-            onSearchChange({
-              ...search,
-              offset: 0,
-              status: STATUS_OPTIONS.find((option) => option.value === event.target.value)?.value,
-            })
-          }
-          options={STATUS_OPTIONS}
-          placeholder="Todos"
-          value={search.status ?? ''}
-        />
-        <CheckboxRow
-          checked={showArchived}
-          label="Mostrar arquivadas"
-          onChange={(event) =>
-            onSearchChange({ ...search, offset: 0, archived: event.target.checked ? 'all' : 'exclude' })
-          }
-        />
-      </div>
+      <TasksToolbar onSearchChange={onSearchChange} search={search} />
 
       {data.items.length === 0 ? (
         <p className="text-muted-foreground text-sm">Nenhuma tarefa por aqui.</p>
+      ) : search.layout === 'board' ? (
+        <TaskBoard slug={slug} tasks={data.items} />
       ) : (
         <ul className="flex flex-col divide-y rounded-lg border">
           {data.items.map((task) => (

@@ -8,6 +8,9 @@ const AGENDA_OFFSET = '-03:00'
 /** A window of the agenda, as the instants the api's `listAgendaQuery` takes (ISO 8601 with an offset). */
 export type AgendaWindow = { from: string; to: string }
 
+/** What the agenda list asks for: a window and, optionally, the tag its entries must carry. */
+export type AgendaListQuery = AgendaWindow & { tag?: number }
+
 const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/
 
 export const isMonth = (value: string): boolean => MONTH.test(value)
