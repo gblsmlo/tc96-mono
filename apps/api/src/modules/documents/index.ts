@@ -12,6 +12,7 @@ import {
   listDocumentsQuery,
   type ReadableOptions,
   removeDocument,
+  UPLOAD_EXPIRES_IN,
   reserveFile,
   reservedDocumentResponse,
 } from '@tc96/documents'
@@ -19,7 +20,7 @@ import { agendaAdapter } from '@tc96/agenda'
 import type { StorageClient } from '@tc96/storage'
 import { documentKey } from '@tc96/storage'
 import { taskAdapter } from '@tc96/tasks'
-import { Elysia } from 'elysia'
+import { Elysia, ParseError } from 'elysia'
 import { z } from 'zod'
 import { problem, problemSchema } from '../../utils/problem'
 import { workspacePlugin } from '../../utils/workspace'
@@ -38,6 +39,27 @@ const targetNotFound = () => problem(404, 'Target not found')
 const storageUnavailable = () =>
   problem(503, 'File storage is not configured', { code: 'storage-unavailable', detail: 'Links still work' })
 const quotaExceeded = () => problem(409, 'Workspace storage quota exceeded', { code: 'quota-exceeded' })
+const uploadLimit = () => problem(409, 'Too many open uploads', { code: 'upload-limit' })
+
+// The type a download forces, whatever the object was stored with: the uploader declared the stored one (the signed
+// upload pins no content type), so it is never trusted back. With `attachment` a browser saves the file, never renders it.
+const DOWNLOAD_CONTENT_TYPE = 'application/octet-stream'
+
+// The documents POST routes read a JSON body and nothing else: a form body (files included) is never parsed (ADR-0003,
+// the api accepts no file bytes). No content type and no body is no body (the confirm sends none). A throw here
+// reaches the app's `onError` as a 400 Problem Details.
+const jsonOnly = async ({ request }: { request: Request }) => {
+  const type = request.headers.get('content-type')?.split(';')[0]?.trim().toLowerCase()
+  if (!type) return undefined
+  if (type !== 'application/json') throw new ParseError()
+  const text = await request.text()
+  if (text === '') return {}
+  try {
+    return JSON.parse(text) as unknown
+  } catch {
+    throw new ParseError()
+  }
+}
 
 /**
  * Documents on tasks and agenda entries. The api accepts no file bytes: a reserve answers a signed upload URL and the
@@ -80,14 +102,17 @@ export const documentsModule = (db: Database, auth: Auth, storage: StorageClient
         if (!storage) return status(503, storageUnavailable())
         const reserved = await reserveFile(db, scope, body, readable)
         if (reserved === 'target-not-found') return status(404, targetNotFound())
+        if (reserved === 'upload-limit') return status(409, uploadLimit())
         if (reserved === 'quota-exceeded') return status(409, quotaExceeded())
         const uploadUrl = storage.presignUpload(documentKey(organizationId, reserved.id), {
           contentType: body.contentType,
+          expiresIn: UPLOAD_EXPIRES_IN,
         })
         return status(201, { ...reserved, uploadUrl })
       },
       {
         workspace: true,
+        parse: jsonOnly,
         body: documentBody,
         response: {
           // The reserved shape first: a link has no `uploadUrl` and falls through to the plain one.
@@ -117,6 +142,7 @@ export const documentsModule = (db: Database, auth: Auth, storage: StorageClient
       },
       {
         workspace: true,
+        parse: jsonOnly,
         params: documentParams,
         response: {
           200: documentResponse,
@@ -138,7 +164,12 @@ export const documentsModule = (db: Database, auth: Auth, storage: StorageClient
         if (!storage) return status(503, storageUnavailable())
         const found = await getDownloadable(db, { userId, organizationId }, id, readable)
         if (found === 'not-found') return status(404, notFound())
-        return status(200, { url: storage.presignDownload(found.key, { fileName: found.document.name }) })
+        return status(200, {
+          url: storage.presignDownload(found.key, {
+            fileName: found.document.name,
+            contentType: DOWNLOAD_CONTENT_TYPE,
+          }),
+        })
       },
       {
         workspace: true,

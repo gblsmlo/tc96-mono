@@ -1,8 +1,8 @@
 import type { Auth } from '@tc96/auth'
 import type { Database } from '@tc96/database'
 import { adoptWorkspace, resolveWorkspaceAccess } from '@tc96/workspaces'
-import { Elysia } from 'elysia'
-import { authPlugin } from '../auth'
+import { Elysia, status } from 'elysia'
+import { authPlugin, type Session, sessionOf, unauthorized } from '../auth'
 import { PROBLEM_CONTENT_TYPE, problem } from '../problem'
 
 // What the access decision reads of a Better Auth session: its user and its session row.
@@ -29,29 +29,59 @@ export const accessOf = async (db: Database, { user, session }: SessionLike) => 
   return access
 }
 
+type Access = Awaited<ReturnType<typeof accessOf>>
+
+// A request's access decision, read once: the macro's `transform` (before validation) and its `resolve` both ask, and
+// asking twice would repeat the read and the adoption of a session's only workspace.
+const decisions = new WeakMap<Request, Promise<{ session: Session; access: Access } | null>>()
+
+const decide = (db: Database, auth: Auth, request: Request) => {
+  const cached = decisions.get(request)
+  if (cached) return cached
+  const read = (async () => {
+    const session = await sessionOf(auth, request)
+    if (!session) return null
+    return { session, access: await accessOf(db, session) }
+  })()
+  decisions.set(request, read)
+  return read
+}
+
 /**
  * The `workspace` macro a route opts into with `{ workspace: true }`: the caller's workspace comes from the
  * session only (ADR-0001 §5), never from a slug or an id in the request. It answers 401 without a session and
  * 403 when the access decision is not `ready`; otherwise the handler receives `userId`, `sessionId`,
  * `workspace`, `organizationId` and `role`.
+ *
+ * Deny by default, in order: both answers come from `transform`, which runs before Elysia validates `body`, `query`
+ * and `params`, so an invalid input is a 401 or a 403 for a caller who may not call, and a 422 only for one who may.
+ * A request with a body is already a 401 before the body is parsed (the `onParse` hook of `authPlugin`).
  */
 export const workspacePlugin = (db: Database, auth: Auth) =>
   new Elysia({ name: 'workspace' }).use(authPlugin(auth)).macro({
     workspace: {
-      // Before validation, so a request with no session is a 401, not a 422 (deny by default).
-      async transform({ set, status, request: { headers } }) {
-        if (await auth.api.getSession({ headers })) return
-        set.headers['content-type'] = PROBLEM_CONTENT_TYPE
-        throw status(401, problem(401, 'Unauthorized'))
-      },
-      async resolve({ set, status, request: { headers } }) {
-        const session = await auth.api.getSession({ headers })
-        // A resolve that answers skips the app's onAfterHandle, so it sets the content type itself.
-        if (!session) {
+      async transform({ set, request }) {
+        const decision = await decide(db, auth, request)
+        if (!decision) {
           set.headers['content-type'] = PROBLEM_CONTENT_TYPE
-          return status(401, problem(401, 'Unauthorized'))
+          throw unauthorized()
         }
-        const access = await accessOf(db, session)
+        if (decision.access.status !== 'ready') {
+          set.headers['content-type'] = PROBLEM_CONTENT_TYPE
+          throw status(
+            403,
+            problem(403, 'Forbidden', { code: 'forbidden', detail: `Access is ${decision.access.status}` }),
+          )
+        }
+      },
+      async resolve({ set, request }) {
+        const decision = await decide(db, auth, request)
+        // A resolve that answers skips the app's onAfterHandle, so it sets the content type itself.
+        if (!decision) {
+          set.headers['content-type'] = PROBLEM_CONTENT_TYPE
+          return unauthorized()
+        }
+        const { session, access } = decision
         if (access.status !== 'ready') {
           set.headers['content-type'] = PROBLEM_CONTENT_TYPE
           return status(403, problem(403, 'Forbidden', { code: 'forbidden', detail: `Access is ${access.status}` }))

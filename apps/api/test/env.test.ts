@@ -52,6 +52,13 @@ describe('api env', () => {
     expect(() => parseEnv({ ...valid, BETTER_AUTH_TRUSTED_ORIGINS: '' })).toThrow('BETTER_AUTH_TRUSTED_ORIGINS')
   })
 
+  test('I75: AUTH_PROXY_SECRET is absent when empty, refused under 32 characters, accepted from 32', () => {
+    expect(parseEnv(valid).AUTH_PROXY_SECRET).toBeUndefined()
+    expect(parseEnv({ ...valid, AUTH_PROXY_SECRET: '' }).AUTH_PROXY_SECRET).toBeUndefined()
+    expect(() => parseEnv({ ...valid, AUTH_PROXY_SECRET: 'x'.repeat(31) })).toThrow('AUTH_PROXY_SECRET')
+    expect(parseEnv({ ...valid, AUTH_PROXY_SECRET: 'x'.repeat(32) }).AUTH_PROXY_SECRET).toBe('x'.repeat(32))
+  })
+
   test('trims every CLOUDFLARE_* value and reads an empty one as absent', () => {
     const env = parseEnv({
       ...valid,

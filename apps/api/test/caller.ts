@@ -1,6 +1,6 @@
 import { createAdapters } from '../src/adapters'
 import { createApiApp } from '../src/app'
-import type { ApiDeps } from '../src/app'
+import type { ApiConfig, ApiDeps } from '../src/app'
 import { TEST_WEB_URL } from './test-auth'
 
 export type CallerRequest = {
@@ -10,6 +10,10 @@ export type CallerRequest = {
   /** The `cookie` request header, as `signIn` returns it. */
   cookie?: string
   origin?: string
+  /** Extra request headers, set after the defaults (a `content-type` here replaces the JSON one). */
+  headers?: Record<string, string>
+  /** A body sent as is, with no `content-type` of its own: a string, `FormData`, `URLSearchParams`. Wins over `body`. */
+  rawBody?: string | FormData | URLSearchParams
 }
 
 export type CallerResponse = { status: number; headers: Headers; body: unknown }
@@ -22,16 +26,21 @@ export type Caller = (req: CallerRequest) => Promise<CallerResponse>
  */
 export const createCaller = (
   deps: Omit<ApiDeps, 'adapters'> & Partial<Pick<ApiDeps, 'adapters'>>,
-  { webOrigin = TEST_WEB_URL, openapiUi = false } = {},
+  { webOrigin = TEST_WEB_URL, openapiUi = false, authProxySecret, peerAddress }: Partial<ApiConfig> = {},
 ): Caller => {
-  const app = createApiApp({ adapters: createAdapters(), ...deps }, { webOrigin, openapiUi })
-  return async ({ method, path, body, cookie, origin }) => {
+  const app = createApiApp(
+    { adapters: createAdapters(), ...deps },
+    { webOrigin, openapiUi, authProxySecret, peerAddress },
+  )
+  return async ({ method, path, body, cookie, origin, headers: extra, rawBody }) => {
     const headers = new Headers()
-    if (body !== undefined) headers.set('content-type', 'application/json')
+    if (body !== undefined && rawBody === undefined) headers.set('content-type', 'application/json')
     if (cookie) headers.set('cookie', cookie)
     if (origin) headers.set('origin', origin)
+    for (const [name, value] of Object.entries(extra ?? {})) headers.set(name, value)
     const init: RequestInit = { method, headers }
-    if (body !== undefined) init.body = JSON.stringify(body)
+    if (rawBody !== undefined) init.body = rawBody
+    else if (body !== undefined) init.body = JSON.stringify(body)
     const res = await app.handle(new Request(`http://localhost${path}`, init))
     const text = await res.text()
     const isJson = (res.headers.get('content-type') ?? '').includes('json')

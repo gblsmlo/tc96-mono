@@ -1,9 +1,9 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
 import { Glob } from 'bun'
-import { DOCUMENT_QUOTA_BYTES } from '@tc96/documents'
+import { DOCUMENT_QUOTA_BYTES, MAX_OPEN_UPLOADS, sweepExpiredUploads, UPLOAD_EXPIRES_IN } from '@tc96/documents'
 import { documents, members, organizations, users } from '@tc96/database/schemas'
 import { createTestDb } from '@tc96/database/testing'
-import { documentKey, type StorageClient } from '@tc96/storage'
+import { createStorageClient, documentKey, type StorageClient } from '@tc96/storage'
 import { createTask } from '@tc96/tasks'
 import { count, eq, sql } from 'drizzle-orm'
 import { type Caller, createCaller, signIn } from './caller'
@@ -26,13 +26,20 @@ const fakeStorage = () => {
     stat: [] as string[],
     deleted: [] as string[],
   }
+  // What the api passed besides the key, in call order.
+  const options = {
+    upload: [] as { contentType: string; expiresIn?: number }[],
+    download: [] as { fileName?: string; expiresIn?: number; contentType?: string }[],
+  }
   const client: StorageClient = {
-    presignUpload: (key) => {
+    presignUpload: (key, o) => {
       keys.signedUpload.push(key)
+      options.upload.push(o)
       return `https://bucket.example/${key}?sig=up`
     },
-    presignDownload: (key) => {
+    presignDownload: (key, o) => {
       keys.signedDownload.push(key)
+      options.download.push(o ?? {})
       return `https://bucket.example/${key}?sig=down`
     },
     stat: async (key) => {
@@ -45,7 +52,7 @@ const fakeStorage = () => {
       objects.delete(key)
     },
   }
-  return { client, objects, keys }
+  return { client, objects, keys, options }
 }
 
 let storage: ReturnType<typeof fakeStorage>
@@ -446,6 +453,163 @@ describe('document removal', () => {
     expect((await send('DELETE', `/documents/${id}`, ada)).status).toBe(204)
     expect(storage.keys.deleted).toEqual([documentKey(acme, id)])
     expect(await rowExists(id)).toBe(false)
+  })
+})
+
+describe('api hardening (L6.1)', () => {
+  test('C220: with the cap at N, the next file reserve is 409 upload-limit with no row and no URL; N - 1 is 201', async () => {
+    const { ada, bob, acme, entry } = await setup()
+    const ids: number[] = []
+    for (let i = 0; i < MAX_OPEN_UPLOADS - 1; i++) {
+      const res = await send('POST', '/documents', ada, fileBody(entry))
+      expect(res.status).toBe(201)
+      ids.push(idOf(res))
+    }
+    const nth = await send('POST', '/documents', ada, fileBody(entry))
+    expect(nth.status).toBe(201)
+    ids.push(idOf(nth))
+
+    const rows = await rowsOf()
+    const signed = storage.keys.signedUpload.length
+    const refused = await send('POST', '/documents', ada, fileBody(entry))
+    expect(refused.status).toBe(409)
+    expect(refused.headers.get('content-type')).toStartWith('application/problem+json')
+    expect(refused.body).toMatchObject({ type: 'urn:tc96:problem:upload-limit', status: 409 })
+    expect(await rowsOf()).toBe(rows)
+    expect(storage.keys.signedUpload.length).toBe(signed)
+
+    // Another member of the workspace is unaffected, and a link is never capped.
+    expect((await send('POST', '/documents', bob, fileBody(entry))).status).toBe(201)
+    const link = await send('POST', '/documents', ada, {
+      kind: 'link',
+      target: entry,
+      name: 'L',
+      url: 'https://example.com',
+    })
+    expect(link.status).toBe(201)
+
+    // A confirm frees a slot.
+    storage.objects.set(documentKey(acme, ids[0]!), 1000)
+    expect((await send('POST', `/documents/${ids[0]}/confirm`, ada)).status).toBe(200)
+    expect((await send('POST', '/documents', ada, fileBody(entry))).status).toBe(201)
+  })
+
+  test('C221: a confirm of a swept document is 404', async () => {
+    const { ada, acme, entry } = await setup()
+    const id = idOf(await send('POST', '/documents', ada, fileBody(entry)))
+    storage.objects.set(documentKey(acme, id), 1000)
+    // The upload URL expired: the reserve is older than the expiry.
+    await db
+      .update(documents)
+      .set({ createdAt: new Date(Date.now() - (UPLOAD_EXPIRES_IN + 5) * 1000) })
+      .where(eq(documents.id, id))
+    expect(await sweepExpiredUploads(db, storage.client, new Date())).toEqual({ removed: 1, failed: 0 })
+    expect(storage.keys.deleted).toEqual([documentKey(acme, id)])
+    expect((await send('POST', `/documents/${id}/confirm`, ada)).status).toBe(404)
+  })
+
+  test('I66: the upload URL is signed with the documents expiry, below the default of 300 s', async () => {
+    const { ada, entry } = await setup()
+    expect(UPLOAD_EXPIRES_IN).toBeLessThan(300)
+    expect(UPLOAD_EXPIRES_IN).toBeGreaterThan(0)
+    expect((await send('POST', '/documents', ada, fileBody(entry))).status).toBe(201)
+    expect(storage.options.upload).toEqual([{ contentType: 'application/pdf', expiresIn: UPLOAD_EXPIRES_IN }])
+
+    // A real client signing with fake credentials carries the same value.
+    const real = createStorageClient({
+      accountId: 'acct',
+      accessKeyId: 'AKIAFAKE',
+      secretAccessKey: 'fake',
+      bucket: 'b',
+    })
+    const url = new URL(
+      real.presignUpload(documentKey(1, 2), { contentType: 'text/plain', expiresIn: UPLOAD_EXPIRES_IN }),
+    )
+    expect(url.searchParams.get('X-Amz-Expires')).toBe(String(UPLOAD_EXPIRES_IN))
+  })
+
+  test('I67: a text/html file downloads with a type the api chose and an attachment name; confirm keeps the declared type', async () => {
+    const { ada, acme, entry } = await setup()
+    const reserved = await send('POST', '/documents', ada, {
+      ...fileBody(entry),
+      name: 'page.html',
+      contentType: 'text/html',
+    })
+    const id = idOf(reserved)
+    storage.objects.set(documentKey(acme, id), 4321)
+    const confirmed = await send('POST', `/documents/${id}/confirm`, ada)
+    expect(confirmed.body).toMatchObject({ contentType: 'text/html', sizeBytes: 4321, status: 'available' })
+    // The stored object tells the api its size and nothing else.
+    expect(Object.keys((await db.select().from(documents).where(eq(documents.id, id)))[0] ?? {})).toContain(
+      'contentType',
+    )
+
+    expect((await send('GET', `/documents/${id}/download`, ada)).status).toBe(200)
+    const [passed] = storage.options.download
+    expect(passed?.fileName).toBe('page.html')
+    expect(passed?.contentType).toBeString()
+    expect(passed?.contentType).not.toBe('text/html')
+    expect(passed?.contentType?.toLowerCase()).not.toContain('html')
+  })
+
+  test('I69: a multipart or urlencoded body on the documents POSTs is 400 as a problem; JSON is 201', async () => {
+    const { ada, acme, entry } = await setup()
+    const form = new FormData()
+    form.set('kind', 'file')
+    form.set('name', 'a.pdf')
+    const bodies: [string, string | FormData | URLSearchParams, Record<string, string>][] = [
+      ['multipart/form-data', form, {}],
+      [
+        'application/x-www-form-urlencoded',
+        new URLSearchParams({ kind: 'file', name: 'a.pdf' }),
+        { 'content-type': 'application/x-www-form-urlencoded' },
+      ],
+      // A urlencoded body that happens to be valid JSON is still not read.
+      [
+        'urlencoded JSON text',
+        JSON.stringify(fileBody(entry)),
+        { 'content-type': 'application/x-www-form-urlencoded' },
+      ],
+    ]
+    const rows = await rowsOf()
+    for (const [label, rawBody, headers] of bodies) {
+      for (const path of ['/documents', '/documents/1/confirm']) {
+        const res = await call({ method: 'POST', path, cookie: ada.cookie, rawBody, headers })
+        expect(res.status, `${label} ${path}`).toBe(400)
+        expect(res.headers.get('content-type'), `${label} ${path}`).toStartWith('application/problem+json')
+      }
+    }
+    expect(await rowsOf()).toBe(rows)
+    expect(storage.keys).toEqual({ signedUpload: [], signedDownload: [], stat: [], deleted: [] })
+
+    const json = await send('POST', '/documents', ada, fileBody(entry))
+    expect(json.status).toBe(201)
+    storage.objects.set(documentKey(acme, idOf(json)), 1000)
+    expect((await send('POST', `/documents/${idOf(json)}/confirm`, ada)).status).toBe(200)
+  })
+
+  test('I70: an id past int4 is 422 naming the field, never 500; the largest int4 is 404 like any unknown id', async () => {
+    const { ada, entry } = await setup()
+    const past = 2147483648
+    const max = 2147483647
+    const named = (res: { body: unknown }, field: string) =>
+      (res.body as { errors?: { path: string[] }[] }).errors?.some((e) => e.path.includes(field)) ?? false
+
+    const path = await send('GET', `/documents/${past}/download`, ada)
+    expect([path.status, named(path, 'id')]).toEqual([422, true])
+    const confirm = await send('POST', `/documents/${past}/confirm`, ada)
+    expect([confirm.status, named(confirm, 'id')]).toEqual([422, true])
+    const query = await send('GET', `/documents?recordType=agenda_entry&recordId=${past}`, ada)
+    expect([query.status, named(query, 'recordId')]).toEqual([422, true])
+    const body = await send('POST', '/documents', ada, fileBody({ type: 'agenda_entry', id: past }))
+    expect([body.status, named(body, 'id')]).toEqual([422, true])
+    expect(body.headers.get('content-type')).toStartWith('application/problem+json')
+
+    expect((await send('GET', `/documents/${max}/download`, ada)).status).toBe(404)
+    expect((await send('GET', `/documents?recordType=agenda_entry&recordId=${max}`, ada)).status).toBe(404)
+    const target = await send('POST', '/documents', ada, fileBody({ type: 'agenda_entry', id: max }))
+    expect([target.status, (target.body as { title: string }).title]).toEqual([404, 'Target not found'])
+    expect(entry.id).toBeLessThan(max)
   })
 })
 

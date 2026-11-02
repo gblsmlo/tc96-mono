@@ -17,6 +17,7 @@ const originUrl = z.url({ protocol: /^https?$/, hostname: /^[^*]+$/ })
  *
  * - `WEB_URL` and `ADMIN_URL` are the only origins the api trusts (CORS takes the web's, Better Auth both).
  * - `AUTH_COOKIE_DOMAIN` is a hostname such as `example.com`; absent keeps the session cookie host-only.
+ * - `AUTH_PROXY_SECRET` is optional, at least 32 characters when set; it must equal the admin's.
  * - `CLOUDFLARE_*` are optional: without all four the api boots with no storage and file routes answer 503.
  * - `BETTER_AUTH_TRUSTED_ORIGINS` is refused: Better Auth appends it to the trusted list, which would widen
  *   `[WEB_URL, ADMIN_URL]` without anyone reading the code.
@@ -32,6 +33,9 @@ export const envShape = {
   WEB_URL: originUrl,
   ADMIN_URL: originUrl,
   AUTH_COOKIE_DOMAIN: z.preprocess(emptyIsAbsent, z.hostname().optional()),
+  // The secret the admin sends with the client address it forwards (`x-tc96-client-ip`). Absent, the api never trusts
+  // a forwarded address and counts every request under its connecting peer.
+  AUTH_PROXY_SECRET: z.preprocess(emptyIsAbsent, z.string().min(32).optional()),
   CLOUDFLARE_ACCOUNT_ID: cloudflare,
   CLOUDFLARE_R2_ACCESS_KEY_ID: cloudflare,
   CLOUDFLARE_R2_SECRET_ACCESS_KEY: cloudflare,

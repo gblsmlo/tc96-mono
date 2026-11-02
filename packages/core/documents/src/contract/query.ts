@@ -1,4 +1,5 @@
 import { recordRef, recordTypeSchema } from '@tc96/records/contract/query'
+import { idParam } from '@tc96/shared/contract/query'
 import { z } from 'zod'
 
 // The table-free surface of the documents package: what the admin's browser bundle imports. The write rules live here
@@ -6,6 +7,13 @@ import { z } from 'zod'
 // zod and the records registry's own table-free contract.
 
 export const DOCUMENT_QUOTA_BYTES = 5 * 1024 ** 3
+
+// How long an upload URL signed at a reserve stays valid, in seconds: below the storage client's 300 s default, so
+// an object cannot be written (or overwritten after a confirm) long after the reserve. The sweep counts from it too.
+export const UPLOAD_EXPIRES_IN = 120
+
+// The most `pending` file reservations (upload URL still valid) one member holds in a workspace at once.
+export const MAX_OPEN_UPLOADS = 10
 
 // What a client may set, one rule per field. The creator is the session's user and the workspace is the scope's:
 // the server adds both, and the status and the confirm time are the server's too.
@@ -38,12 +46,12 @@ export const reserveFileInput = z
   })
   .strict()
 
-export const documentParams = z.object({ id: z.coerce.number().int().positive() })
+export const documentParams = z.object({ id: idParam })
 
 // The documents of one record.
 export const listDocumentsQuery = z.object({
   recordType: recordTypeSchema,
-  recordId: z.coerce.number().int().positive(),
+  recordId: idParam,
 })
 
 export type CreateLinkInput = z.infer<typeof createLinkInput>

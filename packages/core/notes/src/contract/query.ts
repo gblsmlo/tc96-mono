@@ -1,3 +1,4 @@
+import { idParam } from '@tc96/shared/contract/query'
 import { z } from 'zod'
 
 // The table-free surface of the notes package: what the admin's browser bundle imports. The write rules live here
@@ -25,7 +26,7 @@ export const listNotesQuery = z.object({
   offset: z.coerce.number().int().min(0).default(0),
 })
 
-export const noteParams = z.object({ id: z.coerce.number().int().positive() })
+export const noteParams = z.object({ id: idParam })
 
 export type CreateNoteInput = z.infer<typeof createNoteInput>
 export type UpdateNoteInput = z.infer<typeof updateNoteInput>

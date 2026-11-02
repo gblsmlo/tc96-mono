@@ -1,3 +1,4 @@
+import { idParam, idSchema } from '@tc96/shared/contract/query'
 import { z } from 'zod'
 
 // The table-free surface of the tags package: what the admin's browser bundle imports. The write rules live here
@@ -21,7 +22,7 @@ export const tagFieldRules = {
   name: z.string().transform(collapseWhitespace).pipe(z.string().min(1).max(40)),
   color: z.enum(tagColors),
   tagIds: z
-    .array(z.number().int().positive())
+    .array(idSchema)
     .max(MAX_TAGS_PER_RECORD)
     .refine((ids) => new Set(ids).size === ids.length, { message: 'Send each tag once' }),
 }
@@ -37,7 +38,7 @@ export const updateTagInput = z
 // The whole set of tags a record carries after the write.
 export const recordTagsInput = z.object({ tagIds: tagFieldRules.tagIds }).strict()
 
-export const tagParams = z.object({ id: z.coerce.number().int().positive() })
+export const tagParams = z.object({ id: idParam })
 
 export type CreateTagInput = z.infer<typeof createTagInput>
 export type UpdateTagInput = z.infer<typeof updateTagInput>

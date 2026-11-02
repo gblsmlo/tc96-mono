@@ -152,6 +152,28 @@ describe('stat and delete (I48)', () => {
   })
 })
 
+describe('download response headers (I68)', () => {
+  const client = createStorageClient(config)
+
+  test('contentType and fileName are forced as response-content-type and an attachment disposition', () => {
+    const url = new URL(
+      client.presignDownload(documentKey(7, 42), { fileName: 'a "b".pdf', contentType: 'application/octet-stream' }),
+    )
+    expect(url.searchParams.get('response-content-type')).toBe('application/octet-stream')
+    const disposition = url.searchParams.get('response-content-disposition') ?? ''
+    expect(disposition.startsWith('attachment;')).toBe(true)
+    expect(disposition).toContain('filename="a _b_.pdf"')
+    // Both are part of what the signature covers: the URL carries them, so the bucket answers with them.
+    expect(url.searchParams.get('X-Amz-Signature')).toBeTruthy()
+  })
+
+  test('with no fileName the URL is still an attachment, and with no contentType it forces none', () => {
+    const url = new URL(client.presignDownload(documentKey(7, 42)))
+    expect(url.searchParams.get('response-content-disposition')).toBe('attachment')
+    expect(url.searchParams.has('response-content-type')).toBe(false)
+  })
+})
+
 describe('presigned URL target (C57)', () => {
   test('points at the account R2 host and the configured bucket, without network', () => {
     const client = createStorageClient(config)

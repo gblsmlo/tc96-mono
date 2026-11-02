@@ -4,7 +4,9 @@ import { Elysia } from 'elysia'
 import { createAdapters } from '../src/adapters'
 import { createApiApp } from '../src/app'
 import { observability } from '../src/utils/observability'
+import { members, organizations, users } from '@tc96/database/schemas'
 import { createTestDb } from '@tc96/database/testing'
+import { eq } from 'drizzle-orm'
 import { createCaller, signIn } from './caller'
 import { createTestAuth, TEST_WEB_URL } from './test-auth'
 
@@ -45,20 +47,27 @@ describe('observability plugin', () => {
     expect(JSON.stringify(events)).not.toContain('secret')
   })
 
-  test('a 404 and a 422 are logged at info with their status, and no input', async () => {
+  test('a 404, a 403 for an unready caller (was 422) and a 422 are logged at info with their status, and no input', async () => {
     const missing = await run('/nope')
     expect(missing.events[0]).toMatchObject({ level: 'info', context: { status: 404 } })
-    // Authentication decides before validation, so the invalid body needs a session to reach the 422.
+    // Access decides before validation, so the invalid body needs a ready member to reach the 422.
     const cookie = await signIn(createCaller({ db, auth: createTestAuth(db), storage: null }), {
       name: 'Obs User',
       email: 'obs@example.com',
       password: 'correct horse battery',
     })
-    const invalid = await run('/users/1', {
-      method: 'PATCH',
-      headers: { 'content-type': 'application/json', cookie },
-      body: JSON.stringify({ name: 'x', email: 'not-an-email', password: 'hunter2' }),
-    })
+    const send = () =>
+      run('/users/1', {
+        method: 'PATCH',
+        headers: { 'content-type': 'application/json', cookie },
+        body: JSON.stringify({ name: 'x', email: 'not-an-email', password: 'hunter2' }),
+      })
+    const unready = await send()
+    expect(unready.events[0]).toMatchObject({ context: { status: 403 } })
+    const [user] = await db.select({ id: users.id }).from(users).where(eq(users.email, 'obs@example.com'))
+    const [org] = await db.insert(organizations).values({ name: 'Obs', slug: 'obs' }).returning()
+    await db.insert(members).values({ organizationId: org?.id ?? 0, userId: user?.id ?? 0, role: 'owner' })
+    const invalid = await send()
     expect(invalid.events[0]).toMatchObject({ context: { status: 422 } })
     expect(JSON.stringify(invalid.events)).not.toContain('hunter2')
   })

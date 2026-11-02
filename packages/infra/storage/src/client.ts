@@ -9,7 +9,8 @@ export interface StorageConfig {
 
 export interface StorageClient {
   presignUpload(key: string, options: { contentType: string; expiresIn?: number }): string
-  presignDownload(key: string, options?: { fileName?: string; expiresIn?: number }): string
+  /** The URL always answers `Content-Disposition: attachment`; `contentType` is the content type it forces. */
+  presignDownload(key: string, options?: { fileName?: string; expiresIn?: number; contentType?: string }): string
   stat(key: string): Promise<{ size: number } | null>
   deleteObject(key: string): Promise<void>
 }
@@ -61,11 +62,14 @@ export function createStorageClient(config: StorageConfig, s3Factory: S3Factory 
       return s3.presign(assertKey(key), { method: 'PUT', expiresIn: clampExpiry(expiresIn), type: contentType })
     },
     presignDownload(key, options = {}) {
-      const { fileName, expiresIn } = options
+      const { fileName, expiresIn, contentType } = options
+      // Always an attachment, so a browser saves the object instead of rendering it; `contentType` is the type the
+      // bucket answers with (`response-content-type`), whatever the object was stored with.
       return s3.presign(assertKey(key), {
         method: 'GET',
         expiresIn: clampExpiry(expiresIn),
-        ...(fileName ? { contentDisposition: contentDisposition(fileName) } : {}),
+        contentDisposition: fileName ? contentDisposition(fileName) : 'attachment',
+        ...(contentType ? { type: contentType } : {}),
       })
     },
     async stat(key) {

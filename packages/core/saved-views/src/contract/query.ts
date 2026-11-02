@@ -1,4 +1,5 @@
 import { SAVED_VIEW_COLLECTIONS } from '@tc96/records/contract/query'
+import { idParam, idSchema } from '@tc96/shared/contract/query'
 import { z } from 'zod'
 
 // The table-free surface of the saved-views package: what the admin's browser bundle imports. The write rules live
@@ -27,7 +28,7 @@ const filterRules = {
   status: z.enum(savedViewStatuses),
   priority: z.enum(savedViewPriorities),
   taskType: z.enum(savedViewTaskTypes),
-  tagIds: z.array(z.number().int().positive()).max(MAX_FILTER_TAGS),
+  tagIds: z.array(idSchema).max(MAX_FILTER_TAGS),
   search: z.string().trim().max(MAX_SEARCH_LENGTH),
   overdue: z.boolean(),
 } satisfies Record<(typeof savedViewFilterKeys)[number], z.ZodType>
@@ -124,7 +125,7 @@ export const renameSavedViewInput = z.object({ name: savedViewFieldRules.name })
 
 export const listSavedViewsQuery = z.object({ collection: savedViewFieldRules.collection })
 
-export const savedViewParams = z.object({ id: z.coerce.number().int().positive() })
+export const savedViewParams = z.object({ id: idParam })
 
 export type CreateSavedViewInput = z.infer<typeof createSavedViewInput>
 export type RenameSavedViewInput = z.infer<typeof renameSavedViewInput>

@@ -4,9 +4,16 @@ import { documents, organizations, records, users } from '@tc96/database/schemas
 import { createRecord, deleteRecord, type RecordAdapter, type RecordRef, type Scope } from '@tc96/records'
 import { DOCUMENT_RECORD_TYPE, DOCUMENT_TARGET_TYPES } from '@tc96/records/contract/query'
 import { documentKey, type StorageClient } from '@tc96/storage'
-import { and, asc, eq, inArray, or, sql } from 'drizzle-orm'
+import { and, asc, eq, gt, inArray, lte, or, sql } from 'drizzle-orm'
 import { alias } from 'drizzle-orm/pg-core'
-import { DOCUMENT_QUOTA_BYTES, type CreateLinkInput, type DocumentResponse, type ReserveFileInput } from './contract'
+import {
+  DOCUMENT_QUOTA_BYTES,
+  MAX_OPEN_UPLOADS,
+  UPLOAD_EXPIRES_IN,
+  type CreateLinkInput,
+  type DocumentResponse,
+  type ReserveFileInput,
+} from './contract'
 
 // Documents attached to tasks and agenda entries (ADR-0002, ADR-0003). A document is a record: its row and its
 // `records` row are written in one transaction. Read access follows the target through its adapter: the caller passes
@@ -112,6 +119,30 @@ async function storedBytes(db: Database, organizationId: number): Promise<number
   return row?.total ?? 0
 }
 
+// Serializes the writes that count the workspace's documents (the quota, the reservation cap, the sweep against a
+// confirm): the workspace's row is the lock, held until the transaction ends.
+async function lockWorkspace(tx: Database, organizationId: number) {
+  await tx
+    .select({ id: organizations.id })
+    .from(organizations)
+    .where(eq(organizations.id, organizationId))
+    .for('update')
+}
+
+// The `pending` file reservations a member holds whose upload URL is still valid at `at`.
+async function openUploads(db: Database, scope: Scope, at: Date): Promise<number> {
+  return db.$count(
+    documents,
+    and(
+      eq(documents.organizationId, scope.organizationId),
+      eq(documents.createdByUserId, scope.userId),
+      eq(documents.kind, 'file'),
+      eq(documents.status, 'pending'),
+      gt(documents.createdAt, new Date(at.getTime() - UPLOAD_EXPIRES_IN * 1000)),
+    ),
+  )
+}
+
 async function insertDocument(
   db: Database,
   scope: Scope,
@@ -144,28 +175,37 @@ async function responseOf(db: Database, scope: Scope, id: number): Promise<Docum
 }
 
 // Reserves a file: a `pending` row, no event, no storage call (the route signs the upload URL with `documentKey`).
-// The declared size is checked against what is stored now, so an upload that cannot fit is refused early; the
-// confirm checks again on the stored size.
+// A member holds at most `MAX_OPEN_UPLOADS` reservations whose URL is still valid; the count and the insert run under
+// the workspace lock, so concurrent reserves cannot pass the cap, and the cap answers before any row is written. The
+// declared size is checked against what is stored now, so an upload that cannot fit is refused early; the confirm
+// checks again on the stored size.
 export async function reserveFile(
   db: Database,
   scope: Scope,
   body: ReserveFileInput,
   options: ReadableOptions,
-): Promise<DocumentResponse | 'target-not-found' | 'quota-exceeded'> {
+): Promise<DocumentResponse | 'target-not-found' | 'quota-exceeded' | 'upload-limit'> {
   // The route parses the body; a caller that skips it must not reach the quota arithmetic with a size that lowers it.
   if (!Number.isFinite(body.sizeBytes) || body.sizeBytes < 0) throw new RangeError('documents: sizeBytes must be >= 0')
   if (!(await targetReadable(db, scope, body.target, options))) return 'target-not-found'
-  if ((await storedBytes(db, scope.organizationId)) + body.sizeBytes > DOCUMENT_QUOTA_BYTES) return 'quota-exceeded'
-  const id = await insertDocument(db, scope, body.target, {
-    kind: 'file',
-    status: 'pending',
-    name: body.name,
-    url: null,
-    sizeBytes: body.sizeBytes,
-    contentType: body.contentType,
-    confirmedAt: null,
+  const outcome = await db.transaction(async (tx) => {
+    await lockWorkspace(tx, scope.organizationId)
+    if ((await openUploads(tx, scope, new Date())) >= MAX_OPEN_UPLOADS) return 'upload-limit' as const
+    if ((await storedBytes(tx, scope.organizationId)) + body.sizeBytes > DOCUMENT_QUOTA_BYTES) {
+      return 'quota-exceeded' as const
+    }
+    return insertDocument(tx, scope, body.target, {
+      kind: 'file',
+      status: 'pending',
+      name: body.name,
+      url: null,
+      sizeBytes: body.sizeBytes,
+      contentType: body.contentType,
+      confirmedAt: null,
+    })
   })
-  return responseOf(db, scope, id)
+  if (typeof outcome === 'string') return outcome
+  return responseOf(db, scope, outcome)
 }
 
 // A link needs no storage: it is `available` on creation and writes its event at once (AC-35, AC-61).
@@ -209,11 +249,7 @@ export async function confirmDocument(
   if (!stored) return 'upload-missing'
 
   const outcome = await db.transaction(async (tx) => {
-    await tx
-      .select({ id: organizations.id })
-      .from(organizations)
-      .where(eq(organizations.id, scope.organizationId))
-      .for('update')
+    await lockWorkspace(tx, scope.organizationId)
     const [current] = await tx
       .select({ status: documents.status })
       .from(documents)
@@ -324,6 +360,107 @@ export async function listDocuments(
     )
     .orderBy(asc(documents.createdAt), asc(documents.id))
   return rows.map(toResponse)
+}
+
+// How many rows one sweep run takes of each kind of work, so a run is bounded; the next run takes the rest.
+const SWEEP_BATCH = 100
+
+// The api's cleanup of uploads nobody finished or settled (ADR-0003, Q14 and Q19), run on an interval while storage is
+// configured.
+//
+// 1. A `pending` file whose upload URL has expired is removed: its stored object first, then its row (and the record,
+//    which cascades), with no activity event, since a pending file never wrote one (AC-61). The workspace lock is held
+//    across the object's delete: a confirm of the same document locks the same row and finds the row gone or already
+//    flipped, so both never succeed with the object deleted. A failed delete keeps the row for the next run.
+// 2. An `available` file confirmed while its upload URL was still valid is stat-ed once after that URL expired, and the
+//    stored size replaces the counted one: an overwrite through the still-valid PUT URL cannot leave a larger object
+//    than the quota counts. `updatedAt` is the mark: a file confirmed before its URL expired has `updatedAt` at or
+//    before the expiry; the re-stat moves it to `at`, so it runs once. A confirm after the expiry already stat-ed it.
+export async function sweepExpiredUploads(
+  db: Database,
+  storage: Pick<StorageClient, 'stat' | 'deleteObject'>,
+  at: Date,
+): Promise<{ removed: number; failed: number }> {
+  const cutoff = new Date(at.getTime() - UPLOAD_EXPIRES_IN * 1000)
+  let removed = 0
+  let failed = 0
+
+  const expired = await db
+    .select({ id: documents.id, organizationId: documents.organizationId, userId: documents.createdByUserId })
+    .from(documents)
+    .where(and(eq(documents.kind, 'file'), eq(documents.status, 'pending'), lte(documents.createdAt, cutoff)))
+    .orderBy(asc(documents.createdAt), asc(documents.id))
+    .limit(SWEEP_BATCH)
+
+  for (const row of expired) {
+    try {
+      const outcome = await db.transaction(async (tx) => {
+        await lockWorkspace(tx, row.organizationId)
+        // A confirm that won the lock flipped it, and a removal that won deleted it: either way it is not ours.
+        const [current] = await tx
+          .select({ id: documents.id })
+          .from(documents)
+          .where(
+            and(
+              eq(documents.id, row.id),
+              eq(documents.organizationId, row.organizationId),
+              eq(documents.status, 'pending'),
+            ),
+          )
+        if (!current) return 'skipped' as const
+        try {
+          await storage.deleteObject(documentKey(row.organizationId, row.id))
+        } catch {
+          return 'failed' as const
+        }
+        await deleteRecord(
+          tx,
+          { organizationId: row.organizationId, userId: row.userId },
+          { type: DOCUMENT_RECORD_TYPE, id: row.id },
+        )
+        return 'removed' as const
+      })
+      if (outcome === 'removed') removed++
+      if (outcome === 'failed') failed++
+    } catch {
+      failed++
+    }
+  }
+
+  const expiresAt = sql`${documents.createdAt} + make_interval(secs => ${UPLOAD_EXPIRES_IN}::float8)`
+  const unsettled = await db
+    .select({ id: documents.id, organizationId: documents.organizationId })
+    .from(documents)
+    .where(
+      and(
+        eq(documents.kind, 'file'),
+        eq(documents.status, 'available'),
+        lte(documents.createdAt, cutoff),
+        sql`${documents.updatedAt} <= ${expiresAt}`,
+      ),
+    )
+    .orderBy(asc(documents.createdAt), asc(documents.id))
+    .limit(SWEEP_BATCH)
+
+  for (const row of unsettled) {
+    try {
+      const stored = await storage.stat(documentKey(row.organizationId, row.id))
+      await db
+        .update(documents)
+        .set({ ...(stored ? { sizeBytes: stored.size } : {}), updatedAt: at })
+        .where(
+          and(
+            eq(documents.id, row.id),
+            eq(documents.organizationId, row.organizationId),
+            eq(documents.status, 'available'),
+          ),
+        )
+    } catch {
+      failed++
+    }
+  }
+
+  return { removed, failed }
 }
 
 // What the cross-cutting packages ask of a document. A document is as readable as its target, which only the target
