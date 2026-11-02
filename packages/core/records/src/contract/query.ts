@@ -15,6 +15,11 @@ export const ACTIVITY_SUBJECT_TYPES = [
   'note',
 ] as const satisfies readonly (typeof RECORD_TYPES)[number][]
 
+// The types a tag may be applied to (AC-41): notes and documents are not tagged. Named here because only the registry
+// may name types; @tc96/tags reads this list.
+export const TAGGABLE_RECORD_TYPES = [
+  'task',
+  'agenda_entry',
 // The types a link may join (AC-42): a task or an agenda entry. Named here because only the registry may name types;
 // @tc96/links reads this list.
 export const LINKABLE_TYPES = ['task', 'agenda_entry'] as const satisfies readonly (typeof RECORD_TYPES)[number][]

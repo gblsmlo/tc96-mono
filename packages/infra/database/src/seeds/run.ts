@@ -5,8 +5,10 @@ import * as schema from '../schemas'
 import { seedAgenda } from './agenda'
 import { seedLinks } from './links'
 import { seedNotes } from './notes'
+import { seedTags } from './tags'
 import { seedSavedViews } from './savedViews'
 import { SEED_PASSWORD, seedUsers } from './users'
+import { seedTasks } from './tasks'
 import { seedWorkspace } from './workspaces'
 
 // Empties every table, then seeds. NODE_ENV defaults to production, so an unset shell is refused.
@@ -19,6 +21,8 @@ await seedUsers(db)
 const workspace = await seedWorkspace(db)
 await seedAgenda(db, workspace)
 await seedNotes(db, workspace)
+await seedTags(db, workspace.organizationId)
+await seedTasks(db, workspace)
 await seedLinks(db, workspace)
 await seedSavedViews(db, workspace)
 await db.$client.close()

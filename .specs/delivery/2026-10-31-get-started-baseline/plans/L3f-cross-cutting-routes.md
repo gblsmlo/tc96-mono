@@ -30,6 +30,8 @@ one adapter registry the composition root builds.
 
 ### Must hold
 
+- `tagsOf` (L2i) and any title lookup take only refs already filtered through the target adapter's `readable`, so a tag or a
+  title of a record the caller cannot read never leaves the api — L2i review (owner, 2026-10-31)
 - `onError` in `apps/api/src/app.ts` maps validation, parse and not-found errors by `instanceof` (Elysia's error classes), not
   by `code`, so a foreign error carrying `code: 'VALIDATION'` gets the generic 500 problem; and the OpenAPI UI is off
   unless the env enables it (only `/openapi/json` by default), since its CDN script has no SRI — G3 of L3a, ASVS 7.4.1,
