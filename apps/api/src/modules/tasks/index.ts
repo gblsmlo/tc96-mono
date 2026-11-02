@@ -23,8 +23,10 @@ import {
 } from '@tc96/tasks'
 import { Elysia, t } from 'elysia'
 import { z } from 'zod'
+import type { Adapters } from '../../adapters'
 import { problem, problemSchema } from '../../utils/problem'
 import { workspacePlugin } from '../../utils/workspace'
+import { tagsField, withTags, withTagsOne } from '../tags/attach'
 
 // Another workspace's task, a restricted one the caller cannot read and an unknown id are the same answer (AC-13,
 // AC-25): one body, no id in it.
@@ -56,32 +58,43 @@ const isCheckViolation = (error: unknown): boolean => {
 
 const problems = { 401: problemSchema, 403: problemSchema }
 
+// A task leaves with its tags (AC-41).
+const taskWithTags = taskResponse.extend(tagsField)
+
 /**
  * Tasks: every active member reads the workspace's tasks, a restricted one only its creator and assignee (AC-25).
  * The creator and the assignee change a task and its checklist; the assignee, the visibility and the archive are the
  * creator's alone (AC-26, AC-29). There is no delete route for a task: it is archived (AC-27, ADR-0002 rule 6).
  */
-export const tasksModule = (db: Database, auth: Auth) =>
+export const tasksModule = (db: Database, auth: Auth, adapters: Adapters) =>
   new Elysia({ prefix: '/tasks', detail: { tags: ['tasks'] } })
     .use(workspacePlugin(db, auth))
-    .get('', async ({ userId, organizationId, query }) => listTasks(db, { userId, organizationId }, query), {
-      workspace: true,
-      query: listTasksQuery,
-      response: { 200: z.object({ items: z.array(taskResponse), total: z.number().int() }), ...problems },
-      detail: { summary: 'The tasks the caller reads, archived ones left out by default', operationId: 'listTasks' },
-    })
+    .get(
+      '',
+      async ({ userId, organizationId, query }) => {
+        const scope = { userId, organizationId }
+        const { items, total } = await listTasks(db, scope, query)
+        return { items: await withTags(db, scope, adapters.task, 'task', items), total }
+      },
+      {
+        workspace: true,
+        query: listTasksQuery,
+        response: { 200: z.object({ items: z.array(taskWithTags), total: z.number().int() }), ...problems },
+        detail: { summary: 'The tasks the caller reads, archived ones left out by default', operationId: 'listTasks' },
+      },
+    )
     .post(
       '',
       async ({ userId, organizationId, body, set, status }) => {
         const created = await createTask(db, { userId, organizationId }, body)
         if (created === 'unknown-assignee') return status(422, unknownAssignee())
         set.headers.location = `/tasks/${created.id}`
-        return status(201, created)
+        return status(201, { ...created, tags: [] })
       },
       {
         workspace: true,
         body: createTaskBody,
-        response: { 201: taskResponse, ...problems, 422: problemSchema },
+        response: { 201: taskWithTags, ...problems, 422: problemSchema },
         detail: { summary: 'Create a task', operationId: 'createTask' },
       },
     )
@@ -90,12 +103,12 @@ export const tasksModule = (db: Database, auth: Auth) =>
       async ({ userId, organizationId, params: { id }, status }) => {
         const task = await getTask(db, { userId, organizationId }, id)
         if (task === 'not-found') return status(404, notFound())
-        return status(200, task)
+        return status(200, await withTagsOne(db, { userId, organizationId }, adapters.task, 'task', task))
       },
       {
         workspace: true,
         params: taskParams,
-        response: { 200: taskResponse, ...problems, 404: problemSchema },
+        response: { 200: taskWithTags, ...problems, 404: problemSchema },
         detail: { summary: 'Open a task the caller reads', operationId: 'getTask' },
       },
     )
@@ -111,13 +124,13 @@ export const tasksModule = (db: Database, auth: Auth) =>
         if (outcome === 'not-found') return status(404, notFound())
         if (outcome === 'unknown-assignee') return status(422, unknownAssignee())
         if (outcome === 'invalid-schedule') return status(422, invalidSchedule())
-        return status(200, outcome)
+        return status(200, await withTagsOne(db, { userId, organizationId }, adapters.task, 'task', outcome))
       },
       {
         workspace: true,
         params: taskParams,
         body: updateTaskBody,
-        response: { 200: taskResponse, ...problems, 404: problemSchema, 422: problemSchema },
+        response: { 200: taskWithTags, ...problems, 404: problemSchema, 422: problemSchema },
         detail: { summary: 'Change a task (creator and assignee)', operationId: 'updateTask' },
       },
     )
@@ -128,12 +141,12 @@ export const tasksModule = (db: Database, auth: Auth) =>
         if (outcome === 'forbidden') return status(403, forbidden())
         if (outcome === 'creator-only') return status(403, creatorOnly())
         if (outcome === 'not-found') return status(404, notFound())
-        return status(200, outcome)
+        return status(200, await withTagsOne(db, { userId, organizationId }, adapters.task, 'task', outcome))
       },
       {
         workspace: true,
         params: taskParams,
-        response: { 200: taskResponse, ...problems, 404: problemSchema },
+        response: { 200: taskWithTags, ...problems, 404: problemSchema },
         detail: { summary: 'Archive a task (creator only)', operationId: 'archiveTask' },
       },
     )
@@ -144,12 +157,12 @@ export const tasksModule = (db: Database, auth: Auth) =>
         if (outcome === 'forbidden') return status(403, forbidden())
         if (outcome === 'creator-only') return status(403, creatorOnly())
         if (outcome === 'not-found') return status(404, notFound())
-        return status(200, outcome)
+        return status(200, await withTagsOne(db, { userId, organizationId }, adapters.task, 'task', outcome))
       },
       {
         workspace: true,
         params: taskParams,
-        response: { 200: taskResponse, ...problems, 404: problemSchema },
+        response: { 200: taskWithTags, ...problems, 404: problemSchema },
         detail: { summary: 'Bring an archived task back (creator only)', operationId: 'unarchiveTask' },
       },
     )

@@ -17,6 +17,13 @@ describe('api env', () => {
     expect(parseEnv({ ...valid, AUTH_COOKIE_DOMAIN: 'example.com' }).AUTH_COOKIE_DOMAIN).toBe('example.com')
   })
 
+  test('keeps the OpenAPI UI off unless OPENAPI_UI is true', () => {
+    expect(parseEnv(valid).OPENAPI_UI).toBe(false)
+    expect(parseEnv({ ...valid, OPENAPI_UI: '' }).OPENAPI_UI).toBe(false)
+    expect(parseEnv({ ...valid, OPENAPI_UI: 'true' }).OPENAPI_UI).toBe(true)
+    expect(() => parseEnv({ ...valid, OPENAPI_UI: 'yes' })).toThrow('OPENAPI_UI')
+  })
+
   test('refuses a cookie domain that is not a host', () => {
     expect(() => parseEnv({ ...valid, AUTH_COOKIE_DOMAIN: 'not a host' })).toThrow('AUTH_COOKIE_DOMAIN')
   })
