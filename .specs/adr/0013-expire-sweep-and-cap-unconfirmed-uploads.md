@@ -15,8 +15,8 @@ We will take four measures on unconfirmed uploads:
 
 1. The upload URL expires sooner than the storage client's 300 s default. The value is one named constant in `@tc96/documents`, pinned by a test.
 2. A member's open (`pending`) reservations per workspace are capped. A file reserve past the cap answers `409` `upload-limit` before any row is written or any URL is signed.
-3. While storage is configured, the api sweeps the `pending` documents whose upload URL has expired, removing each stored object first and then its row, with no activity event. A failed object delete keeps the row for the next run.
-4. Once an upload URL has expired, the size the quota counts equals the stored object's size.
+3. While storage is configured, the api sweeps the `pending` documents past their settle time — the upload URL's expiry plus a PUT grace at least as long as the longest PUT the api allows (amended 2026-11-02, owner, after L6.1 G3 round 1) — removing each stored object first and then its row, with no activity event. A failed object delete keeps the row for the next run.
+4. Once the settle time has passed, the size the quota counts equals the stored object's size; objects under a workspace prefix with no row are deleted (amended 2026-11-02, owner, after L6.1 G3 round 1).
 
 **Axis that decided it:** operating cost. The bytes at rest and the quota must match, and the number of unconfirmed uploads must stay bounded.
 
@@ -50,7 +50,7 @@ We will take four measures on unconfirmed uploads:
 - [GAP: the upload expiry value, below 300 s — decides: backend-developer, within L6.1's free-to-decide list]
 - [GAP: the cap's value, and whether expired reservations count toward it — decides: backend-developer, within L6.1's free-to-decide list]
 - [GAP: the sweep's interval, its trigger in the composition root, and how many rows one run bounds — decides: backend-developer, within L6.1's free-to-decide list]
-- [GAP: how the post-expiry bound is met, by a re-stat in the sweep or another way that meets rule 4 — decides: backend-developer, within L6.1's free-to-decide list]
+- The post-settle bound is met by a re-stat in the sweep and a reconcile of the `org/<id>/` prefix against the rows (L6.1 round 1). The real bound (owner, 2026-11-02, L6.1 G3 re-check): an overwrite inside the grace is counted at the settle time, up to about 1 h 2 min after reserve, or sooner if the reconcile reaches its key; abandoned reservations stay until their settle time; bytes over the quota stay stored after the correction, and the quota only refuses new reserves. The reconcile deletes only document keys in canonical form, older than the settle time by the bucket's `LastModified`, under a workspace this database has. One bucket per environment: the reconcile deletes any object under a workspace prefix that this database has no row for.
 - A lifecycle rule lost because it sees only objects, not the `pending` rows, so it cannot keep rows and objects consistent; it needs bucket setup a fresh fork lacks and cannot be tested locally (owner, 2026-11-02)
 
 ## Note

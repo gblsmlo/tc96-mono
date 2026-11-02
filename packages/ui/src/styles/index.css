@@ -1,0 +1,6 @@
+/*
+ * The `@tc96/ui/styles.css` entry: the registry's `globals.css` (generated), then the hand-kept `theme.css`.
+ * An app imports Tailwind first, then this file, and lists the packages to scan with `@source`.
+ */
+@import './globals.css';
+@import './theme.css';

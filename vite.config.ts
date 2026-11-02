@@ -145,6 +145,8 @@ export default defineConfig({
       'packages/{patterns,elements,helpers}/src/**',
       // The COSS components the CLI writes into the ui layer (gap Q22); the layer's index.ts and styles stay formatted.
       'packages/ui/src/*.tsx',
+      // The stylesheet the registry writes; `theme.css` and `index.css` beside it are hand-kept and stay formatted.
+      'packages/ui/src/styles/globals.css',
     ],
   },
   lint: {
@@ -174,14 +176,17 @@ export default defineConfig({
         files: ['packages/patterns/src/**'],
         rules: { 'typescript/no-base-to-string': 'off', 'typescript/no-floating-promises': 'off' },
       },
-      // The `@tc96/ui` components that came from the owner's own tracking commit are kept unedited too.
+      // Two registry-written COSS components trip a type-aware warning (ADR-0007 §1: a scoped config exception, never an
+      // edit of the file). Every other file under `packages/ui/src` is linted with the full rule set.
       {
-        files: ['packages/ui/src/**'],
-        rules: {
-          'no-unused-vars': 'off',
-          'typescript/no-floating-promises': 'off',
-          'typescript/no-useless-default-assignment': 'off',
-        },
+        files: ['packages/ui/src/command.tsx'],
+        rules: { 'typescript/no-useless-default-assignment': 'off' },
+      },
+      // Hand-kept (HAND-KEPT.md): the oxlint rule misses the re-export of an imported type at the end of the file.
+      { files: ['packages/ui/src/lib/composer-editor.ts'], rules: { 'no-unused-vars': 'off' } },
+      {
+        files: ['packages/ui/src/sidebar.tsx'],
+        rules: { 'typescript/no-floating-promises': 'off' },
       },
       { files: crossCuttingFiles, rules: restrict(apps, crossCuttingNeverDomain) },
       // @tc96/activity is the one package that owns its table.

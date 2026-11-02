@@ -61,6 +61,14 @@ check without storage. R2 works when configured, and the manual invariants are r
   "seedWorkspaces writes two workspaces…" timed out once (6.1 s); the rerun passed. I63 holds with one parallel suite;
   measure once more in the final `run-gates --all` (owner, 2026-11-02)
 
+- L6.4 follow-ups (owner, 2026-11-02): run I86 (registry reinstall leaves `git diff` empty) by hand and report it; `--animate-caret-blink`
+  and `@keyframes caret-blink` were dropped (unused today); `packages/ui/HAND-KEPT.md:3` names `test/hand-kept.test.ts`, the file is
+  `test/reconciliation.test.ts`; the format ignore `packages/ui/src/*.tsx` also skips hand-kept `composer.tsx`; `lib/composer-editor.ts`
+  is hand-kept yet has `no-unused-vars` off
+
+- README: one R2 bucket per environment — the documents reconcile deletes any `org/<id>/<id>` object this database has no row for
+  (ADR-0013, owner, 2026-11-02)
+
 ### Free to decide
 
 Report format, the timing method for the README run (it also measures OBJ-1).
