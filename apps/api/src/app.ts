@@ -6,8 +6,10 @@ import type { LogEvent } from '@tc96/observability/runtime'
 import type { Auth } from '@tc96/auth'
 import type { Database } from '@tc96/database'
 import type { StorageClient } from '@tc96/storage'
+import { agendaModule } from './modules/agenda'
 import { meModule } from './modules/me'
 import { membersModule } from './modules/members'
+import { notesModule } from './modules/notes'
 import { usersModule } from './modules/users'
 import { workspacesModule } from './modules/workspaces'
 import { authPlugin } from './utils/auth'
@@ -93,6 +95,8 @@ export const createApiApp = ({ db, auth, log }: ApiDeps, { webOrigin }: ApiConfi
     .use(meModule(db, auth))
     .use(workspacesModule(db, auth))
     .use(membersModule(db, auth))
+    .use(agendaModule(db, auth))
+    .use(notesModule(db, auth))
     .use(usersModule(db, auth))
 
 /**
