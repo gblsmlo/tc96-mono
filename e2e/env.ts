@@ -1,9 +1,16 @@
 // The local default hosts (ADR-0004): every app on `localhost`, each on its port, the session cookie host-only
 // (`AUTH_COOKIE_DOMAIN` empty). The E2E database is its own, so `test:e2e` never empties a developer's `tc96`.
 
-export const API_URL = 'http://localhost:3000'
-export const ADMIN_URL = 'http://localhost:4000'
-export const WEB_URL = 'http://localhost:5000'
+// Opt-in (ADR-0004, gap Q16): `E2E_LOCALHOST_NAME=<name>` runs the same journeys on `<name>.localhost`,
+// `app.<name>.localhost` and `api.<name>.localhost`, with the cookie on `Domain=<name>.localhost`. Tried once and
+// reported, never gated: the default run stays on plain `localhost`.
+const name = process.env.E2E_LOCALHOST_NAME ?? ''
+const host = (prefix: string) => (name ? `${prefix}${name}.localhost` : 'localhost')
+
+export const API_URL = `http://${host('api.')}:3000`
+export const ADMIN_URL = `http://${host('app.')}:4000`
+export const WEB_URL = `http://${host('')}:5000`
+export const AUTH_COOKIE_DOMAIN = name ? `${name}.localhost` : ''
 
 export const DATABASE_NAME = 'tc96_e2e'
 export const ADMIN_DATABASE_URL =

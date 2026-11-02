@@ -1,5 +1,5 @@
 import { defineConfig } from '@playwright/test'
-import { ADMIN_URL, API_URL, DATABASE_URL, SECRET, WEB_URL } from './env'
+import { ADMIN_URL, API_URL, AUTH_COOKIE_DOMAIN, DATABASE_URL, SECRET, WEB_URL } from './env'
 
 // ADR-0008: `bun run test:e2e` only. The journeys are `*.journey.ts`, which `bun test` never discovers, and the
 // folder is outside every workspace. Database, migrations and seed come from `prepare.ts`; the three servers start here.
@@ -33,7 +33,7 @@ export default defineConfig({
       BETTER_AUTH_URL: API_URL,
       WEB_URL,
       ADMIN_URL,
-      AUTH_COOKIE_DOMAIN: '',
+      AUTH_COOKIE_DOMAIN,
       LOG_LEVEL: 'silent',
     }),
     server('admin', 'apps/admin', 4000, { API_URL, WEB_URL }),
