@@ -4,9 +4,11 @@ import { StateSurface } from '@tc96/patterns'
 import { Button, buttonVariants } from '@tc96/ui/button'
 import { useState } from 'react'
 import { PermissionSurface } from '../../core'
+import { SavedViewsPicker } from '../../saved-views'
 import { type CreateNote, useCreateNote } from '../api/notes-mutations'
 import { notesListQueryOptions } from '../api/notes-queries'
 import { EMPTY_NOTE_BODY, NOTES_PAGE_SIZE } from '../config/messages'
+import { notesSavedView } from '../route/saved-view'
 import { NoteForm } from './note-form'
 
 /**
@@ -29,6 +31,12 @@ export function NotesPage({ slug, page, create }: { slug: string; page: number; 
           Nova nota
         </Button>
       </header>
+
+      <SavedViewsPicker
+        collection={notesSavedView.collection}
+        current={notesSavedView.toConfiguration()}
+        onApply={() => navigate({ to: '/$slug/notes', params: { slug }, search: notesSavedView.toSearch() })}
+      />
 
       {denied ? (
         <PermissionSurface />

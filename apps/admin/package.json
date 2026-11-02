@@ -26,6 +26,7 @@
     "@tc96/notes": "workspace:*",
     "@tc96/patterns": "workspace:*",
     "@tc96/records": "workspace:*",
+    "@tc96/saved-views": "workspace:*",
     "@tc96/tags": "workspace:*",
     "@tc96/tasks": "workspace:*",
     "@tc96/ui": "workspace:*",

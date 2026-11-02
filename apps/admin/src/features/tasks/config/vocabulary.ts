@@ -1,4 +1,5 @@
 import type {
+  ListTasksQuery,
   TaskPriority,
   TaskRecurrenceFrequency,
   TaskStatus,
@@ -12,6 +13,7 @@ import {
   taskTypes,
   taskVisibilities,
 } from '@tc96/tasks/contract/query'
+import { taskLayouts } from '../route/search'
 
 // pt-BR labels for the contract's value lists. The lists come from the contract (ADR-0006), so a value added there
 // without a label here fails the type check, and the order of each picker is the contract's.
@@ -62,6 +64,20 @@ export const STATUS_OPTIONS = options(taskStatuses, TASK_STATUS_LABELS)
 export const PRIORITY_OPTIONS = options(taskPriorities, TASK_PRIORITY_LABELS)
 export const VISIBILITY_OPTIONS = options(taskVisibilities, TASK_VISIBILITY_LABELS)
 export const RECURRENCE_OPTIONS = options(taskRecurrenceFrequencies, RECURRENCE_LABELS)
+
+const SORT_LABELS = {
+  dueAt: 'Prazo mais próximo',
+  '-dueAt': 'Prazo mais distante',
+  createdAt: 'Mais antigas',
+  '-createdAt': 'Mais recentes',
+  title: 'Título (A a Z)',
+  '-title': 'Título (Z a A)',
+} as const satisfies Record<NonNullable<ListTasksQuery['sort']>, string>
+
+const LAYOUT_LABELS = { list: 'Lista', board: 'Quadro' } as const satisfies Record<(typeof taskLayouts)[number], string>
+
+export const SORT_OPTIONS = options(Object.keys(SORT_LABELS) as (keyof typeof SORT_LABELS)[], SORT_LABELS)
+export const LAYOUT_OPTIONS = options(taskLayouts, LAYOUT_LABELS)
 
 export const typeLabel = (value: TaskType) => TASK_TYPE_LABELS[value]
 export const statusLabel = (value: TaskStatus) => TASK_STATUS_LABELS[value]

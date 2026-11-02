@@ -172,7 +172,7 @@ describe('create and edit (AC-30)', () => {
     const list = createRoute({
       getParentRoute: () => slug,
       path: '/agenda',
-      component: () => <AgendaPage create={create} month="2026-11" slug="acme" />,
+      component: () => <AgendaPage create={create} month="2026-11" onSearchChange={() => {}} slug="acme" />,
     })
     const router = createRouter({
       routeTree: root.addChildren([slug.addChildren([list])]),
