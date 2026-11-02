@@ -6,7 +6,12 @@
   "exports": {
     ".": "./src/index.ts",
     "./*": "./src/*.tsx",
-    "./styles.css": "./src/styles/globals.css"
+    "./styles.css": "./src/styles/globals.css",
+    "./chat/*": "./src/chat/*.tsx",
+    "./chat/hooks/*": "./src/chat/hooks/*.ts",
+    "./chat/lib/*": "./src/chat/lib/*.ts",
+    "./hooks/*": "./src/hooks/*.ts",
+    "./lib/*": "./src/lib/*.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
@@ -19,6 +24,7 @@
     "@tc96/utils": "workspace:*",
     "class-variance-authority": "0.7.1",
     "lucide-react": "1.28.0",
+    "motion": "14.0.0",
     "tailwindcss": "4.3.1"
   },
   "devDependencies": {

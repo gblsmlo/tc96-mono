@@ -2,6 +2,8 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { Button } from '@tc96/ui/button'
 import { Input } from '@tc96/ui/input'
 import { useForm } from 'react-hook-form'
+import { PasswordField } from '../../../components/password-field'
+import { TextLink } from '../../../components/text-link'
 import { useHydrated } from '../hooks/use-hydrated'
 import { useRedirectParam } from '../hooks/use-redirect-param'
 import { adminRedirectTarget } from '../lib/redirect'
@@ -54,8 +56,7 @@ export function LoginForm({ adminUrl, client, navigate = goTo }: LoginFormProps)
           <Input type="email" autoComplete="email" aria-invalid={Boolean(errors.email)} {...register('email')} />
         </FieldRow>
         <FieldRow label="Senha" error={errors.password?.message}>
-          <Input
-            type="password"
+          <PasswordField
             autoComplete="current-password"
             aria-invalid={Boolean(errors.password)}
             {...register('password')}
@@ -71,10 +72,7 @@ export function LoginForm({ adminUrl, client, navigate = goTo }: LoginFormProps)
         </Button>
       </form>
       <p className="text-muted-foreground text-sm">
-        Ainda não tem conta?{' '}
-        <a className="text-foreground underline" href={signupHref}>
-          Criar conta
-        </a>
+        Ainda não tem conta? <TextLink href={signupHref}>Criar conta</TextLink>
       </p>
     </AuthCard>
   )

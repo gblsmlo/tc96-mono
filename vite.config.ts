@@ -174,6 +174,15 @@ export default defineConfig({
         files: ['packages/patterns/src/**'],
         rules: { 'typescript/no-base-to-string': 'off', 'typescript/no-floating-promises': 'off' },
       },
+      // The `@tc96/ui` components that came from the owner's own tracking commit are kept unedited too.
+      {
+        files: ['packages/ui/src/**'],
+        rules: {
+          'no-unused-vars': 'off',
+          'typescript/no-floating-promises': 'off',
+          'typescript/no-useless-default-assignment': 'off',
+        },
+      },
       { files: crossCuttingFiles, rules: restrict(apps, crossCuttingNeverDomain) },
       // @tc96/activity is the one package that owns its table.
       { files: activityFiles, rules: rules([apps, crossCuttingNeverDomain]) },
