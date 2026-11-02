@@ -1,5 +1,5 @@
-import { Card, CardDescription, CardHeader, CardPanel, CardTitle } from '@tc96/ui/card'
 import type { ReactNode } from 'react'
+import { Page } from '../../../components/page'
 
 type AuthCardProps = {
   title: string
@@ -10,12 +10,9 @@ type AuthCardProps = {
 /** The frame both auth screens share. */
 export function AuthCard({ title, description, children }: AuthCardProps) {
   return (
-    <Card className="w-full max-w-sm">
-      <CardHeader>
-        <CardTitle>{title}</CardTitle>
-        <CardDescription>{description}</CardDescription>
-      </CardHeader>
-      <CardPanel className="flex flex-col gap-4">{children}</CardPanel>
-    </Card>
+    <Page>
+      <Page.Header description={description} title={title} />
+      <Page.Body>{children}</Page.Body>
+    </Page>
   )
 }

@@ -2,6 +2,8 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { Button } from '@tc96/ui/button'
 import { Input } from '@tc96/ui/input'
 import { useForm } from 'react-hook-form'
+import { PasswordField } from '../../../components/password-field'
+import { TextLink } from '../../../components/text-link'
 import { useHydrated } from '../hooks/use-hydrated'
 import { useRedirectParam } from '../hooks/use-redirect-param'
 import { adminRedirectTarget } from '../lib/redirect'
@@ -58,8 +60,7 @@ export function SignupForm({ adminUrl, client, navigate = goTo }: SignupFormProp
           <Input type="email" autoComplete="email" aria-invalid={Boolean(errors.email)} {...register('email')} />
         </FieldRow>
         <FieldRow label="Senha" error={errors.password?.message}>
-          <Input
-            type="password"
+          <PasswordField
             autoComplete="new-password"
             aria-invalid={Boolean(errors.password)}
             {...register('password')}
@@ -75,10 +76,7 @@ export function SignupForm({ adminUrl, client, navigate = goTo }: SignupFormProp
         </Button>
       </form>
       <p className="text-muted-foreground text-sm">
-        Já tem conta?{' '}
-        <a className="text-foreground underline" href={loginHref}>
-          Entrar
-        </a>
+        Já tem conta? <TextLink href={loginHref}>Entrar</TextLink>
       </p>
     </AuthCard>
   )
