@@ -58,6 +58,7 @@
         "@tc96/notes": "workspace:*",
         "@tc96/observability": "workspace:*",
         "@tc96/storage": "workspace:*",
+        "@tc96/tasks": "workspace:*",
         "@tc96/users": "workspace:*",
         "@tc96/workspaces": "workspace:*",
         "elysia": "1.4.30",
