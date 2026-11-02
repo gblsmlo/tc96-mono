@@ -29,7 +29,14 @@
     "check": "bun run lint && vp check && bun run typecheck && bun run test",
     "db:generate": "bun run --filter '@tc96/database' db:generate",
     "db:migrate": "bun run --filter '@tc96/database' db:migrate",
-    "db:seed": "bun run --filter '@tc96/database' db:seed"
+    "db:seed": "bun run --filter '@tc96/database' db:seed",
+    "pr-ops:format": "vp check --fix",
+    "pr-ops:generate": "bun run --filter '@tc96/admin' build"
+  },
+  "prOps": {
+    "generated": [
+      "apps/admin/src/routeTree.gen.ts"
+    ]
   },
   "devDependencies": {
     "vite": "catalog:",

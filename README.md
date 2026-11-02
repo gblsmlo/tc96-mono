@@ -102,6 +102,22 @@ bun run format        # aplica o formato e organiza os imports
 
 O CI (`.github/workflows/check.yml`) roda `bun run check` em todo PR e em push na `main`.
 
+## Manutenção de PR
+
+`scripts/pr-ops.sh` põe um PR em dia sem git manual: rebase na base, `bun.lock` e arquivos gerados refeitos, formatação, push e rerun do CI. Trabalha num clone temporário do repo alvo, nunca na sua árvore.
+
+```bash
+scripts/pr-ops.sh --repo gblsmlo/tc96-mono --branch <branch> [--base main] [--dry-run]
+scripts/pr-ops.sh --repo gblsmlo/tc96-mono --branch <branch> --open --title "[admin] ..." --body-file body.md
+```
+
+- Resolve sozinho só conflito em `bun.lock`, nos arquivos de `prOps.generated` e em `CHANGELOG.md`. Qualquer outro arquivo (migrations inclusive) aborta o rebase e sai `status: conflict` com a lista.
+- Recusa (`status: refused`) a branch base ou default, um repo sem `pr-ops:format` e um diff que passe a tocar `.github/workflows/`, proteção de branch ou arquivos de segredo.
+- Os comandos vêm do `package.json` do repo alvo: `pr-ops:format` (obrigatório), `pr-ops:generate` (opcional) e `prOps.generated` (arquivos que o conflito pode resolver regenerando). Aqui, `pr-ops:generate` roda o build do admin, que reescreve `routeTree.gen.ts`.
+- Saída em `stdout`: `status`, `branch`/`head`, `pr`, `ci`, `files` (só em `conflict` e `refused`) e `reason`. Códigos de saída: `0` ok, `2` conflict ou refused, `1` erro.
+- `--dry-run` roda tudo até o push e diz o que enviaria. O push usa `--force-with-lease` só na branch do PR.
+- O CI é rerodado por workflow: o último run de cada workflow na branch, só os que falharam. Depois de um push, os workflows disparam sozinhos (`ci: triggered`).
+
 ## Acrescentando uma entidade
 
 Exemplo: `projects`.
