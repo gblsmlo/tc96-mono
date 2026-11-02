@@ -1,7 +1,7 @@
 import { recordActivity } from '@tc96/activity'
 import type { Database } from '@tc96/database'
 import { documents, organizations, records, users } from '@tc96/database/schemas'
-import { createRecord, type RecordAdapter, type RecordRef, type Scope } from '@tc96/records'
+import { createRecord, deleteRecord, type RecordAdapter, type RecordRef, type Scope } from '@tc96/records'
 import { DOCUMENT_RECORD_TYPE, DOCUMENT_TARGET_TYPES } from '@tc96/records/contract/query'
 import { documentKey, type StorageClient } from '@tc96/storage'
 import { and, asc, eq, inArray, or, sql } from 'drizzle-orm'
@@ -255,6 +255,44 @@ export async function getDownloadable(
   if (!row || row.kind !== 'file' || row.status !== 'available') return 'not-found'
   if (!(await canRead(db, scope, row.targetType, row.targetId, options))) return 'not-found'
   return { document: toResponse(row), key: documentKey(scope.organizationId, id) }
+}
+
+// Removes a document, by the member who attached it only (AC-63). Read and authorize first: a document the caller
+// cannot read is `'not-found'`, one they read but did not attach is `'forbidden'`. A file's stored object goes first,
+// with no transaction or lock held across the call to the bucket (ADR-0003); `deleteObject` is idempotent, so when
+// the commit fails afterwards the row stays listed and a repeat of the call completes it. Only then one short
+// transaction writes the `document_removed` event on the target's trail and deletes the record, which cascades to the
+// row (ADR-0002 rules 2 and 6). A link has no object, so it needs no storage.
+export async function removeDocument(
+  db: Database,
+  scope: Scope,
+  id: number,
+  { readable, storage }: ReadableOptions & { storage: Pick<StorageClient, 'deleteObject'> | null },
+): Promise<true | 'not-found' | 'forbidden' | 'storage-unavailable' | 'storage-failed'> {
+  const row = await load(db, scope, id)
+  if (!row) return 'not-found'
+  if (!(await canRead(db, scope, row.targetType, row.targetId, { readable }))) return 'not-found'
+  if (row.createdById !== scope.userId) return 'forbidden'
+
+  if (row.kind === 'file') {
+    if (!storage) return 'storage-unavailable'
+    try {
+      await storage.deleteObject(documentKey(scope.organizationId, id))
+    } catch {
+      return 'storage-failed'
+    }
+  }
+
+  return db.transaction(async (tx) => {
+    await recordActivity(tx, scope, {
+      record: { type: row.targetType, id: row.targetId },
+      action: 'document_removed',
+      documentName: row.name,
+    })
+    // Gone already (a concurrent removal): the event is written only with the delete, so one removal, one event.
+    if ((await deleteRecord(tx, scope, { type: DOCUMENT_RECORD_TYPE, id })) === 'not-found') return 'not-found' as const
+    return true as const
+  })
 }
 
 // The documents of one record, oldest first. A pending file shows only to who reserved it (flagged by its status);

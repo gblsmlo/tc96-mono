@@ -11,6 +11,7 @@ import {
   listDocuments,
   listDocumentsQuery,
   type ReadableOptions,
+  removeDocument,
   reserveFile,
   reservedDocumentResponse,
 } from '@tc96/documents'
@@ -43,7 +44,7 @@ const quotaExceeded = () => problem(409, 'Workspace storage quota exceeded', { c
  * browser puts the object straight into the bucket, then asks the api to confirm it against what is stored
  * (ADR-0003). With `storage` null (R2 not configured) the file routes answer 503 and links still work (AC-34, AC-35).
  * Every key signed or stat-ed is `org/<caller's organizationId>/<document id>`, built by `documentKey` from the
- * session's workspace and never from the request. There is no delete route here; removal is L3g's.
+ * session's workspace and never from the request. Removal is `DELETE /:id`: the uploader only, the stored object first (ADR-0003).
  */
 export const documentsModule = (db: Database, auth: Auth, storage: StorageClient | null) =>
   new Elysia({ prefix: '/documents', detail: { tags: ['documents'] } })
@@ -150,5 +151,31 @@ export const documentsModule = (db: Database, auth: Auth, storage: StorageClient
           503: problemSchema,
         },
         detail: { summary: 'A short-lived signed download URL', operationId: 'downloadDocument' },
+      },
+    )
+    .delete(
+      '/:id',
+      async ({ userId, organizationId, params: { id }, status }) => {
+        const outcome = await removeDocument(db, { userId, organizationId }, id, { ...readable, storage })
+        if (outcome === 'not-found') return status(404, notFound())
+        if (outcome === 'forbidden')
+          return status(403, problem(403, 'Only the member who attached it removes a document', { code: 'forbidden' }))
+        if (outcome === 'storage-unavailable') return status(503, storageUnavailable())
+        if (outcome === 'storage-failed')
+          return status(502, problem(502, 'The stored file could not be removed', { code: 'storage-failed' }))
+        return status(204, undefined)
+      },
+      {
+        workspace: true,
+        params: documentParams,
+        response: {
+          204: z.undefined(),
+          401: problemSchema,
+          403: problemSchema,
+          404: problemSchema,
+          502: problemSchema,
+          503: problemSchema,
+        },
+        detail: { summary: 'Remove a document (uploader only)', operationId: 'removeDocument' },
       },
     )
