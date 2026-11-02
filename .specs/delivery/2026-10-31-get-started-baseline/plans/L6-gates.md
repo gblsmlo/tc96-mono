@@ -26,6 +26,10 @@ without storage, R2 works when configured, and the manual invariants are reporte
 
 ### Must hold
 
+- G3 of L3e (owner, 2026-11-01): the stored object's content type is only what the uploader declares (Bun signs `host`
+  only), so confirm or download must not trust it; ids above the int4 range answer a generic 500 instead of 404/422
+  across modules (bound path, query and body ids in the shared contracts); restrict the documents POST routes to a JSON
+  body parser so multipart or urlencoded bodies are not read
 - After the origin/main reconciliation (owner, 2026-11-01): scope the `packages/ui/src/**` lint override to the files that
   need it; fold the 156 hand-added theme lines in `packages/ui/src/styles/globals.css` into the registry reinstall or a
   non-generated stylesheet; check `packages/ui/src/chat/*` and `composer.tsx` against the registry's `chats-panel` and
