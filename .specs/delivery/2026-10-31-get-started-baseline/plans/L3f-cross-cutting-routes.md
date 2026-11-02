@@ -62,6 +62,9 @@ Route grouping, whether tags travel inline on lists or in a second call.
 
 ### Surface, size, done
 
-- **Surface:** `apps/api/src/{index.ts,app.ts,modules/{activity,tags}}`, `apps/api/test`
+- **Surface:** `apps/api/src/{index.ts,app.ts,modules/{activity,tags}}`, `apps/api/test`; widened by the owner
+  on 2026-11-01 after review: `apps/api/src/adapters.ts` (the registry and `recordSubsets`, which L3g and L3i import),
+  `apps/api/src/env.ts` and `apps/api/.env.example` (`OPENAPI_UI`), and the `tags` field in
+  `apps/api/src/modules/{tasks,agenda}/index.ts`
 - **Size:** about 260 lines; backend http family
 - **Done when:** the checks above green, and G1 and G2 pass on this layer's pull request
