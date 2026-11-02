@@ -50,6 +50,9 @@ check without storage. R2 works when configured, and the manual invariants are r
     components (hand-kept when the registry no longer ships them), and the chat and composer comparison →
     `plans/L6.4-design-system-reconciliation.md`
 
+- Report, not fix: each prefixed api module registers its own copy of the Better Auth route (`/agenda/api/auth/*`, …);
+  without a session they answer 401 and never reach Better Auth — L6.1 G3, low, pre-existing (owner, 2026-11-02)
+
 ### Free to decide
 
 Report format, the timing method for the README run (it also measures OBJ-1).
