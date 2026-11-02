@@ -3,9 +3,10 @@ import { Link, notFound, useParams } from '@tanstack/react-router'
 import { buttonVariants } from '@tc96/ui/button'
 import { type ReactNode, useState } from 'react'
 import { PermissionSurface } from '../../core'
-import { type UpdateNote, useUpdateNote } from '../api/notes-mutations'
+import { type DeleteNote, type UpdateNote, useUpdateNote } from '../api/notes-mutations'
 import { noteQueryOptions } from '../api/notes-queries'
 import { NoteBody } from './note-body'
+import { NoteDeleteAction } from './note-delete-action'
 import { NoteForm } from './note-form'
 
 type NotePageProps = {
@@ -16,6 +17,7 @@ type NotePageProps = {
   actions?: ReactNode
   /** Replaceable in a test; the default is the server function. */
   update?: UpdateNote
+  remove?: DeleteNote
 }
 
 /**
@@ -23,7 +25,7 @@ type NotePageProps = {
  * save button instead, and a 403 to the save shows the permission surface (the api stays the authority, AC-60). An
  * absent note is the route's not-found surface (AC-47).
  */
-export function NotePage({ id, userId, actions, update }: NotePageProps) {
+export function NotePage({ id, userId, actions, update, remove }: NotePageProps) {
   const { data: note } = useSuspenseQuery(noteQueryOptions(id))
   const [denied, setDenied] = useState(false)
   const updateNote = useUpdateNote(id, update)
@@ -38,7 +40,12 @@ export function NotePage({ id, userId, actions, update }: NotePageProps) {
         <Link className={buttonVariants({ variant: 'ghost', size: 'sm' })} params={{ slug }} to="/$slug/notes">
           Voltar para as notas
         </Link>
-        <div data-slot="note-actions">{actions}</div>
+        <div className="flex items-center gap-2" data-slot="note-actions">
+          {actions}
+          {note.ownerUserId === userId ? (
+            <NoteDeleteAction id={id} onDenied={() => setDenied(true)} remove={remove} slug={slug} />
+          ) : null}
+        </div>
       </div>
 
       {note.ownerUserId === userId ? (

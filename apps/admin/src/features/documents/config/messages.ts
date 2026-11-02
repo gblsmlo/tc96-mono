@@ -20,6 +20,27 @@ export const documentMessages = {
   },
 } as const satisfies ProblemMessages
 
+const REMOVE_FAILED = 'Não foi possível remover, tente de novo.'
+
+/**
+ * pt-BR for a removal the api refused: 503 says files are off and the document stays (AC-34); a 502 `storage-failed`
+ * and any 500 ask for another try (ADR-0003 Decision, removal); a 404 means it is already gone.
+ */
+export const removeDocumentMessages = {
+  ...coreMessages,
+  status: {
+    ...coreMessages.status,
+    404: 'O documento não existe mais.',
+    500: REMOVE_FAILED,
+    502: REMOVE_FAILED,
+    503: 'Arquivos indisponíveis no momento. O documento continua anexado.',
+  },
+  codes: {
+    'storage-unavailable': 'Arquivos indisponíveis no momento. O documento continua anexado.',
+    'storage-failed': REMOVE_FAILED,
+  },
+} as const satisfies ProblemMessages
+
 export const DOCUMENTS_EMPTY_MESSAGE = 'Nenhum documento ainda.'
 export const DOCUMENTS_LOAD_ERROR_MESSAGE = 'Não foi possível carregar os documentos.'
 export const DOCUMENT_OPEN_ERROR_MESSAGE = 'Não foi possível abrir o documento. Tente de novo.'

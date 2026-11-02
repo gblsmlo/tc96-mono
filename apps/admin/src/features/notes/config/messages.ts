@@ -7,6 +7,20 @@ export const noteMessages = {
   fields: { title: 'Informe o título, com até 200 caracteres.', body: 'O conteúdo da nota não é válido.' },
 } as const satisfies ProblemMessages
 
+const DELETE_FAILED = 'Não foi possível excluir a nota, tente de novo.'
+
+/** pt-BR for a deletion the api refused: only the author deletes (403), a 404 means it is already gone. */
+export const deleteNoteMessages = {
+  ...coreMessages,
+  status: {
+    ...coreMessages.status,
+    404: 'A nota não existe mais.',
+    500: DELETE_FAILED,
+    502: DELETE_FAILED,
+    503: DELETE_FAILED,
+  },
+} as const satisfies ProblemMessages
+
 /** The default size of a page of the notes list. */
 export const NOTES_PAGE_SIZE = 20
 
