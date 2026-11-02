@@ -14,8 +14,15 @@ function writeList(queryClient: QueryClient, change: (tags: TagResponse[]) => Ta
   queryClient.setQueryData<TagResponse[]>(tagsKeys.list(), (tags) => (tags ? change(tags) : tags))
 }
 
-/** A catalog write changes the catalog only, so only the feature's lists are marked stale (TSQ-MUT-07). */
-const invalidateCatalog = (queryClient: QueryClient) => queryClient.invalidateQueries({ queryKey: tagsKeys.lists() })
+/**
+ * A catalog write changes the catalog and the tags the records carry (a rename, a recolor or a removal shows on every
+ * record that holds the tag), so the feature's lists and its per-record sets are marked stale (TSQ-MUT-07).
+ */
+const invalidateCatalog = (queryClient: QueryClient) =>
+  Promise.all([
+    queryClient.invalidateQueries({ queryKey: tagsKeys.lists() }),
+    queryClient.invalidateQueries({ queryKey: tagsKeys.records() }),
+  ])
 
 /** Create: the new tag joins the list at once, and the list is refetched. The callback returns the invalidation. */
 export function useCreateTag(create: CreateTag = async (data) => unwrap(await createTagFn({ data }))) {

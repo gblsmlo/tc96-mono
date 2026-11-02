@@ -359,7 +359,7 @@ describe('permissions on a task the viewer reads (C208, AC-25)', () => {
 })
 
 describe('keys and invalidation (I37)', () => {
-  test('a task mutation invalidates the task detail and the lists, and a checklist edit only its checklist', async () => {
+  test('a task mutation invalidates the task detail, the lists and its trail, and a checklist edit only its checklist', async () => {
     const client = testQueryClient()
     const invalidated = spyOn(client, 'invalidateQueries')
     const fake = fakeTasksApi({ tasks: [makeTask()], items: [makeItem(1, 'Revisar')] })
@@ -368,10 +368,12 @@ describe('keys and invalidation (I37)', () => {
     change(await field('Título'), 'Outro título')
     save()
     await waitFor(() => expect(fake.calls.update).toHaveLength(1))
-    await waitFor(() => expect(invalidated).toHaveBeenCalledTimes(2))
+    await waitFor(() => expect(invalidated).toHaveBeenCalledTimes(3))
+    // The task's own trail is refreshed with it (I40, ADR-0005 §4).
     expect(invalidated.mock.calls.map(([filters]) => filters?.queryKey)).toEqual([
       ['tasks', 'detail', 1],
       ['tasks', 'list'],
+      ['activity', 'task', 1],
     ])
 
     invalidated.mockClear()

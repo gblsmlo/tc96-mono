@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import type { AgendaResponse } from '@tc96/agenda/contract'
 import type { CreateAgendaInput, UpdateAgendaInput } from '@tc96/agenda/contract/query'
+import { activityKeys } from '../../activity'
 import { unwrap } from '../../core'
 import { cancelAgendaEntryFn, createAgendaEntryFn, updateAgendaEntryFn } from './agenda-functions'
 import { agendaKeys } from './agenda-keys'
@@ -36,6 +37,7 @@ function useRefreshEntry(id: number) {
     return Promise.all([
       queryClient.invalidateQueries({ queryKey: agendaKeys.detail(id), refetchType: 'none' }),
       queryClient.invalidateQueries({ queryKey: agendaKeys.lists() }),
+      queryClient.invalidateQueries({ queryKey: activityKeys.record({ type: 'agenda_entry', id }) }),
     ])
   }
 }

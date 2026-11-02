@@ -5,6 +5,7 @@ import type {
   CreateTaskInput,
   UpdateTaskInput,
 } from '@tc96/tasks/contract/query'
+import { activityKeys } from '../../activity'
 import { taskKeys } from './task-queries'
 import { useTasksApi } from './tasks-api'
 
@@ -32,6 +33,7 @@ export function useUpdateTask(id: number) {
       Promise.all([
         queryClient.invalidateQueries({ queryKey: taskKeys.detail(id) }),
         queryClient.invalidateQueries({ queryKey: taskKeys.lists() }),
+        queryClient.invalidateQueries({ queryKey: activityKeys.record({ type: 'task', id }) }),
       ]),
   })
 }
@@ -46,6 +48,7 @@ export function useSetTaskArchived(id: number) {
       Promise.all([
         queryClient.invalidateQueries({ queryKey: taskKeys.detail(id) }),
         queryClient.invalidateQueries({ queryKey: taskKeys.lists() }),
+        queryClient.invalidateQueries({ queryKey: activityKeys.record({ type: 'task', id }) }),
       ]),
   })
 }
