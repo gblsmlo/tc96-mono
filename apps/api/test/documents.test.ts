@@ -289,11 +289,163 @@ describe('documents routes', () => {
     // Pending: another member's list and a download do not see it as available.
     expect((await send('GET', `/documents/${id}/download`, ada)).status).toBe(404)
   })
+})
 
-  test('there is no delete route yet', async () => {
+describe('document removal', () => {
+  const rowExists = async (id: number) =>
+    (await db.select({ id: documents.id }).from(documents).where(eq(documents.id, id))).length > 0
+  // The removal events on a record's trail, read through the activity route (only @tc96/activity reads the table).
+  const events = async (who: Person, target: { type: string; id: number }) =>
+    (
+      (await send('GET', `/records/${target.type}/${target.id}/activity`, who)).body as {
+        action: string
+        documentName: string | null
+      }[]
+    ).filter((event) => event.action === 'document_removed')
+  const listIds = async (who: Person, target: { type: string; id: number }) =>
+    (
+      (await send('GET', `/documents?recordType=${target.type}&recordId=${target.id}`, who)).body as { id: number }[]
+    ).map((d) => d.id)
+
+  test('401 without a cookie', async () => {
+    expect((await call({ method: 'DELETE', path: '/documents/1' })).status).toBe(401)
+  })
+
+  test('C191: the uploader removes a file: the object goes first, then the row, and download is 404', async () => {
     const { ada, acme, entry } = await setup()
     const id = await available(ada, acme, entry)
-    expect([404, 405]).toContain((await send('DELETE', `/documents/${id}`, ada)).status)
+    let rowAtDelete: boolean | undefined
+    storage.client.deleteObject = async (key) => {
+      rowAtDelete = await rowExists(id)
+      storage.keys.deleted.push(key)
+      storage.objects.delete(key)
+    }
+    const res = await send('DELETE', `/documents/${id}`, ada)
+    expect(res.status).toBe(204)
+    expect(rowAtDelete).toBe(true)
+    expect(storage.keys.deleted).toEqual([documentKey(acme, id)])
+    expect(await rowExists(id)).toBe(false)
+    expect(await listIds(ada, entry)).toEqual([])
+    expect((await send('GET', `/documents/${id}/download`, ada)).status).toBe(404)
+  })
+
+  test('C192: another reader is 403, a non-reader 404, and nothing is deleted', async () => {
+    const { ada, bob, acme, entry } = await setup()
+    const task = await createTask(db, { organizationId: acme, userId: ada.id }, {
+      title: 'Secret',
+      visibility: 'restricted',
+    } as never)
+    if (typeof task === 'string') throw new Error('setup: task')
+    const open = await available(ada, acme, entry)
+    const closed = await available(ada, acme, { type: 'task', id: task.id })
+
+    const forbidden = await send('DELETE', `/documents/${open}`, bob)
+    expect(forbidden.status).toBe(403)
+    expect(forbidden.headers.get('content-type')).toStartWith('application/problem+json')
+    expect(forbidden.body).toMatchObject({ type: 'urn:tc96:problem:forbidden', status: 403 })
+    expect((await send('DELETE', `/documents/${closed}`, bob)).status).toBe(404)
+    expect(await rowExists(open)).toBe(true)
+    expect(await rowExists(closed)).toBe(true)
+    expect(storage.keys.deleted).toEqual([])
+  })
+
+  test("another workspace's document is 404", async () => {
+    const { ada, eve, other, theirs } = await setup()
+    const theirDoc = await available(eve, other, theirs)
+    expect((await send('DELETE', `/documents/${theirDoc}`, ada)).status).toBe(404)
+    expect(await rowExists(theirDoc)).toBe(true)
+  })
+
+  test('C193: storage null: a file is 503 and stays, a link is removed', async () => {
+    const { ada, acme, entry } = await setup()
+    const file = await available(ada, acme, entry)
+    const link = idOf(
+      await send('POST', '/documents', ada, { kind: 'link', target: entry, name: 'Spec', url: 'https://example.com' }),
+    )
+    call = build(null)
+    const refused = await send('DELETE', `/documents/${file}`, ada)
+    expect(refused.status).toBe(503)
+    expect(refused.headers.get('content-type')).toStartWith('application/problem+json')
+    expect(refused.body).toMatchObject({ type: 'urn:tc96:problem:storage-unavailable' })
+    expect(await rowExists(file)).toBe(true)
+    expect((await send('DELETE', `/documents/${link}`, ada)).status).toBe(204)
+    expect(await rowExists(link)).toBe(false)
+  })
+
+  test('C194: a failing object delete is 502 storage-failed: row kept, downloadable, no event', async () => {
+    const { ada, acme, entry } = await setup()
+    const id = await available(ada, acme, entry)
+    storage.client.deleteObject = async () => {
+      throw new Error('bucket down')
+    }
+    const res = await send('DELETE', `/documents/${id}`, ada)
+    expect(res.status).toBe(502)
+    expect(res.headers.get('content-type')).toStartWith('application/problem+json')
+    expect(res.body).toMatchObject({ type: 'urn:tc96:problem:storage-failed', status: 502 })
+    expect(JSON.stringify(res.body)).not.toContain('bucket down')
+    expect(await listIds(ada, entry)).toEqual([id])
+    expect((await send('GET', `/documents/${id}/download`, ada)).status).toBe(200)
+    expect(await events(ada, entry)).toEqual([])
+  })
+
+  test('C195: a removal adds one document_removed event with the name to the trail', async () => {
+    const { ada, acme, entry } = await setup()
+    const id = await available(ada, acme, entry)
+    expect((await send('DELETE', `/documents/${id}`, ada)).status).toBe(204)
+    const found = await events(ada, entry)
+    expect(found).toHaveLength(1)
+    expect(found[0]).toMatchObject({ documentName: 'contract.pdf' })
+  })
+
+  test('C216: the object is gone and the commit fails: 500, still listed; a repeat is 204', async () => {
+    const { ada, acme, entry } = await setup()
+    const id = await available(ada, acme, entry)
+    // The database fails its next transaction only, then behaves.
+    let failNext = false
+    const flaky = new Proxy(db, {
+      get(target, prop) {
+        const value = Reflect.get(target, prop, target)
+        if (prop === 'transaction') {
+          return (...args: unknown[]) => {
+            if (failNext) {
+              failNext = false
+              return Promise.reject(new Error('commit failed'))
+            }
+            return (value as (...a: unknown[]) => unknown).apply(target, args)
+          }
+        }
+        return typeof value === 'function' ? value.bind(target) : value
+      },
+    })
+    const flakyCall = createCaller({ db: flaky, auth: createTestAuth(db), storage: storage.client })
+    failNext = true
+    const first = await flakyCall({ method: 'DELETE', path: `/documents/${id}`, cookie: ada.cookie })
+    expect(first.status).toBe(500)
+    expect(storage.keys.deleted).toEqual([documentKey(acme, id)])
+    expect(await listIds(ada, entry)).toEqual([id])
+
+    const again = await flakyCall({ method: 'DELETE', path: `/documents/${id}`, cookie: ada.cookie })
+    expect(again.status).toBe(204)
+    expect(storage.keys.deleted).toEqual([documentKey(acme, id), documentKey(acme, id)])
+    expect(await rowExists(id)).toBe(false)
+  })
+
+  test("AC-13: another member removing someone's pending file gets 404, nothing is deleted", async () => {
+    const { ada, bob, entry } = await setup()
+    const id = idOf(await send('POST', '/documents', ada, fileBody(entry)))
+    const res = await send('DELETE', `/documents/${id}`, bob)
+    expect(res.status).toBe(404)
+    expect(await rowExists(id)).toBe(true)
+    expect(storage.keys.deleted).toEqual([])
+    expect(await events(ada, entry)).toEqual([])
+  })
+
+  test('C217: the uploader removes a pending file: 204, the object delete called, the row gone', async () => {
+    const { ada, acme, entry } = await setup()
+    const id = idOf(await send('POST', '/documents', ada, fileBody(entry)))
+    expect((await send('DELETE', `/documents/${id}`, ada)).status).toBe(204)
+    expect(storage.keys.deleted).toEqual([documentKey(acme, id)])
+    expect(await rowExists(id)).toBe(false)
   })
 })
 
