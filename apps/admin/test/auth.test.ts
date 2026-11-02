@@ -124,12 +124,12 @@ describe('the forwarded client address (I76)', () => {
   test('sends the proxy secret only when one is set', async () => {
     const withSecret = relay('/api/auth/get-session', {}, { proxySecret: 's'.repeat(32) })
     await withSecret.done
-    expect((withSecret.calls[0]?.init.headers as Headers).get('x-tc96-proxy-secret')).toBe('s'.repeat(32))
+    expect((withSecret.calls[0]?.init.headers as Headers | undefined)?.get('x-tc96-proxy-secret')).toBe('s'.repeat(32))
 
     for (const proxySecret of [undefined, '']) {
       const without = relay('/api/auth/get-session', { headers: { 'x-tc96-proxy-secret': 'forged' } }, { proxySecret })
       await without.done
-      expect((without.calls[0]?.init.headers as Headers).get('x-tc96-proxy-secret')).toBeNull()
+      expect((without.calls[0]?.init.headers as Headers | undefined)?.get('x-tc96-proxy-secret')).toBeNull()
     }
   })
 })

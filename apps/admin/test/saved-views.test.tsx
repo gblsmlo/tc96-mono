@@ -145,7 +145,7 @@ describe('the tag filter on the agenda (C159, AC-41)', () => {
     expect(await screen.findByRole('link', { name: 'Almoço' })).toBeTruthy()
 
     change(await control('Filtrar por tag'), '1')
-    await waitFor(() => expect(screen.queryByRole('link', { name: 'Almoço' })).toBeNull())
+    await waitFor(() => expect(taskTitles()).not.toContain('Almoço'))
     expect(screen.getByRole('link', { name: 'Reunião' })).toBeTruthy()
     expect(searchOf(router)).toMatchObject({ month: '2026-11', tag: 1 })
 
@@ -183,7 +183,7 @@ describe('the tag filter on the agenda (C159, AC-41)', () => {
     await waitFor(() => expect(optionLabels(screen.getByLabelText('Visões salvas'))).toContain('Clientes'))
     change(screen.getByLabelText('Visões salvas'), '4')
     await waitFor(() => expect(searchOf(router)).toMatchObject({ month: '2026-11', tag: 1 }))
-    await waitFor(() => expect(screen.queryByRole('link', { name: 'Almoço' })).toBeNull())
+    await waitFor(() => expect(taskTitles()).not.toContain('Almoço'))
   })
 })
 
