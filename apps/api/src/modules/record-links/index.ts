@@ -10,7 +10,7 @@ import {
   removeRecordLink,
 } from '@tc96/links'
 import { recordRefParams, type Scope } from '@tc96/records'
-import { LINKABLE_TYPES } from '@tc96/records/contract/query'
+import { LINKABLE_TYPES, type RecordRef } from '@tc96/records/contract/query'
 import { Elysia, t } from 'elysia'
 import { z } from 'zod'
 import type { Adapters } from '../../adapters'
@@ -34,16 +34,16 @@ const readableOf = (adapters: Adapters): Readable => ({
   agenda_entry: (db, scope, ids) => adapters.agenda_entry.readable(db, scope, ids),
 })
 
-// Titles are asked only for the ids that each type's `readable` let through, so the title of a record the caller
-// cannot read never leaves the api.
+// The repository hands over only refs the caller may read, so the title of a record the caller cannot read never
+// leaves the api; each adapter is called with the ids of its own type.
 const titlesOf =
   (db: Database, scope: Scope, adapters: Adapters) =>
-  async (ids: number[]): Promise<Map<number, string>> => {
+  async (refs: RecordRef[]): Promise<Map<number, string>> => {
     const titles = new Map<number, string>()
     for (const type of LINKABLE_TYPES) {
-      const seen = [...(await adapters[type].readable(db, scope, ids))].filter((id) => ids.includes(id))
-      if (seen.length === 0) continue
-      for (const [id, title] of await adapters[type].titles(db, scope, seen)) titles.set(id, title)
+      const ids = refs.filter((ref) => ref.type === type).map((ref) => ref.id)
+      if (ids.length === 0) continue
+      for (const [id, title] of await adapters[type].titles(db, scope, ids)) titles.set(id, title)
     }
     return titles
   }

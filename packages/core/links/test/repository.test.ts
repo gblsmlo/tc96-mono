@@ -60,9 +60,9 @@ const adapter = (hidden: number[] = []) => ({
       },
     ]),
   ) as Record<'task' | 'agenda_entry', (db: Db, scope: Scope, ids: number[]) => Promise<Set<number>>>,
-  titles: async (ids: number[]) => {
+  titles: async (refs: { type: string; id: number }[]) => {
     const found = new Map<number, string>()
-    for (const id of ids) {
+    for (const { id } of refs) {
       const [task] = await db.select({ title: tasks.title }).from(tasks).where(eq(tasks.id, id))
       const [entry] = await db
         .select({ title: agendaEntries.title })
@@ -98,6 +98,27 @@ describe('the record links repository', () => {
     expect(await createRecordLink(db, scopeA(), { from: task, to: entry }, adapter())).toBe('duplicate')
     expect(await createRecordLink(db, scopeA(), { from: entry, to: task }, adapter())).toBe('duplicate')
     expect(await listRecordLinks(db, scopeA(), task, adapter())).toHaveLength(1)
+  })
+
+  test('titles are asked with typed refs, and only for the ends the caller may read', async () => {
+    const open = await newTask(a.organizationId, a.ownerId, 'Open')
+    const restricted = await newTask(a.organizationId, a.ownerId, 'Restricted')
+    const entry = await newEntry(a.organizationId, a.ownerId, 'Visible')
+    for (const to of [restricted, entry]) await createRecordLink(db, scopeA(), { from: open, to }, adapter())
+
+    const asked: { type: string; id: number }[][] = []
+    const base = adapter([restricted.id])
+    const spy = {
+      ...base,
+      titles: async (refs: { type: string; id: number }[]) => {
+        asked.push(refs)
+        return base.titles(refs)
+      },
+    }
+    const links = await listRecordLinks(db, scopeA(a.memberId), open, spy)
+    if (links === 'not-found') throw new Error(links)
+    expect(links.map((link) => link.other.title)).toEqual(['Visible'])
+    expect(asked).toEqual([[{ type: 'agenda_entry', id: entry.id }]])
   })
 
   test('C71: a self-link is refused', async () => {
