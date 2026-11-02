@@ -1,4 +1,4 @@
-import { hashPassword } from 'better-auth/crypto'
+import { hashPassword as defaultHashPassword } from 'better-auth/crypto'
 import type { Database } from '../clients/postgres'
 import { accounts, members, organizations, users } from '../schemas'
 import { SEED_PASSWORD } from './users'
@@ -26,7 +26,13 @@ export type SeededWorkspace = {
 // One workspace with an owner, an admin, a member and an archived member, each with the credential account a
 // sign-up writes, so the owner can sign in. No domain catalog and no record is seeded (AC-52). The core
 // package tests the rows against its contract.
-export async function seedWorkspace(db: Database): Promise<SeededWorkspace> {
+//
+// `hashPassword` defaults to Better Auth's, so `db:seed` is unchanged; a test passes a fast one, since scrypt costs
+// seconds under load and this package imports no core package.
+export async function seedWorkspace(
+  db: Database,
+  { hashPassword = defaultHashPassword }: { hashPassword?: (password: string) => Promise<string> } = {},
+): Promise<SeededWorkspace> {
   const [organization] = await db.insert(organizations).values(SEED_WORKSPACE).returning({ id: organizations.id })
   if (!organization) throw new Error('seed: workspace not created')
 

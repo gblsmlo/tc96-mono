@@ -3,6 +3,7 @@ import { isNotFound, isRedirect } from '@tanstack/react-router'
 import type { User } from '@tc96/users/contract'
 import type { WorkspaceAccess } from '@tc96/workspaces/contract'
 import { assertWorkspaceSlug, loginUrl, requireUser, resolveAppContext, resolveOnboarding } from '../src/features/auth'
+import { guardInput } from '../src/features/auth/api/guard-input'
 
 const WEB_URL = 'http://web.test'
 const user = { id: 1, name: 'Ana', email: 'ana@example.com' } as unknown as User
@@ -98,5 +99,26 @@ describe('assertWorkspaceSlug, the $slug echo (C121)', () => {
 
   test('the session workspace slug passes', () => {
     expect(() => assertWorkspaceSlug('acme', workspace)).not.toThrow()
+  })
+})
+
+describe("the guards' path input (C223, AC-01)", () => {
+  test.each(['/', '/estudio-exemplo/tasks?q=a', '/onboarding'])('accepts %s', (path) => {
+    expect(guardInput.safeParse({ path }).success).toBe(true)
+  })
+
+  test.each(['//evil.test', '/\\evil.test', 'https://evil.test', 'tasks', '', '\\evil.test', 'javascript:alert(1)'])(
+    'refuses %p as a validation error',
+    (path) => {
+      const result = guardInput.safeParse({ path })
+      expect(result.success).toBe(false)
+      expect(result.error?.issues[0]?.path).toEqual(['path'])
+    },
+  )
+
+  test('both guard server functions validate with it, so a refused path never reaches resolveAppContext', async () => {
+    const source = await Bun.file(`${import.meta.dir}/../src/features/auth/api/app-context.ts`).text()
+    expect(source.match(/\.validator\(guardInput\)/g)).toHaveLength(2)
+    expect(source).not.toContain('z.string()')
   })
 })

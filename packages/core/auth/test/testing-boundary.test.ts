@@ -1,82 +1,119 @@
-import { beforeAll, describe, expect, test } from 'bun:test'
-import { rmSync } from 'node:fs'
+import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
+import { mkdirSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 
 // A package's `testing` entry holds test doubles (here a fast password hasher in place of scrypt). The lint block in
-// vite.config.ts keeps it out of production code: a planted import must fail `vp lint` with that rule, and tests stay
-// free to use it. Each plant resolves and type-checks, so the only thing that can fail it is the rule.
+// vite.config.ts keeps it out of production code: a planted import must fail `vp lint` with that rule, under any
+// extension, and tests stay free to use it (I82). A plant is a file written for this run only: its name carries a
+// per-run id, and the one that must sit at `src/testing.ts` lives in a package folder of its own, so no plant ever
+// takes the name of a real file. `finally` and `afterAll` remove every one, even when the lint run or an assertion fails.
 
 const root = join(import.meta.dir, '..', '..', '..', '..')
+const run = crypto.randomUUID().slice(0, 8)
+const plantedDir = `packages/core/planted-${run}`
+
+type Plant = { name: string; file: string; source: string; fails: boolean }
+
+const specifiers = ['./testing.js', '../testing.mjs', '@tc96/auth/testing.ts', '@tc96/database/testing']
+const productionFolders = ['apps/api/src', 'packages/core/workspaces/src', 'packages/infra/storage/src']
+
+// A pass plant's imports must resolve, or the type check adds noise to the lint output: each one imports the testing
+// entries reachable from its folder, under the extensions the ban covers.
+const importAll = (list: string[]) =>
+  `${list.map((specifier, index) => `import * as t${index} from '${specifier}'`).join('\n')}\nexport const x = [${list.map((_, index) => `t${index}`).join(', ')}]\n`
+const entries = ['@tc96/auth/testing', '@tc96/database/testing']
+
+const plants: Plant[] = [
+  ...productionFolders.flatMap((folder) =>
+    specifiers.map((specifier, index) => ({
+      name: `${folder} imports '${specifier}'`,
+      file: `${folder}/planted-${run}-${index}.ts`,
+      source: `import * as testing from '${specifier}'\nexport const x = testing\n`,
+      fails: true,
+    })),
+  ),
+  {
+    name: "a package's own src/testing.ts imports every testing specifier",
+    file: `${plantedDir}/src/testing.ts`,
+    source: importAll(entries),
+    fails: false,
+  },
+  {
+    name: 'an auth test file imports every testing specifier',
+    file: `packages/core/auth/test/planted-${run}.ts`,
+    source: importAll(['../src/testing', '../src/testing.js', ...entries]),
+    fails: false,
+  },
+  {
+    name: 'an api test file imports every testing specifier',
+    file: `apps/api/test/planted-${run}.ts`,
+    source: importAll(entries),
+    fails: false,
+  },
+]
+
+const cleanup = (list: Plant[] = plants) => {
+  for (const { file } of list) rmSync(join(root, file), { force: true })
+  rmSync(join(root, plantedDir), { force: true, recursive: true })
+}
+
+// Writes the plants, runs `step` on them and removes them in a `finally`, whatever `step` does.
+const withPlants = async <T>(list: Plant[], step: () => Promise<T>) => {
+  try {
+    mkdirSync(join(root, plantedDir, 'src'), { recursive: true })
+    for (const { file, source } of list) await Bun.write(join(root, file), source)
+    return await step()
+  } finally {
+    cleanup(list)
+  }
+}
 
 // One `vp lint` over every plant: a process per file would make this suite the slowest of the package.
-const lintAll = async (plants: [file: string, source: string][]) => {
-  const files = plants.map(([file]) => file)
-  for (const [file, source] of plants) await Bun.write(join(root, file), source)
-  try {
-    const run = Bun.spawn([join(root, 'node_modules', '.bin', 'vp'), 'lint', ...files], {
+const lintAll = () =>
+  withPlants(plants, async () => {
+    const lint = Bun.spawn([join(root, 'node_modules', '.bin', 'vp'), 'lint', ...plants.map(({ file }) => file)], {
       cwd: root,
       stdout: 'pipe',
       stderr: 'pipe',
     })
-    await run.exited
-    return await new Response(run.stdout).text()
-  } finally {
-    for (const file of files) rmSync(join(root, file), { force: true })
-  }
-}
+    await lint.exited
+    return await new Response(lint.stdout).text()
+  })
 
-const planted: [string, string, string, number][] = [
-  [
-    'an app src file imports @tc96/auth/testing',
-    'apps/api/src/planted.ts',
-    "import { testPasswordHasher } from '@tc96/auth/testing'\nexport const x = testPasswordHasher\n",
-    1,
-  ],
-  [
-    'a core src file imports @tc96/database/testing',
-    'packages/core/workspaces/src/planted.ts',
-    "import { createTestDb } from '@tc96/database/testing'\nexport const x = createTestDb\n",
-    1,
-  ],
-  [
-    'an auth src file imports its own testing module by path',
-    'packages/core/auth/src/planted.ts',
-    "import { testPasswordHasher } from './testing'\nexport const x = testPasswordHasher\n",
-    1,
-  ],
-  [
-    'an infra src file imports @tc96/database/testing',
-    'packages/infra/storage/src/planted.ts',
-    "import { createTestDb } from '@tc96/database/testing'\nexport const x = createTestDb\n",
-    1,
-  ],
-  [
-    'an auth test file imports its testing module (allowed)',
-    'packages/core/auth/test/planted.ts',
-    "import { testPasswordHasher } from '../src/testing'\nexport const x = testPasswordHasher\n",
-    0,
-  ],
-  [
-    'an api test file imports @tc96/auth/testing (allowed)',
-    'apps/api/test/planted.ts',
-    "import { createTestAuth } from '@tc96/auth/testing'\nexport const x = createTestAuth\n",
-    0,
-  ],
-]
+const exists = (file: string) => Bun.file(join(root, file)).exists()
 
 describe('the testing entry stays out of production code', () => {
   let out = ''
   beforeAll(async () => {
-    out = await lintAll(planted.map(([, file, source]) => [file, source]))
+    out = await lintAll()
   }, 60_000)
+  afterAll(cleanup)
 
-  for (const [name, file, , exit] of planted) {
-    test(`${name} ${exit === 0 ? 'passes' : 'fails'} lint`, () => {
+  for (const { name, file, fails } of plants) {
+    test(`${name} ${fails ? 'fails' : 'passes'} lint`, () => {
       const reported = out.split('\n').filter((line) => line.startsWith(`${file}:`))
-      if (exit === 0) expect(reported).toEqual([])
-      else expect(reported.some((line) => line.includes('no-restricted-imports'))).toBe(true)
+      if (fails) expect(reported.some((line) => line.includes('no-restricted-imports'))).toBe(true)
+      else expect(reported).toEqual([])
     })
   }
+
+  // `cleanup()` is not called here: the `finally` of `lintAll` has already run when `beforeAll` returns.
+  test('no plant survives the run', async () => {
+    for (const { file } of plants) expect(await exists(file)).toBe(false)
+    expect(await exists(plantedDir)).toBe(false)
+  })
+
+  test('no plant survives a lint step that throws', async () => {
+    const seen: boolean[] = []
+    const failing = withPlants(plants, async () => {
+      for (const { file } of plants) seen.push(await exists(file))
+      throw new Error('lint step failed')
+    })
+    await expect(failing).rejects.toThrow('lint step failed')
+    expect(seen.every(Boolean)).toBe(true)
+    for (const { file } of plants) expect(await exists(file)).toBe(false)
+    expect(await exists(plantedDir)).toBe(false)
+  })
 })
 
 test('@tc96/auth exposes no way to pass a password hasher', async () => {

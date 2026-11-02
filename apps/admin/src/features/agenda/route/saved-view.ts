@@ -1,4 +1,5 @@
 import { DEFAULT_LAYOUT, type SavedViewConfiguration } from '@tc96/saved-views/contract/query'
+import { appliedTagId } from '../../saved-views'
 import type { AgendaSearch } from './search'
 
 /**
@@ -13,8 +14,13 @@ export const agendaSavedView = {
     sort: null,
     layout: DEFAULT_LAYOUT,
   }),
-  toSearch: (configuration: SavedViewConfiguration, current: AgendaSearch): AgendaSearch => ({
+  /** `catalog` is the ids of the tags that exist: a stored tag that is not among them is cleared. */
+  toSearch: (
+    configuration: SavedViewConfiguration,
+    current: AgendaSearch,
+    catalog?: readonly number[],
+  ): AgendaSearch => ({
     ...current,
-    tag: configuration.filters.tagIds?.[0],
+    tag: appliedTagId(configuration.filters.tagIds, catalog),
   }),
 } as const

@@ -8,7 +8,8 @@ import {
   savedViewParams,
 } from '@tc96/saved-views/contract/query'
 import { z } from 'zod'
-import { createApiClient, type Settled, serverEnv, settle } from '../../core'
+import { type Settled, settle } from '../../core'
+import { createApiClient, serverEnv } from '../../core/server'
 
 // The saved views' server functions (ADR-0005 §5). Each validates its own input with the contract's table-free
 // schemas (ADR-0006), builds the api client with the request's cookie and answers `Settled`. The api scopes every call

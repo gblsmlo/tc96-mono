@@ -1,7 +1,8 @@
 import { createServerFn } from '@tanstack/react-start'
 import { getRequestHeader } from '@tanstack/react-start/server'
 import { createLinkInput, documentParams, listDocumentsQuery, reserveFileInput } from '@tc96/documents/contract/query'
-import { createApiClient, serverEnv, settle, settleRead } from '../../core'
+import { settle, settleRead } from '../../core'
+import { createApiClient, serverEnv } from '../../core/server'
 
 // The server functions of the documents group: each builds the api client with the request's cookie, so the cookie
 // and `API_URL` never reach the browser, and answers `Settled` so the problem's `status` and `code` survive the

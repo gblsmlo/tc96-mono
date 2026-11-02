@@ -1,9 +1,13 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
+import { createHash } from 'node:crypto'
 import { members, organizations, users } from '@tc96/database/schemas'
 import { SEED_OWNER_EMAIL, SEED_WORKSPACE, seedWorkspace } from '@tc96/database/seeds'
 import { createTestDb } from '@tc96/database/testing'
 import { sql } from 'drizzle-orm'
 import { createWorkspaceInput, createWorkspaceBody, memberResponse, resolveWorkspaceAccess } from '../src'
+
+// Better Auth's scrypt costs seconds per call under load; this test checks the rows, not the hash.
+const fastHash = async (password: string) => `fast$${createHash('sha256').update(password).digest('hex')}`
 
 let db: Awaited<ReturnType<typeof createTestDb>>
 beforeAll(async () => {
@@ -73,7 +77,7 @@ describe('resolveWorkspaceAccess (ADR-0001 §4)', () => {
 
 describe('the workspace seed', () => {
   test('C35: passes the workspaces contract and resolves ready for its owner', async () => {
-    const seeded = await seedWorkspace(db)
+    const seeded = await seedWorkspace(db, { hashPassword: fastHash })
     expect(createWorkspaceInput.parse(SEED_WORKSPACE)).toEqual(SEED_WORKSPACE)
     expect(createWorkspaceBody.parse(SEED_WORKSPACE)).toEqual(SEED_WORKSPACE)
     expect(await resolveWorkspaceAccess(db, { userId: seeded.ownerId, activeOrganizationId: null })).toMatchObject({

@@ -4,7 +4,8 @@ import type { TagResponse } from '@tc96/tags/contract'
 import { recordTagsInput } from '@tc96/tags/contract/query'
 import { TAGGABLE_RECORD_TYPES } from '@tc96/records/contract/query'
 import { z } from 'zod'
-import { createApiClient, type Settled, serverEnv, settle, settleRead } from '../../core'
+import { type Settled, settle, settleRead } from '../../core'
+import { createApiClient, serverEnv } from '../../core/server'
 
 // The record-tags server functions (ADR-0005 §5): what a task or an agenda entry carries, and the write that sets the
 // whole set. Each validates its own input with the contract's table-free schemas (ADR-0006); the api decides who reads

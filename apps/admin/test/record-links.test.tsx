@@ -3,7 +3,10 @@ import { QueryClientProvider } from '@tanstack/react-query'
 import { createMemoryHistory, createRootRoute, createRoute, createRouter, RouterProvider } from '@tanstack/react-router'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import type { RecordLinkResponse } from '@tc96/links/contract'
+import { LINKABLE_TYPES } from '@tc96/records/contract/query'
+import { Glob } from 'bun'
 import { ApiProblemError } from '../src/features/core'
+import { linkTypeLabels } from '../src/features/record-links/config/messages'
 import {
   type LinkCandidate,
   type LinkTarget,
@@ -218,5 +221,39 @@ describe('removing a link (C212, AC-64) and its keys (I40)', () => {
     expect((await within(task).findByRole('alert')).textContent).toBe(
       'O registro ou o vínculo não existe mais, ou você não tem acesso a ele.',
     )
+  })
+})
+
+describe('the types come from the registry (C225, AC-42)', () => {
+  test('C225: the picker offers one type per LINKABLE_TYPES entry with its pt-BR label, and a candidate list per type', async () => {
+    const { api, calls } = fakeLinksApi()
+    renderEnds(api)
+    const { task } = await ends()
+    fireEvent.click(within(task).getByRole('button', { name: 'Vincular registro' }))
+    const type = (await within(task).findByLabelText('Tipo do registro')) as HTMLSelectElement
+
+    expect([...type.options].map((option) => option.value)).toEqual([...LINKABLE_TYPES])
+    expect([...type.options].map((option) => option.textContent)).toEqual(LINKABLE_TYPES.map((t) => linkTypeLabels[t]))
+    expect(Object.keys(linkTypeLabels).sort()).toEqual([...LINKABLE_TYPES].sort())
+
+    for (const value of LINKABLE_TYPES) {
+      fireEvent.change(type, { target: { value } })
+      await waitFor(() => expect(calls.candidates.some(([asked]) => asked === value)).toBe(true))
+    }
+    // A candidate of each type is offered under its own type's list.
+    fireEvent.change(type, { target: { value: LINKABLE_TYPES[1] } })
+    expect(await within(task).findByRole('button', { name: 'Vincular Reunião com o cliente' })).toBeTruthy()
+    fireEvent.change(type, { target: { value: LINKABLE_TYPES[0] } })
+    expect(await within(task).findByRole('button', { name: 'Vincular Revisar contrato' })).toBeTruthy()
+  })
+
+  test('no file of the links feature holds a literal task or agenda_entry', async () => {
+    const dir = `${import.meta.dir}/../src/features/record-links`
+    const offenders: string[] = []
+    for (const file of await Array.fromAsync(new Glob('**/*.{ts,tsx}').scan(dir))) {
+      const source = await Bun.file(`${dir}/${file}`).text()
+      if (/['"`](task|agenda_entry)['"`]/.test(source)) offenders.push(file)
+    }
+    expect(offenders).toEqual([])
   })
 })

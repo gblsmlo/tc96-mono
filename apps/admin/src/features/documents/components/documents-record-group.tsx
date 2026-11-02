@@ -3,10 +3,11 @@ import type { DocumentResponse } from '@tc96/documents/contract'
 import { Badge } from '@tc96/ui/badge'
 import { Button } from '@tc96/ui/button'
 import { Input } from '@tc96/ui/input'
-import { type ChangeEvent, type ReactNode, useId } from 'react'
+import { type ChangeEvent, type ReactNode, useId, useState } from 'react'
 import { problemMessage, toProblem } from '../../core'
 import { documentQueries } from '../api/document-queries'
 import { useDocumentsApi } from '../api/documents-api'
+import { RemovalNoticeProvider } from '../api/removal-notice'
 import { useUploadFile } from '../api/use-document-mutations'
 import {
   DOCUMENT_OPEN_ERROR_MESSAGE,
@@ -89,6 +90,7 @@ export function DocumentsRecordGroup({ target, rowAction }: DocumentsRecordGroup
   const titleId = useId()
   const { data, isPending, isError, refetch } = useQuery(documentQueries.list(target, api))
   const upload = useUploadFile(target)
+  const [removalNotice, setRemovalNotice] = useState<string | null>(null)
 
   const onFile = async (event: ChangeEvent<HTMLInputElement>) => {
     const input = event.currentTarget
@@ -106,49 +108,57 @@ export function DocumentsRecordGroup({ target, rowAction }: DocumentsRecordGroup
   const documents = data ?? []
 
   return (
-    <section aria-labelledby={titleId} className="flex flex-col gap-3">
-      <h2 className="font-medium text-base" id={titleId}>
-        Documentos
-      </h2>
+    <RemovalNoticeProvider value={setRemovalNotice}>
+      <section aria-labelledby={titleId} className="flex flex-col gap-3">
+        <h2 className="font-medium text-base" id={titleId}>
+          Documentos
+        </h2>
 
-      {isPending ? (
-        <p className="text-muted-foreground text-sm" role="status">
-          Carregando documentos...
-        </p>
-      ) : isError ? (
-        <div className="flex items-center gap-2">
-          <p className="text-destructive-foreground text-sm" role="alert">
-            {DOCUMENTS_LOAD_ERROR_MESSAGE}
-          </p>
-          <Button onClick={() => refetch()} size="xs" variant="outline">
-            Tentar de novo
-          </Button>
-        </div>
-      ) : documents.length === 0 ? (
-        <p className="text-muted-foreground text-sm">{DOCUMENTS_EMPTY_MESSAGE}</p>
-      ) : (
-        <ul className="flex flex-col gap-2">
-          {documents.map((document) => (
-            <DocumentRow action={rowAction?.(document)} document={document} key={document.id} />
-          ))}
-        </ul>
-      )}
-
-      <div className="flex flex-col gap-1">
-        <Input aria-label="Enviar arquivo" disabled={upload.isPending} onChange={onFile} type="file" />
-        {upload.isPending ? (
+        {isPending ? (
           <p className="text-muted-foreground text-sm" role="status">
-            Enviando arquivo...
+            Carregando documentos...
           </p>
-        ) : null}
-        {uploadMessage ? (
-          <p className="text-destructive-foreground text-sm" role="alert">
-            {uploadMessage}
-          </p>
-        ) : null}
-      </div>
+        ) : isError ? (
+          <div className="flex items-center gap-2">
+            <p className="text-destructive-foreground text-sm" role="alert">
+              {DOCUMENTS_LOAD_ERROR_MESSAGE}
+            </p>
+            <Button onClick={() => refetch()} size="xs" variant="outline">
+              Tentar de novo
+            </Button>
+          </div>
+        ) : documents.length === 0 ? (
+          <p className="text-muted-foreground text-sm">{DOCUMENTS_EMPTY_MESSAGE}</p>
+        ) : (
+          <ul className="flex flex-col gap-2">
+            {documents.map((document) => (
+              <DocumentRow action={rowAction?.(document)} document={document} key={document.id} />
+            ))}
+          </ul>
+        )}
 
-      <LinkForm target={target} />
-    </section>
+        {removalNotice ? (
+          <p className="text-destructive-foreground text-sm" role="alert">
+            {removalNotice}
+          </p>
+        ) : null}
+
+        <div className="flex flex-col gap-1">
+          <Input aria-label="Enviar arquivo" disabled={upload.isPending} onChange={onFile} type="file" />
+          {upload.isPending ? (
+            <p className="text-muted-foreground text-sm" role="status">
+              Enviando arquivo...
+            </p>
+          ) : null}
+          {uploadMessage ? (
+            <p className="text-destructive-foreground text-sm" role="alert">
+              {uploadMessage}
+            </p>
+          ) : null}
+        </div>
+
+        <LinkForm target={target} />
+      </section>
+    </RemovalNoticeProvider>
   )
 }

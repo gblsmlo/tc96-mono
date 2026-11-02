@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
+import { createHash } from 'node:crypto'
 import { listActivity } from '@tc96/activity'
 import { recordTags, records, tags, tasks } from '@tc96/database/schemas'
 import { seedTasks, seedTaskValues, seedWorkspace } from '@tc96/database/seeds'
@@ -19,6 +20,9 @@ import {
 } from '../src'
 
 // The tasks repository on PGlite: the SQL itself, with a creator, an assignee and a bystander per workspace.
+
+// Better Auth's scrypt costs seconds per call under load; the seed test checks the rows, not the hash.
+const fastHash = async (password: string) => `fast$${createHash('sha256').update(password).digest('hex')}`
 
 let db: Awaited<ReturnType<typeof createTestDb>>
 let a: WorkspaceFixture
@@ -367,7 +371,7 @@ describe('what a caller cannot read or set', () => {
 
 describe('the tasks seed', () => {
   test('C47: passes the tasks contract and covers each status, type and priority', async () => {
-    const workspace = await seedWorkspace(db)
+    const workspace = await seedWorkspace(db, { hashPassword: fastHash })
     const now = new Date()
     for (const { creator: _c, assignee: _a, completedAt: _d, archivedAt: _r, ...input } of seedTaskValues(now)) {
       expect(createTaskBody.safeParse(input).success, String(input.title)).toBe(true)
