@@ -50,7 +50,7 @@ We will take four measures on unconfirmed uploads:
 - [GAP: the upload expiry value, below 300 s — decides: backend-developer, within L6.1's free-to-decide list]
 - [GAP: the cap's value, and whether expired reservations count toward it — decides: backend-developer, within L6.1's free-to-decide list]
 - [GAP: the sweep's interval, its trigger in the composition root, and how many rows one run bounds — decides: backend-developer, within L6.1's free-to-decide list]
-- The post-settle bound is met by a re-stat in the sweep and a reconcile of the `org/<id>/` prefix against the rows (L6.1 round 1). One bucket per environment: the reconcile deletes any object under a workspace prefix that this database has no row for.
+- The post-settle bound is met by a re-stat in the sweep and a reconcile of the `org/<id>/` prefix against the rows (L6.1 round 1). The real bound (owner, 2026-11-02, L6.1 G3 re-check): an overwrite inside the grace is counted at the settle time, up to about 1 h 2 min after reserve, or sooner if the reconcile reaches its key; abandoned reservations stay until their settle time; bytes over the quota stay stored after the correction, and the quota only refuses new reserves. The reconcile deletes only document keys in canonical form, older than the settle time by the bucket's `LastModified`, under a workspace this database has. One bucket per environment: the reconcile deletes any object under a workspace prefix that this database has no row for.
 - A lifecycle rule lost because it sees only objects, not the `pending` rows, so it cannot keep rows and objects consistent; it needs bucket setup a fresh fork lacks and cannot be tested locally (owner, 2026-11-02)
 
 ## Note
