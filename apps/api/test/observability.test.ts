@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { activeSpanIds, initTracing, type LogEvent, traceOperation } from '@tc96/observability/runtime'
 import { Elysia } from 'elysia'
+import { createAdapters } from '../src/adapters'
 import { createApiApp } from '../src/app'
 import { observability } from '../src/utils/observability'
 import { createTestDb } from '@tc96/database/testing'
@@ -17,7 +18,7 @@ afterAll(() => db.$client.close())
 const run = async (path: string, init?: RequestInit) => {
   const events: LogEvent[] = []
   const res = await createApiApp(
-    { db, auth: createTestAuth(db), storage: null, log: (event) => events.push(event) },
+    { db, auth: createTestAuth(db), storage: null, adapters: createAdapters(), log: (event) => events.push(event) },
     { webOrigin: TEST_WEB_URL },
   ).handle(new Request(`http://localhost${path}`, init))
   // onAfterResponse runs after the response is sent.

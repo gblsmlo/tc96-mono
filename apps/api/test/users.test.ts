@@ -4,6 +4,7 @@ import { members, organizations } from '@tc96/database/schemas'
 import { createTestDb } from '@tc96/database/testing'
 import { userResponse } from '@tc96/users'
 import { sql } from 'drizzle-orm'
+import { createAdapters } from '../src/adapters'
 import { createApiApp } from '../src/app'
 import { createCaller, signIn } from './caller'
 import { createTestAuth, TEST_WEB_URL } from './test-auth'
@@ -20,7 +21,7 @@ beforeEach(async () => {
 })
 afterAll(() => db.$client.close())
 
-const deps = () => ({ db, auth: createTestAuth(db), storage: null })
+const deps = () => ({ db, auth: createTestAuth(db), storage: null, adapters: createAdapters() })
 const ada = { name: 'Ada Lovelace', email: 'ada@example.com', password: 'correct horse battery' }
 
 // Ada signs up and owns a workspace; her cookie is what every request carries.

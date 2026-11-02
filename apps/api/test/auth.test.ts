@@ -2,6 +2,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:tes
 import { treaty } from '@elysia/eden'
 import { userResponse } from '@tc96/users'
 import { sql } from 'drizzle-orm'
+import { createAdapters } from '../src/adapters'
 import { createApiApp } from '../src/app'
 import { createTestDb } from '@tc96/database/testing'
 import { createTestAuth, TEST_WEB_URL } from './test-auth'
@@ -17,7 +18,8 @@ beforeEach(async () => {
 })
 afterAll(() => db.$client.close())
 
-const app = () => createApiApp({ db, auth: createTestAuth(db), storage: null }, { webOrigin: TEST_WEB_URL })
+const app = () =>
+  createApiApp({ db, auth: createTestAuth(db), storage: null, adapters: createAdapters() }, { webOrigin: TEST_WEB_URL })
 const post = (path: string, body: unknown) =>
   app().handle(
     new Request(`http://localhost${path}`, {

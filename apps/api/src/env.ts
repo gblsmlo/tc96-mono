@@ -36,6 +36,8 @@ export const envShape = {
   CLOUDFLARE_R2_ACCESS_KEY_ID: cloudflare,
   CLOUDFLARE_R2_SECRET_ACCESS_KEY: cloudflare,
   CLOUDFLARE_R2_BUCKET: cloudflare,
+  // The OpenAPI UI loads a CDN script with no SRI, so it is off unless this is `true` (ASVS 14.2.3).
+  OPENAPI_UI: z.preprocess(emptyIsAbsent, z.enum(['true', 'false']).default('false')).transform((v) => v === 'true'),
   BETTER_AUTH_TRUSTED_ORIGINS: z
     .string()
     .optional()

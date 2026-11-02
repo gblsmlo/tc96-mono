@@ -2,6 +2,7 @@ import { createAuth } from '@tc96/auth'
 import { createDb } from '@tc96/database'
 import { initLogging, initTracing } from '@tc96/observability/runtime'
 import { createOptionalStorageClient } from '@tc96/storage'
+import { createAdapters } from './adapters'
 import { createApiApp } from './app'
 import { parseEnv } from './env'
 
@@ -33,7 +34,9 @@ const storage = createOptionalStorageClient({
   secretAccessKey: env.CLOUDFLARE_R2_SECRET_ACCESS_KEY,
   bucket: env.CLOUDFLARE_R2_BUCKET,
 })
-const app = createApiApp({ db, auth, storage }, { webOrigin }).listen(env.PORT)
+// One adapter per record type, built here and handed to the routes that need to read or name another package's records.
+const adapters = createAdapters()
+const app = createApiApp({ db, auth, storage, adapters }, { webOrigin, openapiUi: env.OPENAPI_UI }).listen(env.PORT)
 
 console.log(`api on http://${app.server?.hostname}:${app.server?.port}`)
 

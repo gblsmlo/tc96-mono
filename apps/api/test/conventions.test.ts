@@ -2,6 +2,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:tes
 import { createOptionalStorageClient } from '@tc96/storage'
 import { createTestDb } from '@tc96/database/testing'
 import { sql } from 'drizzle-orm'
+import { createAdapters } from '../src/adapters'
 import { createApiApp } from '../src/app'
 import { createCaller, signIn } from './caller'
 import { createTestAuth, TEST_ADMIN_URL, TEST_WEB_URL } from './test-auth'
@@ -130,24 +131,27 @@ describe('problem bodies and no-store', () => {
 describe('unexpected errors', () => {
   // The route throws errors that carry their own `code`: an R2 S3Error, a Postgres SQLSTATE, a socket error.
   const throwing = (error: Error) => {
-    const app = createApiApp({ db, auth: createTestAuth(db), storage: null }, { webOrigin: TEST_WEB_URL }).get(
-      '/boom',
-      () => {
-        throw error
-      },
-    )
+    const app = createApiApp(
+      { db, auth: createTestAuth(db), storage: null, adapters: createAdapters() },
+      { webOrigin: TEST_WEB_URL },
+    ).get('/boom', () => {
+      throw error
+    })
     return app.handle(new Request('http://localhost/boom'))
   }
 
-  test.each(['AccessDenied', '23505', 'ECONNREFUSED'])('code %s answers the generic 500 problem', async (code) => {
-    const res = await throwing(Object.assign(new Error('secret detail: bucket x key y'), { code }))
-    expect(res.status).toBe(500)
-    expect(res.headers.get('content-type')).toStartWith('application/problem+json')
-    expect(res.headers.get('cache-control')).toBe('no-store')
-    const text = await res.text()
-    expect(JSON.parse(text)).toEqual({ type: 'about:blank', title: 'Internal server error', status: 500 })
-    expect(text).not.toContain('secret detail')
-  })
+  test.each(['AccessDenied', '23505', 'ECONNREFUSED', 'VALIDATION', 'PARSE', 'NOT_FOUND'])(
+    'code %s answers the generic 500 problem',
+    async (code) => {
+      const res = await throwing(Object.assign(new Error('secret detail: bucket x key y'), { code }))
+      expect(res.status).toBe(500)
+      expect(res.headers.get('content-type')).toStartWith('application/problem+json')
+      expect(res.headers.get('cache-control')).toBe('no-store')
+      const text = await res.text()
+      expect(JSON.parse(text)).toEqual({ type: 'about:blank', title: 'Internal server error', status: 500 })
+      expect(text).not.toContain('secret detail')
+    },
+  )
 })
 
 describe('optional storage', () => {
@@ -162,11 +166,16 @@ describe('optional storage', () => {
 })
 
 describe('OpenAPI', () => {
-  test('serves the document and the UI', async () => {
+  test('serves only the document by default: the UI is off', async () => {
     const call = caller()
     const spec = await call({ method: 'GET', path: '/openapi/json' })
     expect(spec.status).toBe(200)
     expect(Object.keys((spec.body as { paths: object }).paths)).toContain('/health')
+    expect((await call({ method: 'GET', path: '/openapi' })).status).toBe(404)
+  })
+
+  test('serves the pinned UI when the env enables it', async () => {
+    const call = createCaller({ db, auth: createTestAuth(db), storage: null }, { openapiUi: true })
     const ui = await call({ method: 'GET', path: '/openapi' })
     expect(ui.status).toBe(200)
     expect(ui.body).toContain('@scalar/api-reference@1.76.4')
