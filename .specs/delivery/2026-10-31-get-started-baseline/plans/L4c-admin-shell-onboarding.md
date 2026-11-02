@@ -58,6 +58,8 @@ Storage key name, shell layout, nav icons, how the init script stays in parity w
 
 ### Surface, size, done
 
-- **Surface:** `apps/admin/src/{routes/onboarding.tsx,routes/no-access.tsx,routes/_app/$slug/settings*,features/{workspaces,shell,preferences}}`, `apps/admin/src/styles`, `apps/admin/test`
+- **Surface:** `apps/admin/src/{routes/onboarding.tsx,routes/no-access.tsx,routes/_app/$slug/settings*,features/{workspaces,shell,preferences}}`, `apps/admin/src/styles`, `apps/admin/test`; widened by the owner
+  on 2026-11-01 after review: the wiring in `apps/admin/src/features/auth/{api/app-context.ts,guards.ts,index.ts}`,
+  `apps/admin/src/routes/__root.tsx` and `apps/admin/src/routes/_app/$slug.tsx`
 - **Size:** about 300 lines; frontend family
 - **Done when:** the checks above green, and G1 and G2 pass on this layer's pull request
