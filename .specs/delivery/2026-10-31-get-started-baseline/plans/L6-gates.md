@@ -66,6 +66,11 @@ without storage, R2 works when configured, and the manual invariants are reporte
 - G1 and G2 are not held here: each layer held them — SDD-PLAN-06
 - No CI workflow is added; the gate is local — PRD Out of Scope (`.github` workflows), ADR-0008 open question
 - The bucket's CORS allows `PUT` from the admin origin only — ADR-0003 Decision (where it lives: gap Q14)
+- Admin follow-ups from the L4h/L4j reviews (owner, 2026-11-02): component tests that the agenda and note writes mark
+  `['activity', ...]` stale; the links UI derives its per-type candidate lists and labels from `LINKABLE_TYPES` instead of
+  literal `task`/`agenda_entry`; a document or note removal answered 404 keeps its pt-BR message visible after the
+  refetch, with a test; drop the leftover `'English title'` assertion in the documents 503 test; merge the duplicate
+  `describe-event` import in `activity-record-group.tsx`
 
 ### Free to decide
 
