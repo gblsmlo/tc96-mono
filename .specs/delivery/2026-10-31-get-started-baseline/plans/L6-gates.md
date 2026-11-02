@@ -57,6 +57,10 @@ check without storage. R2 works when configured, and the manual invariants are r
   (`/.//evil.test`, `/\t/evil.test`) though the web keeps them on the admin origin; the proxy relays `//` and `%25`-encoded
   separators though the upstream stays on `/api/auth/`; the server-only fence in `server-only.test.ts` is file-level
 
+- Report: during the L6.2 delivery gate, with two other layers' suites running, `@tc96/database` `tenancy.test.ts`
+  "seedWorkspaces writes two workspaces…" timed out once (6.1 s); the rerun passed. I63 holds with one parallel suite;
+  measure once more in the final `run-gates --all` (owner, 2026-11-02)
+
 ### Free to decide
 
 Report format, the timing method for the README run (it also measures OBJ-1).
