@@ -1,12 +1,12 @@
 import { diffChanges, recordActivity } from '@tc96/activity'
 import type { Database } from '@tc96/database'
 import { notes } from '@tc96/database/schemas'
-import { createRecord, type RecordAdapter, type Scope } from '@tc96/records'
+import { createRecord, deleteRecord, type RecordAdapter, type Scope } from '@tc96/records'
 import { and, desc, eq, getTableColumns, inArray } from 'drizzle-orm'
 import type { CreateNoteBody, ListNotesQuery, NoteResponse, UpdateNoteBody } from './contract'
 
 // Notes repositories (AC-60, AC-31): every active member reads every note of the workspace; only the author changes
-// one. Deleting a note is built in L3h (AC-62). Every statement carries the scope's workspace (ADR-0001 §3), and a
+// one, and only the author deletes it (AC-62). Every statement carries the scope's workspace (ADR-0001 §3), and a
 // known failure is a string value, never a throw.
 
 // What leaves: every column but the workspace key. The body is jsonb, typed `unknown[]` by the table and narrowed to
@@ -71,6 +71,24 @@ export async function updateNote(
       await recordActivity(tx, scope, { record: { type: 'note', id }, action: 'updated', changes })
     }
     return toResponse(after)
+  })
+}
+
+// Only the author deletes (AC-60, AC-62). One transaction: the `deleted` event goes first, while the note's `records`
+// row still exists for the guarded insert, then the note goes through `deleteRecord`, so tag applications and links
+// follow by their foreign keys. The trail has no FK on its subject and stays (ADR-0002 rule 3 exception, rule 6). A
+// note carries no documents, so no stored object is involved.
+export async function deleteNote(db: Database, scope: Scope, id: number): Promise<true | 'not-found' | 'forbidden'> {
+  return db.transaction(async (tx) => {
+    const [row] = await tx
+      .select({ ownerUserId: notes.ownerUserId })
+      .from(notes)
+      .where(inWorkspace(scope, id))
+      .for('update', { of: notes })
+    if (!row) return 'not-found'
+    if (row.ownerUserId !== scope.userId) return 'forbidden'
+    await recordActivity(tx, scope, { record: { type: 'note', id }, action: 'deleted' })
+    return deleteRecord(tx, scope, { type: 'note', id })
   })
 }
 
