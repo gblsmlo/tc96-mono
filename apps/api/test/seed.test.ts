@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
-import { createAuth } from '@tc96/auth'
+import { testPasswordHasher } from '@tc96/auth/testing'
 import { records } from '@tc96/database/schemas'
 import {
   SEED_OWNER_EMAIL,
@@ -17,11 +17,12 @@ import {
 import { createTestDb } from '@tc96/database/testing'
 import { asc, eq } from 'drizzle-orm'
 import { type Caller, createCaller } from './caller'
-import { TEST_ADMIN_URL, TEST_WEB_URL } from './test-auth'
+import { createTestAuth, TEST_WEB_URL } from './test-auth'
 
 // What could go wrong: a domain's seed is not wired into `db:seed`, or writes rows its own door cannot read, so a fork
 // opens the admin on an empty baseline. The run.ts order is replayed on PGlite and the seeded owner reads every domain
-// through the whole api (real Better Auth with scrypt, since the seed hashes the owner's password with it).
+// through the whole api (real Better Auth; the seeds hash with the fast test hasher, since scrypt costs seconds under load and the auth
+// package's seed tests prove the default scrypt hash signs in).
 
 let db: Awaited<ReturnType<typeof createTestDb>>
 let call: Caller
@@ -30,8 +31,9 @@ let firstTaskId: number
 
 beforeAll(async () => {
   db = await createTestDb()
-  await seedUsers(db)
-  const workspace = await seedWorkspace(db)
+  const hashPassword = (password: string) => testPasswordHasher.hash(password)
+  await seedUsers(db, 20, { hashPassword })
+  const workspace = await seedWorkspace(db, { hashPassword })
   await seedAgenda(db, workspace)
   await seedNotes(db, workspace)
   await seedTags(db, workspace.organizationId)
@@ -40,11 +42,7 @@ beforeAll(async () => {
   await seedLinks(db, workspace)
   await seedSavedViews(db, workspace)
 
-  const auth = createAuth(db, {
-    secret: 'test-secret-at-least-32-characters-long',
-    baseURL: 'http://localhost:3000',
-    trustedOrigins: [TEST_WEB_URL, TEST_ADMIN_URL],
-  })
+  const auth = createTestAuth(db)
   call = createCaller({ db, auth, storage: null })
   const res = await call({
     method: 'POST',

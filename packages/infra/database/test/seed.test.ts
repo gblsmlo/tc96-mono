@@ -29,7 +29,7 @@ describe('seedUsers', () => {
     // What could go wrong: drizzle-seed writes explicit ids, the sequence stays at 1, and `db:seed` dies on users_pkey.
     const db = await createTestDb()
     await seedUsers(db, 20, { hashPassword: fastHash })
-    await seedWorkspace(db)
+    await seedWorkspace(db, { hashPassword: fastHash })
     const [owner] = await db.select().from(users).where(eq(users.email, SEED_OWNER_EMAIL))
     expect(owner?.id).toBeGreaterThan(20)
     expect(await db.select().from(users)).toHaveLength(24)
