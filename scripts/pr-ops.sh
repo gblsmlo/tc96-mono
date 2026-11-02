@@ -176,7 +176,7 @@ RISKY_BEFORE="$(g diff --name-only "origin/$BASE...origin/$BRANCH" | risky_paths
 
 # Step 2 and 3: rebase; on conflict resolve only the mechanical files.
 rebase_in_progress() {
-  [ -d "$(g rev-parse --git-path rebase-merge)" ] || [ -d "$(g rev-parse --git-path rebase-apply)" ]
+  [ -d "$(g rev-parse --path-format=absolute --git-path rebase-merge)" ] || [ -d "$(g rev-parse --path-format=absolute --git-path rebase-apply)" ]
 }
 
 is_generated() { [ -n "$GENERATED" ] && printf '%s\n' "$GENERATED" | grep -Fxq -- "$1"; }
@@ -260,9 +260,10 @@ HEAD_SHA="$(g rev-parse HEAD)"
 # Step 6: push the PR branch only, guarded by the sha seen at the start.
 PUSHED=0
 if [ "$HEAD_SHA" != "$SHA_BEFORE" ]; then
-  COMMITS="$(g rev-list --count "$SHA_BEFORE..$HEAD_SHA" 2>/dev/null || echo "?")"
+  COMMITS="$(g rev-list --count "origin/$BASE..$HEAD_SHA")"
+  g log --oneline "origin/$BASE..$HEAD_SHA"
   if [ "$DRY_RUN" = 1 ]; then
-    REASON="dry run: would push ${SHA_BEFORE:0:7}..${HEAD_SHA:0:7} to $BRANCH (--force-with-lease=$BRANCH:${SHA_BEFORE:0:7}), $COMMITS new commit(s) on top of the old head$FORMAT_NOTE"
+    REASON="dry run: would push ${SHA_BEFORE:0:7}..${HEAD_SHA:0:7} to $BRANCH (--force-with-lease=$BRANCH:${SHA_BEFORE:0:7}), $COMMITS commit(s) ahead of $BASE$FORMAT_NOTE"
   else
     g push --quiet --force-with-lease="$BRANCH:$SHA_BEFORE" origin "HEAD:refs/heads/$BRANCH" ||
       fail "push to $BRANCH was rejected (branch moved or protected)"
