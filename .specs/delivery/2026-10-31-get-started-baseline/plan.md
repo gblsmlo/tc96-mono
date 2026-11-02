@@ -131,7 +131,7 @@ IDs, and writes new tests only where none exist (owner, 2026-11-01).
 | L4b.1 | fast lane: admin tests never unregister the shared DOM, so any file order passes | frontend-developer | L4b | `plans/L4b.1-admin-test-isolation.md` | merged | [#24](https://github.com/gblsmlo/tc96-mono/pull/24) |
 | L4c | onboarding, no-access, app shell, settings nav, profile, preferences | frontend-developer | L4b | `plans/L4c-admin-shell-onboarding.md` | merged | [#35](https://github.com/gblsmlo/tc96-mono/pull/35) |
 | L4d | workspace, members and tags settings screens | frontend-developer | L4c, L3f | `plans/L4d-workspace-settings.md` | running | — |
-| L4e | task list and task screens | frontend-developer | L4c, L3c | `plans/L4e-tasks-screens.md` | running | — |
+| L4e | task list and task screens | frontend-developer | L4c, L3c | `plans/L4e-tasks-screens.md` | merged | [#39](https://github.com/gblsmlo/tc96-mono/pull/39) |
 | L4f | agenda and notes screens | frontend-developer | L4c, L3d | `plans/L4f-agenda-notes-screens.md` | merged | [#37](https://github.com/gblsmlo/tc96-mono/pull/37) |
 | L4g | documents group on tasks and agenda entries | frontend-developer | L4e, L4f, L3e | `plans/L4g-documents-group.md` | planned | — |
 | L4h | activity, links and tags groups on records | frontend-developer | L4e, L4f, L3f, L3i | `plans/L4h-activity-links-tags-groups.md` | planned | — |
