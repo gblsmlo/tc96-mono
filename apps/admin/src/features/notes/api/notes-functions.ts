@@ -38,6 +38,14 @@ export const createNoteFn = createServerFn({ method: 'POST' })
     return result.ok ? { ok: true, data: result.data as unknown as NoteRecord } : result
   })
 
+export const deleteNoteFn = createServerFn({ method: 'POST' })
+  .validator(noteParams)
+  .handler(async ({ data }): Promise<Settled<true>> => {
+    const result = await client().notes({ id: data.id }).delete()
+    // A 204 carries no body: the answer is `true`, or the problem.
+    return result.error ? settle(result) : { ok: true, data: true }
+  })
+
 export const updateNoteFn = createServerFn({ method: 'POST' })
   .validator(z.object({ id: noteParams.shape.id, changes: updateNoteInput }))
   .handler(async ({ data }): Promise<Settled<NoteRecord>> => {

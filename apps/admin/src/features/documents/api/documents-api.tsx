@@ -3,7 +3,14 @@ import type { CreateLinkInput, ReserveFileInput } from '@tc96/documents/contract
 import { createContext, type ReactNode, useContext } from 'react'
 import { unwrap } from '../../core'
 import type { DocumentTarget } from '../lib/target'
-import { attachLinkFn, confirmDocumentFn, downloadDocumentFn, listDocumentsFn, reserveFileFn } from './server-functions'
+import {
+  attachLinkFn,
+  confirmDocumentFn,
+  downloadDocumentFn,
+  listDocumentsFn,
+  removeDocumentFn,
+  reserveFileFn,
+} from './server-functions'
 
 /**
  * Everything the documents group asks of the server and of the bucket. A read answers `null` for a target the api
@@ -18,6 +25,8 @@ export type DocumentsApi = {
   put: (url: string, file: File, contentType: string) => Promise<Response>
   confirm: (id: number) => Promise<DocumentResponse>
   download: (id: number) => Promise<DownloadResponse>
+  /** Removes a document its uploader attached: the api answers 204, so a refusal is all it throws. */
+  remove: (id: number) => Promise<void>
 }
 
 export const serverDocumentsApi: DocumentsApi = {
@@ -29,6 +38,9 @@ export const serverDocumentsApi: DocumentsApi = {
   put: (url, file, contentType) => fetch(url, { method: 'PUT', body: file, headers: { 'content-type': contentType } }),
   confirm: async (id) => unwrap(await confirmDocumentFn({ data: { id } })),
   download: async (id) => unwrap(await downloadDocumentFn({ data: { id } })),
+  remove: async (id) => {
+    unwrap(await removeDocumentFn({ data: { id } }))
+  },
 }
 
 const DocumentsApiContext = createContext<DocumentsApi>(serverDocumentsApi)

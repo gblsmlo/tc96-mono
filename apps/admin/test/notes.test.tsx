@@ -13,7 +13,7 @@ import {
   notesListQueryOptions,
 } from '../src/features/notes'
 import type { NoteRecord } from '../src/features/notes/api/note-record'
-import { useUpdateNote } from '../src/features/notes/api/notes-mutations'
+import { useDeleteNote, useUpdateNote } from '../src/features/notes/api/notes-mutations'
 import { Route as NoteRoute } from '../src/routes/_app/$slug/notes/$id'
 
 afterEach(cleanup)
@@ -197,6 +197,93 @@ describe('who changes what (C209)', () => {
     ))
 
     expect(await screen.findByRole('button', { name: 'Ação da camada' })).toBeTruthy()
+  })
+})
+
+describe('deleting a note (C215, AC-62, AC-60)', () => {
+  const confirmDelete = async () => {
+    fireEvent.click(await screen.findByRole('button', { name: 'Excluir nota' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Confirmar exclusão' }))
+  }
+
+  test('the author confirms, then lands on the notes list', async () => {
+    const remove = mock(async () => {})
+    const client = seededClient((c) => c.setQueryData(notesKeys.detail(1), note()))
+    renderNote(client, () => <NotePage id={1} remove={remove} userId={AUTHOR} />)
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Excluir nota' }))
+    expect(await screen.findByText('Excluir esta nota?')).toBeTruthy()
+    expect(remove).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmar exclusão' }))
+
+    expect(await screen.findByText('Lista de notas')).toBeTruthy()
+    expect(remove).toHaveBeenCalledTimes(1)
+  })
+
+  test('declining sends nothing and stays on the note', async () => {
+    const remove = mock(async () => {})
+    const client = seededClient((c) => c.setQueryData(notesKeys.detail(1), note()))
+    renderNote(client, () => <NotePage id={1} remove={remove} userId={AUTHOR} />)
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Excluir nota' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Manter nota' }))
+
+    expect(remove).not.toHaveBeenCalled()
+    expect(screen.queryByText('Lista de notas')).toBeNull()
+  })
+
+  test('a member who is not the author has no "Excluir nota"', async () => {
+    const client = seededClient((c) => c.setQueryData(notesKeys.detail(1), note()))
+    renderNote(client, () => <NotePage id={1} userId={OTHER_MEMBER} />)
+
+    expect(await screen.findByRole('heading', { name: 'Ata da reunião' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Excluir nota' })).toBeNull()
+  })
+
+  test('a 403 shows the permission surface', async () => {
+    const remove = mock(async () => {
+      throw new ApiProblemError(problem(403))
+    })
+    const client = seededClient((c) => c.setQueryData(notesKeys.detail(1), note()))
+    renderNote(client, () => <NotePage id={1} remove={remove} userId={AUTHOR} />)
+
+    await confirmDelete()
+
+    expect(await screen.findByText('Sem permissão')).toBeTruthy()
+  })
+
+  test('a 500 says it could not delete and keeps the note', async () => {
+    const remove = mock(async () => {
+      throw new ApiProblemError(problem(500))
+    })
+    const client = seededClient((c) => c.setQueryData(notesKeys.detail(1), note()))
+    renderNote(client, () => <NotePage id={1} remove={remove} userId={AUTHOR} />)
+
+    await confirmDelete()
+
+    expect(await screen.findByText('Não foi possível excluir a nota, tente de novo.')).toBeTruthy()
+    expect(screen.queryByText('Lista de notas')).toBeNull()
+    expect(screen.getByRole('button', { name: 'Excluir nota' })).toBeTruthy()
+  })
+
+  test('a deletion invalidates the notes list and detail, and nothing else (I53)', async () => {
+    const client = new QueryClient()
+    client.setQueryData(notesKeys.list({ limit: 20, offset: 0 }), [note()])
+    client.setQueryData(notesKeys.detail(1), note())
+    client.setQueryData(['agenda', 'list', { from: 'a', to: 'b' }], [])
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    )
+    const stale = (key: readonly unknown[]) => client.getQueryState(key)?.isInvalidated
+    const { result } = renderHook(() => useDeleteNote(1, async () => {}), { wrapper })
+
+    await act(async () => {
+      await result.current.mutateAsync()
+    })
+
+    expect(stale(notesKeys.detail(1))).toBe(true)
+    expect(stale(notesKeys.list({ limit: 20, offset: 0 }))).toBe(true)
+    expect(stale(['agenda', 'list', { from: 'a', to: 'b' }])).toBe(false)
   })
 })
 

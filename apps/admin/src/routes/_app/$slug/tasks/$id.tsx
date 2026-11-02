@@ -1,6 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { ActivityRecordGroup } from '../../../../features/activity'
-import { DocumentsRecordGroup } from '../../../../features/documents'
+import { DocumentsRecordGroup, RemoveDocumentAction } from '../../../../features/documents'
 import { RecordLinksGroup } from '../../../../features/record-links'
 import { RecordTagsGroup } from '../../../../features/tags'
 import { loadTask, TaskNotFound, TaskPage } from '../../../../features/tasks'
@@ -23,7 +23,10 @@ function Task() {
       recordGroups={
         <div className="flex flex-col gap-8">
           <RecordTagsGroup target={target} />
-          <DocumentsRecordGroup target={target} />
+          <DocumentsRecordGroup
+            rowAction={(document) => <RemoveDocumentAction document={document} viewerId={user.id} />}
+            target={target}
+          />
           <RecordLinksGroup target={target} />
           <ActivityRecordGroup target={target} />
         </div>

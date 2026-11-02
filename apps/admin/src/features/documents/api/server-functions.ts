@@ -26,6 +26,14 @@ export const confirmDocumentFn = createServerFn({ method: 'POST' })
   .validator(documentParams)
   .handler(async ({ data }) => settle(await client().documents({ id: data.id }).confirm.post()))
 
+export const removeDocumentFn = createServerFn({ method: 'POST' })
+  .validator(documentParams)
+  .handler(async ({ data }) => {
+    const result = await client().documents({ id: data.id }).delete()
+    // A 204 carries no body: the answer is `true`, or the problem.
+    return result.error ? settle(result) : ({ ok: true, data: true } as const)
+  })
+
 export const downloadDocumentFn = createServerFn({ method: 'GET' })
   .validator(documentParams)
   .handler(async ({ data }) => settle(await client().documents({ id: data.id }).download.get()))

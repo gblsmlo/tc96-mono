@@ -1,7 +1,7 @@
 import { createFileRoute, notFound } from '@tanstack/react-router'
 import { ActivityRecordGroup } from '../../../../features/activity'
 import { AgendaEntryPage, AgendaNotFound, agendaEntryQueryOptions, parseRecordId } from '../../../../features/agenda'
-import { DocumentsRecordGroup } from '../../../../features/documents'
+import { DocumentsRecordGroup, RemoveDocumentAction } from '../../../../features/documents'
 import { RecordLinksGroup } from '../../../../features/record-links'
 import { RecordTagsGroup } from '../../../../features/tags'
 
@@ -29,7 +29,10 @@ function AgendaEntry() {
       recordGroups={
         <div className="flex flex-col gap-8">
           <RecordTagsGroup target={target} />
-          <DocumentsRecordGroup target={target} />
+          <DocumentsRecordGroup
+            rowAction={(document) => <RemoveDocumentAction document={document} viewerId={user.id} />}
+            target={target}
+          />
           <RecordLinksGroup target={target} />
           <ActivityRecordGroup target={target} />
         </div>

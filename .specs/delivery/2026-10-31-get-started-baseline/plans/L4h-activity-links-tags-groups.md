@@ -46,6 +46,8 @@ Relative or absolute times, picker search behavior, how many events show before 
 
 ### Surface, size, done
 
-- **Surface:** `apps/admin/src/features/{activity,record-links,tags}`, `apps/admin/test`
+- **Surface:** `apps/admin/src/features/{activity,record-links,tags}`, `apps/admin/test`, and the activity-invalidation lines in the
+  write mutations of `apps/admin/src/features/{tasks,agenda,notes}/api/` (owner, 2026-11-02, after the L4h review: the trail
+  must refresh after any write to its record)
 - **Size:** about 270 lines; frontend family
 - **Done when:** the checks above green, and G1 and G2 pass on this layer's pull request
