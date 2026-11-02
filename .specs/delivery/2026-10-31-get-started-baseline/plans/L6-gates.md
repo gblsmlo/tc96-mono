@@ -66,6 +66,9 @@ check without storage. R2 works when configured, and the manual invariants are r
   `test/reconciliation.test.ts`; the format ignore `packages/ui/src/*.tsx` also skips hand-kept `composer.tsx`; `lib/composer-editor.ts`
   is hand-kept yet has `no-unused-vars` off
 
+- README: one R2 bucket per environment — the documents reconcile deletes any `org/<id>/<id>` object this database has no row for
+  (ADR-0013, owner, 2026-11-02)
+
 ### Free to decide
 
 Report format, the timing method for the README run (it also measures OBJ-1).
