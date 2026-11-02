@@ -1,11 +1,12 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
-import { GlobalRegistrator } from '@happy-dom/global-registrator'
 import { proxyAuthRequest, signOut } from '../src/features/auth'
+import { withServerFetchApi } from './dom'
 
 // These run on the server, where `Headers` keeps `cookie` and `set-cookie`. happy-dom's `Headers` drops both, as a
-// browser's does, so the DOM globals the preload registered are lifted for this file and put back after it.
-beforeAll(() => GlobalRegistrator.unregister())
-afterAll(() => GlobalRegistrator.register())
+// browser's does, so this file swaps the server's fetch API in and puts the DOM's back, leaving the registrator alone.
+const serverApi = withServerFetchApi()
+beforeAll(serverApi.use)
+afterAll(serverApi.restore)
 
 type Call = { url: string; init: RequestInit }
 

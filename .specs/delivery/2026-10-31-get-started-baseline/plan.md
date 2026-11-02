@@ -120,6 +120,7 @@ An admin layer that adds routes also owns the generated `apps/admin/src/routeTre
 | L3h | note deletion with its trail kept, route | backend-developer | L3d, L3f | `plans/L3h-note-deletion.md` | planned | — |
 | L4a † | web login and signup islands with the admin redirect rule | frontend-developer | L3a, L1b | `plans/L4a-web-auth.md` | merged | [#15](https://github.com/gblsmlo/tc96-mono/pull/15) |
 | L4b † | admin data flow, guards, auth proxy, logout and page-state surfaces | frontend-developer | L3b, L1b | `plans/L4b-admin-foundation.md` | merged | [#23](https://github.com/gblsmlo/tc96-mono/pull/23) |
+| L4b.1 | fast lane: admin tests never unregister the shared DOM, so any file order passes | frontend-developer | L4b | `plans/L4b.1-admin-test-isolation.md` | merged | [#24](https://github.com/gblsmlo/tc96-mono/pull/24) |
 | L4c | onboarding, no-access, app shell, settings nav, profile, preferences | frontend-developer | L4b | `plans/L4c-admin-shell-onboarding.md` | planned | — |
 | L4d | workspace, members and tags settings screens | frontend-developer | L4c, L3f | `plans/L4d-workspace-settings.md` | planned | — |
 | L4e | task list and task screens | frontend-developer | L4c, L3c | `plans/L4e-tasks-screens.md` | planned | — |
