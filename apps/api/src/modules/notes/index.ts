@@ -3,6 +3,7 @@ import type { Database } from '@tc96/database'
 import {
   createNote,
   createNoteBody,
+  deleteNote,
   getNote,
   listNotes,
   listNotesQuery,
@@ -11,7 +12,7 @@ import {
   updateNote,
   updateNoteBody,
 } from '@tc96/notes'
-import { Elysia } from 'elysia'
+import { Elysia, t } from 'elysia'
 import { z } from 'zod'
 import { problem, problemSchema } from '../../utils/problem'
 import { workspacePlugin } from '../../utils/workspace'
@@ -22,7 +23,7 @@ const forbidden = () => problem(403, 'Forbidden', { code: 'forbidden' })
 
 /**
  * Notes: every active member reads every note of the workspace, only the author changes one (AC-60). The body is
- * rich text that reads back unchanged (AC-31). Deleting a note comes in L3h.
+ * rich text that reads back unchanged (AC-31). Its author deletes it and its trail stays (AC-62).
  */
 export const notesModule = (db: Database, auth: Auth) =>
   new Elysia({ prefix: '/notes', detail: { tags: ['notes'] } })
@@ -88,5 +89,20 @@ export const notesModule = (db: Database, auth: Auth) =>
           422: problemSchema,
         },
         detail: { summary: 'Change a note (author only)', operationId: 'updateNote' },
+      },
+    )
+    .delete(
+      '/:id',
+      async ({ userId, organizationId, params: { id }, status }) => {
+        const outcome = await deleteNote(db, { userId, organizationId }, id)
+        if (outcome === 'forbidden') return status(403, forbidden())
+        if (outcome === 'not-found') return status(404, notFound())
+        return status(204, undefined)
+      },
+      {
+        workspace: true,
+        params: noteParams,
+        response: { 204: t.Void(), 401: problemSchema, 403: problemSchema, 404: problemSchema },
+        detail: { summary: 'Delete a note (author only); its trail is kept', operationId: 'deleteNote' },
       },
     )
