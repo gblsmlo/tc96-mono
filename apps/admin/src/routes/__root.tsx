@@ -1,7 +1,9 @@
-import { createRootRoute, HeadContent, Link, Scripts } from '@tanstack/react-router'
+import type { QueryClient } from '@tanstack/react-query'
+import { createRootRouteWithContext, HeadContent, Scripts } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
+import { RouteError, RouteNotFound } from '../features/core'
 
-export const Route = createRootRoute({
+export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
   head: () => ({
     meta: [
       { charSet: 'utf-8' },
@@ -10,6 +12,8 @@ export const Route = createRootRoute({
     ],
   }),
   shellComponent: RootDocument,
+  errorComponent: RouteError,
+  notFoundComponent: RouteNotFound,
 })
 
 function RootDocument({ children }: { children: ReactNode }) {
@@ -18,12 +22,7 @@ function RootDocument({ children }: { children: ReactNode }) {
       <head>
         <HeadContent />
       </head>
-      <body style={{ fontFamily: 'system-ui, sans-serif', maxWidth: 720, margin: '0 auto', padding: 16 }}>
-        <header style={{ borderBottom: '1px solid #ddd', marginBottom: 16, paddingBottom: 8 }}>
-          <Link to="/users" search={{ limit: 20, offset: 0 }}>
-            tc96
-          </Link>
-        </header>
+      <body>
         {children}
         <Scripts />
       </body>
