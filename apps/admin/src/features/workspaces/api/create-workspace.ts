@@ -2,7 +2,8 @@ import { createServerFn } from '@tanstack/react-start'
 import { getRequestHeader } from '@tanstack/react-start/server'
 import type { WorkspaceResponse } from '@tc96/workspaces/contract'
 import { createWorkspaceInput } from '@tc96/workspaces/contract/query'
-import { createApiClient, type Settled, serverEnv, settle } from '../../core'
+import { type Settled, settle } from '../../core'
+import { createApiClient, serverEnv } from '../../core/server'
 
 /**
  * Creates the caller's workspace. The write schema is the contract's table-free one (ADR-0006); the api stays the

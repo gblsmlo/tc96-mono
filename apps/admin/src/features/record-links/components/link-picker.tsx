@@ -18,7 +18,7 @@ import {
   PICKER_SEARCH_LABEL,
   PICKER_TYPE_LABEL,
 } from '../config/messages'
-import type { LinkCandidate, LinkTarget } from '../lib/target'
+import { isLinkableType, type LinkCandidate, type LinkTarget } from '../lib/target'
 
 type LinkPickerProps = {
   /** The record the new link hangs on. */
@@ -28,8 +28,6 @@ type LinkPickerProps = {
   /** Called once a link is made, so the group can close the picker. */
   onLinked?: () => void
 }
-
-const isLinkType = (value: string): value is LinkTarget['type'] => (LINKABLE_TYPES as readonly string[]).includes(value)
 
 /**
  * Finds a task or an agenda entry and links the group's record to it (AC-42). The type and the text are UI state; the
@@ -72,7 +70,7 @@ export function LinkPicker({ target, links, onLinked }: LinkPickerProps) {
             id={typeId}
             onChange={(event) => {
               const next = event.currentTarget.value
-              if (isLinkType(next)) setType(next)
+              if (isLinkableType(next)) setType(next)
             }}
             value={type}
           >

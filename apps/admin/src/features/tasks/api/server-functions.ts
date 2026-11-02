@@ -10,7 +10,8 @@ import {
   updateTaskInput,
 } from '@tc96/tasks/contract/query'
 import { z } from 'zod'
-import { createApiClient, type Settled, serverEnv, settle, settleRead } from '../../core'
+import { type Settled, settle, settleRead } from '../../core'
+import { createApiClient, serverEnv } from '../../core/server'
 
 // The server functions of the tasks screens: each one builds the api client with the request's cookie, so the cookie
 // and `API_URL` never reach the browser, and answers `Settled` so the problem's `status` and `errors` survive the

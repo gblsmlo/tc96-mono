@@ -3,7 +3,8 @@ import { getRequestHeader } from '@tanstack/react-start/server'
 import type { AgendaResponse } from '@tc96/agenda/contract'
 import { agendaParams, createAgendaInput, listAgendaQuery, updateAgendaInput } from '@tc96/agenda/contract/query'
 import { z } from 'zod'
-import { createApiClient, type Settled, serverEnv, settle, settleRead } from '../../core'
+import { type Settled, settle, settleRead } from '../../core'
+import { createApiClient, serverEnv } from '../../core/server'
 
 // The agenda's server functions: the admin's only door to the api for agenda data (ADR-0005 §5). Each validates its
 // own input with the contract's table-free schemas (ADR-0006), builds the server-only Eden client from the request's

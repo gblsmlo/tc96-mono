@@ -3,7 +3,8 @@ import { getRequestHeader } from '@tanstack/react-start/server'
 import type { TagResponse } from '@tc96/tags/contract'
 import { createTagInput, tagParams, updateTagInput } from '@tc96/tags/contract/query'
 import { z } from 'zod'
-import { createApiClient, type Settled, serverEnv, settle } from '../../core'
+import { type Settled, settle } from '../../core'
+import { createApiClient, serverEnv } from '../../core/server'
 
 // The tag catalog's server functions (ADR-0005 §5). Each validates its own input with the contract's table-free
 // schemas (ADR-0006); the api decides who may change the catalog (AC-39). The barrel exports none of them.

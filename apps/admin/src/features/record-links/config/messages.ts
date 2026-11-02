@@ -1,4 +1,5 @@
 import { coreMessages, type ProblemMessages } from '../../core'
+import type { LinkableType } from '../lib/target'
 
 /**
  * pt-BR for a links call the api refused. The code decides first (`duplicate`), then the status; the api's English
@@ -29,7 +30,10 @@ export const PICKER_EMPTY_MESSAGE = 'Nenhum registro encontrado.'
 export const PICKER_ERROR_MESSAGE = 'Não foi possível buscar os registros.'
 
 /** The two kinds of record a link joins, as the picker and the list name them. */
-export const linkTypeLabels = { task: 'Tarefa', agenda_entry: 'Compromisso' } as const
+export const linkTypeLabels = {
+  task: 'Tarefa',
+  agenda_entry: 'Compromisso',
+} as const satisfies Record<LinkableType, string>
 
 export const linkOptionLabel = (title: string) => `Vincular ${title}`
 export const unlinkLabel = (title: string) => `Remover vínculo com ${title}`

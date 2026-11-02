@@ -1,5 +1,3 @@
-export { type ApiClient, createApiClient } from './api/api-client'
-export { serverEnv } from './api/env'
 export { type ProblemMessages, problemMessage } from './api/messages'
 export {
   ApiProblemError,

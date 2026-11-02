@@ -2,7 +2,8 @@ import { createServerFn } from '@tanstack/react-start'
 import { getRequestHeader } from '@tanstack/react-start/server'
 import type { WorkspaceResponse } from '@tc96/workspaces/contract'
 import { renameWorkspaceInput } from '@tc96/workspaces/contract/query'
-import { createApiClient, type Settled, serverEnv, settle } from '../../core'
+import { type Settled, settle } from '../../core'
+import { createApiClient, serverEnv } from '../../core/server'
 
 // The workspace's server functions: the admin's only door to the api for the workspace's settings (ADR-0005 §5).
 // Each validates its own input with the contract's table-free schemas (ADR-0006). The barrel exports none of them.

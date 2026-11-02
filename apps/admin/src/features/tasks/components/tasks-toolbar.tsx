@@ -74,7 +74,15 @@ export function TasksToolbar({ search, onSearchChange }: TasksToolbarProps) {
       <SavedViewsPicker
         collection={tasksSavedView.collection}
         current={tasksSavedView.toConfiguration(search)}
-        onApply={(configuration) => onSearchChange(tasksSavedView.toSearch(configuration, search))}
+        onApply={(configuration) =>
+          onSearchChange(
+            tasksSavedView.toSearch(
+              configuration,
+              search,
+              catalog.data?.map((tag) => tag.id),
+            ),
+          )
+        }
       />
     </div>
   )
