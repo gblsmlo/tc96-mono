@@ -1,0 +1,1 @@
+ALTER TABLE "documents" ADD COLUMN "sweep_started_at" timestamp with time zone;

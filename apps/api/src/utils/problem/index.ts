@@ -1,6 +1,8 @@
 import { z } from 'zod'
 
 // One error format for the whole service: RFC 9457 Problem Details — HTTP-SPEC-02, HTTP-SPEC-08.
+// One recorded exception: Better Auth's own `/api/auth/*` answers keep their shapes, not wrapped — the organization
+// paths the api closes answer a plain-text 404, and its 400/403 are `{ message, code }` (apps/api/README.md).
 // `errors[].path` is the list of keys that leads to the field (`['slug']`), as the delivery vocabulary says.
 export const problemSchema = z.object({
   type: z.string(),
@@ -27,11 +29,11 @@ export const problem = (
 }
 
 /**
- * A validation issue's path as a list of keys: Zod gives an array, TypeBox a JSON pointer (`/slug`).
- * Never the input itself.
+ * A validation issue's path as a list of keys: Zod gives an array, TypeBox a JSON pointer (`/slug`), and Elysia hands
+ * a Standard Schema issue's nested path as one dotted string (`target.id`). Never the input itself.
  */
 export const issuePath = (path: unknown): string[] => {
   if (Array.isArray(path)) return path.map((key) => String(key))
-  if (typeof path === 'string') return path.split('/').filter(Boolean)
+  if (typeof path === 'string') return path.split(/[/.]/).filter(Boolean)
   return []
 }

@@ -1,3 +1,4 @@
+import { idParam } from '@tc96/shared/contract/query'
 import { z } from 'zod'
 
 // The table-free surface of the agenda package: what the admin's browser bundle imports. The write rules live here
@@ -60,7 +61,7 @@ export const listAgendaQuery = z
   .object({
     from: instant,
     to: instant,
-    tag: z.coerce.number().int().positive().optional(),
+    tag: idParam.optional(),
   })
   .strict()
   .superRefine((value, ctx) => {
@@ -69,7 +70,7 @@ export const listAgendaQuery = z
     }
   })
 
-export const agendaParams = z.object({ id: z.coerce.number().int().positive() })
+export const agendaParams = z.object({ id: idParam })
 
 export type CreateAgendaInput = z.infer<typeof createAgendaInput>
 export type UpdateAgendaInput = z.infer<typeof updateAgendaInput>

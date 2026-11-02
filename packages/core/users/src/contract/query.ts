@@ -1,3 +1,4 @@
+import { idParam } from '@tc96/shared/contract/query'
 import { z } from 'zod'
 
 // The schemas that need no table: what a caller asks for, not what a user is. The admin's browser
@@ -12,7 +13,7 @@ export const listUsersQuery = z
   .strict()
 
 // The `:id` of a user, from a path (a string) or from a server function (a number).
-export const userIdParams = z.object({ id: z.coerce.number().int().positive() })
+export const userIdParams = z.object({ id: idParam })
 
 // The write rules, once. The table-bound `createUserBody` and `updateUserBody` (user.ts) take their keys and
 // their rules from this object, so the browser form and the api cannot drift (ADR-0006).

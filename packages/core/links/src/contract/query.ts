@@ -1,4 +1,5 @@
 import { recordRef } from '@tc96/records/contract/query'
+import { idParam } from '@tc96/shared/contract/query'
 import { z } from 'zod'
 
 // The table-free surface of the links package: what the admin's browser bundle imports. The write rules live here
@@ -14,7 +15,7 @@ export const createRecordLinkInput = z
   .strict()
   .refine((value) => value.from.id !== value.to.id, { message: 'A record is never linked to itself' })
 
-export const recordLinkParams = z.object({ id: z.coerce.number().int().positive() })
+export const recordLinkParams = z.object({ id: idParam })
 
 export type CreateRecordLinkInput = z.infer<typeof createRecordLinkInput>
 export type RecordLinkParams = z.infer<typeof recordLinkParams>

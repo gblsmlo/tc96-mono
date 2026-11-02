@@ -1,3 +1,4 @@
+import { idParam, idSchema } from '@tc96/shared/contract/query'
 import { z } from 'zod'
 
 // The table-free surface of the tasks package: what the admin's browser bundle imports. Vocabulary and write
@@ -35,7 +36,7 @@ export const taskFieldRules = {
   status: z.enum(taskStatuses),
   priority: z.enum(taskPriorities).nullable(),
   taskType: z.enum(taskTypes),
-  assigneeUserId: z.number().int().positive().nullable(),
+  assigneeUserId: idSchema.nullable(),
   startAt: instant.nullable(),
   endAt: instant.nullable(),
   isAllDay: z.boolean(),
@@ -142,7 +143,7 @@ export const updateTaskInput = z
 
 export const listTasksQuery = z.object({
   archived: z.enum(['exclude', 'only', 'all']).default('exclude'),
-  tag: z.coerce.number().int().positive().optional(),
+  tag: idParam.optional(),
   status: z.enum(taskStatuses).optional(),
   q: z.string().trim().min(1).max(200).optional(),
   sort: z.enum(['dueAt', '-dueAt', 'createdAt', '-createdAt', 'title', '-title']).optional(),
@@ -150,7 +151,7 @@ export const listTasksQuery = z.object({
   offset: z.coerce.number().int().min(0).default(0),
 })
 
-export const taskParams = z.object({ id: z.coerce.number().int().positive() })
+export const taskParams = z.object({ id: idParam })
 
 export const checklistItemFieldRules = { title: z.string().trim().min(1).max(200) }
 
@@ -162,8 +163,8 @@ export const checklistItemPatchInput = z
   .refine((value) => Object.keys(value).length > 0, { message: 'Send at least one field' })
 
 export const checklistItemParams = z.object({
-  id: z.coerce.number().int().positive(),
-  itemId: z.coerce.number().int().positive(),
+  id: idParam,
+  itemId: idParam,
 })
 
 export type CreateTaskInput = z.infer<typeof createTaskInput>

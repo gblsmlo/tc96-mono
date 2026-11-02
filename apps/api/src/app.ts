@@ -19,7 +19,7 @@ import { tagsModule } from './modules/tags'
 import { tasksModule } from './modules/tasks'
 import { usersModule } from './modules/users'
 import { workspacesModule } from './modules/workspaces'
-import { authPlugin } from './utils/auth'
+import { authPlugin, type PeerAddress } from './utils/auth'
 import { observability } from './utils/observability'
 import { issuePath, PROBLEM_CONTENT_TYPE, problem } from './utils/problem'
 
@@ -42,7 +42,14 @@ export type ApiDeps = {
  * the OpenAPI UI is served. The UI loads a CDN script with no SRI, so it is off unless the env enables it; the
  * document at `/openapi/json` is always served.
  */
-export type ApiConfig = { webOrigin: string; openapiUi?: boolean }
+export type ApiConfig = {
+  webOrigin: string
+  openapiUi?: boolean
+  /** `AUTH_PROXY_SECRET`: the admin's secret for the client address it forwards. Absent, that address is never trusted. */
+  authProxySecret?: string
+  /** The connecting peer's address. Defaults to `server.requestIP`; an `app.handle` test has no server and injects one. */
+  peerAddress?: PeerAddress
+}
 
 /**
  * The api: the domain packages behind HTTP, laid out as Elysia suggests. Each feature is a folder
@@ -51,7 +58,7 @@ export type ApiConfig = { webOrigin: string; openapiUi?: boolean }
  */
 export const createApiApp = (
   { db, auth, storage, adapters, log }: ApiDeps,
-  { webOrigin, openapiUi = false }: ApiConfig,
+  { webOrigin, openapiUi = false, authProxySecret, peerAddress }: ApiConfig,
 ) =>
   new Elysia()
     .use(observability(log))
@@ -91,7 +98,12 @@ export const createApiApp = (
             })),
           }),
         )
-      if (error instanceof ParseError) return status(400, problem(400, 'Malformed request body'))
+      if (error instanceof ParseError) {
+        // Elysia wraps whatever a parse hook throws: the 401 of `authPlugin`'s hook arrives as the `cause`.
+        const cause = error.cause
+        if (cause instanceof ElysiaCustomStatusResponse) return cause
+        return status(400, problem(400, 'Malformed request body'))
+      }
       if (error instanceof NotFoundError) return status(404, problem(404, 'Route not found'))
       // Every other error (an S3 `AccessDenied`, a SQLSTATE, `ECONNREFUSED`): a generic 500 that never echoes the
       // error's message (OWASP ASVS 7.4.1).
@@ -105,7 +117,7 @@ export const createApiApp = (
       response: { 200: z.object({ status: z.literal('ok') }) },
       detail: { summary: 'Liveness', operationId: 'getHealth', tags: ['health'] },
     })
-    .use(authPlugin(auth))
+    .use(authPlugin(auth, { proxySecret: authProxySecret, peerAddress }))
     .use(meModule(db, auth))
     .use(workspacesModule(db, auth))
     .use(membersModule(db, auth))

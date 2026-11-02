@@ -273,6 +273,110 @@ describe('I46: a write input and its door schema are one rule', () => {
   }
 })
 
+const records = await load('records', 'record.ts')
+
+describe('I71: every id a request carries is bounded to the int4 range', () => {
+  const named = (pkg: string, name: string): Zod => {
+    const found = (
+      { ...contracts.find((c) => c.pkg === pkg)?.index, ...contracts.find((c) => c.pkg === pkg)?.query } as Module
+    )[name]
+    if (!isSchema(found)) throw new Error(`${pkg}: ${name} is not a schema`)
+    return found
+  }
+  const window = { from: '2026-11-01T10:00:00Z', to: '2026-11-02T10:00:00Z' }
+  const view = (id: number | string) => ({
+    name: 'V',
+    collection: 'task',
+    configuration: { filters: { tagIds: [id] }, sort: null, layout: 'list' },
+  })
+  const file = (id: number | string) => ({
+    kind: 'file',
+    target: { type: 'note', id },
+    name: 'a',
+    sizeBytes: 1,
+    contentType: 'x/y',
+  })
+
+  // One row per schema that carries an id: the schema, and a request with the id put where it goes.
+  const rows: [string, Zod, (id: number | string) => unknown][] = [
+    ['tasks: taskParams', named('tasks', 'taskParams'), (id) => ({ id })],
+    ['tasks: checklistItemParams id', named('tasks', 'checklistItemParams'), (id) => ({ id, itemId: 1 })],
+    ['tasks: checklistItemParams itemId', named('tasks', 'checklistItemParams'), (id) => ({ id: 1, itemId: id })],
+    ['tasks: listTasksQuery tag', named('tasks', 'listTasksQuery'), (id) => ({ tag: id })],
+    [
+      'tasks: createTaskInput assigneeUserId',
+      named('tasks', 'createTaskInput'),
+      (id) => ({ title: 'T', assigneeUserId: id }),
+    ],
+    ['tasks: updateTaskInput assigneeUserId', named('tasks', 'updateTaskInput'), (id) => ({ assigneeUserId: id })],
+    ['agenda: agendaParams', named('agenda', 'agendaParams'), (id) => ({ id })],
+    ['agenda: listAgendaQuery tag', named('agenda', 'listAgendaQuery'), (id) => ({ ...window, tag: id })],
+    ['notes: noteParams', named('notes', 'noteParams'), (id) => ({ id })],
+    ['links: recordLinkParams', named('links', 'recordLinkParams'), (id) => ({ id })],
+    [
+      'links: createRecordLinkInput from',
+      named('links', 'createRecordLinkInput'),
+      (id) => ({ from: { type: 'task', id }, to: { type: 'agenda_entry', id: 2 } }),
+    ],
+    [
+      'links: createRecordLinkInput to',
+      named('links', 'createRecordLinkInput'),
+      (id) => ({ from: { type: 'task', id: 7 }, to: { type: 'agenda_entry', id } }),
+    ],
+    ['saved-views: savedViewParams', named('saved-views', 'savedViewParams'), (id) => ({ id })],
+    ['saved-views: createSavedViewInput filters.tagIds', named('saved-views', 'createSavedViewInput'), view],
+    ['tags: tagParams', named('tags', 'tagParams'), (id) => ({ id })],
+    ['tags: recordTagsInput tagIds', named('tags', 'recordTagsInput'), (id) => ({ tagIds: [id] })],
+    ['users: userIdParams', named('users', 'userIdParams'), (id) => ({ id })],
+    ['workspaces: memberParams', named('workspaces', 'memberParams'), (id) => ({ id })],
+    ['documents: documentParams', named('documents', 'documentParams'), (id) => ({ id })],
+    [
+      'documents: listDocumentsQuery recordId',
+      named('documents', 'listDocumentsQuery'),
+      (id) => ({ recordType: 'task', recordId: id }),
+    ],
+    ['documents: reserveFileInput target.id', named('documents', 'reserveFileInput'), file],
+    [
+      'documents: createLinkInput target.id',
+      named('documents', 'createLinkInput'),
+      (id) => ({ kind: 'link', target: { type: 'note', id }, name: 'a', url: 'https://example.com' }),
+    ],
+    ['records: recordRef (table-free)', named('records', 'recordRef'), (id) => ({ type: 'task', id })],
+    ['records: recordRef (table-bound)', (records as Module).recordRef as Zod, (id) => ({ type: 'task', id })],
+    ['records: recordRefParams', (records as Module).recordRefParams as Zod, (id) => ({ type: 'task', id })],
+  ]
+
+  test('there is a row for every package that reads an id', () => {
+    expect(rows.length).toBeGreaterThan(20)
+    for (const [, schemaOfRow] of rows) expect(isSchema(schemaOfRow)).toBe(true)
+  })
+
+  // In a body an id is a number; in a path or a query it is the string the request carried.
+  const asRequest = (name: string, id: number) => (/Params|Query|\bquery\b/.test(name) ? String(id) : id)
+
+  for (const [name, input, build] of rows) {
+    test(name, () => {
+      const accepted = [1, 2147483647]
+      const refused = [2147483648, 0, 1.5]
+      for (const id of accepted) expect(input.safeParse(build(asRequest(name, id))).success, `${id}`).toBe(true)
+      for (const id of refused) expect(input.safeParse(build(asRequest(name, id))).success, `${id}`).toBe(false)
+    })
+  }
+
+  // A path or query id is canonical decimal digits: `Number()` alone reads these as ids, so two spellings of one id
+  // (or an exponent, hex or signed one) would reach the repository.
+  test('every path and query id refuses a non-canonical spelling, and accepts the canonical one', () => {
+    const asString = rows.filter(([name]) => /Params|Query|\bquery\b/.test(name))
+    expect(asString.length).toBeGreaterThan(10)
+    for (const [name, input, build] of asString) {
+      for (const spelling of ['01', '1e3', '0x10', '+1', '-1', ' 1', '1 ', '1.0', '0', '', '١']) {
+        expect(input.safeParse(build(spelling)).success, `${name}: "${spelling}"`).toBe(false)
+      }
+      expect(input.safeParse(build('10')).success, `${name}: "10"`).toBe(true)
+    }
+  })
+})
+
 describe('I47: a vocabulary the database also declares is the same list', () => {
   const pgEnums = (Object.values(schema) as unknown[]).filter(
     (value): value is { enumName: string; enumValues: string[] } =>

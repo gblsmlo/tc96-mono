@@ -1,7 +1,7 @@
 import type { Database } from '@tc96/database'
 import { type AuthOptions, buildAuth } from './builder'
 
-export { type AuthOptions, MEMBERSHIP_LIMIT } from './builder'
+export { type AuthOptions, CLIENT_IP_HEADER, MEMBERSHIP_LIMIT } from './builder'
 
 /**
  * The Better Auth instance, built on the tables of `@tc96/database`. Its user is the `users` row, so

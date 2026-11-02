@@ -1,6 +1,12 @@
 import { describe, expect, test } from 'bun:test'
 import { Glob } from 'bun'
-import { createOptionalStorageClient, createStorageClient, documentKey, StorageKeyError } from '../src'
+import {
+  createOptionalStorageClient,
+  createStorageClient,
+  documentKey,
+  parseDocumentKey,
+  StorageKeyError,
+} from '../src'
 import type { S3Like, StorageConfig } from '../src'
 
 const config: StorageConfig = {
@@ -32,6 +38,16 @@ function fakeFactory(objects: Record<string, number>) {
       },
       async delete(key) {
         delete objects[key]
+      },
+      async list({ prefix, startAfter, maxKeys }) {
+        const keys = Object.keys(objects)
+          .filter((key) => key.startsWith(prefix) && (startAfter === undefined || key > startAfter))
+          .sort()
+        const page = keys.slice(0, maxKeys)
+        return {
+          contents: page.map((key) => ({ key, size: objects[key] as number })),
+          isTruncated: keys.length > page.length,
+        }
       },
     }
   }
@@ -129,6 +145,7 @@ describe('stat and delete (I48)', () => {
         throw Object.assign(new Error('denied'), { code: 'AccessDenied' })
       },
       delete: async () => {},
+      list: async () => ({}),
     }))
     expect(await rejection(client.stat('org/1/2'))).toMatchObject({ message: 'denied' })
   })
@@ -152,6 +169,28 @@ describe('stat and delete (I48)', () => {
   })
 })
 
+describe('download response headers (I68)', () => {
+  const client = createStorageClient(config)
+
+  test('contentType and fileName are forced as response-content-type and an attachment disposition', () => {
+    const url = new URL(
+      client.presignDownload(documentKey(7, 42), { fileName: 'a "b".pdf', contentType: 'application/octet-stream' }),
+    )
+    expect(url.searchParams.get('response-content-type')).toBe('application/octet-stream')
+    const disposition = url.searchParams.get('response-content-disposition') ?? ''
+    expect(disposition.startsWith('attachment;')).toBe(true)
+    expect(disposition).toContain('filename="a _b_.pdf"')
+    // Both are part of what the signature covers: the URL carries them, so the bucket answers with them.
+    expect(url.searchParams.get('X-Amz-Signature')).toBeTruthy()
+  })
+
+  test('with no fileName the URL is still an attachment, and with no contentType it forces none', () => {
+    const url = new URL(client.presignDownload(documentKey(7, 42)))
+    expect(url.searchParams.get('response-content-disposition')).toBe('attachment')
+    expect(url.searchParams.has('response-content-type')).toBe(false)
+  })
+})
+
 describe('presigned URL target (C57)', () => {
   test('points at the account R2 host and the configured bucket, without network', () => {
     const client = createStorageClient(config)
@@ -163,5 +202,52 @@ describe('presigned URL target (C57)', () => {
     expect(download.host).toBe('acct123.r2.cloudflarestorage.com')
     expect(download.pathname).toBe('/tc96-files/org/7/42')
     expect(download.searchParams.get('response-content-disposition')).toContain('attachment')
+  })
+})
+
+describe('listObjects (reconcile)', () => {
+  test('lists only workspace keys under org/, in pages, with the cursor of the next page', async () => {
+    const objects = { 'org/1/2': 10, 'org/1/3': 20, 'org/2/9': 30, 'org/1/stray.txt': 5, 'other/1/2': 7 }
+    const client = createStorageClient(config, fakeFactory(objects))
+    // Keys sort as org/1/2, org/1/3, org/1/stray.txt, org/2/9: the stray one is skipped, not an error.
+    const first = await client.listObjects({ maxKeys: 2 })
+    expect(first).toEqual({
+      objects: [
+        { key: 'org/1/2', size: 10, lastModified: null },
+        { key: 'org/1/3', size: 20, lastModified: null },
+      ],
+      next: 'org/1/3',
+    })
+    const second = await client.listObjects({ maxKeys: 2, startAfter: first.next ?? undefined })
+    expect(second.objects).toEqual([{ key: 'org/2/9', size: 30, lastModified: null }])
+    expect(second.next).toBeNull()
+  })
+
+  test('reads LastModified as a Date, and null when it is missing or unreadable', async () => {
+    const s3: S3Like = {
+      ...fakeFactory({})(config as never),
+      list: async () => ({
+        contents: [
+          { key: 'org/1/1', size: 1, lastModified: '2026-11-01T10:00:00.000Z' },
+          { key: 'org/1/2', size: 1, lastModified: 'not a date' },
+          { key: 'org/1/3', size: 1 },
+        ],
+      }),
+    }
+    const client = createStorageClient(config, () => s3)
+    const { objects } = await client.listObjects()
+    expect(objects.map((object) => object.lastModified)).toEqual([new Date('2026-11-01T10:00:00.000Z'), null, null])
+  })
+
+  test('parseDocumentKey reads the workspace and the document, and refuses a foreign key', () => {
+    expect(parseDocumentKey('org/7/42')).toEqual({ organizationId: 7, documentId: 42 })
+    for (const bad of ['org/7', 'org/a/1', 'usr/1/2', 'org/1/2/3', '']) expect(parseDocumentKey(bad)).toBeNull()
+  })
+
+  test('a key with a leading zero is not canonical', () => {
+    for (const bad of ['org/03/9', 'org/3/09', 'org/0/1', 'org/1/0', 'org/00/1']) {
+      expect(parseDocumentKey(bad)).toBeNull()
+    }
+    expect(parseDocumentKey('org/3/9')).toEqual({ organizationId: 3, documentId: 9 })
   })
 })

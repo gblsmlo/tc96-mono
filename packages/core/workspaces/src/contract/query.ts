@@ -1,3 +1,4 @@
+import { idParam } from '@tc96/shared/contract/query'
 import { z } from 'zod'
 
 // The table-free surface of the workspaces package: what the admin's browser bundle imports. Rules,
@@ -61,7 +62,7 @@ export const renameWorkspaceInput = z.object({ name: workspaceFieldRules.name })
 
 export const memberRoleInput = z.object(memberFieldRules).strict()
 
-export const memberParams = z.object({ id: z.coerce.number().int().positive() })
+export const memberParams = z.object({ id: idParam })
 
 export type CreateWorkspaceInput = z.infer<typeof createWorkspaceInput>
 export type RenameWorkspaceInput = z.infer<typeof renameWorkspaceInput>

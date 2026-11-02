@@ -1,5 +1,6 @@
 import type { Database } from '@tc96/database'
 import { recordType } from '@tc96/database/schemas'
+import { idParam, idSchema } from '@tc96/shared/contract/query'
 import { z } from 'zod'
 
 // What every cross-cutting package knows about a record: its type and id. The list of types is the
@@ -7,10 +8,10 @@ import { z } from 'zod'
 
 export const recordTypeSchema = z.enum(recordType.enumValues)
 
-export const recordRef = z.object({ type: recordTypeSchema, id: z.number().int().positive() })
+export const recordRef = z.object({ type: recordTypeSchema, id: idSchema })
 
 // A record named in a path, where the id is a string.
-export const recordRefParams = z.object({ type: recordTypeSchema, id: z.coerce.number().int().positive() })
+export const recordRefParams = z.object({ type: recordTypeSchema, id: idParam })
 
 export type RecordType = z.infer<typeof recordTypeSchema>
 export type RecordRef = z.infer<typeof recordRef>

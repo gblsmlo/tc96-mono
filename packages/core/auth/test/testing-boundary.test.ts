@@ -118,5 +118,5 @@ describe('the testing entry stays out of production code', () => {
 
 test('@tc96/auth exposes no way to pass a password hasher', async () => {
   const auth = await import('../src')
-  expect(Object.keys(auth).sort()).toEqual(['MEMBERSHIP_LIMIT', 'createAuth'])
+  expect(Object.keys(auth).sort()).toEqual(['CLIENT_IP_HEADER', 'MEMBERSHIP_LIMIT', 'createAuth'])
 })

@@ -1,3 +1,4 @@
+import { idSchema } from '@tc96/shared/contract/query'
 import { z } from 'zod'
 
 // The table-free surface of the records package: what the admin's browser bundle and every cross-cutting contract
@@ -44,7 +45,7 @@ export const SAVED_VIEW_COLLECTIONS = [
 
 export const recordTypeSchema = z.enum(RECORD_TYPES)
 
-export const recordRef = z.object({ type: recordTypeSchema, id: z.number().int().positive() })
+export const recordRef = z.object({ type: recordTypeSchema, id: idSchema })
 
 export type RecordType = z.infer<typeof recordTypeSchema>
 export type RecordRef = z.infer<typeof recordRef>

@@ -48,7 +48,13 @@ O service e o model escrevem pouco ou nada, porque o pacote já tem as funções
 
 Não há `POST /users`: um usuário nasce no `sign-up/email` do Better Auth, que grava a linha de `users` e a conta (`accounts`) para entrar. Um `PATCH` que troca o e-mail zera `emailVerified`.
 
-Toda falha sai como Problem Details (`application/problem+json`), menos as de `/api/auth/*`, que são do Better Auth. Toda resposta de usuário passa pelo `userResponse`, então só os campos dele saem.
+Toda falha sai como Problem Details (`application/problem+json`), com uma exceção registrada: as respostas de `/api/auth/*` são do Better Auth e mantêm o formato dele, sem embrulho. São dois formatos: os caminhos de organização que o api fecha (`disabledPaths`) respondem 404 em texto simples, e os erros 400/403 do Better Auth saem como `{ message, code }`. Toda rota desconhecida fora de `/api/auth/*` continua sendo um 404 Problem Details. Toda resposta de usuário passa pelo `userResponse`, então só os campos dele saem.
+
+Ordem das respostas em toda rota com `auth: true` ou `workspace: true` (negar por padrão): sem sessão, 401, mesmo com o corpo malformado; com sessão cujo acesso não é `ready`, 403 `forbidden`, qualquer que seja a entrada; só então 422 para entrada inválida. Um id acima de 2 147 483 647 (`MAX_ID`, de `@tc96/shared/contract/query`) é 422, nunca 500. As rotas `POST /documents` e `POST /documents/:id/confirm` só leem corpo JSON: qualquer outro `content-type` é 400.
+
+### Endereço do cliente
+
+O limite de taxa do Better Auth conta por endereço, lido do cabeçalho `x-tc96-client-ip` (e de nenhum outro). Atrás do servidor do admin, todo navegador chega ao api pelo endereço do admin, então o admin repassa o endereço do navegador nesse cabeçalho, junto com `x-tc96-proxy-secret` igual ao `AUTH_PROXY_SECRET` do api. O api só confia no cabeçalho em `/api/auth/*` com o segredo certo (e um endereço IP válido); em qualquer outra situação o troca pelo endereço de quem abriu a conexão. Sem `AUTH_PROXY_SECRET`, o endereço repassado nunca é confiado. A confiança é de um salto: quantos proxies um balanceador confia fica fora desta entrega.
 
 ## Autenticação
 

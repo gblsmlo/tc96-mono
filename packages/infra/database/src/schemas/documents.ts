@@ -31,6 +31,9 @@ export const documents = pgTable(
       .notNull()
       .references(() => users.id),
     confirmedAt: timestamp({ withTimezone: true }),
+    // Set under the workspace lock when the api's sweep takes a `pending` file for removal, before it calls the bucket:
+    // a confirm refuses a marked row, so the sweep never holds a lock across the call and a confirm never wins after it.
+    sweepStartedAt: timestamp({ withTimezone: true }),
     ...timestamps,
   },
   (table) => [

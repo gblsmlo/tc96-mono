@@ -19,7 +19,15 @@ export type AuthOptions = {
   cookieDomain?: string
   /** Exactly the origins the api trusts besides its own, passed through untouched. */
   trustedOrigins?: string[]
+  /**
+   * Better Auth's rate limit settings. Absent keeps its defaults: on in production, off elsewhere. A test turns it
+   * on to prove the client address it keys on.
+   */
+  rateLimit?: { enabled?: boolean; window?: number; max?: number }
 }
+
+/** The header Better Auth reads the client address from; the api sets it (`apps/api/src/utils/auth`). */
+export const CLIENT_IP_HEADER = 'x-tc96-client-ip'
 
 /** The shape of Better Auth's `emailAndPassword.password`. */
 export type PasswordHasher = {
@@ -83,7 +91,7 @@ const workspacePlugin = (db: Database) =>
  */
 export const buildAuth = (
   db: Database,
-  { secret, baseURL, cookieDomain, trustedOrigins }: AuthOptions,
+  { secret, baseURL, cookieDomain, trustedOrigins, rateLimit }: AuthOptions,
   passwordHasher?: PasswordHasher,
 ) => {
   const workspaces = workspacePlugin(db)
@@ -106,7 +114,13 @@ export const buildAuth = (
       }),
     },
     database: drizzleAdapter(db, { provider: 'pg', schema, usePlural: true }),
+    // Better Auth's rate limit keys on the client address. Behind the admin's server every browser reaches the api
+    // from the admin's own address, so the admin forwards the connecting peer's in `CLIENT_IP_HEADER`; the api
+    // overwrites that header on every request that is not the admin's (apps/api/src/utils/auth), so Better Auth
+    // never reads an address a client wrote. No other header (`x-forwarded-for`) is read.
+    ...(rateLimit ? { rateLimit } : {}),
     advanced: {
+      ipAddress: { ipAddressHeaders: [CLIENT_IP_HEADER] },
       database: { generateId: 'serial' },
       ...(cookieDomain ? { crossSubDomainCookies: { enabled: true, domain: cookieDomain } } : {}),
     },
