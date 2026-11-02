@@ -2,6 +2,8 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:tes
 import { members, organizations, users } from '@tc96/database/schemas'
 import { createTestDb } from '@tc96/database/testing'
 import { eq, sql } from 'drizzle-orm'
+import { createAdapters } from '../src/adapters'
+import { createApiApp } from '../src/app'
 import { type Caller, createCaller, signIn } from './caller'
 import { createTestAuth, TEST_WEB_URL } from './test-auth'
 
@@ -283,5 +285,103 @@ describe('I74: Better Auth keeps its own answers on /api/auth/*', () => {
       expect(res.status, path).toBe(404)
       expect(res.headers.get('content-type'), path).toStartWith(problemType)
     }
+  })
+})
+
+describe('C229: every api route outside /api/auth/* reads application/json only', () => {
+  const forms: [string, Record<string, string>][] = [
+    ['urlencoded', { 'content-type': 'application/x-www-form-urlencoded' }],
+    ['multipart', { 'content-type': 'multipart/form-data; boundary=x' }],
+    ['text/plain', { 'content-type': 'text/plain' }],
+    // A string body with no content type is sent as text/plain by the platform.
+    ['no content type', {}],
+  ]
+  const writes = () => {
+    const app = createApiApp(
+      { db, auth: createTestAuth(db), storage: null, adapters: createAdapters() },
+      { webOrigin: TEST_WEB_URL },
+    )
+    return app.routes
+      .filter((route) => !['GET', 'HEAD', 'OPTIONS'].includes(route.method) && !route.path.includes('/api/auth/'))
+      .map((route) => ({ method: route.method, path: route.path.replace(/:[A-Za-z]+/g, '1') }))
+  }
+  const rowCount = async () => {
+    const result = await db.execute(sql`select
+      (select count(*) from users) + (select count(*) from organizations) + (select count(*) from members) as n`)
+    return result.rows[0]
+  }
+
+  test('a ready member gets 415 problem+json on every write route, for every non-JSON body, and no row changes', async () => {
+    const ada = await person('ada')
+    await join('acme', ada)
+    const routes = writes()
+    expect(routes.length).toBeGreaterThan(20)
+    const before = await rowCount()
+    for (const { method, path } of routes) {
+      for (const [label, headers] of forms) {
+        const res = await call({ method, path, cookie: ada.cookie, rawBody: 'a=b', headers })
+        expect(res.status, `${method} ${path} ${label}`).toBe(415)
+        expect(res.headers.get('content-type'), `${method} ${path} ${label}`).toStartWith(problemType)
+      }
+    }
+    expect(await rowCount()).toEqual(before)
+  })
+
+  test('no session is 401 and a not-ready member 403, before the 415; JSON still reaches validation', async () => {
+    const fresh = await person('fresh')
+    const ada = await person('ada')
+    await join('acme', ada)
+    const form = { rawBody: 'a=b', headers: { 'content-type': 'application/x-www-form-urlencoded' } }
+    for (const { method, path } of writes()) {
+      expect((await call({ method, path, ...form })).status, `${method} ${path} anon`).toBe(401)
+      // `/workspaces` is the door a first-access member goes through: not-ready is allowed there, so it is a 415.
+      const expected = path === '/workspaces' ? 415 : 403
+      expect((await call({ method, path, cookie: fresh.cookie, ...form })).status, `${method} ${path} fresh`).toBe(
+        expected,
+      )
+    }
+    expect((await call({ method: 'POST', path: '/tasks', cookie: ada.cookie, body: { title: '' } })).status).toBe(422)
+  })
+})
+
+describe('I89: Better Auth user image is absent, null or an https URL within 2048 characters', () => {
+  const longUrl = (length: number) => 'https://example.com/'.padEnd(length, 'a')
+  const signUp = (n: number, image?: unknown) =>
+    call({
+      method: 'POST',
+      path: '/api/auth/sign-up/email',
+      origin: TEST_WEB_URL,
+      body: { name: `Person ${n}`, email: `p${n}@example.com`, password: 'correct horse battery', image },
+    })
+
+  test('sign-up refuses a long, non-https or malformed image and accepts null and a bounded https URL', async () => {
+    let n = 0
+    for (const image of [longUrl(2049), 'javascript:x', 'http://x', 'data:image/png;base64,AAAA', 'not a url']) {
+      expect((await signUp(++n, image)).status, String(image).slice(0, 20)).toBe(400)
+    }
+    // Better Auth's own sign-up schema takes `image` as a string or nothing; `null` is accepted on update-user only.
+    for (const image of [undefined, longUrl(2048), 'https://example.com/a.png']) {
+      expect((await signUp(++n, image)).status, String(image).slice(0, 20)).toBe(200)
+    }
+  })
+
+  test('update-user holds the same bound, and GET /users never returns an image, stored oversized one included', async () => {
+    const ada = await person('ada')
+    await join('acme', ada)
+    const update = (image: unknown) =>
+      call({ method: 'POST', path: '/api/auth/update-user', cookie: ada.cookie, origin: TEST_WEB_URL, body: { image } })
+    for (const image of [longUrl(2049), 'javascript:x', 'http://x', 'data:text/html,x']) {
+      expect((await update(image)).status, String(image).slice(0, 20)).toBe(400)
+    }
+    expect((await update(longUrl(2048))).status).toBe(200)
+    expect((await update(null)).status).toBe(200)
+    await db
+      .update(users)
+      .set({ image: 'x'.repeat(5_000_000) })
+      .where(eq(users.id, ada.id))
+    const list = await call({ method: 'GET', path: '/users', cookie: ada.cookie })
+    expect(list.status).toBe(200)
+    expect(JSON.stringify(list.body)).not.toContain('xxxx')
+    expect((list.body as { items: object[] }).items[0]).not.toHaveProperty('image')
   })
 })

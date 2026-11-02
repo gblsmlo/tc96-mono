@@ -2,7 +2,7 @@ import type { Auth } from '@tc96/auth'
 import type { Database } from '@tc96/database'
 import { adoptWorkspace, resolveWorkspaceAccess } from '@tc96/workspaces'
 import { Elysia, status } from 'elysia'
-import { authPlugin, type Session, sessionOf, unauthorized } from '../auth'
+import { authPlugin, requireJsonBody, type Session, sessionOf, unauthorized } from '../auth'
 import { PROBLEM_CONTENT_TYPE, problem } from '../problem'
 
 // What the access decision reads of a Better Auth session: its user and its session row.
@@ -77,6 +77,7 @@ export const workspacePlugin = (db: Database, auth: Auth) =>
     workspace: {
       async parse({ request }) {
         await requireReadyAccess(db, auth, request)
+        requireJsonBody(request)
       },
       async transform({ set, request }) {
         const decision = await decide(db, auth, request)

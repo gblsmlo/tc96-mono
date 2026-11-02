@@ -18,7 +18,7 @@ const fields = Object.keys(userResponse.shape).sort()
 
 describe('what a user shows', () => {
   test('userResponse lists exactly the columns decided to be public', () => {
-    expect(fields).toEqual(['createdAt', 'email', 'emailVerified', 'id', 'image', 'name', 'updatedAt'])
+    expect(fields).toEqual(['createdAt', 'email', 'emailVerified', 'id', 'name', 'updatedAt'])
   })
 
   test('every function that returns a user returns only the public fields', async () => {

@@ -20,10 +20,10 @@ import { agendaAdapter } from '@tc96/agenda'
 import type { StorageClient } from '@tc96/storage'
 import { documentKey } from '@tc96/storage'
 import { taskAdapter } from '@tc96/tasks'
-import { Elysia, ParseError } from 'elysia'
+import { Elysia } from 'elysia'
 import { z } from 'zod'
 import { problem, problemSchema } from '../../utils/problem'
-import { requireReadyAccess, workspacePlugin } from '../../utils/workspace'
+import { workspacePlugin } from '../../utils/workspace'
 
 // Read access follows the target (AC-32): a document of a `restricted` task is as hidden as the task.
 const readable: ReadableOptions = {
@@ -44,27 +44,6 @@ const uploadLimit = () => problem(409, 'Too many open uploads', { code: 'upload-
 // The type a download forces, whatever the object was stored with: the uploader declared the stored one (the signed
 // upload pins no content type), so it is never trusted back. With `attachment` a browser saves the file, never renders it.
 const DOWNLOAD_CONTENT_TYPE = 'application/octet-stream'
-
-// The documents POST routes read a JSON body and nothing else: a form body (files included) is never parsed (ADR-0003,
-// the api accepts no file bytes). No content type and no body is no body (the confirm sends none). A throw here
-// reaches the app's `onError` as a 400 Problem Details.
-// A route's own `parse` replaces the `workspace` macro's, so this one checks access first: a signed-in caller whose
-// access is not `ready` is a 403 whatever the body is, and the body is read only for one who may call.
-const jsonOnly =
-  (db: Database, auth: Auth) =>
-  async ({ request }: { request: Request }) => {
-    await requireReadyAccess(db, auth, request)
-    const type = request.headers.get('content-type')?.split(';')[0]?.trim().toLowerCase()
-    if (!type) return undefined
-    if (type !== 'application/json') throw new ParseError()
-    const text = await request.text()
-    if (text === '') return {}
-    try {
-      return JSON.parse(text) as unknown
-    } catch {
-      throw new ParseError()
-    }
-  }
 
 /**
  * Documents on tasks and agenda entries. The api accepts no file bytes: a reserve answers a signed upload URL and the
@@ -117,7 +96,6 @@ export const documentsModule = (db: Database, auth: Auth, storage: StorageClient
       },
       {
         workspace: true,
-        parse: jsonOnly(db, auth),
         body: documentBody,
         response: {
           // The reserved shape first: a link has no `uploadUrl` and falls through to the plain one.
@@ -147,7 +125,6 @@ export const documentsModule = (db: Database, auth: Auth, storage: StorageClient
       },
       {
         workspace: true,
-        parse: jsonOnly(db, auth),
         params: documentParams,
         response: {
           200: documentResponse,
