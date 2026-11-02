@@ -7,6 +7,9 @@ services:
       POSTGRES_PASSWORD: postgres
       POSTGRES_DB: tc96
     ports: ["5432:5432"]
+    # Runs only on an empty volume: an existing one needs `docker compose down -v`.
+    volumes:
+      - ./packages/infra/database/docker/init-roles.sql:/docker-entrypoint-initdb.d/init-roles.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres -d tc96"]
       interval: 2s
@@ -27,7 +30,8 @@ services:
   api:
     build: { context: ., dockerfile: apps/api/Dockerfile }
     environment:
-      DATABASE_URL: postgres://postgres:postgres@db:5432/tc96
+      # Not the owner: RLS applies to it. The migrations run as the owner.
+      DATABASE_URL: postgres://tc96_api:tc96_api@db:5432/tc96
       OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318
       # Local only: a real deploy injects its own secret from the platform.
       BETTER_AUTH_SECRET: compose-only-secret-change-me-0123456789abcdef
