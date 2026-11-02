@@ -40,7 +40,7 @@ Bun monorepo. Packages: `@tc96/api` (Elysia), `@tc96/admin` (TanStack Start), `@
 - No `paths` aliases in tsconfig.
 
 ## Testing instructions
-- There is no CI workflow yet (no `.github/`). The gate is the commands below.
+- CI (`.github/workflows/check.yml`) runs `bun run check` on every pull request and on push to `main`, with the Bun version from `packageManager` in `package.json`.
 - Run `bun run test` from the root to run every package's `bun test`; from a package root, `bun test`.
 - Run one package: `bun run --filter '@tc96/<name>' test`.
 - To focus on one test: `bun test -t "<test name>"` or `bun test <path>`.

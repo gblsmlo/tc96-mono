@@ -100,6 +100,8 @@ bun run lint          # Vite+ (oxlint): lint e direção das dependências
 bun run format        # aplica o formato e organiza os imports
 ```
 
+O CI (`.github/workflows/check.yml`) roda `bun run check` em todo PR e em push na `main`.
+
 ## Acrescentando uma entidade
 
 Exemplo: `projects`.
