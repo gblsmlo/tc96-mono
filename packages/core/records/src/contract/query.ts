@@ -18,6 +18,10 @@ export const ACTIVITY_SUBJECT_TYPES = [
 // The types a tag may be applied to (AC-41): notes and documents are not tagged. Named here because only the registry
 // may name types; @tc96/tags reads this list.
 export const TAGGABLE_RECORD_TYPES = [
+  'task',
+  'agenda_entry',
+] as const satisfies readonly (typeof RECORD_TYPES)[number][]
+
 // The record type of a document's own `records` row, and the types a document may be attached to (amendment Out of
 // Scope: none on notes). Named here because only the registry may name types; @tc96/documents reads them.
 export const DOCUMENT_RECORD_TYPE = 'document' as const satisfies (typeof RECORD_TYPES)[number]
