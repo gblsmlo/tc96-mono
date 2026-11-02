@@ -23,7 +23,7 @@ All under `{ workspace: true }`:
 - `GET /agenda?<listAgendaQuery>` → 200 `{ items: AgendaResponse[] }`
 - `POST /agenda` → 201 | 422; `GET /agenda/:id` → 200 (cancelled included) | 404
 - `PATCH /agenda/:id` → 200 | 403 `forbidden` | 404 | 422 (`invalid-interval`); `POST /agenda/:id/cancel` → 200 | 403 | 404
-- `GET /notes?<listNotesQuery>` → 200 `{ items: NoteResponse[]; total }`; `POST /notes` → 201 | 422
+- `GET /notes?<listNotesQuery>` → 200 `{ items: NoteResponse[] } (no `total`: notes page by `limit`/`offset` until a short page; owner, 2026-11-01, L3d gap)`; `POST /notes` → 201 | 422
 - `GET /notes/:id` → 200 | 404; `PATCH /notes/:id` → 200 | 403 `forbidden` | 404 | 422
 - `DELETE /notes/:id` comes in L3h.
 

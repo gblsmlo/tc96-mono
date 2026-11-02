@@ -52,6 +52,7 @@ Link ordering, saved-view ordering, how a reversed duplicate answers (C71 observ
 
 ### Surface, size, done
 
-- **Surface:** `packages/core/{links,saved-views}/` (outside `src/contract/`), `packages/infra/database/src/seeds`
+- **Surface:** `packages/core/{links,saved-views}/` (outside `src/contract/`), `packages/infra/database/src/seeds`; widened by the owner on
+  2026-11-01 after review: `packages/core/saved-views/src/contract/query.ts` (one schema per filter key, G3 of L2j)
 - **Size:** about 300 lines; backend persistence family
 - **Done when:** the checks above green, and G1 and G2 pass on this layer's pull request
