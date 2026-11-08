@@ -69,6 +69,9 @@
         "@astrojs/react": "7.1.2",
         "@base-ui/react": "1.8.0",
         "@tanstack/react-form": "1.33.5",
+        "@tc96/core-auth-actions": "file:../../vendor/tc96-core/tc96-core-auth-actions-0.1.0.tgz",
+        "@tc96/core-auth-forms": "file:../../vendor/tc96-core/tc96-core-auth-forms-0.1.0.tgz",
+        "@tc96/core-auth-hooks": "file:../../vendor/tc96-core/tc96-core-auth-hooks-0.1.0.tgz",
         "@tc96/ui": "workspace:*",
         "@tc96/utils": "workspace:*",
         "astro": "7.4.4",
@@ -77,6 +80,7 @@
         "lucide-react": "1.28.0",
         "react": "19.3.1",
         "react-dom": "19.3.1",
+        "zod": "4.6.7",
       },
       "devDependencies": {
         "@tailwindcss/vite": "4.3.3",
@@ -204,8 +208,11 @@
     },
   },
   "overrides": {
+    "@tc96/core-auth-actions": "file:./vendor/tc96-core/tc96-core-auth-actions-0.1.0.tgz",
     "@tc96/core-auth-api": "file:./vendor/tc96-core/tc96-core-auth-api-0.1.0.tgz",
     "@tc96/core-auth-config": "file:./vendor/tc96-core/tc96-core-auth-config-0.1.0.tgz",
+    "@tc96/core-auth-forms": "file:./vendor/tc96-core/tc96-core-auth-forms-0.1.0.tgz",
+    "@tc96/core-auth-hooks": "file:./vendor/tc96-core/tc96-core-auth-hooks-0.1.0.tgz",
     "@tc96/core-auth-schemas": "file:./vendor/tc96-core/tc96-core-auth-schemas-0.1.0.tgz",
     "vite": "catalog:",
   },
@@ -744,9 +751,15 @@
 
     "@tc96/config": ["@tc96/config@workspace:packages/config"],
 
+    "@tc96/core-auth-actions": ["@tc96/core-auth-actions@./vendor/tc96-core/tc96-core-auth-actions-0.1.0.tgz", { "dependencies": { "@tc96/core-auth-schemas": "0.1.0" } }, "sha512-SyynCCrzSvUpjjHtDG9vUdZFUv3U3x9THxDq8k8ujl+nWchNCcdxQRYvVDCQcxa6hlGi+4oCeRufvE6/MaXY8g=="],
+
     "@tc96/core-auth-api": ["@tc96/core-auth-api@./vendor/tc96-core/tc96-core-auth-api-0.1.0.tgz", { "dependencies": { "@tc96/core-auth-config": "0.1.0" }, "peerDependencies": { "better-auth": "^1.7.14", "elysia": "^1.4.30", "zod": "^4.6.7" } }, "sha512-10sZlb2wFIfs5umojgFNE+dzLlf80XmHtk9IHkBC/wI6+nmSD/3k5tmYasM21+QSxJhBkshZ7WGHPawy5yjpxg=="],
 
     "@tc96/core-auth-config": ["@tc96/core-auth-config@./vendor/tc96-core/tc96-core-auth-config-0.1.0.tgz", { "dependencies": { "@tc96/core-auth-schemas": "0.1.0" }, "peerDependencies": { "better-auth": "^1.7.14", "drizzle-orm": "^0.45.4", "zod": "^4.6.7" } }, "sha512-qM/DIkAViSUcavkLe2vsVY1bgvr2RQAPqAnDhApNuH2vq38s9Ils+TJTbIanulvmpCmlYamJPCH4pIEdB3HhLA=="],
+
+    "@tc96/core-auth-forms": ["@tc96/core-auth-forms@./vendor/tc96-core/tc96-core-auth-forms-0.1.0.tgz", { "dependencies": { "@tc96/core-auth-actions": "0.1.0", "@tc96/core-auth-hooks": "0.1.0", "@tc96/core-auth-schemas": "0.1.0" }, "peerDependencies": { "@tanstack/react-form": "^1.33.5", "react": "^19" } }, "sha512-WLshmLveV1CwQzymBoPIUIlNlL7KLojOukvgi8HoLSrQ2AwRreKQSENc3f/mIv8pNeziy0URKcg/3XK23JBr6w=="],
+
+    "@tc96/core-auth-hooks": ["@tc96/core-auth-hooks@./vendor/tc96-core/tc96-core-auth-hooks-0.1.0.tgz", { "dependencies": { "@tc96/core-auth-actions": "0.1.0", "@tc96/core-auth-schemas": "0.1.0" }, "peerDependencies": { "@tanstack/react-form": "^1.33.5", "better-auth": "^1.7.14", "react": "^19" } }, "sha512-WTwxilxbRWyh27WZPP5c8jpf8uFVxfe0APCcRYtglV1RCNU8NDSeRCX+IUBVeVWf8BBHO48N6uZIDT4Lz6gYsg=="],
 
     "@tc96/core-auth-schemas": ["@tc96/core-auth-schemas@./vendor/tc96-core/tc96-core-auth-schemas-0.1.0.tgz", { "peerDependencies": { "drizzle-orm": "^0.45.4", "zod": "^4.6.7" } }, "sha512-pwq0FBJr/MT0dRbMYoxByxkDWkIaUe3AcG+0nM2Sx7jwAxkYExre2UHfdkq5suHrM+PdljbrYd7/vIFDCKro4Q=="],
 

@@ -14,6 +14,9 @@
     "@astrojs/react": "7.1.2",
     "@base-ui/react": "1.8.0",
     "@tanstack/react-form": "1.33.5",
+    "@tc96/core-auth-actions": "file:../../vendor/tc96-core/tc96-core-auth-actions-0.1.0.tgz",
+    "@tc96/core-auth-forms": "file:../../vendor/tc96-core/tc96-core-auth-forms-0.1.0.tgz",
+    "@tc96/core-auth-hooks": "file:../../vendor/tc96-core/tc96-core-auth-hooks-0.1.0.tgz",
     "@tc96/ui": "workspace:*",
     "@tc96/utils": "workspace:*",
     "astro": "7.4.4",
@@ -21,7 +24,8 @@
     "class-variance-authority": "0.7.1",
     "lucide-react": "1.28.0",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@tailwindcss/vite": "4.3.3",
