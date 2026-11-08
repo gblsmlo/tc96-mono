@@ -14,6 +14,7 @@ São os artefatos do `bun pm pack` de cada pacote, depois do `bun run build` do 
 
 - `packages/infra/database/package.json` e `apps/api/package.json` declaram os pacotes com `file:` apontando para estes tarballs.
 - O `package.json` da raiz tem um `overrides` para cada um dos três nomes, apontando para o mesmo tarball. Sem ele, o Bun resolve a dependência transitiva exata do `@tc96/core-auth-config@0.1.0` (`@tc96/core-auth-schemas@0.1.0`) e a do `@tc96/core-auth-api@0.1.0` (`@tc96/core-auth-config@0.1.0`) contra o npm, e o install falha com 404.
+- O install precisa do Bun >= 1.4.4: o Bun 1.3.14 falha ao extrair tarballs `file:` (`ENOENT extracting tarball`). Por isso, ao adotar estes pacotes, o `packageManager` da raiz subiu de `bun@1.3.14` para `bun@1.4.4`, e os três Dockerfiles para `oven/bun:1.4.4-alpine`; o CI lê a versão do `packageManager`.
 - Os tarballs são commitados de propósito: o CI roda `bun install --frozen-lockfile`, e o `bun.lock` guarda o caminho e o hash (`sha512`) de cada um.
 
 ## Quando o npm existir
