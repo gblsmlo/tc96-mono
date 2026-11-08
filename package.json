@@ -36,7 +36,10 @@
     "vite-plus": "catalog:"
   },
   "overrides": {
-    "vite": "catalog:"
+    "vite": "catalog:",
+    "@tc96/core-auth-schemas": "file:./vendor/tc96-core/tc96-core-auth-schemas-0.1.0.tgz",
+    "@tc96/core-auth-config": "file:./vendor/tc96-core/tc96-core-auth-config-0.1.0.tgz",
+    "@tc96/core-auth-api": "file:./vendor/tc96-core/tc96-core-auth-api-0.1.0.tgz"
   },
   "catalog": {
     "vite": "npm:@voidzero-dev/vite-plus-core@1.4.0",

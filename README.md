@@ -28,7 +28,11 @@ tc96-mono/
       users/              @tc96/users: tabela, schemas base, contrato, tipos, CRUD
     infra/                o técnico: não conhece nenhuma tabela
       database/           @tc96/database: connectPostgres, migratePostgres, createTestDb
+  vendor/
+    tc96-core/            os tarballs da família de auth do tc96-core, até o registro npm existir
 ```
+
+A autenticação vem do [tc96-core](https://github.com/gblsmlo/tc96-core), em três pacotes npm: `@tc96/core-auth-schemas` (as tabelas do Better Auth, que o `@tc96/database` adota com `authSchema({ users })` em `src/schemas/auth.ts` e migra com o próprio `db:generate`), `@tc96/core-auth-config` (`createAuth` e `authEnv`, chamados pela raiz de composição do api) e `@tc96/core-auth-api` (o plugin do Elysia, com o handler em `/api/auth/*` e a macro `auth`). Uma coluna nova nessas tabelas muda no tc96-core e chega aqui numa versão nova da família. Enquanto o registro npm não existe, eles entram pelos tarballs de `vendor/tc96-core` (dependências `file:` mais o `overrides` da raiz); o `README.md` dessa pasta diz como trocar pelas versões publicadas.
 
 | Camada | Onde | Dono de |
 | --- | --- | --- |
@@ -94,8 +98,8 @@ Para pedir a um agente (Claude Code ou outro) que prepare o ambiente local, use:
 Tudo em containers: `docker compose up -d --build` (api em :3001, admin em :4000).
 
 ```bash
-bun run typecheck     # os 4 pacotes
-bun run test          # database (1), users (14), api (6); todos em PGlite, sem Postgres
+bun run typecheck     # os 9 pacotes
+bun run test          # database (23), api (18), users (16), admin (8), observability (5), web (5), env (3); o banco em PGlite, sem Postgres
 bun run lint          # Vite+ (oxlint): lint e direção das dependências
 bun run format        # aplica o formato e organiza os imports
 ```

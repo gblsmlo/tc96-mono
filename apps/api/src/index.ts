@@ -1,7 +1,8 @@
-import { createAuth } from '@tc96/auth'
+import { createAuth } from '@tc96/core-auth-config'
 import { initTracing } from '@tc96/observability/runtime'
 import { createApiApp } from './app'
 import { createDb } from '@tc96/database'
+import * as schema from '@tc96/database/schemas'
 import { env } from './env'
 
 /**
@@ -14,6 +15,7 @@ const tracing = initTracing({
 })
 const db = createDb(env.DATABASE_URL)
 const auth = createAuth(db, {
+  schema,
   secret: env.BETTER_AUTH_SECRET,
   baseURL: env.BETTER_AUTH_URL,
   trustedOrigins: [env.WEB_URL],
