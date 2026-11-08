@@ -43,8 +43,7 @@
       "version": "0.0.0",
       "dependencies": {
         "@elysiajs/cors": "^1.4.2",
-        "@tc96/core-auth-api": "file:../../vendor/tc96-core/tc96-core-auth-api-0.1.0.tgz",
-        "@tc96/core-auth-config": "file:../../vendor/tc96-core/tc96-core-auth-config-0.1.0.tgz",
+        "@tc96/core": "file:../../vendor/tc96-core/tc96-core-0.1.0.tgz",
         "@tc96/database": "workspace:*",
         "@tc96/env": "workspace:*",
         "@tc96/observability": "workspace:*",
@@ -750,6 +749,8 @@
     "@tc96/api": ["@tc96/api@workspace:apps/api"],
 
     "@tc96/config": ["@tc96/config@workspace:packages/config"],
+
+    "@tc96/core": ["@tc96/core@../../vendor/tc96-core/tc96-core-0.1.0.tgz", { "dependencies": { "@tc96/core-auth-api": "0.1.0", "@tc96/core-auth-config": "0.1.0" }, "peerDependencies": { "better-auth": "^1.7.14", "drizzle-orm": "^0.45.4", "elysia": "^1.4.30", "zod": "^4.6.7" } }, "sha512-q31DrVCB2Y2eEb8g0Ef/P2MwunfbIPYlZhxkmzFpBv9A130HLLeygiSpufmD9WfLEFEGYBUrNMOYEYTzUGv8PQ=="],
 
     "@tc96/core-auth-actions": ["@tc96/core-auth-actions@./vendor/tc96-core/tc96-core-auth-actions-0.1.0.tgz", { "dependencies": { "@tc96/core-auth-schemas": "0.1.0" } }, "sha512-SyynCCrzSvUpjjHtDG9vUdZFUv3U3x9THxDq8k8ujl+nWchNCcdxQRYvVDCQcxa6hlGi+4oCeRufvE6/MaXY8g=="],
 
