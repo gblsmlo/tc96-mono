@@ -46,6 +46,16 @@ export default defineConfig({
                   group: ['@tc96/users', '@tc96/users/**', '**/core/**'],
                   message: 'packages/infra knows no domain: it never imports packages/core.',
                 },
+                {
+                  group: [
+                    '@tc96/core-auth-config',
+                    '@tc96/core-auth-config/**',
+                    '@tc96/core-auth-api',
+                    '@tc96/core-auth-api/**',
+                  ],
+                  message:
+                    'packages/infra may use only @tc96/core-auth-schemas/tables, the drizzle-only library of the auth family.',
+                },
               ],
             },
           ],

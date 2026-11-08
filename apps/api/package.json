@@ -15,11 +15,13 @@
   },
   "dependencies": {
     "@elysiajs/cors": "^1.4.2",
-    "@tc96/auth": "workspace:*",
+    "@tc96/core-auth-api": "file:../../vendor/tc96-core/tc96-core-auth-api-0.1.0.tgz",
+    "@tc96/core-auth-config": "file:../../vendor/tc96-core/tc96-core-auth-config-0.1.0.tgz",
     "@tc96/database": "workspace:*",
     "@tc96/env": "workspace:*",
     "@tc96/observability": "workspace:*",
     "@tc96/users": "workspace:*",
+    "better-auth": "1.7.14",
     "elysia": "1.4.30",
     "zod": "4.6.7"
   },

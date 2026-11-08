@@ -18,6 +18,7 @@
     "test": "bun test"
   },
   "dependencies": {
+    "@tc96/core-auth-schemas": "file:../../../vendor/tc96-core/tc96-core-auth-schemas-0.1.0.tgz",
     "@tc96/env": "workspace:*",
     "drizzle-orm": "0.45.4",
     "drizzle-zod": "0.8.3",
