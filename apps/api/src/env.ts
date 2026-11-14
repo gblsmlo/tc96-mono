@@ -1,4 +1,4 @@
-import { authEnv } from '@tc96/core'
+import { authEnv } from '@tc96/core-server'
 import { createEnv, databaseEnv, serverEnv, traceEnv } from '@tc96/env'
 
 /**

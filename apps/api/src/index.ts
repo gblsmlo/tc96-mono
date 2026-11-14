@@ -1,4 +1,4 @@
-import { createAuth } from '@tc96/core'
+import { createAuth } from '@tc96/core-server'
 import { initTracing } from '@tc96/observability/runtime'
 import { createApiApp } from './app'
 import { createDb } from '@tc96/database'
