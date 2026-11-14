@@ -187,7 +187,7 @@ export const check = async (args: string[], { root, log, error, readSource, env 
   const location =
     parsed.values['--changelog'] ??
     env[CHANGELOG_ENV] ??
-    `https://raw.githubusercontent.com/${file.source}/main/CHANGELOG.md`
+    `https://api.github.com/repos/${file.source}/contents/CHANGELOG.md?ref=main`
 
   let text: string
   try {
@@ -235,6 +235,33 @@ export const spawnRun =
     }
   }
 
+/**
+ * The headers of a changelog request: the raw media type for the GitHub contents API, and the token only when the
+ * location is on GitHub (`api.github.com` or `raw.githubusercontent.com`), so a token never leaves for another host
+ * named by `--changelog`. A private template needs the token; a public one works without it.
+ */
+export const changelogHeaders = (location: string, token: string | undefined): Record<string, string> => {
+  const { hostname } = new URL(location)
+  const github = hostname === 'api.github.com' || hostname === 'raw.githubusercontent.com'
+  return {
+    ...(hostname === 'api.github.com' ? { accept: 'application/vnd.github.raw+json' } : {}),
+    ...(github && token ? { authorization: `Bearer ${token}` } : {}),
+  }
+}
+
+/** `GITHUB_TOKEN`, then `GH_TOKEN`, then the token of the `gh` CLI when it is installed and logged in. */
+const githubToken = (env: NodeJS.ProcessEnv): string | undefined => {
+  const fromEnv = env.GITHUB_TOKEN || env.GH_TOKEN
+  if (fromEnv) return fromEnv
+  try {
+    const result = Bun.spawnSync(['gh', 'auth', 'token'], { stdout: 'pipe', stderr: 'ignore' })
+    const token = result.stdout.toString().trim()
+    return result.exitCode === 0 && token ? token : undefined
+  } catch {
+    return undefined
+  }
+}
+
 /** The real io: commands through `spawnRun`, the changelog from a file or `fetch` (10 s at most). */
 export const realIo = (root: string): CliIo => ({
   root,
@@ -243,7 +270,8 @@ export const realIo = (root: string): CliIo => ({
   run: spawnRun(console.error),
   readSource: async (location) => {
     if (/^https?:\/\//.test(location)) {
-      const response = await fetch(location, { signal: AbortSignal.timeout(10_000) })
+      const headers = changelogHeaders(location, githubToken(process.env))
+      const response = await fetch(location, { headers, signal: AbortSignal.timeout(10_000) })
       if (!response.ok) throw new Error(`HTTP ${response.status}`)
       return response.text()
     }

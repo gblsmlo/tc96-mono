@@ -2,6 +2,10 @@
 
 A versão mais nova primeiro. Cada versão é uma seção `## <semver> — <data>`, com uma linha por mudança e uma linha `Ação no projeto:` quando o projeto nascido do template precisa portar algo à mão. O major sobe quando uma mudança exige ação do projeto. Um projeto guarda em `.tc96-template.json` a versão de que nasceu, e `bun run template:check` lista as entradas posteriores a ela.
 
+## 0.1.1 — 2026-11-14
+
+- `bun run template:check` lê o `CHANGELOG.md` do template pela API de conteúdo do GitHub e se autentica com `GITHUB_TOKEN`, `GH_TOKEN` ou o token do `gh`: com o template privado, o endereço `raw.githubusercontent.com` sem token respondia 404. O token só vai para hosts do GitHub.
+
 ## 0.1.0 — 2026-11-14
 
 - Versão de nascimento do template (TPL-01, ADR-0007 e ADR-0008). A família de auth e o tooling foram copiados do tc96-core, branch `feat/core-architecture`, commit `bed02db`.
