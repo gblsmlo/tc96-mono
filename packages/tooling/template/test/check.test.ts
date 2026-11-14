@@ -2,7 +2,16 @@ import { afterAll, describe, expect, test } from 'bun:test'
 import { readFileSync } from 'node:fs'
 import { mkdir, mkdtemp, rm } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
-import { CHANGELOG_ENV, type CliIo, compareVersions, latestEntry, main, parseChangelog, VERSION_FILE } from '../src'
+import {
+  CHANGELOG_ENV,
+  changelogHeaders,
+  type CliIo,
+  compareVersions,
+  latestEntry,
+  main,
+  parseChangelog,
+  VERSION_FILE,
+} from '../src'
 
 const ROOT = resolve(import.meta.dir, '../../../..')
 const OUTPUT = join(import.meta.dir, '..', '.test-output')
@@ -61,7 +70,7 @@ describe('template check, the drift check', () => {
     const root = await project(versionFile('0.3.0'))
     const { io, lines, locations } = checkIo(root, async () => CHANGELOG)
     expect(await main(['check'], io)).toBe(0)
-    expect(locations).toEqual(['https://raw.githubusercontent.com/gblsmlo/tc96-mono/main/CHANGELOG.md'])
+    expect(locations).toEqual(['https://api.github.com/repos/gblsmlo/tc96-mono/contents/CHANGELOG.md?ref=main'])
     expect(lines).toEqual(['template check: up to date (gblsmlo/tc96-mono 0.3.0, newest 0.3.0)'])
   })
 
@@ -140,7 +149,7 @@ describe('template check, the drift check', () => {
     })
     expect(await main(['check'], offline.io)).toBe(2)
     expect(offline.lines).toEqual([
-      'error: template check: cannot read https://raw.githubusercontent.com/gblsmlo/tc96-mono/main/CHANGELOG.md (HTTP 404)',
+      'error: template check: cannot read https://api.github.com/repos/gblsmlo/tc96-mono/contents/CHANGELOG.md?ref=main (HTTP 404)',
     ])
 
     const empty = checkIo(root, async () => '# CHANGELOG\n')
@@ -186,5 +195,28 @@ describe('the changelog', () => {
     const [first] = parseChangelog(readFileSync(join(ROOT, 'CHANGELOG.md'), 'utf8'))
     expect(file.source).toBe('gblsmlo/tc96-mono')
     expect(compareVersions(file.version, first?.version ?? '0.0.0')).toBeLessThanOrEqual(0)
+  })
+})
+
+describe('the headers of a changelog request', () => {
+  test('the GitHub contents API gets the raw media type and the token', () => {
+    expect(changelogHeaders('https://api.github.com/repos/acme/app/contents/CHANGELOG.md?ref=main', 't0k')).toEqual({
+      accept: 'application/vnd.github.raw+json',
+      authorization: 'Bearer t0k',
+    })
+  })
+
+  test('a public template works without a token', () => {
+    expect(changelogHeaders('https://api.github.com/repos/acme/app/contents/CHANGELOG.md', undefined)).toEqual({
+      accept: 'application/vnd.github.raw+json',
+    })
+  })
+
+  test('the token never leaves for a host other than GitHub', () => {
+    expect(changelogHeaders('https://example.com/CHANGELOG.md', 't0k')).toEqual({})
+    expect(changelogHeaders('https://api.github.com.evil.test/CHANGELOG.md', 't0k')).toEqual({})
+    expect(changelogHeaders('https://raw.githubusercontent.com/acme/app/main/CHANGELOG.md', 't0k')).toEqual({
+      authorization: 'Bearer t0k',
+    })
   })
 })
