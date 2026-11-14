@@ -1,6 +1,6 @@
 # 0007. O tc96-mono vira o template de partida que cada SaaS copia e possui, no lugar do tc96-core publicado como fonte única
 
-- **Status:** Proposed
+- **Status:** Accepted (dono, na conversa de 2026-11-14)
 - **Date:** 2026-11-14
 - **Origin:** `.specs/TEMPLATE.md` (seções 2, 3, 5, 6 e 8), conversa do dono de 2026-11-14
 - **Supersedes:** ADR-0001, ADR-0002, ADR-0005
@@ -77,12 +77,10 @@ Gatilho para voltar à fonte única: dois ou mais produtos em produção pagando
 
 ## Open questions
 
-- [GAP: esta ADR é aceita? A decisão foi tomada pelo dono na conversa de 2026-11-14, mas o status só vira `Accepted` com a resposta explícita do dono na conversa; o escritor não aceita o próprio texto — decides: dono]
 
 ## Lacunas fechadas pelo planejador (2026-11-14)
 
 - **Quem declara o gatilho:** o dono, com base no CHANGELOG do template e no check de drift dos projetos vivos (onda 4).
 - **Prova de que nada vem de `vendor/`:** regra de raiz do `@tc96/boundaries` (invariante 6).
 - **"Publicado" na ADR-0006:** no template, a regra 1 da ADR-0006 passa a valer para todo workspace que não é tooling (`kit` e `runner` só em `devDependencies` de um pacote de `app`, `domain`, `infra`, `contract`, `sdk` ou `client`), e as regras de pack e de release deixam de existir.
-- **Status das ADRs substituídas:** quando o dono aceitar esta ADR, a linha de status das ADRs 0001, 0002 e 0005 passa a `Superseded by ADR-0007`.
-- Aceitar esta ADR continua com o dono.
+- **Status das ADRs substituídas:** feito em 2026-11-14, quando o dono aceitou esta ADR: as ADRs 0001, 0002 e 0005 estão `Superseded by ADR-0007`.

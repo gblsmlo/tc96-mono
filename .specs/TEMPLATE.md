@@ -1,6 +1,6 @@
 ---
 title: tc96-mono como template de partida (no lugar do tc96-core como SSOT), com o Bun como runtime e toolkit
-status: Draft (decidido pelo dono na conversa de 2026-11-14; vira Accepted com a ADR-0007 e a ADR-0008)
+status: Accepted (dono, na conversa de 2026-11-14; ADR-0007 e ADR-0008 aceitas)
 date: 2026-11-14
 owner: dono do tc96 (aprova); planejador: Claude, sob delegação de 2026-11-14
 ---
@@ -13,7 +13,7 @@ Rótulos: **Fato** é o que foi lido no código em 2026-11-14; **Decidido** é o
 
 ## 1. Origem dos documentos de `.specs/`
 
-`adr/0001` a `adr/0006`, `CORE-ARCHITECTURE.md` (o antigo `.specs/ARCHITECTURE.md` do tc96-core) e `ROADMAP.md` foram importados do tc96-core em 2026-11-14 (branch `feat/core-architecture`, commit `bed02db`). Os caminhos citados neles são relativos ao tc96-core. As features CORE-01 a CORE-04 ficam no tc96-core, que é arquivado (seção 5). A partir daqui, o `.specs/` do tc96-mono é a casa das decisões da fábrica.
+`adr/0001` a `adr/0006`, `CORE-ARCHITECTURE.md` (o antigo `.specs/ARCHITECTURE.md` do tc96-core) e `ROADMAP.md` foram importados do tc96-core em 2026-11-14 (branch `feat/core-architecture`, commit `bed02db`). Os caminhos citados neles são relativos ao tc96-core. As features CORE-01 a CORE-04 foram copiadas para `.specs/history/tc96-core/features/`, porque o tc96-core será apagado. A partir daqui, o `.specs/` do tc96-mono é a casa das decisões da fábrica.
 
 ## 2. Por que template (Decidido)
 
@@ -33,7 +33,7 @@ Rótulos: **Fato** é o que foi lido no código em 2026-11-14; **Decidido** é o
 | Fachada `@tc96/core-server` | Sai (substitui a ADR-0005); a api importa `@tc96/auth-config` e `@tc96/auth-api` direto |
 | `@tc96/boundaries`, leitor de manifesto, `checkEntries`, `@tc96/test-kit` | Entram em `packages/tooling/*` |
 | `@tc96/release`, `publish.yml`, `checkPackedTarball`, lockstep, `@tc96/consumer-check`, `@tc96/core-auth-testing`, `vendor/tc96-core`, `overrides` | Saem; ficam no histórico do tc96-core. Os testes de `config` e `api` usam o banco de teste do `@tc96/database` |
-| tc96-core | Arquivado, com README apontando para o tc96-mono |
+| tc96-core | Apagado pelo dono (decidido em 2026-11-14). O que importava dele está aqui: as ADRs 0001 a 0006, `CORE-ARCHITECTURE.md`, `ROADMAP.md` e as features CORE-01 a CORE-04 em `.specs/history/tc96-core/` |
 | lemind | Não muda (fica com a cópia dele) |
 | Base da absorção | A pilha atual do tc96-mono: `feat/core-auth-adoption` → `feat/core-auth-web` → `feat/core-umbrella-adoption` → `feat/template` |
 
@@ -77,7 +77,7 @@ Dois ou mais produtos em produção pagando a mesma correção duas vezes num tr
 | 2 · Tabelas | tabelas de auth concretas em `@tc96/database`; `schemas` só com validadores | `db:generate` responde "No schema changes" |
 | 3 · Toolkit Bun e fronteiras | Vite+ sai; `bun fmt` e `bun test`; `@tc96/boundaries`, leitor de manifesto, `checkEntries` e `@tc96/test-kit` em `packages/tooling/*`; manifestos com a taxonomia da seção 5; as regras do `vite.config.ts` da raiz viram regras do runner; admin e web no `vite` original | uma violação de cada regra faz o gate falhar; admin e web constroem e sobem |
 | 4 · Partida rápida | repositório template no GitHub; um comando de inicialização (renomeia `@tc96` para o escopo do projeto, prepara os `.env`, sobe o banco e roda as migrations); CHANGELOG do template; cada projeto guarda a versão de que nasceu; check de drift (como o `parttens:check`) | um SaaS novo autenticando por e-mail em menos de uma hora |
-| 5 · Fechamento | `AGENTS.md` e README do tc96-mono; README de arquivo no tc96-core | teste de mesa com um agent novo |
+| 5 · Fechamento | `AGENTS.md` e README do tc96-mono; README de arquivo no tc96-core (depois apagado pelo dono) | teste de mesa com um agent novo |
 
 ## 8. Alternativa descartada
 

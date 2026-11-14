@@ -1,6 +1,6 @@
 # 0008. O template usa o Bun como runtime e toolkit; o Vite+ sai, e o Vite fica só como bundler interno de framework
 
-- **Status:** Proposed
+- **Status:** Accepted (dono, na conversa de 2026-11-14)
 - **Date:** 2026-11-14
 - **Origin:** `.specs/TEMPLATE.md`, seção 4, e a conversa do dono de 2026-11-14 ("altere vite por bun fmt test em tooling. foco é usar o bun como runtime & toolkit")
 - **Supersedes:** none. Estende a ADR-0004 (o tc96-core já usa o tooling nativo do Bun) ao template, sem substituí-la.
@@ -62,4 +62,3 @@ Esperar o `bun lint` estável foi considerado e recusado pelo dono em 2026-11-14
 - A ADR-0007 existe e esta é o seu par.
 - Esperar o `bun lint` estável foi recusado pelo dono.
 - O teste do `[lint]` gerado vem do `@tc96/boundaries`; o `bun lint` entra no `check` quando chegar ao Bun estável.
-- Aceitar esta ADR continua com o dono.

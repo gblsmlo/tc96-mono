@@ -1,6 +1,6 @@
 # 0006. Cada workspace declara família, kind e plataforma no campo `tc96`; as fronteiras, a release e o `[lint]` saem dele
 
-- **Status:** Proposed
+- **Status:** Accepted (dono, na conversa de 2026-11-14, ao aceitar os kinds); refinada pela ADR-0007 (taxonomia do template)
 - **Date:** 2026-11-14
 - **Origin:** `.specs/ARCHITECTURE.md`, seções 3, 4.1 e 6 (decisões do dono de 2026-11-14)
 - **Supersedes:** none. Refina o ADR-0003 (a direção passa a sair das dependências declaradas e da matriz, não de um mapa escrito à mão) e o ADR-0004 (os testes de fronteira saem de `scripts/` para `packages/tooling/boundaries`). Nenhum dos dois é substituído.

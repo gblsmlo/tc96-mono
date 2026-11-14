@@ -1,6 +1,6 @@
 # 0002. As tabelas de auth são uma fábrica que o pacote de banco do consumidor adota; as migrations continuam do consumidor
 
-- **Status:** Accepted (dono, na conversa de 2026-11-07)
+- **Status:** Superseded by ADR-0007 (dono, na conversa de 2026-11-14)
 - **Date:** 2026-11-07
 - **Origin:** `.specs/features/CORE-01-auth/spec.md`
 - **Supersedes:** none

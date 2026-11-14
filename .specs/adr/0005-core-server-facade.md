@@ -1,6 +1,6 @@
 # 0005. `@tc96/core` vira `@tc96/core-server`, a fachada do lado servidor da família auth, em lockstep e publicada por último
 
-- **Status:** Proposed
+- **Status:** Superseded by ADR-0007 (dono, na conversa de 2026-11-14)
 - **Date:** 2026-11-14
 - **Origin:** `.specs/ARCHITECTURE.md` (seção 2, F5; seções 3.3 e 5; seção 6, itens 3, 4 e 6), conversa do dono de 2026-11-14
 - **Supersedes:** none

@@ -1,6 +1,6 @@
 # 0001. Os pacotes do tc96-core são dependências npm versionadas, não fonte copiada por CLI
 
-- **Status:** Accepted (dono, na conversa de 2026-11-07)
+- **Status:** Superseded by ADR-0007 (dono, na conversa de 2026-11-14)
 - **Date:** 2026-11-07
 - **Origin:** `.specs/ROADMAP.md` e `.specs/features/CORE-01-auth/spec.md`
 - **Supersedes:** none
