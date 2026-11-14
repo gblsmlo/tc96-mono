@@ -52,6 +52,7 @@ describe('the tc96 manifests of the repository', () => {
       'packages/infra/observability': { family: null, kind: 'infra' },
       'packages/tooling/boundaries': { family: null, kind: 'runner' },
       'packages/tooling/package-checks': { family: null, kind: 'kit' },
+      'packages/tooling/template': { family: null, kind: 'runner' },
       'packages/tooling/test-kit': { family: null, kind: 'kit' },
       'packages/ui': { family: null, kind: 'ui' },
       'packages/utils': { family: null, kind: 'ui', platform: { '.': 'isomorphic' } },

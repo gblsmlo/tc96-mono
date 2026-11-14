@@ -64,6 +64,22 @@ A autenticação é a família `@tc96/auth-*`, trazida do [tc96-core](https://gi
               Postgres  users
 ```
 
+## Novo projeto a partir do template
+
+O tc96-mono é um template: um SaaS novo nasce de uma cópia dele, que passa a ser do projeto. Com Bun e Docker instalados:
+
+```bash
+git clone https://github.com/gblsmlo/tc96-mono.git meu-saas && cd meu-saas
+bun install
+bun run template:init acme      # @tc96/ vira @acme/, bun install, os .env, o banco e as migrations
+bun run check                   # o projeto novo nasce verde
+bun run dev                     # api :3001, admin :4000, web :3000
+```
+
+O `template:init` imprime cada passo e pode rodar de novo com o mesmo escopo: não sobrescreve um `.env` existente, e só renomeia uma vez. Sem Docker, use `bun run template:init acme --skip-db` e rode depois `docker compose up -d db` e `bun run db:migrate`. O nome do banco, o usuário e os serviços do compose continuam `tc96`; `.specs/`, `CHANGELOG.md` e `.tc96-template.json` guardam a história do template e não são renomeados.
+
+O projeto guarda em `.tc96-template.json` a versão do template de que nasceu. `bun run template:check` compara essa versão com o `CHANGELOG.md` do template (o do GitHub por padrão; `--changelog <caminho ou URL>` ou `TC96_TEMPLATE_CHANGELOG` para outro) e lista as entradas que o projeto ainda não portou: sai com 0 quando está em dia, 1 quando está atrás e 2 quando não consegue ler o arquivo ou o CHANGELOG. Ele fica fora do `check`. Depois de portar as entradas, atualize a `version` do arquivo à mão.
+
 ## Instalação
 
 ```bash

@@ -294,6 +294,15 @@
         "typescript": "7.0.2",
       },
     },
+    "packages/tooling/template": {
+      "name": "@tc96/template",
+      "version": "0.0.0",
+      "devDependencies": {
+        "@tc96/config": "workspace:*",
+        "@types/bun": "1.4.4",
+        "typescript": "7.0.2",
+      },
+    },
     "packages/tooling/test-kit": {
       "name": "@tc96/test-kit",
       "version": "0.0.0",
@@ -823,6 +832,8 @@
     "@tc96/observability": ["@tc96/observability@workspace:packages/infra/observability"],
 
     "@tc96/package-checks": ["@tc96/package-checks@workspace:packages/tooling/package-checks"],
+
+    "@tc96/template": ["@tc96/template@workspace:packages/tooling/template"],
 
     "@tc96/test-kit": ["@tc96/test-kit@workspace:packages/tooling/test-kit"],
 

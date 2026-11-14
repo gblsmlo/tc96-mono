@@ -33,7 +33,9 @@
     "check": "bun run format:check && bun run typecheck && bun run test && bun run test:tooling",
     "db:generate": "bun run --filter '@tc96/database' db:generate",
     "db:migrate": "bun run --filter '@tc96/database' db:migrate",
-    "db:seed": "bun run --filter '@tc96/database' db:seed"
+    "db:seed": "bun run --filter '@tc96/database' db:seed",
+    "template:init": "bun packages/tooling/template/src/cli.ts init",
+    "template:check": "bun packages/tooling/template/src/cli.ts check"
   },
   "overrides": {
     "vite": "catalog:"
