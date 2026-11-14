@@ -1,5 +1,5 @@
 import { Glob } from 'bun'
-import { existsSync, readFileSync } from 'node:fs'
+import { type Dirent, existsSync, readdirSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 
 /**
@@ -155,13 +155,31 @@ const UNSCANNED = new Set(['node_modules', 'dist', '.test-output'])
  */
 export const unlistedPackages = (root: string, workspaces: Workspace[]): string[] => {
   const listed = new Set(workspaces.map(({ manifestPath }) => manifestPath))
-  const files = ['packages/**/package.json', 'apps/*/package.json'].flatMap((pattern) => [
-    ...new Glob(pattern).scanSync({ cwd: root, dot: true }),
-  ])
-  return files
-    .filter((file) => !file.split('/').some((segment) => UNSCANNED.has(segment)) && !listed.has(file))
+  return [...packageManifestsUnder(root, 'packages'), ...packageManifestsUnder(root, 'apps', 1)]
+    .filter((file) => !listed.has(file))
     .sort()
     .map((file) => `${file}: not in the workspaces of the root package.json (B1: no package escapes the rules)`)
+}
+
+/**
+ * The `package.json` files under `dir` (relative to `root`), walking at most `depth` levels and never entering a
+ * `node_modules`, `dist` or `.test-output` folder. A folder that disappears during the walk (another suite's temporary
+ * output, removed while this one runs in parallel) is skipped, not an error.
+ */
+const packageManifestsUnder = (root: string, dir: string, depth = Number.POSITIVE_INFINITY): string[] => {
+  let entries: Dirent[]
+  try {
+    entries = readdirSync(join(root, dir), { withFileTypes: true })
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return []
+    throw error
+  }
+  return entries.flatMap((entry) => {
+    const path = `${dir}/${entry.name}`
+    if (entry.isFile()) return entry.name === 'package.json' ? [path] : []
+    if (!entry.isDirectory() || UNSCANNED.has(entry.name) || depth <= 0) return []
+    return packageManifestsUnder(root, path, depth - 1)
+  })
 }
 
 const list = (values: readonly string[]) => values.join(', ')
