@@ -2,6 +2,12 @@
 
 A versão mais nova primeiro. Cada versão é uma seção `## <semver> — <data>`, com uma linha por mudança e uma linha `Ação no projeto:` quando o projeto nascido do template precisa portar algo à mão. O major sobe quando uma mudança exige ação do projeto. Um projeto guarda em `.tc96-template.json` a versão de que nasceu, e `bun run template:check` lista as entradas posteriores a ela.
 
+## 0.2.0 — 2026-11-14
+
+- Exemplo de formulário de referência em `/form-example` (`apps/web/src/features/form-example`): TanStack Form com um schema Zod como fonte única das regras (tipo por `z.infer`), objeto aninhado, lista de endereços, validação assíncrona no blur e componentes `@tc96/ui`. Sai a demo `/signup` (`features/signup`), que colidia com o `/sign-up` de auth.
+- ADR-0007 e ADR-0008 aceitas; o histórico do tc96-core (features CORE-01 a CORE-04) fica em `.specs/history/tc96-core/`.
+- Ação no projeto: nenhuma obrigatória; para trocar a demo antiga pelo exemplo novo, porte `features/form-example` e a página `form-example.astro`, e apague `features/signup` e `signup.astro`.
+
 ## 0.1.1 — 2026-11-14
 
 - `bun run template:check` lê o `CHANGELOG.md` do template pela API de conteúdo do GitHub e se autentica com `GITHUB_TOKEN`, `GH_TOKEN` ou o token do `gh`: com o template privado, o endereço `raw.githubusercontent.com` sem token respondia 404. O token só vai para hosts do GitHub.
