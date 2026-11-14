@@ -1,6 +1,7 @@
 # 0003. Auth é uma família de seis pacotes por responsabilidade; formulários são core com a UI do consumidor injetada; o shell fica no tc96-ui
 
 - **Status:** Accepted (dono, na conversa de 2026-11-07)
+- **Refinada por:** ADR-0007 (a família vira código-fonte do template; o argumento dos peers por pacote deixa de valer).
 - **Date:** 2026-11-07
 - **Origin:** `.specs/features/CORE-01-auth/spec.md` e `.specs/features/CORE-03-auth-client/spec.md`
 - **Supersedes:** none

@@ -1,6 +1,7 @@
 # 0004. O tc96-core usa o tooling nativo do Bun (`bun fmt`, `bun check`, `bun lint` quando estável); as regras de fronteira são testes; o Vite+ sai do core
 
 - **Status:** Accepted (dono, na conversa de 2026-11-07)
+- **Estendida por:** ADR-0008 (o template também usa o Bun como runtime e toolkit).
 - **Date:** 2026-11-07
 - **Origin:** conversa do dono de 2026-11-07 ("remova vite+ e adicione bun lint e bun format"), com as duas respostas dele às perguntas do planejador
 - **Supersedes:** none. Refina a invariante 2 do ADR-0003 (a direção da família passa a ser provada por teste, não pelo lint do `vite.config.ts`) e o princípio 4 de `.specs/ROADMAP.md` ("mesma toolchain nos dois lados"), ver Contexto.
