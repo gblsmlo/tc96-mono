@@ -32,7 +32,7 @@ export default defineConfig({
         rules: { 'no-restricted-imports': ['error', { patterns: [apps] }] },
       },
       {
-        files: ['packages/ui/**', 'packages/utils/**'],
+        files: ['packages/ui/**', 'packages/utils/**', 'packages/auth/**', 'packages/tooling/**'],
         rules: { 'no-restricted-imports': ['error', { patterns: [apps] }] },
       },
       {

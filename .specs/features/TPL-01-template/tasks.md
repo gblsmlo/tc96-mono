@@ -10,58 +10,58 @@ Ordem de construção das ondas 1 a 5 da seção 7 de `.specs/TEMPLATE.md`, para
 
 ### Fase 1 · Onda 1 · Absorção dos seis pacotes de auth
 
-- [ ] T1 [AC-2] Absorver `@tc96/auth-schemas` como fonte, com `./validators` e `./tables` (esta sai na fase 2), com os testes de origem menos `pack.test.ts`, e incluir `packages/auth/*` em `workspaces` da raiz — `packages/auth/schemas`, `package.json` (raiz)
+- [x] T1 [AC-2] Absorver `@tc96/auth-schemas` como fonte, com `./validators` e `./tables` (esta sai na fase 2), com os testes de origem menos `pack.test.ts`, e incluir `packages/auth/*` em `workspaces` da raiz — `packages/auth/schemas`, `package.json` (raiz)
   - Depends on: none
   - Done when: `bun install` lista `@tc96/auth-schemas` como workspace; o pacote não tem `build`, `files` nem `dist/`; `./validators` importa só `zod`.
 
-- [ ] T2 [P] [AC-2] Absorver `@tc96/auth-config` e `@tc96/auth-api` como fonte, com `.` de servidor e os testes de origem menos `pack.test.ts` — `packages/auth/config`, `packages/auth/api`
+- [x] T2 [P] [AC-2] Absorver `@tc96/auth-config` e `@tc96/auth-api` como fonte, com `.` de servidor e os testes de origem menos `pack.test.ts` — `packages/auth/config`, `packages/auth/api`
   - Depends on: T1 (proposed)
   - (decisão 1 abaixo)
   - Done when: `config` e `api` existem como fonte, com `exports` em `./src/**`, e `bun install` os lista.
 
-- [ ] T3 [P] [AC-2] Absorver `@tc96/auth-actions` como fonte, com `.` de navegador e `./server`, com os testes de origem menos `pack.test.ts` — `packages/auth/actions`
+- [x] T3 [P] [AC-2] Absorver `@tc96/auth-actions` como fonte, com `.` de navegador e `./server`, com os testes de origem menos `pack.test.ts` — `packages/auth/actions`
   - Depends on: T1 (proposed)
   - Done when: `.` exporta os dez valores e `./server` os três da spec, e `exports` aponta só para `./src/**`.
 
-- [ ] T4 [AC-2, AC-3] Absorver `@tc96/auth-hooks` sem `@tc96/auth-schemas` em nenhum campo de dependência, porque `hooks` não o importa (T48) — `packages/auth/hooks`
+- [x] T4 [AC-2, AC-3] Absorver `@tc96/auth-hooks` sem `@tc96/auth-schemas` em nenhum campo de dependência, porque `hooks` não o importa (T48) — `packages/auth/hooks`
   - Depends on: T3 (proposed)
   - (decisão 2 abaixo)
   - Done when: `packages/auth/hooks/package.json` não tem `@tc96/auth-schemas` em nenhum campo, e nenhum `src/**` de `hooks` o importa.
 
-- [ ] T5 [AC-2] Absorver `@tc96/auth-forms` como fonte, com `.` de navegador, dependente de `hooks`, `actions` e `schemas` — `packages/auth/forms`
+- [x] T5 [AC-2] Absorver `@tc96/auth-forms` como fonte, com `.` de navegador, dependente de `hooks`, `actions` e `schemas` — `packages/auth/forms`
   - Depends on: T4 (proposed)
   - Done when: `forms` tem `exports` em `./src/**` e declara `@tc96/auth-hooks`, `@tc96/auth-actions` e `@tc96/auth-schemas` como dependências de workspace.
 
-- [ ] T6 [AC-4] Mover `authClientEnv` de `@tc96/auth-config` para a entrada isomórfica `./env` de `@tc96/auth-schemas` (T49), e atualizar a lista de `entries` — `packages/auth/config/src` (o arquivo de `authClientEnv`), `packages/auth/schemas` (`src/env/`, `exports`)
+- [x] T6 [AC-4] Mover `authClientEnv` de `@tc96/auth-config` para a entrada isomórfica `./env` de `@tc96/auth-schemas` (T49), e atualizar a lista de `entries` — `packages/auth/config/src` (o arquivo de `authClientEnv`), `packages/auth/schemas` (`src/env/`, `exports`)
   - Depends on: T1, T2 (proposed)
   - Done when: `@tc96/auth-schemas/env` exporta `authClientEnv` com a forma de origem; `auth-config` não o exporta; nenhum client declara `@tc96/auth-config`.
 
-- [ ] T7 [AC-1, AC-2] Trocar na api os imports de `@tc96/core-server` por `@tc96/auth-config` e `@tc96/auth-api`, direto, nos imports de `apps/api/src` e `apps/api/test` (cinco), e tirar a dependência `file:` da fachada — `apps/api/src`, `apps/api/test`, `apps/api/package.json`
+- [x] T7 [AC-1, AC-2] Trocar na api os imports de `@tc96/core-server` por `@tc96/auth-config` e `@tc96/auth-api`, direto, nos imports de `apps/api/src` e `apps/api/test` (cinco), e tirar a dependência `file:` da fachada — `apps/api/src`, `apps/api/test`, `apps/api/package.json`
   - Depends on: T2 (proposed)
   - Done when: nenhum `@tc96/core-server` resta em `apps/api`; o tipo `Auth` vem do pacote que o define (`config` ou `api`); a api importa `@tc96/auth-config` e `@tc96/auth-api` diretamente.
 
-- [ ] T8 [AC-1, AC-2, AC-4] Trocar na web `@tc96/core-auth-{actions,hooks,forms}` por `@tc96/auth-{actions,hooks,forms}` com `workspace:*`, e o `authClientEnv` por `@tc96/auth-schemas/env`; tirar as dependências `file:` — `apps/web/package.json`, arquivos de `apps/web/src` que importam o pacote de auth
+- [x] T8 [AC-1, AC-2, AC-4] Trocar na web `@tc96/core-auth-{actions,hooks,forms}` por `@tc96/auth-{actions,hooks,forms}` com `workspace:*`, e o `authClientEnv` por `@tc96/auth-schemas/env`; tirar as dependências `file:` — `apps/web/package.json`, arquivos de `apps/web/src` que importam o pacote de auth
   - Depends on: T3, T4, T5, T6 (proposed)
   - Done when: `apps/web` não tem `file:` nem `@tc96/core-auth-*`, e não declara `@tc96/auth-config`.
 
-- [ ] T9 [P] [AC-1] Trocar a dependência `file:` de `@tc96/database` por `workspace:*` de `@tc96/auth-schemas`, e o import de `auth.ts` por `@tc96/auth-schemas/tables`, que existe até a fase 2 — `packages/infra/database/package.json`, `packages/infra/database/src/schemas/auth.ts`
+- [x] T9 [P] [AC-1] Trocar a dependência `file:` de `@tc96/database` por `workspace:*` de `@tc96/auth-schemas`, e o import de `auth.ts` por `@tc96/auth-schemas/tables`, que existe até a fase 2 — `packages/infra/database/package.json`, `packages/infra/database/src/schemas/auth.ts`
   - Depends on: T1 (proposed)
   - Done when: `bun install` resolve `@tc96/database` sem `file:`, e `auth.ts` continua exportando as seis tabelas e `users`.
 
-- [ ] T10 [AC-1] Retirar `vendor/tc96-core/`, as seis entradas `@tc96/core-auth-*` de `overrides` da raiz, e os trechos de `AGENTS.md` sobre tarball, `overrides` e fachada (linhas 17-18 e 44); o resto de `AGENTS.md` fica para a fase 5 — `vendor/tc96-core/`, `package.json` (raiz), `AGENTS.md`
+- [x] T10 [AC-1] Retirar `vendor/tc96-core/`, as seis entradas `@tc96/core-auth-*` de `overrides` da raiz, e os trechos de `AGENTS.md` sobre tarball, `overrides` e fachada (linhas 17-18 e 44); o resto de `AGENTS.md` fica para a fase 5 — `vendor/tc96-core/`, `package.json` (raiz), `AGENTS.md`
   - Depends on: T7, T8, T9 (proposed)
   - Done when: `vendor/` não existe, e `overrides` da raiz não cita `@tc96/core-auth-*`.
 
-- [ ] T11 [AC-1] Regenerar `bun.lock` para os workspaces novos e provar que `bun install --frozen-lockfile` fecha — `bun.lock`
+- [x] T11 [AC-1] Regenerar `bun.lock` para os workspaces novos e provar que `bun install --frozen-lockfile` fecha — `bun.lock`
   - Depends on: T10 (proposed)
   - Done when: `bun install --frozen-lockfile` termina com código zero.
 
-- [ ] T12 [AC-1] Varrer e tirar as referências a `@tc96/core-auth-*`, `@tc96/core-server` e `vendor/tc96-core` fora de `.specs/**` nos Dockerfiles, no `docker-compose.yml` e nos workflows — `Dockerfile`s, `docker-compose.yml`, `.github/workflows/`
+- [x] T12 [AC-1] Varrer e tirar as referências a `@tc96/core-auth-*`, `@tc96/core-server` e `vendor/tc96-core` fora de `.specs/**` nos Dockerfiles, no `docker-compose.yml` e nos workflows — `Dockerfile`s, `docker-compose.yml`, `.github/workflows/`
   - Depends on: T11 (proposed)
   - (o implementador varre Dockerfiles, `docker-compose.yml` e workflows)
   - Done when: a varredura não acha nenhuma das três referências fora de `.specs/**`.
 
-- [ ] T13 [—] Fechar a fase 1: `bun run check` verde, revisão por `backend-review`, commit — toda a fase 1
+- [x] T13 [—] Fechar a fase 1: `bun run check` verde, revisão por `backend-review`, commit — toda a fase 1
   - Depends on: T12 (proposed)
   - Done when: `bun run check` termina com código zero, a revisão aprova e o commit está feito.
 
@@ -267,3 +267,9 @@ Fora desta lista, por decisão já tomada e por ato do dono: ligar a opção "Te
 3. **Origem da cópia:** o tc96-core no branch `feat/core-architecture`, commit `bed02db`. A primeira entrada do `CHANGELOG.md` cita esse commit.
 4. **Medição da partida rápida:** feita por um agent novo que segue só o README. O relógio começa no `git clone` do template e termina no primeiro login por e-mail na web local. O tempo e os passos vão para o `tasks.md`.
 5. **README de arquivo do tc96-core:** escrito e commitado pela conversa principal no worktree `tc96-core/.claude/worktrees/core-umbrella` (branch `feat/core-architecture`). Quem marca o repositório como arquivado no GitHub é o dono.
+
+### Notas da revisão da fase 1 (2026-11-14)
+
+- A regra "packages nunca importam apps" (MONO-02) do `vite.config.ts` passou a cobrir `packages/auth/**` e `packages/tooling/**`.
+- Fase 2 (T15): `@tc96/auth-testing/schema` importa `@tc96/auth-schemas/tables`, que sai nesta fase. O arquivo entra na superfície da T15, ou o kit sai junto.
+- Fase 3: tirar o filtro `MANIFESTED` de `packages/tooling/package-checks/test/manifest.test.ts`, quando todo workspace tiver manifesto; avaliar `entrySource` de `entry-files.ts`, que ficou sem uso; o comentário do JSX em `package-entries.ts` não deve sugerir que guarda o build de produção (ninguém mais builda os pacotes).
