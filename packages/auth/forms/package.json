@@ -23,7 +23,6 @@
     "test": "bun test"
   },
   "dependencies": {
-    "@tanstack/react-form": "1.33.5",
     "@tc96/auth-actions": "workspace:*",
     "@tc96/auth-hooks": "workspace:*",
     "@tc96/auth-schemas": "workspace:*",

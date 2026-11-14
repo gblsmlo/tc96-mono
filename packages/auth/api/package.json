@@ -19,7 +19,6 @@
   },
   "dependencies": {
     "@tc96/auth-config": "workspace:*",
-    "better-auth": "1.7.14",
     "elysia": "1.4.30",
     "zod": "4.6.7"
   },

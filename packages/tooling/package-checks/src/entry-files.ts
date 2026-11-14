@@ -9,17 +9,6 @@ import { importsOf } from './import-scan'
 
 export const SOURCE_EXTENSIONS = ['.ts', '.tsx', '.mts', '.cts', '.js', '.mjs']
 
-/**
- * The file of an entry's source under `<dir>/src` (`dir` `''` for paths relative to the package): `.` →
- * `src/index.ts`, `./x` → `src/x/index.ts` or `src/x.ts`.
- */
-export const entrySource = (files: Record<string, string>, dir: string, entry: string) => {
-  const stem = entry === '.' ? 'index' : entry.slice(2)
-  const src = dir === '' ? 'src' : `${dir}/src`
-  const candidates = [`${src}/${stem}`, `${src}/${stem}/index`]
-  return candidates.flatMap((base) => SOURCE_EXTENSIONS.map((ext) => base + ext)).find((path) => path in files)
-}
-
 const resolveRelative = (files: Record<string, string>, file: string, specifier: string) => {
   const base = posix.normalize(posix.join(posix.dirname(file), specifier))
   const stem = base.replace(/\.(?:[cm]?js)$/, '')

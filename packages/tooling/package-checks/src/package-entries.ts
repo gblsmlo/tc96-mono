@@ -152,8 +152,8 @@ export const checkEntries = ({ root, entries }: EntriesSpec): void => {
             const parent = join(root, '.test-output')
             await mkdir(parent, { recursive: true })
             outdir = await mkdtemp(join(parent, 'entries-'))
-            // The production JSX runtime, as the apps' bundlers emit it in a production build (`react/jsx-runtime`,
-            // never `jsxDEV`); without JSX in the source, the option changes nothing.
+            // A fixed JSX runtime (`react/jsx-runtime`, never `jsxDEV`), so `bundled` does not depend on NODE_ENV;
+            // the packages have no build of their own. Without JSX in the source, the option changes nothing.
             const result = await Bun.build({
               entrypoints: [join(root, start)],
               outdir,

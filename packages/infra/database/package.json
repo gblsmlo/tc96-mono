@@ -10,6 +10,10 @@
     "./tenancy": "./src/schemas/tenancy.ts",
     "./testing": "./src/testing.ts"
   },
+  "tc96": {
+    "family": null,
+    "kind": "infra"
+  },
   "scripts": {
     "db:generate": "drizzle-kit generate",
     "db:migrate": "bun --bun drizzle-kit migrate",
@@ -24,10 +28,14 @@
     "zod": "4.6.7"
   },
   "peerDependencies": {
-    "@electric-sql/pglite": "0.5.12"
+    "@electric-sql/pglite": "0.5.12",
+    "drizzle-seed": "0.3.1"
   },
   "peerDependenciesMeta": {
     "@electric-sql/pglite": {
+      "optional": true
+    },
+    "drizzle-seed": {
       "optional": true
     }
   },

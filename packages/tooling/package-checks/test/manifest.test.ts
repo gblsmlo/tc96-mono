@@ -12,16 +12,11 @@ const created: string[] = []
 
 afterAll(() => Promise.all(created.map((dir) => rm(dir, { recursive: true, force: true }))))
 
-// Phase 1 of TPL-01 (decision 2) gives a manifest to the auth family and the tooling kits only; phase 3 declares it
-// in every other workspace, and then this filter goes.
-const MANIFESTED = ['packages/auth/', 'packages/tooling/']
-
 describe('the tc96 manifests of the repository', () => {
   const workspaces = readWorkspaces(ROOT)
-  const manifested = workspaces.filter(({ dir }) => MANIFESTED.some((prefix) => dir.startsWith(prefix)))
 
-  test('every workspace of the auth family and of the tooling carries a valid manifest (B1)', () => {
-    expect(manifested.flatMap(manifestProblems)).toEqual([])
+  test('every workspace of the root list carries a valid manifest (B1)', () => {
+    expect(workspaces.flatMap(manifestProblems)).toEqual([])
   })
 
   test('every package under packages/ is a listed workspace, so none escapes the rules', () => {
@@ -30,8 +25,11 @@ describe('the tc96 manifests of the repository', () => {
 
   // The table of item 1 and item 4 of .specs/features/TPL-01-template/spec.md: `schemas` is a contract with its
   // `./env` entry (T49) and no `./tables` (phase 2), and actions has its browser entry and its ./server entry.
-  test('each workspace declares the family, kind and platforms of the TPL-01 table', () => {
-    expect(Object.fromEntries(manifested.map(({ dir, tc96 }) => [dir, tc96]))).toEqual({
+  test('each workspace declares the family, kind and platforms of the TPL-01 table (item 4, decision 2)', () => {
+    expect(Object.fromEntries(workspaces.map(({ dir, tc96 }) => [dir, tc96]))).toEqual({
+      'apps/admin': { family: null, kind: 'app' },
+      'apps/api': { family: null, kind: 'app' },
+      'apps/web': { family: null, kind: 'app' },
       'packages/auth/actions': { family: 'auth', kind: 'client', platform: { '.': 'browser', './server': 'server' } },
       'packages/auth/api': { family: 'auth', kind: 'sdk', platform: { '.': 'server' } },
       'packages/auth/config': { family: 'auth', kind: 'sdk', platform: { '.': 'server' } },
@@ -47,13 +45,21 @@ describe('the tc96 manifests of the repository', () => {
         kind: 'contract',
         platform: { './env': 'isomorphic', './validators': 'isomorphic' },
       },
+      'packages/config': { family: null, kind: 'kit' },
+      'packages/core/users': { family: 'users', kind: 'domain' },
+      'packages/infra/database': { family: null, kind: 'infra' },
+      'packages/infra/env': { family: null, kind: 'infra' },
+      'packages/infra/observability': { family: null, kind: 'infra' },
+      'packages/tooling/boundaries': { family: null, kind: 'runner' },
       'packages/tooling/package-checks': { family: null, kind: 'kit' },
       'packages/tooling/test-kit': { family: null, kind: 'kit' },
+      'packages/ui': { family: null, kind: 'ui' },
+      'packages/utils': { family: null, kind: 'ui', platform: { '.': 'isomorphic' } },
     })
   })
 
   test('every exports value of the auth family points at its TypeScript source, with no build', () => {
-    const auth = manifested.filter(({ dir }) => dir.startsWith('packages/auth/'))
+    const auth = workspaces.filter(({ dir }) => dir.startsWith('packages/auth/'))
     expect(auth.flatMap(({ dir, exportPaths }) => Object.values(exportPaths).map((path) => `${dir}: ${path}`))).toEqual(
       auth.flatMap(({ dir, exportPaths }) =>
         Object.values(exportPaths)

@@ -150,12 +150,15 @@ export const readWorkspaces = (root: string): Workspace[] => {
 const UNSCANNED = new Set(['node_modules', 'dist', '.test-output'])
 
 /**
- * B1: every `packages/**` package is a workspace of the root list, so none escapes the rules (a `packages/tooling/x`
- * left out of `workspaces` would never be read). `node_modules`, `dist` and `.test-output` are skipped.
+ * B1: every `packages/**` and `apps/*` package is a workspace of the root list, so none escapes the rules (a
+ * `packages/tooling/x` left out of `workspaces` would never be read). `node_modules`, `dist` and `.test-output` are skipped.
  */
 export const unlistedPackages = (root: string, workspaces: Workspace[]): string[] => {
   const listed = new Set(workspaces.map(({ manifestPath }) => manifestPath))
-  return [...new Glob('packages/**/package.json').scanSync({ cwd: root, dot: true })]
+  const files = ['packages/**/package.json', 'apps/*/package.json'].flatMap((pattern) => [
+    ...new Glob(pattern).scanSync({ cwd: root, dot: true }),
+  ])
+  return files
     .filter((file) => !file.split('/').some((segment) => UNSCANNED.has(segment)) && !listed.has(file))
     .sort()
     .map((file) => `${file}: not in the workspaces of the root package.json (B1: no package escapes the rules)`)

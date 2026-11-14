@@ -6,6 +6,10 @@
   "exports": {
     "./app": "./src/app.ts"
   },
+  "tc96": {
+    "family": null,
+    "kind": "app"
+  },
   "scripts": {
     "dev": "bun --watch src/index.ts",
     "build": "bun build src/index.ts --target bun --outdir dist",

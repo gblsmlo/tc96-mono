@@ -3,10 +3,14 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
+  "tc96": {
+    "family": null,
+    "kind": "app"
+  },
   "scripts": {
-    "dev": "astro dev --port 3000",
-    "build": "astro build",
-    "preview": "astro preview --port 3000",
+    "dev": "bun --bun astro dev --port 3000",
+    "build": "bun --bun astro build",
+    "preview": "bun --bun astro preview --port 3000",
     "typecheck": "astro sync && tsc --noEmit",
     "test": "bun test"
   },
@@ -14,6 +18,7 @@
     "@astrojs/react": "7.1.2",
     "@base-ui/react": "1.8.0",
     "@tanstack/react-form": "1.33.5",
+    "@tanstack/react-store": "0.11.2",
     "@tc96/auth-actions": "workspace:*",
     "@tc96/auth-forms": "workspace:*",
     "@tc96/auth-hooks": "workspace:*",
