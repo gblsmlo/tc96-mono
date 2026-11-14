@@ -4,16 +4,18 @@ import { Form } from '@tc96/ui/form'
 import { Input } from '@tc96/ui/input'
 import { Label } from '@tc96/ui/label'
 import { Radio, RadioGroup } from '@tc96/ui/radio-group'
-import { useId } from 'react'
 import type { FormExampleFormApi } from '../hooks/use-form-example-form'
-import { DEMO_TAKEN_EMAILS, emailTakenMessage, isEmailAvailable } from '../lib/email-availability'
+import { DEMO_TAKEN_EMAILS } from '../lib/email-availability'
 import { fieldErrorMessage } from '../lib/field-error-message'
-import { formExampleEmailSchema, formExampleNameSchema, formExampleThemes } from '../lib/form-example-schema'
+import { emailFieldValidators, nameFieldListeners, nameFieldValidators } from '../lib/form-example-field-validators'
+import { formExampleThemes } from '../lib/form-example-schema'
 import { AddressFields } from './address-fields'
 import { RequiredFieldsProgress } from './required-fields-progress'
 import { SubmitButton } from './submit-button'
 
 const themeLabels = { light: 'Light', dark: 'Dark', system: 'System' } as const
+
+const legendClassName = 'mb-3 font-medium text-sm'
 
 type FormExampleFormProps = {
   form: FormExampleFormApi
@@ -21,9 +23,6 @@ type FormExampleFormProps = {
 
 /** The fields of the form example; the whole schema validates on submit (see `formExampleFormOptions`). */
 export function FormExampleForm({ form }: FormExampleFormProps) {
-  const themeLegendId = useId()
-  const notificationsLegendId = useId()
-
   return (
     <Form
       className="flex flex-col gap-6"
@@ -31,12 +30,13 @@ export function FormExampleForm({ form }: FormExampleFormProps) {
       onSubmit={(event) => {
         event.preventDefault()
         event.stopPropagation()
-        void form.handleSubmit()
+        // The element rides along as submit meta, so an invalid submit can focus its first invalid field.
+        void form.handleSubmit({ formElement: event.currentTarget })
       }}
     >
       <RequiredFieldsProgress form={form} />
 
-      <form.Field name="name" validators={{ onChange: formExampleNameSchema }}>
+      <form.Field listeners={nameFieldListeners} name="name" validators={nameFieldValidators}>
         {(field) => {
           const error = fieldErrorMessage(field.state.meta.errors)
           return (
@@ -56,17 +56,10 @@ export function FormExampleForm({ form }: FormExampleFormProps) {
         }}
       </form.Field>
 
-      <form.Field
-        name="email"
-        validators={{
-          onBlur: formExampleEmailSchema,
-          // Runs only when the sync onBlur check passes, after the debounce; the list is a demo (email-availability.ts).
-          onBlurAsyncDebounceMs: 300,
-          onBlurAsync: async ({ value }) => ((await isEmailAvailable(value)) ? undefined : emailTakenMessage),
-        }}
-      >
+      <form.Field name="email" validators={emailFieldValidators}>
         {(field) => {
           const error = fieldErrorMessage(field.state.meta.errors)
+          const { isValidating } = field.state.meta
           return (
             <Field invalid={error !== undefined} name={field.name}>
               <FieldLabel>Email</FieldLabel>
@@ -79,29 +72,29 @@ export function FormExampleForm({ form }: FormExampleFormProps) {
                 type="email"
                 value={field.state.value}
               />
-              {field.state.meta.isValidating ? (
-                <FieldDescription aria-live="polite">Checking availability…</FieldDescription>
-              ) : error ? (
-                <FieldError match>{error}</FieldError>
-              ) : (
-                <FieldDescription>Demo check on blur: {DEMO_TAKEN_EMAILS[0]} is already taken.</FieldDescription>
-              )}
+              <FieldDescription>
+                {isValidating
+                  ? 'Checking availability…'
+                  : `Demo availability check: ${DEMO_TAKEN_EMAILS[0]} is already taken.`}
+              </FieldDescription>
+              {error && !isValidating ? <FieldError match>{error}</FieldError> : null}
+              {/* Always mounted, so screen readers announce each change of the check's state. */}
+              <p aria-live="polite" className="sr-only" role="status">
+                {isValidating ? 'Checking availability…' : (error ?? '')}
+              </p>
             </Field>
           )
         }}
       </form.Field>
 
-      <fieldset className="flex flex-col gap-4">
+      <fieldset className="flex min-w-0 flex-col gap-5">
         <legend className="mb-4 font-semibold text-sm">Preferences</legend>
 
         <form.Field name="preferences.theme">
           {(field) => (
-            <div className="flex flex-col gap-2">
-              <span className="font-medium text-sm" id={themeLegendId}>
-                Theme
-              </span>
+            <fieldset className="min-w-0">
+              <legend className={legendClassName}>Theme</legend>
               <RadioGroup
-                aria-labelledby={themeLegendId}
                 className="flex-row gap-4"
                 onValueChange={(value) => field.handleChange(value)}
                 value={field.state.value}
@@ -113,15 +106,13 @@ export function FormExampleForm({ form }: FormExampleFormProps) {
                   </Label>
                 ))}
               </RadioGroup>
-            </div>
+            </fieldset>
           )}
         </form.Field>
 
-        <div className="flex flex-col gap-2">
-          <span className="font-medium text-sm" id={notificationsLegendId}>
-            Notifications
-          </span>
-          <div aria-labelledby={notificationsLegendId} className="flex gap-4" role="group">
+        <fieldset className="min-w-0">
+          <legend className={legendClassName}>Notifications</legend>
+          <div className="flex gap-4">
             <form.Field name="preferences.notifications.email">
               {(field) => (
                 <Label>
@@ -139,7 +130,7 @@ export function FormExampleForm({ form }: FormExampleFormProps) {
               )}
             </form.Field>
           </div>
-        </div>
+        </fieldset>
       </fieldset>
 
       <AddressFields form={form} />

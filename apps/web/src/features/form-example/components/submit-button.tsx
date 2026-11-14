@@ -5,14 +5,17 @@ type SubmitButtonProps = {
   form: FormExampleFormApi
 }
 
-/** Disabled while the form cannot submit (invalid or validating), in `loading` while it submits. */
+/**
+ * Disabled only while the form submits (`loading`). An invalid form stays submittable: the submit shows every error
+ * and focuses the first one (`onSubmitInvalid`), instead of a dead button with no reason given.
+ */
 export function SubmitButton({ form }: SubmitButtonProps) {
   return (
-    <form.Subscribe selector={(state) => [state.canSubmit, state.isSubmitting] as const}>
-      {([canSubmit, isSubmitting]) => (
+    <form.Subscribe selector={(state) => state.isSubmitting}>
+      {(isSubmitting) => (
         <div className="grid">
-          <Button disabled={!canSubmit} loading={isSubmitting} type="submit">
-            {isSubmitting ? 'Submitting…' : 'Submit'}
+          <Button loading={isSubmitting} type="submit">
+            Submit
           </Button>
         </div>
       )}
