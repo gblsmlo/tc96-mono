@@ -23,7 +23,7 @@ describe('updated_at', () => {
       'verifications',
     ])
     for (const table of withUpdatedAt) {
-      const updatedAt = getTableConfig(table).columns.find((column) => column.name === 'updatedAt')
+      const updatedAt = getTableConfig(table).columns.find((column) => toSnakeCase(column.name) === 'updated_at')
       expect({ table: getTableName(table), onUpdate: typeof updatedAt?.onUpdateFn }).toEqual({
         table: getTableName(table),
         onUpdate: 'function',
@@ -117,5 +117,47 @@ describe('the cascades of the migrated database', () => {
     await db.delete(organizations).where(eq(organizations.id, organization.id))
 
     expect(await db.select({ active: sessions.activeOrganizationId }).from(sessions)).toEqual([{ active: null }])
+  })
+
+  test('deleting an organization deletes its members and invitations, and keeps the users', async () => {
+    const { user, organization } = await seed()
+    await db.insert(members).values({ organizationId: organization.id, userId: user.id })
+    await db
+      .insert(invitations)
+      .values({ organizationId: organization.id, email: 'bia@example.com', expiresAt: inAnHour(), inviterId: user.id })
+
+    await db.delete(organizations).where(eq(organizations.id, organization.id))
+
+    expect([await db.$count(members), await db.$count(invitations), await db.$count(users)]).toEqual([0, 0, 1])
+  })
+
+  test('invitations.inviter_id points at users: deleting the inviter deletes the invitations it sent', async () => {
+    const { user, organization } = await seed()
+    const [other] = await db.insert(users).values({ name: 'Bia', email: 'bia@example.com' }).returning()
+    if (!other) throw new Error('setup: insert returned no row')
+    const invite = (inviterId: number, email: string) =>
+      db.insert(invitations).values({ organizationId: organization.id, email, expiresAt: inAnHour(), inviterId })
+    await invite(user.id, 'caio@example.com')
+    await invite(other.id, 'duda@example.com')
+
+    await db.delete(users).where(eq(users.id, user.id))
+
+    expect(await db.select({ email: invitations.email, inviterId: invitations.inviterId }).from(invitations)).toEqual([
+      { email: 'duda@example.com', inviterId: other.id },
+    ])
+  })
+
+  test('an invitation needs an existing inviter (the foreign key of inviter_id)', async () => {
+    const { organization } = await seed()
+    // The builder is a thenable, not a Promise: await it and read the PostgreSQL code drizzle wraps in `cause`.
+    const error: unknown = await db
+      .insert(invitations)
+      .values({ organizationId: organization.id, email: 'eva@example.com', expiresAt: inAnHour(), inviterId: 999 })
+      .then(
+        () => undefined,
+        (reason: unknown) => reason,
+      )
+    expect((error as { cause?: { code?: string } } | undefined)?.cause?.code).toBe('23503')
+    expect(await db.$count(invitations)).toBe(0)
   })
 })

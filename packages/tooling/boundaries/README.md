@@ -24,4 +24,12 @@ bun packages/tooling/boundaries/src/cli.ts --write-lint  # regenerate the [lint]
 | B14 | a `dependencies` entry of `packages/auth/*` that no `src/**` imports |
 | — | two `test/` files with the same content; a root `[test] preload`; a DOM preload in a workspace with no browser entry |
 
-`test/**` answers only to B7 and B8, because tests quote forbidden imports as fixtures. The runner reads source text (`.ts`, `.tsx`, `.js`, `.mjs`), so a type-only import counts; `.astro` files, the build outputs and the admin's `routeTree.gen.ts` are not read. `bun test` here runs the rules over the real repository and over fixtures that prove each rule refuses what it forbids; the root runs it with `bun run test:tooling`.
+`test/**` answers to the same import rules as `src/**`, with two allowances: a kit declared in `devDependencies`, and an sdk test importing the infra it injects (`createTestDb`). A test is read without its string and template literals, because the entries tests quote forbidden imports as fixtures; `src/**` is read as text, strings included, so a type-only import counts. A relative import is resolved against its file and must stay inside its workspace. Only Astro's virtual modules (`astro:*`) and the runtime modules (`node:*`, `bun:*`) are not packages to declare. `bun test` here runs the rules over the real repository and over fixtures that prove each rule refuses what it forbids; the root runs it with `bun run test:tooling`.
+
+## Known limits
+
+- `.astro` files are not read: an import that only an Astro page or layout makes escapes every rule.
+- Config files are not read: only `src/**` and `test/**` are, so `vite.config.ts`, `astro.config.mjs`, `drizzle.config.ts` and the like answer to no rule (and B14 stays limited to `packages/auth/*`, since the apps declare packages only their config uses).
+- The build outputs (`dist`, `.output`, `.tanstack`, `.astro`), `drizzle/` and the admin's generated `routeTree.gen.ts` are skipped.
+- `@tc96/ui` declares no `platform`: its `exports` are wildcards (`./*` → `./src/components/*.tsx`), which name no single source file, so B9 does not scan it. `@tc96/utils` declares `isomorphic` and is scanned.
+- The string scan of the tests does not understand regex literals: a regex that holds a quote can hide or reveal an import (none does today).

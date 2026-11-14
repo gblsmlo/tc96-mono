@@ -2,8 +2,8 @@ import { checkEntries } from '@tc96/package-checks'
 import { join } from 'node:path'
 
 /**
- * The static invariant of ADR-0003 for `api`: the source imports its own files by a relative path, `elysia`, `zod`
- * and `better-auth` (and its subpaths) as values, and `@tc96/auth-config` only as a type (`import type`): the
+ * The static invariant of ADR-0003 for `api`: the source imports its own files by a relative path, `elysia` and
+ * `zod` as values, and `@tc96/auth-config` only as a type (`import type`): the
  * consumer's Better Auth instance comes in as an argument, so `config` never reaches the bundle. No other package of
  * the family, nothing else.
  */
@@ -11,7 +11,7 @@ checkEntries({
   root: join(import.meta.dir, '..'),
   entries: {
     '.': {
-      values: ['elysia', 'zod', 'better-auth', 'better-auth/*'],
+      values: ['elysia', 'zod'],
       types: ['@tc96/auth-config'],
       // The runtime values, as the README documents them: a new export lands here on purpose.
       publicApi: ['PROBLEM_CONTENT_TYPE', 'authPlugin', 'unauthorizedProblem', 'unauthorizedProblemSchema'],
@@ -36,6 +36,8 @@ checkEntries({
           `const lazy = () => import('@elysia/eden')`,
         ],
         offenders: [
+          'type better-auth',
+          'better-auth/api',
           '@tc96/auth-config',
           '@tc96/database/schemas',
           'type @tc96/auth-schemas/validators',

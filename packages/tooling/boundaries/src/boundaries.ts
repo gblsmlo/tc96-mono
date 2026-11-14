@@ -1,4 +1,6 @@
+import { posix } from 'node:path'
 import {
+  codeImportsOf,
   entryFiles,
   importsOf,
   isPathSpecifier,
@@ -11,6 +13,7 @@ import {
   type Tc96Kind,
   type Tc96Manifest,
   type Workspace,
+  declaredNames,
 } from '@tc96/package-checks'
 import type { Repository } from './repository'
 
@@ -21,8 +24,10 @@ import type { Repository } from './repository'
  * imports a runner, B9 the platform of each entry, B11 `tc96.forbidden`. Each violation reads
  * `<file or package.json>: <specifier or what is wrong> (<rule>)`.
  *
- * `src/**` answers to every rule; `test/**` only to B7 and B8, because a test reads fixtures that name what the rules
- * forbid (the entries tests quote `@tc96/ui/button` on purpose).
+ * `src/**` and `test/**` answer to the same import rules, with two allowances for tests: a kit (declared in
+ * `devDependencies`), and an sdk's runtime import of infra (a test is where the tables are injected). A test is read
+ * without its string and template literals (`codeImportsOf`), because the entries tests quote forbidden imports as
+ * fixtures; `src/**` is read as text, strings included. A relative import never leaves its workspace.
  *
  * The three rules of the former root `vite.config.ts` lint block are B2 here: nobody imports an `app` (MONO-02, but
  * an app may `import type` another, as the admin takes `type App` from the api); `infra` never imports a `domain`; and
@@ -53,8 +58,10 @@ const unique = (values: string[]) => [...new Set(values)]
 const isDeclaredValue = (workspace: Workspace, name: string) =>
   name in workspace.dependencies || name in workspace.peerDependencies || name in workspace.optionalDependencies
 
-// A virtual module of a framework (`astro:content`, `virtual:pwa`) is no package to declare.
-const isVirtualModule = (specifier: string) => /^[a-z][\w-]*:/.test(specifier)
+// The virtual modules of the frameworks of the template, never a package to declare: Astro's (`astro:content`,
+// `astro:env/client`). `bun:` and `node:` are runtime modules (`isRuntimeModule`). None is imported today.
+const VIRTUAL_PREFIXES = ['astro:']
+const isVirtualModule = (specifier: string) => VIRTUAL_PREFIXES.some((prefix) => specifier.startsWith(prefix))
 
 /** The members whose manifest is valid: the rules below read only those (B1 reports the rest). */
 export const membersOf = (repository: Repository): Member[] =>
@@ -82,9 +89,20 @@ const importViolations = (
   const violations: string[] = []
   const at = (specifier: string, rule: string) => violations.push(`${file}: ${specifier} (${rule})`)
   const tooling = TOOLING.includes(from.kind)
+  const code = repository.files[file] ?? ''
+  const test = area === 'test'
 
-  for (const { specifier, typeOnly } of importsOf(repository.files[file] ?? '')) {
-    if (isPathSpecifier(specifier) || isRuntimeModule(specifier) || isVirtualModule(specifier)) continue
+  for (const { specifier, typeOnly } of test ? codeImportsOf(code) : importsOf(code)) {
+    if (isRuntimeModule(specifier) || isVirtualModule(specifier)) continue
+
+    // A relative path is resolved against its file: `../../../apps/api/src/app` from infra is an app import in disguise.
+    if (isPathSpecifier(specifier)) {
+      const target = specifier.startsWith('/') ? specifier : posix.join(posix.dirname(file), specifier)
+      if (!target.startsWith(`${source.dir}/`)) {
+        at(specifier, `relative import leaves the workspace ${source.dir}: import the package by its name, B2`)
+      }
+      continue
+    }
 
     const name = packageOf(specifier)
     if (name === source.name) continue
@@ -92,29 +110,33 @@ const importViolations = (
 
     if (to?.kind === 'runner') at(specifier, 'nobody imports a runner, B8')
 
-    if (area === 'test') {
-      if (to?.kind === 'kit' && !tooling && !(name in source.devDependencies)) {
-        at(specifier, `a kit in test/** is a devDependency of ${source.name}, B7`)
-      }
-      continue
-    }
-
-    // B3: a value import needs dependencies or peerDependencies; a type-only import may use a devDependency.
-    if (!isDeclaredValue(source, name) && !(typeOnly && name in source.devDependencies)) {
+    // B3: in src/**, a value import needs dependencies or peerDependencies and a type-only import may use a
+    // devDependency; a test may import anything its package.json declares.
+    if (
+      test
+        ? !declaredNames(source).has(name)
+        : !isDeclaredValue(source, name) && !(typeOnly && name in source.devDependencies)
+    ) {
       at(
         specifier,
-        typeOnly
-          ? `not declared in ${source.name}: a type import needs dependencies, peerDependencies or devDependencies, B3`
-          : `not declared in dependencies or peerDependencies of ${source.name}, B3`,
+        test
+          ? `not declared in any dependency field of ${source.name}, B3`
+          : typeOnly
+            ? `not declared in ${source.name}: a type import needs dependencies, peerDependencies or devDependencies, B3`
+            : `not declared in dependencies or peerDependencies of ${source.name}, B3`,
       )
     }
 
-    if (from.forbidden?.includes(name)) at(specifier, `${source.name} never imports ${name}, tc96.forbidden B11`)
+    if (!test && from.forbidden?.includes(name))
+      at(specifier, `${source.name} never imports ${name}, tc96.forbidden B11`)
 
     if (to === undefined || to.kind === 'runner') continue
 
-    if (to.kind === 'kit' && !tooling) at(specifier, `a kit is imported only from test/** of ${source.name}, B7`)
-    else if ((from.kind === 'sdk' && to.kind === 'client') || (from.kind === 'client' && to.kind === 'sdk')) {
+    if (to.kind === 'kit' && !tooling) {
+      if (!test) at(specifier, `a kit is imported only from test/** of ${source.name}, B7`)
+      else if (!(name in source.devDependencies))
+        at(specifier, `a kit in test/** is a devDependency of ${source.name}, B7`)
+    } else if ((from.kind === 'sdk' && to.kind === 'client') || (from.kind === 'client' && to.kind === 'sdk')) {
       at(specifier, `sdk and client never import each other: ${from.kind} → ${to.kind}, B5`)
     } else if (to.kind === 'app') {
       // MONO-02: between apps only a whole `import type` statement, which leaves nothing at runtime.
@@ -125,14 +147,15 @@ const importViolations = (
         )
       }
     } else if (from.kind === 'sdk' && to.kind === 'infra') {
-      // Decided in the phase 2 review: an sdk takes the tables by injection, so infra reaches it as types only.
-      if (!typeOnly || !(name in source.devDependencies)) {
+      // Decided in the phase 2 review: an sdk takes the tables by injection, so infra reaches its src/** as types only;
+      // its tests build the database they inject (`createTestDb`), declared in devDependencies.
+      if (!test && (!typeOnly || !(name in source.devDependencies))) {
         at(specifier, 'an sdk imports infra only with import type, declared in devDependencies, B2')
       }
     } else if (!MATRIX[from.kind].includes(to.kind)) at(specifier, `B2: ${from.kind} never imports ${to.kind}`)
 
     if (from.family !== null && to.family !== null && from.family !== to.family) {
-      at(specifier, `src never imports another family: ${from.family} → ${to.family}, B6`)
+      at(specifier, `${area} never imports another family: ${from.family} → ${to.family}, B6`)
     }
   }
   return violations

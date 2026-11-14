@@ -74,6 +74,20 @@ describe('B12: the root carries no Vite+ and no vendored package', () => {
     ])
   })
 
+  test('a workspace that declares vite-plus, or aliases vite to @voidzero-dev/*', async () => {
+    const root = await repositoryOnDisk({
+      'packages/env/package.json': {
+        name: '@fx/env',
+        tc96: { family: null, kind: 'infra' },
+        devDependencies: { 'vite-plus': '1.4.0', vite: 'npm:@voidzero-dev/vite-plus-core@1.4.0' },
+      },
+    })
+    expect(rootToolchainViolations(root)).toEqual([
+      'packages/env/package.json: devDependencies.vite-plus (no workspace carries Vite+, B12)',
+      'packages/env/package.json: devDependencies.vite (no workspace carries Vite+, B12)',
+    ])
+  })
+
   test('a vendor/ folder and a file: tarball, in a root override and in a workspace dependency', async () => {
     const root = await repositoryOnDisk({
       'package.json': { name: 'fixture', workspaces: ['packages/*'], overrides: { '@x/a': 'file:./vendor/a.tgz' } },

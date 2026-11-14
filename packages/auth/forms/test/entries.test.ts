@@ -3,22 +3,16 @@ import { join } from 'node:path'
 
 /**
  * The static invariant of ADR-0003 for `forms`: the source imports its own files by a relative path, and from
- * elsewhere only React, TanStack Form and the three members of the family below it (`@tc96/auth-hooks`,
+ * elsewhere only React and the three members of the family below it (`@tc96/auth-hooks`,
  * `@tc96/auth-actions` and `@tc96/auth-schemas/validators`). No UI kit, ever (`@tc96/ui`, `@base-ui/react`,
  * `lucide-react`): the consumer injects its components through `AuthFormsProvider`. No Better Auth either: the client
- * comes in as a prop. The bundle is built with the production JSX runtime, as the script's NODE_ENV=production does.
+ * comes in as a prop. TanStack Form reaches it only through the form API of `hooks`, so `forms` neither imports nor declares it.
  */
 checkEntries({
   root: join(import.meta.dir, '..'),
   entries: {
     '.': {
-      values: [
-        'react',
-        '@tanstack/react-form',
-        '@tc96/auth-hooks',
-        '@tc96/auth-actions',
-        '@tc96/auth-schemas/validators',
-      ],
+      values: ['react', '@tc96/auth-hooks', '@tc96/auth-actions', '@tc96/auth-schemas/validators'],
       // The runtime values, as the README documents them: a new export lands here on purpose.
       publicApi: ['AuthFormsProvider', 'SignInForm', 'SignUpForm', 'defaultAuthFormLabels', 'useAuthFormsUi'],
       // React and its production JSX runtime, and the three members below it. TanStack Form reaches `forms` through
@@ -49,6 +43,7 @@ checkEntries({
           `const lazy = () => import('zod')`,
         ],
         offenders: [
+          '@tanstack/react-form',
           '@tc96/ui/button',
           '@base-ui/react/field',
           'lucide-react',

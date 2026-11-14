@@ -7,6 +7,7 @@ import { join } from 'node:path'
  * - no Vite+: no `vite-plus` nor `@voidzero-dev/*` anywhere a version can hide in the root `package.json`, no `vite`
  *   aliased to one of them (`npm:@voidzero-dev/vite-plus-core@…`), and no `vite.config.*` at the root. The upstream
  *   `vite` stays allowed in `catalog` and `overrides`: the admin and the web bundle with it;
+ * - no workspace either declares `vite-plus` or `@voidzero-dev/*`, or aliases `vite` to one of them;
  * - no vendored package: no `vendor/` folder, and no `file:` tarball in a dependency or an override, of the root or of
  *   any workspace.
  */
@@ -70,11 +71,14 @@ export const tarballDependencies = (manifest: Json): string[] =>
 /** B12 for a repository root, as violations: `<package.json path>: <field> (…)`, `<file or folder> (…)`. */
 export const rootToolchainViolations = (root: string): string[] => {
   const manifest = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')) as Json
-  const workspaceTarballs = readWorkspaces(root).flatMap((workspace) =>
-    tarballDependencies(JSON.parse(readFileSync(join(root, workspace.manifestPath), 'utf8')) as Json).map(
-      (field) => `${workspace.manifestPath}: ${field} (no file: tarball, a package is a workspace, B12)`,
-    ),
-  )
+  const workspaceManifests = readWorkspaces(root).map((workspace): [string, Json] => [
+    workspace.manifestPath,
+    JSON.parse(readFileSync(join(root, workspace.manifestPath), 'utf8')) as Json,
+  ])
+  const workspaceViolations = workspaceManifests.flatMap(([path, json]) => [
+    ...toolchainLeftovers(json).map((field) => `${path}: ${field} (no workspace carries Vite+, B12)`),
+    ...tarballDependencies(json).map((field) => `${path}: ${field} (no file: tarball, a package is a workspace, B12)`),
+  ])
   return [
     ...toolchainLeftovers(manifest).map((field) => `package.json: ${field} (the root carries no Vite+, B12)`),
     ...VITE_CONFIGS.filter((file) => existsSync(join(root, file))).map(
@@ -83,7 +87,7 @@ export const rootToolchainViolations = (root: string): string[] => {
     ...tarballDependencies(manifest).map(
       (field) => `package.json: ${field} (no file: tarball, a package is a workspace, B12)`,
     ),
-    ...workspaceTarballs,
+    ...workspaceViolations,
     ...(existsSync(join(root, 'vendor')) ? ['vendor/: exists (no vendored package, B12)'] : []),
   ]
 }

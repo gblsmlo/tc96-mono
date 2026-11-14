@@ -212,6 +212,7 @@ describe('B3 to B8', () => {
       }),
     ).toEqual([
       'packages/infra/env/package.json: @fx/kit in dependencies (a kit is only a devDependency of a workspace that is not tooling, B7)',
+      'packages/core/users/test/kit.test.ts: @fx/kit (not declared in any dependency field of @fx/users, B3)',
       'packages/core/users/test/kit.test.ts: @fx/kit (a kit in test/** is a devDependency of @fx/users, B7)',
       'packages/infra/env/src/kit.ts: @fx/kit (a kit is imported only from test/** of @fx/env, B7)',
     ])
@@ -226,6 +227,112 @@ describe('B3 to B8', () => {
     ).toEqual([
       'apps/admin/package.json: @fx/runner in devDependencies (nobody depends on a runner, B8)',
       'apps/admin/test/runner.test.ts: @fx/runner (nobody imports a runner, B8)',
+    ])
+  })
+})
+
+describe('a relative import never leaves its workspace (phase 3 review)', () => {
+  test('infra reaching an app and a domain through relative paths', () => {
+    expect(
+      violationsOf({
+        files: {
+          'packages/infra/db/src/escape.ts': [
+            `import { app } from '../../../../apps/api/src/app'`,
+            `import { users } from '../../../core/users/src'`,
+            `import { env } from './index'`,
+          ],
+        },
+      }),
+    ).toEqual([
+      'packages/infra/db/src/escape.ts: ../../../../apps/api/src/app (relative import leaves the workspace packages/infra/db: import the package by its name, B2)',
+      'packages/infra/db/src/escape.ts: ../../../core/users/src (relative import leaves the workspace packages/infra/db: import the package by its name, B2)',
+    ])
+  })
+
+  test('a test reaching another workspace, and an absolute path', () => {
+    expect(
+      violationsOf({
+        files: {
+          'packages/core/users/test/escape.test.ts': [
+            `import { db } from '../../../infra/db/src'`,
+            `import x from '/etc/x'`,
+          ],
+          'packages/core/users/test/inside.test.ts': [`import { users } from '../src'`],
+        },
+      }),
+    ).toEqual([
+      'packages/core/users/test/escape.test.ts: ../../../infra/db/src (relative import leaves the workspace packages/core/users: import the package by its name, B2)',
+      'packages/core/users/test/escape.test.ts: /etc/x (relative import leaves the workspace packages/core/users: import the package by its name, B2)',
+    ])
+  })
+})
+
+describe('test/** answers to the matrix, the declarations and MONO-02 (phase 3 review)', () => {
+  test('B2 and MONO-02 in a test: infra importing a domain, a package importing an app', () => {
+    expect(
+      violationsOf({
+        packages: {
+          ...withDependencies('packages/infra/env', 'devDependencies', { '@fx/users': 'workspace:*' }),
+          ...withDependencies('packages/core/users', 'devDependencies', { '@fx/api': 'workspace:*' }),
+        },
+        files: {
+          'packages/infra/env/test/users.test.ts': [`import { users } from '@fx/users'`],
+          'packages/core/users/test/app.test.ts': [`import { app } from '@fx/api/app'`],
+        },
+      }),
+    ).toEqual([
+      'packages/core/users/test/app.test.ts: @fx/api/app (nobody imports an app, B2 (MONO-02))',
+      'packages/infra/env/test/users.test.ts: @fx/users (B2: infra never imports domain)',
+    ])
+  })
+
+  test('B3 in a test: an import declared in no dependency field', () => {
+    expect(violationsOf({ files: { 'packages/infra/env/test/zod.test.ts': [`import { z } from 'zod'`] } })).toEqual([
+      'packages/infra/env/test/zod.test.ts: zod (not declared in any dependency field of @fx/env, B3)',
+    ])
+  })
+
+  test('the two allowances: a kit in devDependencies, and an sdk test building the infra it injects', () => {
+    expect(fixtureRepository().files['packages/auth/sdk/test/auth.test.ts']).toContain(`import { db } from '@fx/db'`)
+    expect(fixtureRepository().files['apps/admin/test/client.test.ts']).toContain(`import { kit } from '@fx/kit'`)
+    expect(boundaryViolations(fixtureRepository())).toEqual([])
+  })
+
+  test('an import quoted in a string or template literal of a test is a fixture, not an import', () => {
+    expect(
+      violationsOf({
+        files: {
+          'packages/infra/env/test/fixture.test.ts': [
+            "const quoted = `import { users } from '@fx/users'`",
+            `const line = "import { app } from '@fx/api/app'"`,
+            "const nested = `${`import { z } from 'zod'`}`",
+          ],
+        },
+      }),
+    ).toEqual([])
+  })
+})
+
+describe('B5 in both directions', () => {
+  test('an sdk never imports a client', () => {
+    expect(
+      violationsOf({
+        packages: withDependencies('packages/auth/sdk', 'dependencies', { '@fx/auth-client': 'workspace:*' }),
+        files: { 'packages/auth/sdk/src/client.ts': [`import { signIn } from '@fx/auth-client'`] },
+      }),
+    ).toEqual([
+      'packages/auth/sdk/src/client.ts: @fx/auth-client (sdk and client never import each other: sdk → client, B5)',
+    ])
+  })
+
+  test('an sdk test never imports a client either', () => {
+    expect(
+      violationsOf({
+        packages: withDependencies('packages/auth/sdk', 'devDependencies', { '@fx/auth-client': 'workspace:*' }),
+        files: { 'packages/auth/sdk/test/client.test.ts': [`import { signIn } from '@fx/auth-client'`] },
+      }),
+    ).toEqual([
+      'packages/auth/sdk/test/client.test.ts: @fx/auth-client (sdk and client never import each other: sdk → client, B5)',
     ])
   })
 })

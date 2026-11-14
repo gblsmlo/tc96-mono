@@ -24,15 +24,87 @@ const REQUIRE = new RegExp(
   'g',
 )
 
-export const importsOf = (code: string): ImportUse[] => [
-  ...Array.from(code.matchAll(STATEMENT), (match) => ({ specifier: match[3] ?? '', typeOnly: match[1] !== undefined })),
-  ...Array.from(code.matchAll(BARE), (match) => ({ specifier: match[2] ?? '', typeOnly: false })),
+type LocatedImport = ImportUse & { index: number }
+
+const locatedImportsOf = (code: string): LocatedImport[] => [
+  ...Array.from(code.matchAll(STATEMENT), (match) => ({
+    specifier: match[3] ?? '',
+    typeOnly: match[1] !== undefined,
+    index: match.index,
+  })),
+  ...Array.from(code.matchAll(BARE), (match) => ({ specifier: match[2] ?? '', typeOnly: false, index: match.index })),
   ...Array.from(code.matchAll(IMPORT_EQUALS), (match) => ({
     specifier: match[3] ?? '',
     typeOnly: match[1] !== undefined,
+    index: match.index,
   })),
-  ...Array.from(code.matchAll(REQUIRE), (match) => ({ specifier: match[2] ?? '', typeOnly: false })),
+  ...Array.from(code.matchAll(REQUIRE), (match) => ({
+    specifier: match[2] ?? '',
+    typeOnly: false,
+    index: match.index,
+  })),
 ]
+
+const strip = ({ specifier, typeOnly }: LocatedImport): ImportUse => ({ specifier, typeOnly })
+
+export const importsOf = (code: string): ImportUse[] => locatedImportsOf(code).map(strip)
+
+/**
+ * Where the string and template literals of `code` start and end (`[start, end)`), skipping comments; a template's
+ * `${…}` is code again. A regex literal that holds a quote can mislead it: none of the sources it reads has one.
+ */
+export const stringRangesOf = (code: string): [number, number][] => {
+  const ranges: [number, number][] = []
+  // A stack of the open contexts: `code` (with its brace depth, inside a `${…}`) or a template literal.
+  const stack: ({ kind: 'code'; depth: number } | { kind: 'template'; start: number })[] = [{ kind: 'code', depth: 0 }]
+  for (let i = 0; i < code.length; i++) {
+    const top = stack[stack.length - 1]
+    const char = code[i]
+    if (top?.kind === 'template') {
+      if (char === '\\') i++
+      else if (char === '`') {
+        ranges.push([top.start, i + 1])
+        stack.pop()
+      } else if (char === '$' && code[i + 1] === '{') {
+        ranges.push([top.start, i])
+        stack.push({ kind: 'code', depth: 0 })
+        i++
+      }
+      continue
+    }
+    if (char === '/' && code[i + 1] === '/') i = code.indexOf('\n', i) === -1 ? code.length : code.indexOf('\n', i)
+    else if (char === '/' && code[i + 1] === '*')
+      i = code.indexOf('*/', i + 2) === -1 ? code.length : code.indexOf('*/', i + 2) + 1
+    else if (char === "'" || char === '"') {
+      let end = i + 1
+      while (end < code.length && code[end] !== char && code[end] !== '\n') end += code[end] === '\\' ? 2 : 1
+      ranges.push([i, end + 1])
+      i = end
+    } else if (char === '`') stack.push({ kind: 'template', start: i })
+    else if (top?.kind === 'code' && stack.length > 1 && char === '{') top.depth++
+    else if (top?.kind === 'code' && stack.length > 1 && char === '}') {
+      if (top.depth > 0) top.depth--
+      else {
+        stack.pop()
+        const template = stack[stack.length - 1]
+        if (template?.kind === 'template') template.start = i
+      }
+    }
+  }
+  return ranges
+}
+
+/**
+ * The imports of `code` that are code, not text: `importsOf` minus the matches that start inside a string or template
+ * literal. The tests read through it, since they quote forbidden imports as fixtures (`` `import { Button } from
+ * '@tc96/ui/button'` ``); `importsOf` keeps counting strings for `src/**`.
+ */
+export const codeImportsOf = (code: string): ImportUse[] => {
+  const ranges = stringRangesOf(code)
+  return locatedImportsOf(code)
+    .filter(({ index }) => !ranges.some(([start, end]) => index >= start && index < end))
+    .map(strip)
+}
 
 /** `@scope/name/sub` → `@scope/name`, `name/sub` → `name`. */
 export const packageOf = (specifier: string) =>

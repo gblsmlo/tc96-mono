@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { importsOf, isNodeBuiltin, packageOf } from '../src'
+import { codeImportsOf, importsOf, isNodeBuiltin, packageOf, stringRangesOf } from '../src'
 
 describe('importsOf reads every way a module is loaded', () => {
   test('static imports and re-exports, with type-only ones marked', () => {
@@ -67,6 +67,36 @@ describe('packageOf and isNodeBuiltin', () => {
       'fs',
       'fs/promises',
       'path/posix',
+    ])
+  })
+})
+
+describe('codeImportsOf reads the imports that are code, not text', () => {
+  test('a quoted import, in a string or a template (a nested one too), is not counted; a real one is', () => {
+    const code = [
+      `import type { A } from 'real-type'`,
+      `import { B } from 'real-value'`,
+      "const fixture = `import { C } from 'quoted-template'`",
+      `const line = "import { D } from 'quoted-string'"`,
+      "const nested = `x ${`import { E } from 'quoted-nested'`} y`",
+      `// import { F } from 'commented'`,
+      `const lazy = () => import('real-lazy')`,
+    ].join('\n')
+    expect(codeImportsOf(code)).toEqual([
+      { specifier: 'real-type', typeOnly: true },
+      { specifier: 'real-value', typeOnly: false },
+      { specifier: 'commented', typeOnly: false },
+      { specifier: 'real-lazy', typeOnly: false },
+    ])
+    expect(importsOf(code).map(({ specifier }) => specifier)).toContain('quoted-template')
+  })
+
+  test('the string ranges skip comments and resume code inside ${…}', () => {
+    expect(stringRangesOf(`// 'not a string'\nconst a = 'x' + \`t\${'y'}u\``)).toEqual([
+      [28, 31], // 'x'
+      [34, 36], // `t, up to ${
+      [38, 41], // 'y', a string of the code inside ${…}
+      [41, 44], // }u`, the template again
     ])
   })
 })
