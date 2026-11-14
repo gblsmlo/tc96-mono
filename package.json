@@ -4,9 +4,11 @@
   "packageManager": "bun@1.4.4",
   "workspaces": [
     "apps/*",
+    "packages/auth/*",
     "packages/config",
     "packages/core/*",
     "packages/infra/*",
+    "packages/tooling/*",
     "packages/ui",
     "packages/utils"
   ],
@@ -23,29 +25,22 @@
     "start:admin": "bun run --filter '@tc96/admin' start",
     "start:web": "bun run --filter '@tc96/web' preview",
     "typecheck": "bun run --parallel --filter '*' typecheck",
-    "test": "bun run --filter '*' test",
-    "lint": "vp lint",
-    "format": "vp check --fix",
-    "check": "bun run lint && vp check && bun run typecheck && bun run test",
+    "test": "bun run --filter '*' --filter '!./packages/tooling/*' test",
+    "test:tooling": "bun run --filter './packages/tooling/*' test",
+    "format": "bun fmt",
+    "format:check": "bun fmt --check",
+    "lint:generate": "bun packages/tooling/boundaries/src/cli.ts --write-lint",
+    "check": "bun run format:check && bun run typecheck && bun run test && bun run test:tooling",
     "db:generate": "bun run --filter '@tc96/database' db:generate",
     "db:migrate": "bun run --filter '@tc96/database' db:migrate",
-    "db:seed": "bun run --filter '@tc96/database' db:seed"
-  },
-  "devDependencies": {
-    "vite": "catalog:",
-    "vite-plus": "catalog:"
+    "db:seed": "bun run --filter '@tc96/database' db:seed",
+    "template:init": "bun packages/tooling/template/src/cli.ts init",
+    "template:check": "bun packages/tooling/template/src/cli.ts check"
   },
   "overrides": {
-    "vite": "catalog:",
-    "@tc96/core-auth-schemas": "file:./vendor/tc96-core/tc96-core-auth-schemas-0.1.0.tgz",
-    "@tc96/core-auth-config": "file:./vendor/tc96-core/tc96-core-auth-config-0.1.0.tgz",
-    "@tc96/core-auth-api": "file:./vendor/tc96-core/tc96-core-auth-api-0.1.0.tgz",
-    "@tc96/core-auth-actions": "file:./vendor/tc96-core/tc96-core-auth-actions-0.1.0.tgz",
-    "@tc96/core-auth-hooks": "file:./vendor/tc96-core/tc96-core-auth-hooks-0.1.0.tgz",
-    "@tc96/core-auth-forms": "file:./vendor/tc96-core/tc96-core-auth-forms-0.1.0.tgz"
+    "vite": "catalog:"
   },
   "catalog": {
-    "vite": "npm:@voidzero-dev/vite-plus-core@1.4.0",
-    "vite-plus": "1.4.0"
+    "vite": "8.3.8"
   }
 }

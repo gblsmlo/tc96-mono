@@ -7,6 +7,10 @@
     ".": "./src/index.ts",
     "./contract": "./src/contract.ts"
   },
+  "tc96": {
+    "family": "users",
+    "kind": "domain"
+  },
   "scripts": {
     "typecheck": "tsc --noEmit",
     "test": "bun test"

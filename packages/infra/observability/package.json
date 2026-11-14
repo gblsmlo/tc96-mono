@@ -7,6 +7,10 @@
     ".": "./src/index.ts",
     "./runtime": "./src/runtime.ts"
   },
+  "tc96": {
+    "family": null,
+    "kind": "infra"
+  },
   "scripts": {
     "typecheck": "tsc --noEmit",
     "test": "bun test"

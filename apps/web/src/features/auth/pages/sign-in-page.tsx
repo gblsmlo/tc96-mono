@@ -1,5 +1,5 @@
-import { redirectTo } from '@tc96/core-auth-actions'
-import { AuthFormsProvider, SignInForm } from '@tc96/core-auth-forms'
+import { redirectTo } from '@tc96/auth-actions'
+import { AuthFormsProvider, SignInForm } from '@tc96/auth-forms'
 import { ToastProvider } from '@tc96/ui/toast'
 import { Page } from '../../../components/page'
 import { TextLink } from '../../../components/text-link'

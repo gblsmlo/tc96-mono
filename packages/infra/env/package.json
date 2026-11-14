@@ -6,6 +6,10 @@
   "exports": {
     ".": "./src/index.ts"
   },
+  "tc96": {
+    "family": null,
+    "kind": "infra"
+  },
   "scripts": {
     "typecheck": "tsc --noEmit",
     "test": "bun test"

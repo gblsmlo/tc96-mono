@@ -1,0 +1,31 @@
+{
+  "name": "@tc96/auth-schemas",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./env": "./src/env/index.ts",
+    "./validators": "./src/validators/index.ts"
+  },
+  "tc96": {
+    "family": "auth",
+    "kind": "contract",
+    "platform": {
+      "./env": "isomorphic",
+      "./validators": "isomorphic"
+    }
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "bun test"
+  },
+  "dependencies": {
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@tc96/config": "workspace:*",
+    "@tc96/package-checks": "workspace:*",
+    "@types/bun": "1.4.4",
+    "typescript": "7.0.2"
+  }
+}

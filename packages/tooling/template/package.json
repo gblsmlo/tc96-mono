@@ -1,0 +1,19 @@
+{
+  "name": "@tc96/template",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "tc96": {
+    "family": null,
+    "kind": "runner"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "bun test"
+  },
+  "devDependencies": {
+    "@tc96/config": "workspace:*",
+    "@types/bun": "1.4.4",
+    "typescript": "7.0.2"
+  }
+}

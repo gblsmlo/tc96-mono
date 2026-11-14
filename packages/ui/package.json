@@ -11,6 +11,10 @@
     "./lib/*": "./src/lib/*.ts",
     "./styles/*": "./src/styles/*"
   },
+  "tc96": {
+    "family": null,
+    "kind": "ui"
+  },
   "scripts": {
     "typecheck": "tsc --noEmit"
   },

@@ -19,7 +19,7 @@ export async function createTestDb({ role }: CreateTestDbOptions = {}) {
   return db
 }
 
-type TestDb = Awaited<ReturnType<typeof createTestDb>>
+export type TestDb = Awaited<ReturnType<typeof createTestDb>>
 
 const POLICY_PREDICATE = `(organization_id = (NULLIF(current_setting('${ORGANIZATION_SETTING}'::text, true), ''::text))::integer)`
 

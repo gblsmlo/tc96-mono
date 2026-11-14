@@ -1,0 +1,43 @@
+{
+  "name": "@tc96/auth-forms",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "tc96": {
+    "family": "auth",
+    "kind": "client",
+    "platform": {
+      ".": "browser"
+    },
+    "forbidden": [
+      "@tc96/ui",
+      "@base-ui/react",
+      "lucide-react"
+    ]
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "bun test"
+  },
+  "dependencies": {
+    "@tc96/auth-actions": "workspace:*",
+    "@tc96/auth-hooks": "workspace:*",
+    "@tc96/auth-schemas": "workspace:*",
+    "react": "19.3.1"
+  },
+  "devDependencies": {
+    "@tc96/config": "workspace:*",
+    "@tc96/package-checks": "workspace:*",
+    "@tc96/test-kit": "workspace:*",
+    "@testing-library/react": "16.3.3",
+    "@testing-library/user-event": "14.6.8",
+    "@types/bun": "1.4.4",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "react-dom": "19.3.1",
+    "typescript": "7.0.2"
+  }
+}

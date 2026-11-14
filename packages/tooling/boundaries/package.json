@@ -1,0 +1,22 @@
+{
+  "name": "@tc96/boundaries",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "tc96": {
+    "family": null,
+    "kind": "runner"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "bun test"
+  },
+  "dependencies": {
+    "@tc96/package-checks": "workspace:*"
+  },
+  "devDependencies": {
+    "@tc96/config": "workspace:*",
+    "@types/bun": "1.4.4",
+    "typescript": "7.0.2"
+  }
+}

@@ -1,0 +1,67 @@
+# @tc96/auth-api
+
+The HTTP side of auth in the auth family (ADR-0003): `authPlugin(auth)` puts the [Better Auth](https://better-auth.com) instance built by `@tc96/auth-config` inside an [Elysia](https://elysiajs.com) app. It serves Better Auth's handler on `/api/auth/*` and adds an `auth` macro: a route with `{ auth: true }` receives `user` and `session`, or answers 401 in Problem Details (RFC 9457) without running its handler.
+
+It imports only `@tc96/auth-config` from the family, and only as a type (`Auth`): the instance comes in as an argument. One entry, `.`.
+
+Dependencies: `elysia 1.4.30`, `better-auth 1.7.14` and `zod 4.6.7`, at the versions the whole repository pins, one hoisted copy each (the bundle imports `zod` at runtime for `unauthorizedProblemSchema`).
+
+## Usage
+
+`.use` the plugin in the app, after the app's own `onError`, and in every module that declares a route with `{ auth: true }`:
+
+```ts
+// apps/api/src/app.ts
+import type { Auth } from '@tc96/auth-config'
+import { authPlugin, unauthorizedProblemSchema } from '@tc96/auth-api'
+import { Elysia } from 'elysia'
+import { z } from 'zod'
+
+export const createApiApp = ({ auth }: { auth: Auth }) =>
+  new Elysia()
+    .onError(/* the app's own 404, 422 and 500 */)
+    .use(authPlugin(auth))
+    .get('/me', ({ user }) => ({ id: Number(user.id), email: user.email }), {
+      auth: true,
+      response: { 200: z.object({ id: z.number(), email: z.string() }), 401: unauthorizedProblemSchema },
+    })
+```
+
+| Export | |
+| --- | --- |
+| `authPlugin(auth)` | The Elysia plugin, named `'better-auth'`: `ALL /api/auth/*` to `auth.handler`, and the `auth` macro. |
+| `PROBLEM_CONTENT_TYPE` | `'application/problem+json'`. |
+| `unauthorizedProblem()` | `{ type: 'about:blank', title: 'Unauthorized', status: 401 }`, the body of the macro's 401. |
+| `unauthorizedProblemSchema` | Its zod 4 schema, for `response: { 401: unauthorizedProblemSchema }`, so the 401 is typed in the route, the OpenAPI document and the Eden client. Elysia 1.4 takes zod through Standard Schema. |
+
+Without a valid session cookie, a route with `{ auth: true }` answers:
+
+```http
+HTTP/1.1 401 Unauthorized
+content-type: application/problem+json
+
+{"type":"about:blank","title":"Unauthorized","status":401}
+```
+
+## Decisions
+
+- **The handler takes `/api/auth/*`, not `.mount`.** A `.mount(auth.handler)` without a path claims `/*`, and every route the app does not declare would get Better Auth's 404 instead of the app's own. A mount with a path strips that path, and Better Auth no longer finds its `basePath` (`/api/auth`). `.all('/api/auth/*', ({ request }) => auth.handler(request), { parse: 'none' })` keeps the full URL and leaves the body unread for Better Auth; `detail: { hide: true }` keeps it out of the app's OpenAPI document (Better Auth documents its own routes).
+- **A macro, not a global guard.** A route opts in with `{ auth: true }`, so public and private routes share a module. The macro's `resolve` calls `auth.api.getSession({ headers })` once per request and returns `{ user, session }`; without a session it returns `status(401, unauthorizedProblem())`, and Elysia skips the handler. It sets `content-type` itself, because a `resolve` that answers skips the app's `onAfterHandle`.
+- **Idempotent by name.** The plugin is named `'better-auth'`, so `.use(authPlugin(auth))` in the app and in each module registers one handler and one macro. A module with a `prefix` would mount its own `/<prefix>/api/auth/*`: use the plugin in modules without a prefix, as the routes of the app do, or declare the prefix on the routes (the macro itself works under a prefix; `test/auth-plugin.test.ts` pins both). The plugin has no `seed`, so Elysia dedups it by name alone: a second `.use(authPlugin(otherAuth))` in the same app is ignored, so use one `Auth` per app.
+- **No `WWW-Authenticate` on the 401** (a waiver of HTTP-STATUS-10). The session is a cookie, and no IANA authentication scheme fits it; `Basic` or `Bearer` would be wrong, and `Basic` makes browsers open a login dialog. The 401 test asserts the header is absent, so the choice is pinned, not accidental.
+- **Ids are strings.** Better Auth answers every id as a string: `user.id` is `'1'` for the `users` row `1`, and `session.userId` too. A core function takes it back with `Number(user.id)`; see `@tc96/auth-config` for `session.activeOrganizationId`.
+- **Problem Details, without a dependency.** The 401 body is RFC 9457 with no `detail`, so nothing about the cookie leaks. The package carries its own `unauthorizedProblem` and does not depend on the consumer's error module; the app keeps its own `onError` for its 404, 422 and 500.
+
+## Development
+
+A source workspace with no build: its `exports` and those of `@tc96/auth-config` point at the TypeScript source, and the api bundles it (`bun build --target bun`).
+
+```bash
+bun test              # the plugin over PGlite through app.handle, entry purity and the bundle
+bun run typecheck
+```
+
+The tests build on the test database of `@tc96/database` (`createTestDb()` of `@tc96/database/testing`: PGlite in memory built from the real migrations of `drizzle/`), and `createTestAuth(db)` in `test/test-auth.ts` (`createAuth` with fixed options, so no test reads an env file):
+
+- `test/auth-plugin.test.ts`: sign-up (200, an `HttpOnly` `better-auth.session_token` cookie, the `users` row `1`), sign-in (200) and the wrong password (Better Auth's 401); the plugin used in two modules mounts one handler; `GET /private` with `{ auth: true }` answers 200 with `user.id` as a string and the `session`, and 401 `application/problem+json` without a cookie or with a forged one, without `WWW-Authenticate` and without running the handler, typed for Eden; under a module `prefix` the handler is mounted again at `/<prefix>/api/auth/*` and the macro still answers 401; `GET /nope` answers the app's 404, not Better Auth's.
+- `test/entries.test.ts` pins the imports of the source and of the bundle (`elysia` and `zod` only), and the public export list (`authPlugin`, `PROBLEM_CONTENT_TYPE`, `unauthorizedProblem`, `unauthorizedProblemSchema`).

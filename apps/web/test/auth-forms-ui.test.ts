@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, mock, spyOn, test } from 'bun:test'
-import type { AuthFeedbackToast } from '@tc96/core-auth-actions'
-import type { AuthFormsUi } from '@tc96/core-auth-forms'
+import type { AuthFeedbackToast } from '@tc96/auth-actions'
+import type { AuthFormsUi } from '@tc96/auth-forms'
 import { Button } from '@tc96/ui/button'
 import { Field, FieldError, FieldLabel } from '@tc96/ui/field'
 import { Form } from '@tc96/ui/form'
