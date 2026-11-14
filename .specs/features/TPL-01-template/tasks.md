@@ -91,73 +91,73 @@ Ordem de construção das ondas 1 a 5 da seção 7 de `.specs/TEMPLATE.md`, para
 
 ### Fase 3 · Onda 3 · Toolkit Bun e fronteiras
 
-- [ ] T19 [AC-9] Criar `bunfig.toml` com `[fmt]` (aspas simples, sem ponto e vírgula, largura 120, ignorando `**/*.md`, `**/*.json`, `**/*.yml`, `**/drizzle/**` e `**/routeTree.gen.ts`) e a parte manual de `[lint]` (`ignorePatterns` copiados de `vite.config.ts` antes de ele sair, e `[lint.rules]`); trocar `format` e `format:check` por `bun fmt` e `bun fmt --check` — `bunfig.toml` (novo), `package.json` (raiz), `vite.config.ts` (lido antes de sair)
+- [x] T19 [AC-9] Criar `bunfig.toml` com `[fmt]` (aspas simples, sem ponto e vírgula, largura 120, ignorando `**/*.md`, `**/*.json`, `**/*.yml`, `**/drizzle/**` e `**/routeTree.gen.ts`) e a parte manual de `[lint]` (`ignorePatterns` copiados de `vite.config.ts` antes de ele sair, e `[lint.rules]`); trocar `format` e `format:check` por `bun fmt` e `bun fmt --check` — `bunfig.toml` (novo), `package.json` (raiz), `vite.config.ts` (lido antes de sair)
   - Depends on: T18 (proposed)
   - (o implementador copia as chaves de `tc96-core:bunfig.toml`)` e `[lint.rules]`, citados em `tc96-core:bunfig.toml:9-14` e `:24-31` e não lidos pelo redator? — decides: implementador, que os copia]
   - Done when: `bun fmt --check` passa no repositório inteiro.
 
-- [ ] T20 [AC-9] Tirar o Vite+ da raiz: `vite-plus` e o alias `vite` para `@voidzero-dev/vite-plus-core` no `catalog`, o `vite.config.ts`, `vite` e `vite-plus` de `devDependencies`, os `vp` dos scripts da raiz, e `vite-plus` e `vp` de `apps/admin` — `package.json` (raiz), `vite.config.ts`, `apps/admin/package.json`
+- [x] T20 [AC-9] Tirar o Vite+ da raiz: `vite-plus` e o alias `vite` para `@voidzero-dev/vite-plus-core` no `catalog`, o `vite.config.ts`, `vite` e `vite-plus` de `devDependencies`, os `vp` dos scripts da raiz, e `vite-plus` e `vp` de `apps/admin` — `package.json` (raiz), `vite.config.ts`, `apps/admin/package.json`
   - Depends on: T19 (proposed)
   - Done when: nenhum arquivo versionado importa ou declara `vite-plus`, `vp` ou `@voidzero-dev/*`, e a raiz não tem `vite.config.*`.
 
-- [ ] T21 [AC-9] Pôr admin e web no `vite` original, sob o Bun: admin com `bun --bun vite dev --port 4000` e `bun --bun vite build`; web com `astro dev`, `astro build` e `astro preview` sob `bun --bun`; `catalog` da raiz só com `vite`, e `overrides.vite: catalog:` — `apps/admin/package.json`, `apps/web/package.json`, `package.json` (raiz)
+- [x] T21 [AC-9] Pôr admin e web no `vite` original, sob o Bun: admin com `bun --bun vite dev --port 4000` e `bun --bun vite build`; web com `astro dev`, `astro build` e `astro preview` sob `bun --bun`; `catalog` da raiz só com `vite`, e `overrides.vite: catalog:` — `apps/admin/package.json`, `apps/web/package.json`, `package.json` (raiz)
   - Depends on: T20 (proposed)
   - (o implementador varre a configuração de admin e web)
   - Done when: `bun run build:admin` e `bun run build:web` constroem, e admin (porta 4000) e web (porta 3000) sobem em `dev` e respondem.
 
-- [ ] T22 [AC-6] Criar `@tc96/package-checks` (kit, privado, fonte TypeScript sem `dist/`) com o leitor do manifesto `tc96`, o scan de imports e o scan de plataforma; adicionar `packages/tooling/*` aos `workspaces` da raiz — `packages/tooling/package-checks`, `package.json` (raiz)
+- [x] T22 [AC-6] Criar `@tc96/package-checks` (kit, privado, fonte TypeScript sem `dist/`) com o leitor do manifesto `tc96`, o scan de imports e o scan de plataforma; adicionar `packages/tooling/*` aos `workspaces` da raiz — `packages/tooling/package-checks`, `package.json` (raiz)
   - Depends on: T21 (proposed)
   - Done when: um teste do próprio pacote mostra que o leitor recusa um manifesto com `kind` fora dos nove valores.
 
-- [ ] T23 [P] [AC-8] Criar `@tc96/test-kit` (kit, privado, sem `dist/`) com as entradas `./pglite` (`createPgliteDb`), `./happy-dom` e `./testing-library`, com as versões fixadas da spec — `packages/tooling/test-kit`
+- [x] T23 [P] [AC-8] Criar `@tc96/test-kit` (kit, privado, sem `dist/`) com as entradas `./pglite` (`createPgliteDb`), `./happy-dom` e `./testing-library`, com as versões fixadas da spec — `packages/tooling/test-kit`
   - Depends on: T21 (proposed)
   - Done when: um teste do próprio kit aplica migrations em PGlite e responde a uma consulta, e as três entradas resolvem para o fonte.
 
-- [ ] T24 [AC-8] Criar `checkEntries(spec)` em `@tc96/package-checks`, com as asserções da spec (imports relativos, `values` e `types`, leitura do fonte, `Bun.build` pelo alvo da plataforma com `publicApi` exata, B9 por entrada) e as recusas de fixture da origem — `packages/tooling/package-checks/src`
+- [x] T24 [AC-8] Criar `checkEntries(spec)` em `@tc96/package-checks`, com as asserções da spec (imports relativos, `values` e `types`, leitura do fonte, `Bun.build` pelo alvo da plataforma com `publicApi` exata, B9 por entrada) e as recusas de fixture da origem — `packages/tooling/package-checks/src`
   - Depends on: T22 (proposed)
   - Done when: cada recusa de fixture falha como esperado, e a entrada construída exporta exatamente `publicApi`.
 
-- [ ] T25 [AC-6] Criar `@tc96/boundaries` (runner, privado) com a CLI `bun packages/tooling/boundaries/src/cli.ts`, que lê os manifestos, lista cada violação e sai com 1 se houver, e a checagem B1 — `packages/tooling/boundaries` (`package.json`, `src/cli.ts`)
+- [x] T25 [AC-6] Criar `@tc96/boundaries` (runner, privado) com a CLI `bun packages/tooling/boundaries/src/cli.ts`, que lê os manifestos, lista cada violação e sai com 1 se houver, e a checagem B1 — `packages/tooling/boundaries` (`package.json`, `src/cli.ts`)
   - Depends on: T22 (proposed)
   - Done when: fixtures de manifesto sem `kind`, sem `family` explícito, com `kind` fora dos nove valores, ou com entrada de `exports` sem `platform`, falham com `<caminho do package.json>: <o que falta> (<regra>)`.
 
-- [ ] T26 [AC-6] Declarar o campo `tc96` em todo workspace, com os nove kinds e as famílias da tabela da spec, e `ui` para `@tc96/ui` (`browser`) e `@tc96/utils` (`isomorphic`) (decisão 2), e fazer o B1 passar sobre os manifestos reais — `package.json` de `apps/*`, `packages/core/users`, `packages/infra/*`, `packages/auth/*`, `packages/config`, `packages/tooling/*`, `packages/ui`, `packages/utils`
+- [x] T26 [AC-6] Declarar o campo `tc96` em todo workspace, com os nove kinds e as famílias da tabela da spec, e `ui` para `@tc96/ui` (`browser`) e `@tc96/utils` (`isomorphic`) (decisão 2), e fazer o B1 passar sobre os manifestos reais — `package.json` de `apps/*`, `packages/core/users`, `packages/infra/*`, `packages/auth/*`, `packages/config`, `packages/tooling/*`, `packages/ui`, `packages/utils`
   - Depends on: T25 (proposed)
   - Done when: o B1 passa sobre o repositório real, e `contract`, `sdk` e `client` têm `platform` com uma chave por entrada de `exports`.
 
-- [ ] T27 [AC-7] Checar a matriz (B2) com os nove kinds, incluindo as três regras que o `vite.config.ts` da raiz impunha (infra não importa domínio; infra não importa `sdk` nem `client`; nenhum pacote importa `app`), e B5 (sdk e client), B6 (família), B7 (kit e runner) e B8 (runner) — `packages/tooling/boundaries/src`
+- [x] T27 [AC-7] Checar a matriz (B2) com os nove kinds, incluindo as três regras que o `vite.config.ts` da raiz impunha (infra não importa domínio; infra não importa `sdk` nem `client`; nenhum pacote importa `app`), e B5 (sdk e client), B6 (família), B7 (kit e runner) e B8 (runner) — `packages/tooling/boundaries/src`
   - Depends on: T26 (proposed)
   - Done when: uma fixture por regra falha, e o repositório real passa.
 
-- [ ] T28 [AC-3, AC-7] Checar B3 (import declarado; `import type` aceita `devDependencies`), B4 (grafo acíclico) e B14 (dependência declarada em `packages/auth/*` que nenhum `src/**` usa) — `packages/tooling/boundaries/src`
+- [x] T28 [AC-3, AC-7] Checar B3 (import declarado; `import type` aceita `devDependencies`), B4 (grafo acíclico) e B14 (dependência declarada em `packages/auth/*` que nenhum `src/**` usa) — `packages/tooling/boundaries/src`
   - Depends on: T27 (proposed)
   - Done when: fixture de `hooks` com `@tc96/auth-schemas` declarado e sem uso falha em B14, e fixture de ciclo falha em B4.
 
-- [ ] T29 [AC-7] Checar B9 (plataforma por entrada, pela tabela da spec) e B11 (`tc96.forbidden`, só em `src/**`) — `packages/tooling/boundaries/src`
+- [x] T29 [AC-7] Checar B9 (plataforma por entrada, pela tabela da spec) e B11 (`tc96.forbidden`, só em `src/**`) — `packages/tooling/boundaries/src`
   - Depends on: T27 (proposed)
   - Done when: fixtures de `node:*` em entrada `browser`, de `window` em entrada `server` e de `forms` importando `@tc96/ui/button` falham.
 
-- [ ] T30 [AC-7] Checar B12 (raiz sem Vite+, com o `vite` original permitido em `catalog` e `overrides`) e B13 (`bunfig.toml [lint]` igual ao gerado), e o `--write-lint`, que reescreve só a região entre `# BEGIN generated by @tc96/boundaries (--write-lint)` e `# END generated` e sai com 1 sem escrever se o manifesto for inválido — `packages/tooling/boundaries/src`, `bunfig.toml`
+- [x] T30 [AC-7] Checar B12 (raiz sem Vite+, com o `vite` original permitido em `catalog` e `overrides`) e B13 (`bunfig.toml [lint]` igual ao gerado), e o `--write-lint`, que reescreve só a região entre `# BEGIN generated by @tc96/boundaries (--write-lint)` e `# END generated` e sai com 1 sem escrever se o manifesto for inválido — `packages/tooling/boundaries/src`, `bunfig.toml`
   - Depends on: T20, T26 (proposed)
   - Done when: `[lint]` editado à mão faz o teste falhar, e `--write-lint` mexe só na região gerada.
 
-- [ ] T31 [AC-7] Checar as regras sem número: todo `package.json` em `apps/` e `packages/` está em `workspaces`; dois arquivos de `test/` com o mesmo conteúdo falham; o `bunfig.toml` da raiz não tem `[test] preload`; e um workspace sem entrada `browser` não tem preload de DOM — `packages/tooling/boundaries/src`, `packages/tooling/boundaries/test`
+- [x] T31 [AC-7] Checar as regras sem número: todo `package.json` em `apps/` e `packages/` está em `workspaces`; dois arquivos de `test/` com o mesmo conteúdo falham; o `bunfig.toml` da raiz não tem `[test] preload`; e um workspace sem entrada `browser` não tem preload de DOM — `packages/tooling/boundaries/src`, `packages/tooling/boundaries/test`
   - Depends on: T26 (proposed)
   - Done when: uma fixture de cada regra falha, e o repositório real passa.
 
-- [ ] T32 [AC-2, AC-8] Trocar os seis `test/entries.test.ts` por uma chamada de `checkEntries` cada, com a lista pública fixa por entrada (`actions`: as dez de `.` e as três de `./server`; as dos outros cinco vêm da origem) — `packages/auth/{schemas,config,api,actions,hooks,forms}/test/entries.test.ts`
+- [x] T32 [AC-2, AC-8] Trocar os seis `test/entries.test.ts` por uma chamada de `checkEntries` cada, com a lista pública fixa por entrada (`actions`: as dez de `.` e as três de `./server`; as dos outros cinco vêm da origem) — `packages/auth/{schemas,config,api,actions,hooks,forms}/test/entries.test.ts`
   - Depends on: T24, T4 (proposed)
   - Done when: cada `entries.test.ts` é uma chamada de `checkEntries`, e as listas de `publicApi` estão fixas.
 
-- [ ] T33 [AC-8] Pôr `document` em `hooks` e `forms` pelo preload do kit: `bunfig.toml` com `[test] preload` para `@tc96/test-kit` (o caminho relativo de `node_modules` é o plano B, se o nome do pacote não alcançar o preload no Bun 1.4.4), e `@tc96/test-kit` em `devDependencies` — `packages/auth/hooks/bunfig.toml`, `packages/auth/forms/bunfig.toml`, `packages/auth/{hooks,forms}/package.json`
+- [x] T33 [AC-8] Pôr `document` em `hooks` e `forms` pelo preload do kit: `bunfig.toml` com `[test] preload` para `@tc96/test-kit` (o caminho relativo de `node_modules` é o plano B, se o nome do pacote não alcançar o preload no Bun 1.4.4), e `@tc96/test-kit` em `devDependencies` — `packages/auth/hooks/bunfig.toml`, `packages/auth/forms/bunfig.toml`, `packages/auth/{hooks,forms}/package.json`
   - Depends on: T23, T4 (proposed)
   - Done when: os testes de `hooks` e `forms` leem `document`, e os pacotes sem DOM seguem sem preload e sem `happy-dom`.
 
-- [ ] T34 [AC-9] Ajustar os scripts da raiz: `test` roda `bun test` fora de `packages/tooling/*`; `test:tooling` só nele, com o teste do boundaries sobre o repositório real; `check` roda `format:check`, `typecheck`, `test` e `test:tooling`; `lint` sai; `lint:generate` roda `bun packages/tooling/boundaries/src/cli.ts --write-lint` — `package.json` (raiz)
+- [x] T34 [AC-9] Ajustar os scripts da raiz: `test` roda `bun test` fora de `packages/tooling/*`; `test:tooling` só nele, com o teste do boundaries sobre o repositório real; `check` roda `format:check`, `typecheck`, `test` e `test:tooling`; `lint` sai; `lint:generate` roda `bun packages/tooling/boundaries/src/cli.ts --write-lint` — `package.json` (raiz)
   - Depends on: T28, T29, T30, T31 (proposed)
   - Done when: `bun run check` roda os quatro passos e termina com código zero.
 
-- [ ] T35 [—] Fechar a fase 3: `bun run check` verde, `build:admin` e `build:web` construindo, revisão por `backend-review`, commit — toda a fase 3
+- [x] T35 [—] Fechar a fase 3: `bun run check` verde, `build:admin` e `build:web` construindo, revisão por `backend-review`, commit — toda a fase 3
   - Depends on: T32, T33, T34 (proposed)
   - Done when: `bun run check` termina com código zero, admin e web constroem e sobem, a revisão aprova e o commit está feito.
 
@@ -278,3 +278,10 @@ Fora desta lista, por decisão já tomada e por ato do dono: ligar a opção "Te
 
 - Teste estrutural em `@tc96/database`: toda tabela com `updated_at` tem `onUpdateFn` (o `$onUpdate` não aparece no snapshot); a lista de colunas de cada uma das seis tabelas de auth fica fixa (o que os 21 testes da fábrica guardavam; `invitations` e as colunas OAuth de `accounts` não são exercitadas em runtime); apagar um usuário apaga sessões, contas e membros, e apagar uma organização deixa `active_organization_id` nulo.
 - Regra de tipos: um `sdk` pode importar `infra` só como tipo (`import type`), declarado em `devDependencies`; o runner de fronteiras (T30) trata assim, e a ADR-0007 registra.
+
+### Notas da revisão da fase 3 (2026-11-14)
+
+- O runner resolve imports relativos (sair do workspace é violação) e aplica a matriz, as declarações e MONO-02 também a `test/**`.
+- Exceção aceita pelo planejador: um teste de um `sdk` pode importar `infra` em runtime (declarado em `devDependencies`) para montar o banco que injeta (`createTestDb`), como fazem os testes de `@tc96/auth-config` e `@tc96/auth-api`.
+- O B12 (sem Vite+) vale em todo workspace, não só na raiz.
+- Limite conhecido: `@tc96/ui` não tem `platform`, porque os `exports` dele são curingas; `.astro` e arquivos de configuração não são lidos (README do runner).
