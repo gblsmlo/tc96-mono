@@ -750,7 +750,7 @@
 
     "@tc96/config": ["@tc96/config@workspace:packages/config"],
 
-    "@tc96/core-auth-actions": ["@tc96/core-auth-actions@./vendor/tc96-core/tc96-core-auth-actions-0.1.0.tgz", { "dependencies": { "@tc96/core-auth-schemas": "0.1.0" } }, "sha512-CkrVVIErQZMKBCG68LY0OH7dG+/lS25XXWGrWp6ibE8U6Ji8UE8IyL/4uASuDoiD/bjMSRCFYOTTXEBf3BOxaA=="],
+    "@tc96/core-auth-actions": ["@tc96/core-auth-actions@./vendor/tc96-core/tc96-core-auth-actions-0.1.0.tgz", { "dependencies": { "@tc96/core-auth-schemas": "0.1.0" } }, "sha512-m7on82oQY5S8lFt/Opn4Rp44EtVxHP4CCs2c4TRVWk0TTM0V8OeY7NUkJH5Yb8rq17oYppm3PxJjfXU45tslBA=="],
 
     "@tc96/core-auth-api": ["@tc96/core-auth-api@./vendor/tc96-core/tc96-core-auth-api-0.1.0.tgz", { "dependencies": { "@tc96/core-auth-config": "0.1.0" }, "peerDependencies": { "better-auth": "^1.7.14", "elysia": "^1.4.30", "zod": "^4.6.7" } }, "sha512-uoA/J1EpgqnZbdqEj1NeCNu3b6B2my96Nm5cepN2PzDkyZ6vf2JTAR/sc25RqlIFD72mYge0+ESns5xIgccpTA=="],
 
@@ -762,7 +762,7 @@
 
     "@tc96/core-auth-schemas": ["@tc96/core-auth-schemas@./vendor/tc96-core/tc96-core-auth-schemas-0.1.0.tgz", { "peerDependencies": { "drizzle-orm": "^0.45.4", "zod": "^4.6.7" } }, "sha512-Wu4QdoPhzs00jLInUZW9uaxb+UncAaNU8FlcwG7jwJ9ZzKRi6IF1vii42SnieDtlZisZ8TNARMqHSZ0G01Am6A=="],
 
-    "@tc96/core-server": ["@tc96/core-server@../../vendor/tc96-core/tc96-core-server-0.1.0.tgz", { "dependencies": { "@tc96/core-auth-api": "0.1.0", "@tc96/core-auth-config": "0.1.0" }, "peerDependencies": { "better-auth": "^1.7.14", "drizzle-orm": "^0.45.4", "elysia": "^1.4.30", "zod": "^4.6.7" } }, "sha512-4JaSZPfSlR+9wSOD5UJGo5FXorw0aRRyUgl9r5LzcwCXzNXLlVdUJkXjNh5iZPzAr7bf4yh1XpFWsM+UdRAB6w=="],
+    "@tc96/core-server": ["@tc96/core-server@../../vendor/tc96-core/tc96-core-server-0.1.0.tgz", { "dependencies": { "@tc96/core-auth-api": "0.1.0", "@tc96/core-auth-config": "0.1.0" }, "peerDependencies": { "better-auth": "^1.7.14", "drizzle-orm": "^0.45.4", "elysia": "^1.4.30", "zod": "^4.6.7" } }, "sha512-+8O6FuLm0uJfupfzm9evp2HDKHo9RFmf7BU0ZLhBmAC4RzlMS9rNjpOSfWWu8Ipu7kokl8/gEP0dN/oYGcoKEw=="],
 
     "@tc96/database": ["@tc96/database@workspace:packages/infra/database"],
 

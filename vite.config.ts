@@ -48,15 +48,15 @@ export default defineConfig({
                 },
                 {
                   group: [
-                    '@tc96/core',
-                    '@tc96/core/**',
+                    '@tc96/core-server',
+                    '@tc96/core-server/**',
                     '@tc96/core-auth-config',
                     '@tc96/core-auth-config/**',
                     '@tc96/core-auth-api',
                     '@tc96/core-auth-api/**',
                   ],
                   message:
-                    'packages/infra may use only @tc96/core-auth-schemas/tables, the drizzle-only library of the auth family: never the server umbrella @tc96/core nor its members.',
+                    'packages/infra may use only @tc96/core-auth-schemas/tables, the drizzle-only library of the auth family: never the server facade @tc96/core-server nor its members.',
                 },
               ],
             },

@@ -1,6 +1,6 @@
 # vendor/tc96-core
 
-Os sete tarballs da família de auth do [tc96-core](https://github.com/gblsmlo/tc96-core), todos na versão `0.1.0` (a família anda em lockstep, com a fachada `@tc96/core-server`), empacotados do commit `31b4549` (branch `feat/core-architecture`, onda 4 da CORE-04: a fachada renomeada de `@tc96/core` para `@tc96/core-server`, a entrada `./server` de `actions` e cada entrada compilada para a sua plataforma); nenhum tem tag ainda, porque a tag `core-auth-v0.1.0` só existirá na primeira release:
+Os sete tarballs da família de auth do [tc96-core](https://github.com/gblsmlo/tc96-core), todos na versão `0.1.0` (a família anda em lockstep, com a fachada `@tc96/core-server`), empacotados do commit `beb1001` (branch `feat/core-architecture`, onda 4 da CORE-04: a fachada renomeada de `@tc96/core` para `@tc96/core-server`, a entrada `./server` de `actions` e cada entrada compilada para a sua plataforma); nenhum tem tag ainda, porque a tag `core-auth-v0.1.0` só existirá na primeira release:
 
 | Tarball | Pacote | Quem usa |
 | --- | --- | --- |
