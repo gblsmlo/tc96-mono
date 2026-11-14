@@ -1,0 +1,38 @@
+{
+  "name": "@tc96/auth-hooks",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "tc96": {
+    "family": "auth",
+    "kind": "client",
+    "platform": {
+      ".": "browser"
+    }
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "bun test"
+  },
+  "dependencies": {
+    "@tanstack/react-form": "1.33.5",
+    "@tc96/auth-actions": "workspace:*",
+    "better-auth": "1.7.14",
+    "react": "19.3.1"
+  },
+  "devDependencies": {
+    "@tc96/config": "workspace:*",
+    "@tc96/package-checks": "workspace:*",
+    "@tc96/test-kit": "workspace:*",
+    "@testing-library/react": "16.3.3",
+    "@testing-library/user-event": "14.6.8",
+    "@types/bun": "1.4.4",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "react-dom": "19.3.1",
+    "typescript": "7.0.2"
+  }
+}

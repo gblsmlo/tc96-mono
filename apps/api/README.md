@@ -8,7 +8,7 @@ Os pacotes de domínio atrás de HTTP. Hoje, o CRUD de usuários e a autenticaç
 src/
   index.ts                raiz de composição: lê o env, abre o banco com createDb, cria o auth com createAuth, injeta
   app.ts                  createApiApp({ db, auth }): erros, health, auth, módulos; export type App
-  env.ts                  DATABASE_URL, PORT e o authEnv do @tc96/core-auth-config (BETTER_AUTH_SECRET, BETTER_AUTH_URL, WEB_URL), validados no boot
+  env.ts                  DATABASE_URL, PORT e o authEnv do @tc96/auth-config (BETTER_AUTH_SECRET, BETTER_AUTH_URL, WEB_URL), validados no boot
   modules/
     me/
       index.ts            GET /me: o usuário da sessão, lido de users
@@ -21,7 +21,7 @@ src/
 test/
   users.test.ts           o app inteiro em processo, sobre o createTestDb do @tc96/database, chamado por Eden
   auth.test.ts            cadastro, login, /me e o 401
-  test-auth.ts            createTestAuth(db): o createAuth do @tc96/core-auth-config com o schema e opções fixas, sem ler o .env
+  test-auth.ts            createTestAuth(db): o createAuth do @tc96/auth-config com o schema e opções fixas, sem ler o .env
   build.test.ts           o build gera o dist/index.js que o start e o Dockerfile rodam
 ```
 
@@ -50,7 +50,7 @@ Toda falha sai como Problem Details (`application/problem+json`), menos as de `/
 
 ## Autenticação
 
-O Better Auth vem do tc96-core: o `index.ts` cria a instância com `createAuth(db, { schema, secret, baseURL, trustedOrigins })` do `@tc96/core-auth-config`, e o `authPlugin(auth)` do `@tc96/core-auth-api`, seguindo a [integração do Elysia](https://elysiajs.com/integrations/better-auth), registra o handler e uma macro `auth`. Uma rota protegida declara `auth: true` e recebe `user` e `session`, ou responde 401 em Problem Details (`{ type: 'about:blank', title: 'Unauthorized', status: 401 }`, o `unauthorizedProblem()` do pacote):
+O Better Auth vem da família de auth do repositório (`packages/auth/*`): o `index.ts` cria a instância com `createAuth(db, { schema, secret, baseURL, trustedOrigins })` do `@tc96/auth-config`, e o `authPlugin(auth)` do `@tc96/auth-api`, seguindo a [integração do Elysia](https://elysiajs.com/integrations/better-auth), registra o handler e uma macro `auth`. Uma rota protegida declara `auth: true` e recebe `user` e `session`, ou responde 401 em Problem Details (`{ type: 'about:blank', title: 'Unauthorized', status: 401 }`, o `unauthorizedProblem()` do pacote):
 
 ```ts
 .get('/me', ({ user }) => ..., { auth: true, response: { 200: ..., 401: problemSchema } })

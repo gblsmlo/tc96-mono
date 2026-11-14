@@ -10,7 +10,7 @@ export default defineConfig({
     singleQuote: true,
     semi: false,
     printWidth: 120,
-    ignorePatterns: ['**/*.md', '**/*.json', '**/*.yml', '**/drizzle/**', '**/routeTree.gen.ts'],
+    ignorePatterns: ['**/*.md', '**/*.json', '**/*.yml', '**/drizzle/**', '**/routeTree.gen.ts', '**/.test-output/**'],
   },
   lint: {
     ignorePatterns: [
@@ -20,6 +20,7 @@ export default defineConfig({
       '**/dist/**',
       '**/.output/**',
       '**/.tanstack/**',
+      '**/.test-output/**',
     ],
     jsPlugins: [{ name: 'vite-plus', specifier: 'vite-plus/oxlint-plugin' }],
     rules: { 'vite-plus/prefer-vite-plus-imports': 'error' },
@@ -48,15 +49,19 @@ export default defineConfig({
                 },
                 {
                   group: [
-                    '@tc96/core-server',
-                    '@tc96/core-server/**',
-                    '@tc96/core-auth-config',
-                    '@tc96/core-auth-config/**',
-                    '@tc96/core-auth-api',
-                    '@tc96/core-auth-api/**',
+                    '@tc96/auth-config',
+                    '@tc96/auth-config/**',
+                    '@tc96/auth-api',
+                    '@tc96/auth-api/**',
+                    '@tc96/auth-actions',
+                    '@tc96/auth-actions/**',
+                    '@tc96/auth-hooks',
+                    '@tc96/auth-hooks/**',
+                    '@tc96/auth-forms',
+                    '@tc96/auth-forms/**',
                   ],
                   message:
-                    'packages/infra may use only @tc96/core-auth-schemas/tables, the drizzle-only library of the auth family: never the server facade @tc96/core-server nor its members.',
+                    'packages/infra may use only @tc96/auth-schemas/tables, the drizzle-only entry of the auth family: never its sdk (@tc96/auth-config, @tc96/auth-api) nor its clients (@tc96/auth-actions, -hooks, -forms).',
                 },
               ],
             },

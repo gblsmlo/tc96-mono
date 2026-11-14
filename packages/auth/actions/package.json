@@ -1,0 +1,32 @@
+{
+  "name": "@tc96/auth-actions",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./server": "./src/server.ts"
+  },
+  "tc96": {
+    "family": "auth",
+    "kind": "client",
+    "platform": {
+      ".": "browser",
+      "./server": "server"
+    }
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "bun test"
+  },
+  "dependencies": {
+    "@tc96/auth-schemas": "workspace:*"
+  },
+  "devDependencies": {
+    "@tc96/config": "workspace:*",
+    "@tc96/package-checks": "workspace:*",
+    "@types/bun": "1.4.4",
+    "better-auth": "1.7.14",
+    "typescript": "7.0.2"
+  }
+}

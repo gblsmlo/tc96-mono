@@ -1,4 +1,4 @@
-import type { AuthFormsUi } from '@tc96/core-auth-forms'
+import type { AuthFormsUi } from '@tc96/auth-forms'
 import { Button } from '@tc96/ui/button'
 import { Field, FieldError, FieldLabel } from '@tc96/ui/field'
 import { Form } from '@tc96/ui/form'

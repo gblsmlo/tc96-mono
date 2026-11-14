@@ -15,7 +15,8 @@
   },
   "dependencies": {
     "@elysiajs/cors": "^1.4.2",
-    "@tc96/core-server": "file:../../vendor/tc96-core/tc96-core-server-0.1.0.tgz",
+    "@tc96/auth-api": "workspace:*",
+    "@tc96/auth-config": "workspace:*",
     "@tc96/database": "workspace:*",
     "@tc96/env": "workspace:*",
     "@tc96/observability": "workspace:*",

@@ -1,0 +1,82 @@
+import { checkEntries } from '@tc96/package-checks'
+import { join } from 'node:path'
+
+/**
+ * The static invariant of ADR-0003 for `actions`, per entry (CORE-04, decision 5): the source imports its own files by
+ * a relative path, and only types from elsewhere: `better-auth` (and its subpaths) and
+ * `@tc96/auth-schemas/validators`, both as `import type`. The Better Auth client comes in as an argument, so no
+ * library reaches either bundle. `.` runs in the browser (fetch, URL and window); `./server` in the server of an app
+ * that proxies `/api/auth/*` (fetch, Request and Response). No React, no other package of the family, nothing else.
+ */
+const types = ['better-auth', 'better-auth/*', '@tc96/auth-schemas/validators']
+
+checkEntries({
+  root: join(import.meta.dir, '..'),
+  entries: {
+    '.': {
+      types,
+      // The public API of the browser entry, as the README documents it (runtime values only): a new export lands
+      // here on purpose. The proxy and the session read moved to `./server`; `loginUrl` is in both.
+      publicApi: [
+        'AUTH_ERROR_MESSAGES',
+        'EMAIL_TAKEN_CODE',
+        'authErrorMessage',
+        'authFeedback',
+        'loginUrl',
+        'redirectTo',
+        'signInWithEmail',
+        'signOut',
+        'signOutThroughProxy',
+        'signUpWithEmail',
+      ],
+      bundled: [],
+      refuses: {
+        code: [
+          `import type { SignInInput } from '@tc96/auth-schemas/validators'`,
+          `import type { BetterAuthClientOptions } from 'better-auth'`,
+          `import type { createAuthClient } from 'better-auth/client'`,
+          `export * from './sign-in-with-email'`,
+          `import { authErrorMessage } from './auth-messages'`,
+          `import { signInInput } from '@tc96/auth-schemas/validators'`,
+          `import type { AuthSchema } from '@tc96/auth-schemas/tables'`,
+          `import { createAuthClient } from 'better-auth/react'`,
+          `import type { Auth } from '@tc96/auth-config'`,
+          `import { useState } from 'react'`,
+          `import type { useSignInForm } from '@tc96/auth-hooks'`,
+          `import '../test/fake-auth-client'`,
+          `export * from './../test/fake-auth-client'`,
+          `const lazy = () => import('zod')`,
+        ],
+        offenders: [
+          '@tc96/auth-schemas/validators',
+          'type @tc96/auth-schemas/tables',
+          'better-auth/react',
+          'type @tc96/auth-config',
+          'react',
+          'type @tc96/auth-hooks',
+          './../test/fake-auth-client',
+          '../test/fake-auth-client',
+          'zod',
+        ],
+      },
+    },
+    './server': {
+      types,
+      // The server handlers, as the README documents them: the proxy of `/api/auth/*`, the session read, and the
+      // login URL a server redirects to.
+      publicApi: ['fetchSessionUser', 'loginUrl', 'proxyAuthRequest'],
+      bundled: [],
+      refuses: {
+        code: [
+          `import type { AuthFetch } from './auth-client'`,
+          `export * from './proxy-auth-request'`,
+          `import { useState } from 'react'`,
+          `import { createAuthClient } from 'better-auth/client'`,
+          `import type { Auth } from '@tc96/auth-config'`,
+          `import '../test/fake-auth-client'`,
+        ],
+        offenders: ['react', 'better-auth/client', 'type @tc96/auth-config', '../test/fake-auth-client'],
+      },
+    },
+  },
+})

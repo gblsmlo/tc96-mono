@@ -1,0 +1,36 @@
+{
+  "name": "@tc96/auth-api",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "tc96": {
+    "family": "auth",
+    "kind": "sdk",
+    "platform": {
+      ".": "server"
+    }
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "bun test"
+  },
+  "dependencies": {
+    "@tc96/auth-config": "workspace:*",
+    "better-auth": "1.7.14",
+    "elysia": "1.4.30",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@elysia/eden": "1.4.10",
+    "@tc96/auth-schemas": "workspace:*",
+    "@tc96/auth-testing": "workspace:*",
+    "@tc96/config": "workspace:*",
+    "@tc96/package-checks": "workspace:*",
+    "@types/bun": "1.4.4",
+    "drizzle-orm": "0.45.4",
+    "typescript": "7.0.2"
+  }
+}

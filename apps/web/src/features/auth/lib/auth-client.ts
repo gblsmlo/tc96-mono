@@ -1,4 +1,4 @@
-import { createAuthClient } from '@tc96/core-auth-hooks'
+import { createAuthClient } from '@tc96/auth-hooks'
 
 /**
  * Calls the api's /api/auth/* directly from the browser, with the session cookie. The api must

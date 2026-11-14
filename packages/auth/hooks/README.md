@@ -1,0 +1,90 @@
+# @tc96/auth-hooks
+
+The React hooks of the tc96 auth family (ADR-0003): the sign-in and sign-up form state on [TanStack Form](https://tanstack.com/form), the session, the redirect of a visitor who is already signed in, and the creation of the [Better Auth](https://better-auth.com) React client in one place. It sits between `@tc96/auth-forms` and `@tc96/auth-actions` (`forms → hooks → actions → schemas`).
+
+The hooks never show a toast and never navigate on their own: a form hook calls `onSuccess` or `onError`, and the consumer decides what to tell and where to go. The one exception is `useRedirectSignedIn`, whose purpose is the redirect. For ready-made forms with your UI injected, use `@tc96/auth-forms`, which builds on these hooks.
+
+One entry, `.`: `createAuthClient`, `useSignInForm`, `useSignUpForm`, `useSession` and `useRedirectSignedIn`, with the types `AuthReactClient`, `AuthFormOptions`, `AuthFailure`, `SignInFormApi`, `SignUpFormApi`, `SessionClient` and `SignedInSession`. Its source imports only `react`, `@tanstack/react-form`, `better-auth/react` and `@tc96/auth-actions`. It does not declare `@tc96/auth-schemas`, which nothing in `src` imports (T48 of CORE-04); only the example below uses its validators.
+
+## Dependencies
+
+`react 19.3.1`, `@tanstack/react-form 1.33.5` and `better-auth 1.7.14`, at the versions the whole repository pins, one hoisted copy each.
+
+The examples read `import.meta.env.PUBLIC_*`, Astro's convention (the tc96 web); a TanStack Start (Vite) consumer uses `import.meta.env.VITE_*`.
+
+## The client: `createAuthClient`
+
+`createAuthClient` is Better Auth's own, from `better-auth/react`, re-exported so the app creates its client in one place. `AuthReactClient` is its type; it satisfies `AuthClient` of `@tc96/auth-actions`, so the same client goes to the actions, the hooks and the forms.
+
+```ts
+// features/auth/lib/auth-client.ts
+import { createAuthClient } from '@tc96/auth-hooks'
+
+export const authClient = createAuthClient({ baseURL: import.meta.env.PUBLIC_API_URL })
+```
+
+## Form hooks: `useSignInForm` and `useSignUpForm`
+
+Both take `{ client, onSuccess?, onError? }` (`AuthFormOptions`) and return the TanStack Form API (`SignInFormApi`, `SignUpFormApi`): `form.Field`, `form.Subscribe`, `form.handleSubmit` and the rest. The validation logic is `revalidateLogic()`: put the field validators in `onDynamic`, and the errors show after the first submit and revalidate on change. The values reach the action as typed; the action trims the email (and the name).
+
+```tsx
+import { authFeedback, redirectTo } from '@tc96/auth-actions'
+import { useSignInForm } from '@tc96/auth-hooks'
+import { validateEmail, validateRequiredPassword } from '@tc96/auth-schemas/validators'
+
+function SignIn() {
+  const form = useSignInForm({
+    client: authClient,
+    onSuccess: () => redirectTo(import.meta.env.PUBLIC_ADMIN_URL),
+    onError: (result) => toastManager.add(authFeedback.signIn.failure(result.message)),
+  })
+
+  return (
+    <form
+      noValidate
+      onSubmit={(event) => {
+        event.preventDefault()
+        void form.handleSubmit()
+      }}
+    >
+      <form.Field name="email" validators={{ onDynamic: ({ value }) => validateEmail(value) }}>
+        {(field) => (
+          <input
+            type="email"
+            value={field.state.value}
+            onBlur={field.handleBlur}
+            onChange={(event) => field.handleChange(event.target.value)}
+          />
+        )}
+      </form.Field>
+      {/* password with validateRequiredPassword, the submit button with form.Subscribe on isSubmitting */}
+    </form>
+  )
+}
+```
+
+| Hook | Values | Submit |
+| --- | --- | --- |
+| `useSignInForm({ client, onSuccess, onError })` | `{ email: '', password: '' }` | `signInWithEmail(client, value)`, then `onSuccess()`, or `onError(result)` with the failed `AuthResult` (`{ ok: false, code?, message }`) |
+| `useSignUpForm({ client, onSuccess, onError })` | `{ name: '', email: '', password: '' }` | `signUpWithEmail(client, value)`, then `onSuccess()` or `onError(result)`; an email already registered (`result.field === 'email'`) also lands on the `email` field, in `errorMap.onSubmit`, so `field.state.meta.errors` shows it |
+
+A credential error never throws: it reaches `onError`.
+
+## Session hooks: `useSession` and `useRedirectSignedIn`
+
+| Hook | Usage |
+| --- | --- |
+| `useSession(client)` | `const { data, isPending } = useSession(authClient)`: `client.useSession()`, re-rendering when the session changes |
+| `useRedirectSignedIn(client, url)` | `const holding = useRedirectSignedIn(authClient, import.meta.env.PUBLIC_ADMIN_URL)`: when there is a session, leaves for `url` with `redirectTo` (`window.location.assign`); returns `isPending \|\| Boolean(data)`, so a sign-in page renders nothing (or a spinner) while it is `true` |
+
+```tsx
+function SignInPage() {
+  if (useRedirectSignedIn(authClient, import.meta.env.PUBLIC_ADMIN_URL)) return null
+  return <SignIn />
+}
+```
+
+## Development
+
+- A source workspace with no build: the `exports` of the family point at the TypeScript source, and the apps bundle it.
+- `bun test` runs on happy-dom with two preloads of `@tc96/test-kit` from this package's `bunfig.toml`, in this order: `@tc96/test-kit/happy-dom` registers the browser globals with `GlobalRegistrator`, and `@tc96/test-kit/testing-library` unmounts what a test rendered (`cleanup` in `afterEach`). Run it from this directory (or `bun run --filter '@tc96/auth-hooks' test` from the root): the root `bunfig.toml` has no `[test]` section. The tests use `@testing-library/react` (`renderHook`, `act`) and a fake client; `window.location.assign` is spied, so no test navigates.
