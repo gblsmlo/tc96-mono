@@ -1,4 +1,4 @@
-import { createAuth } from '@tc96/core-auth-config'
+import { createAuth } from '@tc96/core-server'
 import type { Database } from '@tc96/database'
 import * as schema from '@tc96/database/schemas'
 

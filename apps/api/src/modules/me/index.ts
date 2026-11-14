@@ -1,5 +1,4 @@
-import type { Auth } from '@tc96/core-auth-config'
-import { authPlugin } from '@tc96/core-auth-api'
+import { authPlugin, type Auth } from '@tc96/core-server'
 import type { Database } from '@tc96/database'
 import { Elysia } from 'elysia'
 import { problem, problemSchema } from '../../utils/problem'
