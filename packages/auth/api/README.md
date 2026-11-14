@@ -61,7 +61,7 @@ bun test              # the plugin over PGlite through app.handle, entry purity 
 bun run typecheck
 ```
 
-The tests build on the fixture consumer of the kit `@tc96/auth-testing` (`./schema`: a `users` table identical to tc96-mono's, plus `authSchema({ users })`) and its migrations, which `@tc96/auth-schemas` generates, applied to PGlite in memory by `createFixtureDb()` (`./db`), and `createTestAuth(db)` in `test/test-auth.ts` (`createAuth` with fixed options, so no test reads an env file):
+The tests build on the test database of `@tc96/database` (`createTestDb()` of `@tc96/database/testing`: PGlite in memory built from the real migrations of `drizzle/`), and `createTestAuth(db)` in `test/test-auth.ts` (`createAuth` with fixed options, so no test reads an env file):
 
 - `test/auth-plugin.test.ts`: sign-up (200, an `HttpOnly` `better-auth.session_token` cookie, the `users` row `1`), sign-in (200) and the wrong password (Better Auth's 401); the plugin used in two modules mounts one handler; `GET /private` with `{ auth: true }` answers 200 with `user.id` as a string and the `session`, and 401 `application/problem+json` without a cookie or with a forged one, without `WWW-Authenticate` and without running the handler, typed for Eden; under a module `prefix` the handler is mounted again at `/<prefix>/api/auth/*` and the macro still answers 401; `GET /nope` answers the app's 404, not Better Auth's.
 - `test/entries.test.ts` pins the imports of the source and of the bundle (`elysia` and `zod` only), and the public export list (`authPlugin`, `PROBLEM_CONTENT_TYPE`, `unauthorizedProblem`, `unauthorizedProblemSchema`).

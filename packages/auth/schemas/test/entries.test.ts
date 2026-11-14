@@ -2,9 +2,8 @@ import { checkEntries } from '@tc96/package-checks'
 import { join } from 'node:path'
 
 /**
- * The static invariant of ADR-0002 and ADR-0003: each entry of this package depends only on its own library.
- * `./tables` imports `drizzle-orm` and `drizzle-orm/pg-core` (no driver, no other subpath), `./validators` imports
- * `zod`, `./env` imports `zod` (T49: the client env, isomorphic), and each imports its own files by a relative path
+ * The static invariant of ADR-0003: each entry of this package depends only on its own library.
+ * `./validators` imports `zod` and `./env` imports `zod` (T49: the client env, isomorphic), and each imports its own files by a relative path
  * that never reaches another entry. No package of the family, nothing else.
  */
 
@@ -34,35 +33,6 @@ checkEntries({
           'drizzle-orm/pg-core',
           'drizzle-orm/pglite',
           'type @tc96/auth-config',
-          '../validators',
-          './../validators',
-          'better-auth',
-        ],
-      },
-    },
-    './tables': {
-      values: ['drizzle-orm', 'drizzle-orm/pg-core'],
-      // The runtime values, as the README documents them (the types are pinned by tsc): a new export lands here on
-      // purpose.
-      publicApi: [
-        'accountColumns',
-        'authSchema',
-        'invitationColumns',
-        'memberColumns',
-        'organizationColumns',
-        'sessionColumns',
-        'timestamps',
-        'userColumns',
-        'verificationColumns',
-      ],
-      // The builders only: `drizzle-orm` itself reaches `./tables` as types.
-      bundled: ['drizzle-orm/pg-core'],
-      refuses: {
-        code: fixture,
-        offenders: [
-          'drizzle-orm/pglite',
-          'type @tc96/auth-config',
-          'zod',
           '../validators',
           './../validators',
           'better-auth',

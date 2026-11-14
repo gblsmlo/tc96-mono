@@ -38,7 +38,7 @@ checkEntries({
           `export * from './sign-in-with-email'`,
           `import { authErrorMessage } from './auth-messages'`,
           `import { signInInput } from '@tc96/auth-schemas/validators'`,
-          `import type { AuthSchema } from '@tc96/auth-schemas/tables'`,
+          `import type { users } from '@tc96/database/schemas'`,
           `import { createAuthClient } from 'better-auth/react'`,
           `import type { Auth } from '@tc96/auth-config'`,
           `import { useState } from 'react'`,
@@ -49,7 +49,7 @@ checkEntries({
         ],
         offenders: [
           '@tc96/auth-schemas/validators',
-          'type @tc96/auth-schemas/tables',
+          'type @tc96/database/schemas',
           'better-auth/react',
           'type @tc96/auth-config',
           'react',

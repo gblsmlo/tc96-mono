@@ -29,8 +29,7 @@ describe('the tc96 manifests of the repository', () => {
   })
 
   // The table of item 1 and item 4 of .specs/features/TPL-01-template/spec.md: `schemas` is a contract with its
-  // `./env` entry (T49), and actions has its browser entry and its ./server entry. `testing` is the temporary kit of
-  // decision 1, which leaves in phase 2.
+  // `./env` entry (T49) and no `./tables` (phase 2), and actions has its browser entry and its ./server entry.
   test('each workspace declares the family, kind and platforms of the TPL-01 table', () => {
     expect(Object.fromEntries(manifested.map(({ dir, tc96 }) => [dir, tc96]))).toEqual({
       'packages/auth/actions': { family: 'auth', kind: 'client', platform: { '.': 'browser', './server': 'server' } },
@@ -46,9 +45,8 @@ describe('the tc96 manifests of the repository', () => {
       'packages/auth/schemas': {
         family: 'auth',
         kind: 'contract',
-        platform: { './env': 'isomorphic', './tables': 'isomorphic', './validators': 'isomorphic' },
+        platform: { './env': 'isomorphic', './validators': 'isomorphic' },
       },
-      'packages/auth/testing': { family: 'auth', kind: 'kit' },
       'packages/tooling/package-checks': { family: null, kind: 'kit' },
       'packages/tooling/test-kit': { family: null, kind: 'kit' },
     })

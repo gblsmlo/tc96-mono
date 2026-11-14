@@ -27,7 +27,7 @@ checkEntries({
           `import { APIError } from 'better-auth/api'`,
           `export * from './auth-plugin'`,
           `import { createAuth } from '@tc96/auth-config'`,
-          `import { authSchema } from '@tc96/auth-schemas/tables'`,
+          `import { users } from '@tc96/database/schemas'`,
           `import type { signInInput } from '@tc96/auth-schemas/validators'`,
           `import type { AuthForms } from '@tc96/auth-forms'`,
           `import { eq } from 'drizzle-orm'`,
@@ -37,7 +37,7 @@ checkEntries({
         ],
         offenders: [
           '@tc96/auth-config',
-          '@tc96/auth-schemas/tables',
+          '@tc96/database/schemas',
           'type @tc96/auth-schemas/validators',
           'type @tc96/auth-forms',
           'drizzle-orm',

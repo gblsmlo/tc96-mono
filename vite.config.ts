@@ -48,20 +48,9 @@ export default defineConfig({
                   message: 'packages/infra knows no domain: it never imports packages/core.',
                 },
                 {
-                  group: [
-                    '@tc96/auth-config',
-                    '@tc96/auth-config/**',
-                    '@tc96/auth-api',
-                    '@tc96/auth-api/**',
-                    '@tc96/auth-actions',
-                    '@tc96/auth-actions/**',
-                    '@tc96/auth-hooks',
-                    '@tc96/auth-hooks/**',
-                    '@tc96/auth-forms',
-                    '@tc96/auth-forms/**',
-                  ],
+                  group: ['@tc96/auth-*', '@tc96/auth-*/**'],
                   message:
-                    'packages/infra may use only @tc96/auth-schemas/tables, the drizzle-only entry of the auth family: never its sdk (@tc96/auth-config, @tc96/auth-api) nor its clients (@tc96/auth-actions, -hooks, -forms).',
+                    'packages/infra imports no package of the auth family: the auth tables are plain drizzle tables of @tc96/database.',
                 },
               ],
             },

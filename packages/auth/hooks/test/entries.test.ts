@@ -26,7 +26,7 @@ checkEntries({
           `import type { SignInInput } from '@tc96/auth-schemas/validators'`,
           `export * from './use-session'`,
           `import { createAuthClient as vanilla } from 'better-auth/client'`,
-          `import type { AuthSchema } from '@tc96/auth-schemas/tables'`,
+          `import type { users } from '@tc96/database/schemas'`,
           `import { SignInForm } from '@tc96/auth-forms'`,
           `import type { Auth } from '@tc96/auth-config'`,
           `import { createRoot } from 'react-dom/client'`,
@@ -38,7 +38,7 @@ checkEntries({
         offenders: [
           'type @tc96/auth-schemas/validators',
           'better-auth/client',
-          'type @tc96/auth-schemas/tables',
+          'type @tc96/database/schemas',
           '@tc96/auth-forms',
           'type @tc96/auth-config',
           'react-dom/client',

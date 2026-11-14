@@ -2,11 +2,11 @@ import { afterAll, beforeAll, describe, expect, expectTypeOf, test } from 'bun:t
 import { eq } from 'drizzle-orm'
 import type { PgDatabase, PgQueryResultHKT } from 'drizzle-orm/pg-core'
 import { createAuth, type AuthOptions } from '../src'
-import { createFixtureDb, type FixtureDb } from '@tc96/auth-testing/db'
-import * as schema from '@tc96/auth-testing/schema'
-import { accounts, members, organizations, sessions, users } from '@tc96/auth-testing/schema'
+import * as schema from '@tc96/database/schemas'
+import { accounts, members, organizations, sessions, users } from '@tc96/database/schemas'
+import { createTestDb, type TestDb } from '@tc96/database/testing'
 
-// Better Auth on the migrated fixture schema: the adapter's schema check runs on the first query, so a table
+// Better Auth on the test database of @tc96/database, built from its real migrations (drizzle/): the adapter's schema check runs on the first query, so a table
 // that drifts from what Better Auth writes fails here.
 
 const options = {
@@ -16,7 +16,7 @@ const options = {
 } satisfies AuthOptions
 
 // `db` takes the PGlite client of the tests and the consumer's `PgDatabase<PgQueryResultHKT, Schema>` alike.
-expectTypeOf<FixtureDb>().toExtend<Parameters<typeof createAuth>[0]>()
+expectTypeOf<TestDb>().toExtend<Parameters<typeof createAuth>[0]>()
 expectTypeOf<PgDatabase<PgQueryResultHKT, typeof schema>>().toExtend<Parameters<typeof createAuth>[0]>()
 
 const ada = { name: 'Ada Lovelace', email: 'ada@example.com', password: 'correct horse battery' }
@@ -26,10 +26,10 @@ const ada = { name: 'Ada Lovelace', email: 'ada@example.com', password: 'correct
 const SLOW = 30_000
 
 // One database for the suite, with Ada signed up in the setup, so no test depends on another one running first.
-let db: FixtureDb
+let db: TestDb
 let auth: ReturnType<typeof createAuth>
 beforeAll(async () => {
-  db = await createFixtureDb()
+  db = await createTestDb()
   auth = createAuth(db, options)
   await auth.api.signUpEmail({ body: ada })
 }, SLOW)
@@ -47,7 +47,7 @@ describe('createAuth', () => {
     'signs up into users, with the password hash in accounts and an integer id',
     async () => {
       // A database of its own, so the first user is id 1 whatever the order of the tests.
-      const own = await createFixtureDb()
+      const own = await createTestDb()
       try {
         const { user } = await createAuth(own, options).api.signUpEmail({ body: ada })
         expect(user).toMatchObject({ id: '1', name: ada.name, email: ada.email, emailVerified: false })

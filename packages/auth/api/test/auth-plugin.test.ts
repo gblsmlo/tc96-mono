@@ -5,8 +5,8 @@ import { eq } from 'drizzle-orm'
 import { Elysia } from 'elysia'
 import { z } from 'zod'
 import { authPlugin, PROBLEM_CONTENT_TYPE, unauthorizedProblem, unauthorizedProblemSchema } from '../src'
-import { createFixtureDb, type FixtureDb } from '@tc96/auth-testing/db'
-import { users } from '@tc96/auth-testing/schema'
+import { users } from '@tc96/database/schemas'
+import { createTestDb, type TestDb } from '@tc96/database/testing'
 import { createTestAuth } from './test-auth'
 
 // authPlugin inside a consumer's app, over PGlite and through `app.handle`: Better Auth's handler on /api/auth/*,
@@ -70,10 +70,10 @@ const sessionCookieOf = (res: Response) => {
 const DB_TIMEOUT = 30_000
 
 // One database for the suite, with Ada signed up in the setup, so no test depends on another one running first.
-let db: FixtureDb
+let db: TestDb
 let auth: Auth
 beforeAll(async () => {
-  db = await createFixtureDb()
+  db = await createTestDb()
   auth = createTestAuth(db)
   await auth.api.signUpEmail({ body: ada })
 }, DB_TIMEOUT)
@@ -84,7 +84,7 @@ describe('authPlugin: /api/auth/*', () => {
     'signs up a users row with id 1 and answers an HttpOnly session cookie',
     async () => {
       // A database of its own, so the first user is id 1 whatever the order of the tests.
-      const own = await createFixtureDb()
+      const own = await createTestDb()
       try {
         const { app } = createApp(createTestAuth(own))
         const res = await post(app, '/api/auth/sign-up/email', ada)

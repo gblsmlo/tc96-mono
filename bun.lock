@@ -115,10 +115,10 @@
         "zod": "4.6.7",
       },
       "devDependencies": {
+        "@electric-sql/pglite": "0.5.12",
         "@elysia/eden": "1.4.10",
-        "@tc96/auth-schemas": "workspace:*",
-        "@tc96/auth-testing": "workspace:*",
         "@tc96/config": "workspace:*",
+        "@tc96/database": "workspace:*",
         "@tc96/package-checks": "workspace:*",
         "@types/bun": "1.4.4",
         "drizzle-orm": "0.45.4",
@@ -129,14 +129,14 @@
       "name": "@tc96/auth-config",
       "version": "0.0.0",
       "dependencies": {
-        "@tc96/auth-schemas": "workspace:*",
         "better-auth": "1.7.14",
         "drizzle-orm": "0.45.4",
         "zod": "4.6.7",
       },
       "devDependencies": {
-        "@tc96/auth-testing": "workspace:*",
+        "@electric-sql/pglite": "0.5.12",
         "@tc96/config": "workspace:*",
+        "@tc96/database": "workspace:*",
         "@tc96/package-checks": "workspace:*",
         "@types/bun": "1.4.4",
         "typescript": "7.0.2",
@@ -191,30 +191,12 @@
       "name": "@tc96/auth-schemas",
       "version": "0.0.0",
       "dependencies": {
-        "drizzle-orm": "0.45.4",
         "zod": "4.6.7",
       },
       "devDependencies": {
         "@tc96/config": "workspace:*",
         "@tc96/package-checks": "workspace:*",
-        "@tc96/test-kit": "workspace:*",
         "@types/bun": "1.4.4",
-        "drizzle-kit": "0.31.11",
-        "typescript": "7.0.2",
-      },
-    },
-    "packages/auth/testing": {
-      "name": "@tc96/auth-testing",
-      "version": "0.0.0",
-      "dependencies": {
-        "@tc96/auth-schemas": "workspace:*",
-        "@tc96/test-kit": "workspace:*",
-        "drizzle-orm": "0.45.4",
-      },
-      "devDependencies": {
-        "@tc96/config": "workspace:*",
-        "@types/bun": "1.4.4",
-        "drizzle-kit": "0.31.11",
         "typescript": "7.0.2",
       },
     },
@@ -241,7 +223,6 @@
       "name": "@tc96/database",
       "version": "0.0.0",
       "dependencies": {
-        "@tc96/auth-schemas": "workspace:*",
         "@tc96/env": "workspace:*",
         "drizzle-orm": "0.45.4",
         "drizzle-zod": "0.8.3",
@@ -915,8 +896,6 @@
     "@tc96/auth-hooks": ["@tc96/auth-hooks@workspace:packages/auth/hooks"],
 
     "@tc96/auth-schemas": ["@tc96/auth-schemas@workspace:packages/auth/schemas"],
-
-    "@tc96/auth-testing": ["@tc96/auth-testing@workspace:packages/auth/testing"],
 
     "@tc96/config": ["@tc96/config@workspace:packages/config"],
 

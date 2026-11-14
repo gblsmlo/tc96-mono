@@ -1,12 +1,22 @@
-import type { AuthSchema } from '@tc96/auth-schemas/tables'
+import type * as databaseSchema from '@tc96/database/schemas'
 import { drizzleAdapter } from 'better-auth/adapters/drizzle'
 import { betterAuth } from 'better-auth/minimal'
 import { organization, type OrganizationOptions } from 'better-auth/plugins/organization'
 import type { PgDatabase, PgQueryResultHKT } from 'drizzle-orm/pg-core'
 
+/**
+ * The seven tables Better Auth reads and writes, typed from `@tc96/database/schemas` by `import type` only (sdk may
+ * import infra, and `@tc96/database` imports no `@tc96/auth-*`, so there is no cycle): the schema still comes in as an
+ * argument, so the database package never reaches the bundle of this one.
+ */
+export type AuthTables = Pick<
+  typeof databaseSchema,
+  'users' | 'organizations' | 'sessions' | 'accounts' | 'verifications' | 'members' | 'invitations'
+>
+
 export type AuthOptions = {
-  /** The consumer's schema object: `users` and the six tables of `authSchema`, under these keys. Other keys are ignored. */
-  schema: AuthSchema & Record<string, unknown>
+  /** The schema namespace of `@tc96/database/schemas`, as the api passes it: the seven tables of `AuthTables`, under these keys. Other keys are ignored. */
+  schema: AuthTables & Record<string, unknown>
   /** At least 32 characters of high entropy: `openssl rand -base64 32`. */
   secret: string
   /** The api's own origin, where `/api/auth/*` is served. */

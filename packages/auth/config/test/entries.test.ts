@@ -3,7 +3,7 @@ import { join } from 'node:path'
 
 /**
  * The static invariant of ADR-0003 for `config`: the source imports its own files by a relative path, `better-auth`
- * (and its subpaths) and `zod` as values, and `drizzle-orm` and `@tc96/auth-schemas/tables` only as types
+ * (and its subpaths) and `zod` as values, and `drizzle-orm` and `@tc96/database/schemas` only as types (`AuthTables`)
  * (`import type`): the consumer's client and schema come in as arguments, so neither reaches the bundle. No other
  * package of the family, nothing else.
  */
@@ -12,7 +12,7 @@ checkEntries({
   entries: {
     '.': {
       values: ['better-auth', 'better-auth/*', 'zod'],
-      types: ['drizzle-orm', 'drizzle-orm/*', '@tc96/auth-schemas/tables'],
+      types: ['drizzle-orm', 'drizzle-orm/*', '@tc96/database/schemas'],
       // The runtime values, as the README documents them (`AuthOptions`, `Auth` and `AuthSession` are types, pinned by
       // tsc): a new export lands here on purpose. `authClientEnv` left for `@tc96/auth-schemas/env` (T49).
       publicApi: ['authEnv', 'createAuth'],
@@ -21,14 +21,14 @@ checkEntries({
       refuses: {
         code: [
           `import type { PgDatabase } from 'drizzle-orm/pg-core'`,
-          `import type { AuthSchema } from '@tc96/auth-schemas/tables'`,
+          `import type { users } from '@tc96/database/schemas'`,
           `import { betterAuth } from 'better-auth/minimal'`,
           `import { organization, type OrganizationOptions } from 'better-auth/plugins/organization'`,
           `import { z } from 'zod'`,
           `export * from './create-auth'`,
           `import { eq } from 'drizzle-orm'`,
           `import { drizzle } from 'drizzle-orm/pglite'`,
-          `import { authSchema } from '@tc96/auth-schemas/tables'`,
+          `import { users } from '@tc96/database/schemas'`,
           `import type { signInInput } from '@tc96/auth-schemas/validators'`,
           `import type { App } from '@tc96/auth-api'`,
           `import '../test/schema'`,
@@ -38,7 +38,7 @@ checkEntries({
         offenders: [
           'drizzle-orm',
           'drizzle-orm/pglite',
-          '@tc96/auth-schemas/tables',
+          '@tc96/database/schemas',
           'type @tc96/auth-schemas/validators',
           'type @tc96/auth-api',
           './../test/db',

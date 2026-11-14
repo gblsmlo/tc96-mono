@@ -24,10 +24,10 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "0.5.12",
     "@elysia/eden": "1.4.10",
-    "@tc96/auth-schemas": "workspace:*",
-    "@tc96/auth-testing": "workspace:*",
     "@tc96/config": "workspace:*",
+    "@tc96/database": "workspace:*",
     "@tc96/package-checks": "workspace:*",
     "@types/bun": "1.4.4",
     "drizzle-orm": "0.45.4",

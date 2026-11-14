@@ -10,7 +10,7 @@ drizzle/                migrations, geradas pelo drizzle-kit; só andam para fre
 Dockerfile              imagem de migração: roda db:migrate uma vez por deploy e sai
 src/
   schemas/              as tabelas e os schemas Zod gerados pelo drizzle-zod (select, insert, update)
-    auth.ts             sessions, accounts, verifications, organizations, members, invitations: as tabelas do Better Auth, de authSchema({ users }) do @tc96/auth-schemas, sem Zod
+    auth.ts             sessions, accounts, verifications, organizations, members, invitations: as tabelas do Better Auth, tabelas drizzle comuns, sem Zod
     tenancy.ts          tenantTable, APP_ROLE, ORGANIZATION_SETTING: o padrão de isolamento por organização
   clients/postgres.ts   createDb(url) e o tipo Database
   organization-scope.ts withOrganization: a transação que fixa a organização da request
@@ -30,8 +30,8 @@ test/
 | --- | --- | --- |
 | `@tc96/database` | `createDb(url)` | o client de produção: Bun SQL, todas as tabelas, colunas em snake_case |
 | | `Database` | o tipo que as funções de `core` recebem como primeiro argumento |
-| `@tc96/database/schemas` | `users`, `userSelectSchema`, `userInsertSchema`, `userUpdateSchema` | as tabelas e o espelho delas em Zod, sem regra de negócio; só `drizzle-orm/pg-core`, `drizzle-zod`, `zod` e `@tc96/auth-schemas/tables` (que só importa `drizzle-orm`), porque o bundle do admin chega aqui pelos contratos |
-| | `sessions`, `accounts`, `verifications`, `organizations`, `members`, `invitations` | as tabelas do Better Auth, vindas de `authSchema({ users })` do `@tc96/auth-schemas/tables` (`packages/auth/schemas`, até a fase 2 da TPL-01); uma mudança de coluna se faz lá, seguida de `db:generate`. `users` é o usuário dele também, com `email_verified` e `image`. Sem schema Zod: o Better Auth valida as próprias rotas e nenhum contrato lê essas linhas, que guardam tokens e o hash da senha |
+| `@tc96/database/schemas` | `users`, `userSelectSchema`, `userInsertSchema`, `userUpdateSchema` | as tabelas e o espelho delas em Zod, sem regra de negócio; só `drizzle-orm/pg-core`, `drizzle-zod`, e `zod`, porque o bundle do admin chega aqui pelos contratos |
+| | `sessions`, `accounts`, `verifications`, `organizations`, `members`, `invitations` | as tabelas do Better Auth (com o plugin de organizações), declaradas aqui como tabelas drizzle comuns, sem depender de nenhum `@tc96/auth-*`. `users` é o usuário dele também, com `email_verified` e `image`. Sem schema Zod: o Better Auth valida as próprias rotas e nenhum contrato lê essas linhas, que guardam tokens e o hash da senha |
 | `@tc96/database/seeds` | `seedUsers(db, count?)` | os dados de desenvolvimento, para o script e para os testes do `core` |
 | `@tc96/database/tenancy` | `tenantTable`, `APP_ROLE`, `ORGANIZATION_SETTING` | o wrapper que declara uma tabela de tenant (ver abaixo); só `drizzle-orm` e `drizzle-orm/pg-core` |
 | `@tc96/database` | `withOrganization(db, organizationId, run)` | abre a transação com `app.organization_id` fixado, para a RLS ver só aquela organização |
@@ -51,6 +51,8 @@ const app = createApiApp({ db: createDb(env.DATABASE_URL) })
 2. `bun run db:generate` escreve a migration em `drizzle/`. Sem esse passo, `test/drift.test.ts` falha.
 3. `bun run db:migrate` aplica no banco local.
 4. No `core`, o contrato que precisar do campo novo o escolhe com `.pick()` e, se houver regra, a acrescenta com `.extend()`.
+
+Uma tabela de auth (`src/schemas/auth.ts`) muda do mesmo jeito: personalizar uma delas (uma coluna nova em `organizations`, por exemplo) é editar o drizzle e rodar `db:generate`, sem fábrica nem pacote de fora. O Better Auth confere as tabelas contra o que grava na primeira consulta, então uma coluna que ele exige e sumiu faz falhar os testes de `@tc96/auth-config` e `@tc96/auth-api`. Nunca `npx auth generate` nem `auth migrate`.
 
 Nunca escreva SQL de rollback à mão. Para desfazer, mude o schema e gere uma migration que reverte. Uma mudança incompatível sai em etapas: adicionar o formato novo, preencher, migrar quem lê, remover o antigo.
 
