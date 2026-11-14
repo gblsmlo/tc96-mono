@@ -79,7 +79,7 @@ What each kind may import, as `@tc96/boundaries` enforces it (a closed list; "be
 | `contract` | no workspace: isomorphic libraries only |
 | `sdk` | `contract`, `sdk` below in its family; `infra` only with `import type`, declared in `devDependencies` (the tables come in by injection) |
 | `client` | `contract`, `client` below in its family |
-| `ui` | `ui` below it; only an `app` imports a `ui` (a client gets its UI by injection, as `AuthFormsProvider`) |
+| `ui` | `ui` below it; only an `app` (or a `runner`) imports a `ui` (a client gets its UI by injection, as `AuthFormsProvider`) |
 | `runner` | every kind but `app` and `runner` |
 | `kit` | `contract`, `kit` |
 
@@ -114,6 +114,10 @@ Placement details:
 - A barrel re-exports with `export * from './<file>'`, never `export { x } from './<file>'`: Bun can drop the module behind a named re-export from a bundle, and `checkEntries` fails when an export comes out `undefined`.
 - Files are named by their domain (`FSD-NAME-01`): never `types.ts` or `helpers.ts`.
 - Third-party libraries are `dependencies` at the exact versions the repository pins, one hoisted copy each (`linker = "hoisted"`); the auth workspaces have no peers. A peer is only for what the consumer provides: the optional peers of `@tc96/database` (`@electric-sql/pglite` for `./testing`, `drizzle-seed` for `./seeds`) and `react` for `@tc96/test-kit`.
+- A new domain package `packages/core/<name>` is its own family, named after its folder (`@tc96/users` is family `users`). It may import `infra` and the `contract` of its own family; it never imports another family's package (B6), so two domains compose in the app, by injection.
+- Test helpers for an infra service live in that infra package's `./testing` entry, as `createTestDb` of `@tc96/database/testing`; `@tc96/test-kit` holds only generic helpers that know no workspace (PGlite, the DOM preloads). A consumer that runs a helper on PGlite also declares `@electric-sql/pglite` in its `devDependencies`.
+- A one-off process that opens the database (a demo seed, a backfill) is a `runner` in `packages/tooling/<name>`: it is the composition root of its own process, so it calls `createDb` with the URL of its own `.env` (`packages/tooling/<name>/.env`, from a committed `.env.example`), may use the domain contracts, and keeps tests that need a database out of `test:tooling` or on PGlite. The development seed stays `db:seed` of `@tc96/database`.
+- A Better Auth call goes through an action of `@tc96/auth-actions` that receives the client as an argument (`AuthClient`); the hook in `@tc96/auth-hooks` creates the client and passes it down.
 - No `paths` aliases in tsconfig: extend `@tc96/config/tsconfig.base.json`, or `tsconfig.react.json` for React.
 - A new package: create the workspace in its folder, write its `tc96` manifest, declare what it imports, run `bun install` and `bun run lint:generate`, and add `test/entries.test.ts` if it is a `contract`, `sdk` or `client`.
 - New behaviour in a family starts with a feature under `.specs/features/<ID>/` (`spec.md` and `tasks.md`).
@@ -121,7 +125,7 @@ Placement details:
 ## The template
 
 - `bun run template:init <scope>` starts a project from a clone: it renames `@tc96/` to `@<scope>/` everywhere but `.specs/**`, `CHANGELOG.md`, `.tc96-template.json`, `bun.lock` and the runner's own source; runs `bun install` and `bun run lint:generate`; copies the four `.env.example` files without overwriting a `.env`, with a random `BETTER_AUTH_SECRET` in place of the public placeholder; and runs `docker compose up -d --wait db` and `bun run db:migrate` (skip them with `--skip-db`). It is idempotent with the same scope, and a failing step names itself and lists what is still to run. The database, its user and the compose names stay `tc96`.
-- `CHANGELOG.md` is the template's: newest first, `## <semver> — <date>`, one line per change, and an `Ação no projeto:` line when a project must port something by hand.
+- `CHANGELOG.md` is the template's: newest first, `## <semver> — <date>`, one line per change, and an `Ação no projeto:` line when a project must port something by hand. The major goes up when a change needs that action, the minor for a new capability, the patch for a fix; bump `.tc96-template.json` with it.
 - `.tc96-template.json` (`{ "source": "gblsmlo/tc96-mono", "version": "<semver>" }`) records the template version a project was born from; the project bumps it by hand after porting the entries up to that version.
 - `bun run template:check` is the drift check: it compares that version with the template's newest `CHANGELOG.md` (from `--changelog <path or url>`, `TC96_TEMPLATE_CHANGELOG`, or the source's `main` on GitHub) and exits 0 up to date, 1 behind (listing the entries to port), 2 unreadable. It is not part of `bun run check`.
 - A generic improvement (auth, tooling, the toolkit, a rule) starts in the template, lands in its `CHANGELOG.md`, and is ported to the live projects; a project-specific change stays in the project. When two or more products in production pay for the same fix twice in a quarter, or a security fix is applied by hand in more than one repository, extract only that family back into a published package (`.specs/TEMPLATE.md` section 6).
