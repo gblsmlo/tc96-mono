@@ -199,33 +199,33 @@ Ordem de construção das ondas 1 a 5 da seção 7 de `.specs/TEMPLATE.md`, para
 
 ### Fase 5 · Onda 5 · Documentos e teste de mesa
 
-- [ ] T44 [AC-13] Reescrever `AGENTS.md` em inglês: workspaces e pastas novas (`packages/auth/*`, `packages/tooling/*`), a tabela dos nove kinds e o manifesto `tc96`, a árvore "Kinds and where new code goes" com os nove kinds (derivada, proposed), os comandos novos (`bun fmt`, `bun run format:check`, `bun run check`, `bun run test:tooling`, `bun run lint:generate`, `template:init`, `template:check`), e nenhuma menção a `vp`, Vite+, `vendor/`, `overrides`, `@tc96/core-auth-*`, `@tc96/core-server` nem `bun run lint`; a regra de colunas de auth (`AGENTS.md:17`) passa a ser a da fase 2 — `AGENTS.md`
+- [x] T44 [AC-13] Reescrever `AGENTS.md` em inglês: workspaces e pastas novas (`packages/auth/*`, `packages/tooling/*`), a tabela dos nove kinds e o manifesto `tc96`, a árvore "Kinds and where new code goes" com os nove kinds (derivada, proposed), os comandos novos (`bun fmt`, `bun run format:check`, `bun run check`, `bun run test:tooling`, `bun run lint:generate`, `template:init`, `template:check`), e nenhuma menção a `vp`, Vite+, `vendor/`, `overrides`, `@tc96/core-auth-*`, `@tc96/core-server` nem `bun run lint`; a regra de colunas de auth (`AGENTS.md:17`) passa a ser a da fase 2 — `AGENTS.md`
   - Depends on: T43 (proposed)
   - Done when: `AGENTS.md` não cita caminho nem comando que deixou de existir.
 
-- [ ] T45 [P] [AC-13] Escrever o `README.md` do tc96-mono em pt-BR, com o layout, a partida rápida e o check de drift — `README.md`
+- [x] T45 [P] [AC-13] Escrever o `README.md` do tc96-mono em pt-BR, com o layout, a partida rápida e o check de drift — `README.md`
   - Depends on: T43 (proposed)
   - Done when: o README traz o layout, o comando de inicialização e o `template:check`.
 
-- [ ] T46 [P] [AC-13] Acrescentar uma linha de cabeçalho em `.specs/ROADMAP.md` e em `.specs/CORE-ARCHITECTURE.md`, apontando para `TEMPLATE.md` e para a ADR-0007 (decisão 3) — `.specs/ROADMAP.md`, `.specs/CORE-ARCHITECTURE.md`
+- [x] T46 [P] [AC-13] Acrescentar uma linha de cabeçalho em `.specs/ROADMAP.md` e em `.specs/CORE-ARCHITECTURE.md`, apontando para `TEMPLATE.md` e para a ADR-0007 (decisão 3) — `.specs/ROADMAP.md`, `.specs/CORE-ARCHITECTURE.md`
   - Depends on: T43 (proposed)
   - Done when: os dois arquivos têm a linha de cabeçalho no topo.
 
-- [ ] T47 [P] [AC-13] Escrever o README de arquivo do tc96-core: diz que o repositório foi arquivado, por quê (seção 2 de `TEMPLATE.md`, em uma frase), e aponta para `gblsmlo/tc96-mono` — README do tc96-core (outro repositório)
+- [x] T47 [P] [AC-13] Escrever o README de arquivo do tc96-core: diz que o repositório foi arquivado, por quê (seção 2 de `TEMPLATE.md`, em uma frase), e aponta para `gblsmlo/tc96-mono` — README do tc96-core (outro repositório)
   - Depends on: T43 (proposed)
   - (decisão 5 abaixo)
   - Done when: o README diz que o repositório foi arquivado, por quê, e aponta para o tc96-mono.
 
-- [ ] T48 [AC-13] Teste de mesa: um agent novo, só com o `AGENTS.md`, coloca um código de exemplo de cada um dos nove kinds no lugar certo — `AGENTS.md` (leitura do agent, sem arquivo de saída)
+- [x] T48 [AC-13] Teste de mesa: um agent novo, só com o `AGENTS.md`, coloca um código de exemplo de cada um dos nove kinds no lugar certo — `AGENTS.md` (leitura do agent, sem arquivo de saída)
   - Depends on: T44 (proposed)
   - Done when: o teste acerta os nove kinds, e cada erro vira correção do `AGENTS.md`.
 
-- [ ] T49 [AC-12] Medir a partida rápida: a partir do `git clone` do template, com Docker e Bun, seguindo só o README, chegar a um cadastro e a um login por e-mail na web local em menos de uma hora — `README.md`, web local
+- [x] T49 [AC-12] Medir a partida rápida: a partir do `git clone` do template, com Docker e Bun, seguindo só o README, chegar a um cadastro e a um login por e-mail na web local em menos de uma hora — `README.md`, web local
   - Depends on: T45, T42 (proposed)
   - Medição: decisão 4 abaixo (agent novo, do `git clone` ao primeiro login por e-mail).
   - Done when: a medida registrada, do clone ao primeiro login, é menor que uma hora.
 
-- [ ] T50 [—] Fechar a fase 5: `bun run check` verde, revisão por `backend-review`, commit, com o teste de mesa (T48) e a medida (T49) registrados — toda a fase 5
+- [x] T50 [—] Fechar a fase 5: `bun run check` verde, revisão por `backend-review`, commit, com o teste de mesa (T48) e a medida (T49) registrados — toda a fase 5
   - Depends on: T46, T47, T48, T49 (proposed)
   - Done when: `bun run check` termina com código zero, a revisão aprova e o commit está feito.
 
@@ -291,3 +291,9 @@ Fora desta lista, por decisão já tomada e por ato do dono: ligar a opção "Te
 - O `init` gera um `BETTER_AUTH_SECRET` por projeto: troca o placeholder público do `.env.example` ao criar o `.env` (gravado com `wx` e modo `0600`, nunca sobre um `.env` existente). O `docker-compose.yml` não tem mais segredo literal: a api lê `apps/api/.env` por `env_file`.
 - Cada falha do `init` diz o passo que quebrou e o que falta rodar; o banco sobe com `docker compose up -d --wait db`.
 - O check de drift pula `## Unreleased` e versões prerelease, usa a maior versão, e o `fetch` tem timeout de 10 s.
+
+### Resultado da fase 5 (2026-11-14)
+
+- **Partida rápida (AC-12):** um agent novo, seguindo só o README, foi do `git clone` do `feat/template` (dd7ae3b) a uma sessão de login por e-mail em **87 segundos** (`bun install` ~2 s, `template:init acme` ~8 s com Docker e migrations, `bun run check` ~47 s, servidores ~3 s). O `BETTER_AUTH_SECRET` gerado não era o placeholder, e a limpeza foi completa. Os problemas de README que ele achou foram corrigidos: páginas e rota de auth nomeadas, como parar o `astro dev`, a duração do check, o primeiro commit, e o log do segredo reescrito.
+- **Teste de mesa (AC-13):** um agent novo, só com o `AGENTS.md`, colocou certo os dez exemplos (os nove kinds e uma melhoria genérica do template). As dúvidas dele viraram regras no `AGENTS.md`: família de um domínio novo, helpers de teste de infra em `./testing`, runner que abre o banco, ação que recebe o cliente Better Auth, semver do CHANGELOG.
+- **Aberto para o dono:** `apps/web/src/pages/signup.astro` com `features/signup` é um formulário de demonstração do TanStack Form (sem auth) que convive com o `sign-up.astro` real; manter como demo, renomear a rota ou apagar.

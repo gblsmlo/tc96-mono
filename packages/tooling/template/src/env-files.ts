@@ -28,7 +28,10 @@ const withSecret = (text: string, secret: () => string): { text: string; note?: 
   // A function replacement: a `$` in the secret is never read as a replacement pattern.
   return {
     text: text.replace(SECRET_LINE, () => line),
-    note: value === '' ? `${SECRET_KEY} generated` : `${SECRET_KEY} replaced (dev placeholder)`,
+    note:
+      value === ''
+        ? `${SECRET_KEY} generated`
+        : `${SECRET_KEY} set to a new random value (the example held a public placeholder)`,
   }
 }
 

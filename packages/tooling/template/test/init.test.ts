@@ -266,7 +266,7 @@ describe('init prepares the .env files', () => {
     await main(['init', 'acme', '--skip-db'], run.io)
     expect(read(placeholder, 'apps/api/.env')).toBe(`BETTER_AUTH_SECRET=${SECRET}\nPORT=3001\n`)
     expect(run.lines).toContain(
-      'env: apps/api/.env: created from .env.example, BETTER_AUTH_SECRET replaced (dev placeholder)',
+      'env: apps/api/.env: created from .env.example, BETTER_AUTH_SECRET set to a new random value (the example held a public placeholder)',
     )
     expect(run.lines.join('\n')).not.toContain(SECRET)
 

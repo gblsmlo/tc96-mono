@@ -18,11 +18,14 @@ Com Bun e Docker instalados:
 
 ```bash
 git clone https://github.com/gblsmlo/tc96-mono.git meu-saas && cd meu-saas
-bun install
+bun install                     # instala o próprio template:init (ele roda o bun install de novo depois do rename)
 bun run template:init acme      # @tc96/ vira @acme/, bun install, os .env, o banco e as migrations
-bun run check                   # o projeto novo nasce verde
+bun run check                   # o projeto novo nasce verde (cerca de 50 s)
+git add -A && git commit -m "chore: Start acme from the tc96-mono template"
 bun run dev                     # api :3001, admin :4000, web :3000
 ```
+
+Com tudo de pé, o cadastro e o login por e-mail estão em http://localhost:3000/sign-up e http://localhost:3000/sign-in, e a api do Better Auth responde em http://localhost:3001/api/auth/* (`GET /api/auth/ok` confirma que ela subiu). Para parar, interrompa o `bun run dev` e rode `bunx astro dev stop` em `apps/web`: o servidor de dev do Astro continua de pé sozinho e segura a porta 3000. Na primeira vez, um clone fresco chegou ao primeiro login em cerca de 90 segundos (TPL-01, 2026-11-14), quase tudo no `bun run check`.
 
 O `template:init` imprime cada passo e pode rodar de novo com o mesmo escopo: não sobrescreve um `.env` existente, troca o segredo de exemplo do Better Auth por um aleatório e só renomeia uma vez. Um passo que falha diz qual foi e lista o que falta rodar. Sem Docker, use `bun run template:init acme --skip-db` e rode depois `docker compose up -d --wait db` e `bun run db:migrate`. O nome do banco, o usuário e os serviços do compose continuam `tc96`; `.specs/`, `CHANGELOG.md` e `.tc96-template.json` guardam a história do template e não são renomeados.
 
