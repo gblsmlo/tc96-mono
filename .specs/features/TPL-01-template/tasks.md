@@ -163,37 +163,37 @@ Ordem de construção das ondas 1 a 5 da seção 7 de `.specs/TEMPLATE.md`, para
 
 ### Fase 4 · Onda 4 · Partida rápida
 
-- [ ] T36 [AC-10] Criar `@tc96/template` (runner, privado, `tc96` `{ family: null, kind: 'runner' }`) com a CLI `bun packages/tooling/template/src/cli.ts init <escopo>`, o script `template:init` na raiz, a validação do escopo (`^@[a-z0-9][a-z0-9._-]*$`) e a checagem de que `@tc96` ainda existe; sai com 1 sem escrever se o escopo for inválido ou o projeto já estiver inicializado — `packages/tooling/template`, `package.json` (raiz)
+- [x] T36 [AC-10] Criar `@tc96/template` (runner, privado, `tc96` `{ family: null, kind: 'runner' }`) com a CLI `bun packages/tooling/template/src/cli.ts init <escopo>`, o script `template:init` na raiz, a validação do escopo (`^@[a-z0-9][a-z0-9._-]*$`) e a checagem de que `@tc96` ainda existe; sai com 1 sem escrever se o escopo for inválido ou o projeto já estiver inicializado — `packages/tooling/template`, `package.json` (raiz)
   - Depends on: T35 (proposed)
   - Done when: fixtures de escopo inválido e de projeto já inicializado saem com 1 e não alteram nenhum arquivo.
 
-- [ ] T37 [AC-10] Renomear `@tc96` para o escopo em todo arquivo de texto versionado fora da exceção (`.specs/adr/**`, `.specs/TEMPLATE.md`, `CHANGELOG.md`, o arquivo de versão e `bun.lock`): `name`, dependências, `tc96.forbidden`, imports, filtros `--filter`, Dockerfiles, compose, workflows, `AGENTS.md` e README; depois roda `bun install` sem `--frozen-lockfile` — `packages/tooling/template/src`, arquivos versionados do repositório
+- [x] T37 [AC-10] Renomear `@tc96` para o escopo em todo arquivo de texto versionado fora da exceção (`.specs/adr/**`, `.specs/TEMPLATE.md`, `CHANGELOG.md`, o arquivo de versão e `bun.lock`): `name`, dependências, `tc96.forbidden`, imports, filtros `--filter`, Dockerfiles, compose, workflows, `AGENTS.md` e README; depois roda `bun install` sem `--frozen-lockfile` — `packages/tooling/template/src`, arquivos versionados do repositório
   - Depends on: T36 (proposed)
   - Done when: a varredura não acha `@tc96/` fora da exceção, e `bun install` fecha.
 
-- [ ] T38 [AC-10] Preparar os `.env` a partir dos quatro `.env.example` (api, admin, web e `packages/infra/database`), sem sobrescrever um `.env` existente, e gerar um `BETTER_AUTH_SECRET` aleatório, sem o imprimir, só quando o `.env.example` da api não trouxer um valor que sirva em desenvolvimento — `apps/api/.env.example`, `apps/admin/.env.example`, `apps/web/.env.example`, `packages/infra/database/.env.example`
+- [x] T38 [AC-10] Preparar os `.env` a partir dos quatro `.env.example` (api, admin, web e `packages/infra/database`), sem sobrescrever um `.env` existente, e gerar um `BETTER_AUTH_SECRET` aleatório, sem o imprimir, só quando o `.env.example` da api não trouxer um valor que sirva em desenvolvimento — `apps/api/.env.example`, `apps/admin/.env.example`, `apps/web/.env.example`, `packages/infra/database/.env.example`
   - Depends on: T37 (proposed)
   - (o implementador confere o `.env.example` da api)
   - Done when: um `.env` existente mantém o conteúdo, e o segredo não aparece na saída do comando.
 
-- [ ] T39 [AC-10] Subir o banco com `docker compose up -d db`, esperar que ele aceite conexão e rodar `bun run db:migrate`; se o Docker ou o banco falharem, sair com 1 depois da renomeação, listando os dois comandos que faltam — `packages/tooling/template/src`, `docker-compose.yml`
+- [x] T39 [AC-10] Subir o banco com `docker compose up -d db`, esperar que ele aceite conexão e rodar `bun run db:migrate`; se o Docker ou o banco falharem, sair com 1 depois da renomeação, listando os dois comandos que faltam — `packages/tooling/template/src`, `docker-compose.yml`
   - Depends on: T38 (proposed)
   - Done when: com o Docker indisponível, o comando sai com 1, e a mensagem lista `docker compose up -d db` e `bun run db:migrate`.
 
-- [ ] T40 [AC-11] Criar `CHANGELOG.md`, com a primeira entrada `0.1.0` (`## <semver> — <data>`, uma linha por mudança, `Ação no projeto:` quando couber), e `.tc96-template.json` com `source` `gblsmlo/tc96-mono` e `version` `0.1.0` — `CHANGELOG.md`, `.tc96-template.json`
+- [x] T40 [AC-11] Criar `CHANGELOG.md`, com a primeira entrada `0.1.0` (`## <semver> — <data>`, uma linha por mudança, `Ação no projeto:` quando couber), e `.tc96-template.json` com `source` `gblsmlo/tc96-mono` e `version` `0.1.0` — `CHANGELOG.md`, `.tc96-template.json`
   - Depends on: T36 (proposed)
   - (decisão 3 abaixo)
   - Done when: a versão do arquivo de versão é igual à da primeira entrada do CHANGELOG.
 
-- [ ] T41 [AC-11] Criar `template:check` (`bun packages/tooling/template/src/cli.ts check`): lê `version` e `source`, obtém o CHANGELOG mais novo com um leitor injetado, lista as entradas posteriores e sai com 0 (em dia), 1 (atrás) ou 2 (arquivo ou fonte ilegível); fica fora de `check` — `packages/tooling/template/src`, `package.json` (raiz)
+- [x] T41 [AC-11] Criar `template:check` (`bun packages/tooling/template/src/cli.ts check`): lê `version` e `source`, obtém o CHANGELOG mais novo com um leitor injetado, lista as entradas posteriores e sai com 0 (em dia), 1 (atrás) ou 2 (arquivo ou fonte ilegível); fica fora de `check` — `packages/tooling/template/src`, `package.json` (raiz)
   - Depends on: T40 (proposed)
   - Done when: fixtures com o leitor injetado cobrem os três códigos de saída.
 
-- [ ] T42 [AC-10] Provar a inicialização num clone limpo: com um escopo válido, o repositório fica sem `@tc96/` fora da exceção, com os quatro `.env`, o banco no ar e as migrations aplicadas; um `.env` existente fica intacto; `bun run check` termina verde depois do `bun install` — clone de prova
+- [x] T42 [AC-10] Provar a inicialização num clone limpo: com um escopo válido, o repositório fica sem `@tc96/` fora da exceção, com os quatro `.env`, o banco no ar e as migrations aplicadas; um `.env` existente fica intacto; `bun run check` termina verde depois do `bun install` — clone de prova
   - Depends on: T39, T41 (proposed)
   - Done when: o roteiro passa de ponta a ponta, e `bun run check` termina com código zero no projeto recém-inicializado.
 
-- [ ] T43 [—] Fechar a fase 4: `bun run check` verde, revisão por `backend-review`, commit — toda a fase 4
+- [x] T43 [—] Fechar a fase 4: `bun run check` verde, revisão por `backend-review`, commit — toda a fase 4
   - Depends on: T42 (proposed)
   - Done when: `bun run check` termina com código zero, a revisão aprova e o commit está feito.
 
@@ -285,3 +285,9 @@ Fora desta lista, por decisão já tomada e por ato do dono: ligar a opção "Te
 - Exceção aceita pelo planejador: um teste de um `sdk` pode importar `infra` em runtime (declarado em `devDependencies`) para montar o banco que injeta (`createTestDb`), como fazem os testes de `@tc96/auth-config` e `@tc96/auth-api`.
 - O B12 (sem Vite+) vale em todo workspace, não só na raiz.
 - Limite conhecido: `@tc96/ui` não tem `platform`, porque os `exports` dele são curingas; `.astro` e arquivos de configuração não são lidos (README do runner).
+
+### Notas da revisão da fase 4 (2026-11-14)
+
+- O `init` gera um `BETTER_AUTH_SECRET` por projeto: troca o placeholder público do `.env.example` ao criar o `.env` (gravado com `wx` e modo `0600`, nunca sobre um `.env` existente). O `docker-compose.yml` não tem mais segredo literal: a api lê `apps/api/.env` por `env_file`.
+- Cada falha do `init` diz o passo que quebrou e o que falta rodar; o banco sobe com `docker compose up -d --wait db`.
+- O check de drift pula `## Unreleased` e versões prerelease, usa a maior versão, e o `fetch` tem timeout de 10 s.
