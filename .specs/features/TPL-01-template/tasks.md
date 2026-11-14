@@ -67,25 +67,25 @@ Ordem de construção das ondas 1 a 5 da seção 7 de `.specs/TEMPLATE.md`, para
 
 ### Fase 2 · Onda 2 · Tabelas de auth em `@tc96/database`
 
-- [ ] T14 [AC-5] Declarar as seis tabelas de auth como `pgTable` concretas em `src/schemas/auth.ts`, sem `authSchema`, com os nomes exportados de hoje, `id` por identity, `createdAt` e `timestamps` como na origem, e os índices e nomes de FK da origem — `packages/infra/database/src/schemas/auth.ts`
+- [x] T14 [AC-5] Declarar as seis tabelas de auth como `pgTable` concretas em `src/schemas/auth.ts`, sem `authSchema`, com os nomes exportados de hoje, `id` por identity, `createdAt` e `timestamps` como na origem, e os índices e nomes de FK da origem — `packages/infra/database/src/schemas/auth.ts`
   - Depends on: T13 (proposed)
   - (o implementador copia as colunas de `tc96-core:packages/auth/schemas/src/tables/`)
   - Done when: `bun run db:generate` responde `No schema changes`, `drizzle/` não muda, e `test/drift.test.ts` passa.
 
-- [ ] T15 [AC-5] Tirar `@tc96/auth-schemas` de `@tc96/database` e a entrada `./tables` de `@tc96/auth-schemas`, que fica só com `./validators` e `./env` — `packages/infra/database/package.json`, `packages/auth/schemas/package.json`, `packages/auth/schemas/src/tables`
+- [x] T15 [AC-5] Tirar `@tc96/auth-schemas` de `@tc96/database` e a entrada `./tables` de `@tc96/auth-schemas`, que fica só com `./validators` e `./env` — `packages/infra/database/package.json`, `packages/auth/schemas/package.json`, `packages/auth/schemas/src/tables`
   - Depends on: T14 (proposed)
   - Done when: `@tc96/database` não depende de nenhum `auth-*`; `@tc96/database/schemas` exporta os mesmos sete nomes de antes; `db:seed` e `test/tenancy.test.ts` passam sem mudança.
 
-- [ ] T16 [AC-5] Tipar `AuthSchema` do `createAuth` com as sete tabelas de `@tc96/database/schemas`, por `import type`, sem a fábrica — `packages/auth/config/src`, `packages/auth/config/package.json`
+- [x] T16 [AC-5] Tipar `AuthSchema` do `createAuth` com as sete tabelas de `@tc96/database/schemas`, por `import type`, sem a fábrica — `packages/auth/config/src`, `packages/auth/config/package.json`
   - Depends on: T15 (proposed)
   - Done when: `bun run typecheck` passa em `config` e `api`, e `config` não importa `@tc96/database` em runtime.
 
-- [ ] T17 [AC-5] Trocar o banco de teste de `config` e `api` pelo export `./testing` de `@tc96/database`, estendendo o helper se ele não aplicar as migrations de `drizzle/` — `packages/auth/config/test`, `packages/auth/api/test`, `packages/infra/database/src/testing.ts`
+- [x] T17 [AC-5] Trocar o banco de teste de `config` e `api` pelo export `./testing` de `@tc96/database`, estendendo o helper se ele não aplicar as migrations de `drizzle/` — `packages/auth/config/test`, `packages/auth/api/test`, `packages/infra/database/src/testing.ts`
   - Depends on: T16 (proposed)
   - (o implementador lê `packages/infra/database/src/testing.ts`)
   - Done when: os testes de `config` e `api` passam sobre o banco migrado, sem referência a `@tc96/core-auth-testing`.
 
-- [ ] T18 [—] Fechar a fase 2: `bun run check` verde, `db:generate` com `No schema changes`, revisão por `backend-review`, commit — toda a fase 2
+- [x] T18 [—] Fechar a fase 2: `bun run check` verde, `db:generate` com `No schema changes`, revisão por `backend-review`, commit — toda a fase 2
   - Depends on: T17 (proposed)
   - Done when: `bun run check` termina com código zero, `db:generate` responde `No schema changes`, a revisão aprova e o commit está feito.
 
@@ -273,3 +273,8 @@ Fora desta lista, por decisão já tomada e por ato do dono: ligar a opção "Te
 - A regra "packages nunca importam apps" (MONO-02) do `vite.config.ts` passou a cobrir `packages/auth/**` e `packages/tooling/**`.
 - Fase 2 (T15): `@tc96/auth-testing/schema` importa `@tc96/auth-schemas/tables`, que sai nesta fase. O arquivo entra na superfície da T15, ou o kit sai junto.
 - Fase 3: tirar o filtro `MANIFESTED` de `packages/tooling/package-checks/test/manifest.test.ts`, quando todo workspace tiver manifesto; avaliar `entrySource` de `entry-files.ts`, que ficou sem uso; o comentário do JSX em `package-entries.ts` não deve sugerir que guarda o build de produção (ninguém mais builda os pacotes).
+
+### Notas da revisão da fase 2 (2026-11-14), entram na fase 3
+
+- Teste estrutural em `@tc96/database`: toda tabela com `updated_at` tem `onUpdateFn` (o `$onUpdate` não aparece no snapshot); a lista de colunas de cada uma das seis tabelas de auth fica fixa (o que os 21 testes da fábrica guardavam; `invitations` e as colunas OAuth de `accounts` não são exercitadas em runtime); apagar um usuário apaga sessões, contas e membros, e apagar uma organização deixa `active_organization_id` nulo.
+- Regra de tipos: um `sdk` pode importar `infra` só como tipo (`import type`), declarado em `devDependencies`; o runner de fronteiras (T30) trata assim, e a ADR-0007 registra.
