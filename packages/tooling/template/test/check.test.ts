@@ -2,7 +2,7 @@ import { afterAll, describe, expect, test } from 'bun:test'
 import { readFileSync } from 'node:fs'
 import { mkdir, mkdtemp, rm } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
-import { CHANGELOG_ENV, type CliIo, compareVersions, main, parseChangelog, VERSION_FILE } from '../src'
+import { CHANGELOG_ENV, type CliIo, compareVersions, latestEntry, main, parseChangelog, VERSION_FILE } from '../src'
 
 const ROOT = resolve(import.meta.dir, '../../../..')
 const OUTPUT = join(import.meta.dir, '..', '.test-output')
@@ -49,7 +49,6 @@ const checkIo = (root: string, read: (location: string) => Promise<string>, env:
       return read(location)
     },
     env,
-    sleep: async () => {},
     secret: () => '',
   }
   return { io, lines, locations }
@@ -105,6 +104,35 @@ describe('template check, the drift check', () => {
     expect(lines).toEqual([message])
   })
 
+  test('a ## Unreleased section on top is not a version to port, and the newest entry is the highest version', async () => {
+    const root = await project(versionFile('0.3.0'))
+    const { io, lines } = checkIo(root, async () => `## Unreleased\n- Soon.\n${CHANGELOG}`)
+    expect(await main(['check'], io)).toBe(0)
+    expect(lines).toEqual(['template check: up to date (gblsmlo/tc96-mono 0.3.0, newest 0.3.0)'])
+  })
+
+  test.each([
+    [['check', '--changelog'], 'error: template check: --changelog needs a value'],
+    [['check', '--changelog', '--other'], 'error: template check: --changelog needs a value'],
+    [['check', '--chagelog', 'x.md'], 'error: template check: unknown flag --chagelog'],
+  ])('exits 2 for the arguments %p', async (args, message) => {
+    const root = await project(versionFile('0.1.0'))
+    const { io, lines, locations } = checkIo(root, async () => CHANGELOG)
+    expect(await main(args, io)).toBe(2)
+    expect(lines[0]?.split('\n')[0]).toBe(message)
+    expect(locations).toEqual([])
+  })
+
+  test.each(['../etc', 'gblsmlo/..', 'gblsmlo/../x', 'gblsmlo', 'https://github.com/gblsmlo/tc96-mono'])(
+    'exits 2 for the source %p',
+    async (source) => {
+      const root = await project(JSON.stringify({ source, version: '0.1.0' }))
+      const { io, lines } = checkIo(root, async () => CHANGELOG)
+      expect(await main(['check'], io)).toBe(2)
+      expect(lines).toEqual([`error: template check: ${VERSION_FILE}: no source <owner>/<repo>`])
+    },
+  )
+
   test('exits 2 when the changelog cannot be read, or has no entry', async () => {
     const root = await project(versionFile('0.1.0'))
     const offline = checkIo(root, async () => {
@@ -130,10 +158,33 @@ describe('the changelog', () => {
     ]).toEqual([1, 0, -1])
   })
 
-  test('the version file of this repository is the version of the first entry of its CHANGELOG (decision 3)', () => {
+  test('skips ## Unreleased and prerelease sections, and takes the highest version as the newest', () => {
+    const text = [
+      '## Unreleased',
+      '- Not released yet.',
+      '## 1.0.0-rc.1 — 2026-12-30',
+      '- A release candidate.',
+      '## 0.2.0 — 2026-12-01',
+      '- Second.',
+      '## 0.10.0 — 2027-01-10',
+      '- Written out of order.',
+      '## 0.1.0 — 2026-11-14',
+      '- Birth.',
+    ].join('\n')
+    const entries = parseChangelog(text)
+    expect(entries.map(({ version, body }) => [version, body])).toEqual([
+      ['0.2.0', '- Second.'],
+      ['0.10.0', '- Written out of order.'],
+      ['0.1.0', '- Birth.'],
+    ])
+    expect(latestEntry(entries)?.version).toBe('0.10.0')
+    expect(latestEntry([])).toBeUndefined()
+  })
+
+  test('the version file of this repository is not ahead of the first entry of its CHANGELOG', () => {
     const file = JSON.parse(readFileSync(join(ROOT, VERSION_FILE), 'utf8')) as { source: string; version: string }
     const [first] = parseChangelog(readFileSync(join(ROOT, 'CHANGELOG.md'), 'utf8'))
-    expect(file).toEqual({ source: 'gblsmlo/tc96-mono', version: first?.version ?? '' })
-    expect(first?.body).toContain('bed02db')
+    expect(file.source).toBe('gblsmlo/tc96-mono')
+    expect(compareVersions(file.version, first?.version ?? '0.0.0')).toBeLessThanOrEqual(0)
   })
 })

@@ -29,12 +29,18 @@ services:
 
   api:
     build: { context: ., dockerfile: apps/api/Dockerfile }
+    # BETTER_AUTH_SECRET comes from the api's own .env (`bun run template:init` writes it with a random secret), so no
+    # secret is committed here. A real deploy injects its own from the platform. The keys below win over the file:
+    # they point the container at the compose services.
+    env_file:
+      - path: apps/api/.env
+        required: true
     environment:
       # Not the owner: RLS applies to it. The migrations run as the owner.
       DATABASE_URL: postgres://tc96_api:tc96_api@db:5432/tc96
       OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318
-      # Local only: a real deploy injects its own secret from the platform.
-      BETTER_AUTH_SECRET: compose-only-secret-change-me-0123456789abcdef
+      # The image's default, as before the env_file: the .env says development, for `bun run dev`.
+      NODE_ENV: production
       BETTER_AUTH_URL: http://localhost:3001
       WEB_URL: http://localhost:3000
       PORT: 3001
