@@ -35,10 +35,11 @@ A taxonomia do template refina a ADR-0006. O kind `core` passa a se chamar `cont
 | --- | --- | --- |
 | `app` | `apps/*` (api, web, admin) | tudo, menos outro app (entre apps, só `import type`) |
 | `domain` | `packages/core/*` (`@tc96/users`) | `infra`, `contract` |
-| `infra` | `packages/infra/*` (database, env, observability) | outro `infra` abaixo; nunca `domain`, `sdk`, `client` |
+| `infra` | `packages/infra/*` (database, env, observability) | outro `infra` abaixo; nunca `domain`, `contract`, `sdk`, `client`, `ui` |
 | `contract` | isomórfico (`@tc96/auth-schemas`) | só bibliotecas isomórficas (`zod`) |
-| `sdk` | roda no processo da api (`@tc96/auth-config`, `@tc96/auth-api`) | `contract`, `infra`, `sdk` abaixo na família |
+| `sdk` | roda no processo da api (`@tc96/auth-config`, `@tc96/auth-api`) | `contract`, `sdk` abaixo na família; `infra` só como tipo (`import type`, em `devDependencies`), e o teste de um `sdk` pode montar o `infra` que injeta |
 | `client` | fala com a api por HTTP (`@tc96/auth-actions`, `-hooks`, `-forms`) | `contract`, `client` abaixo na família |
+| `ui` | `packages/ui`, `packages/utils` (`@tc96/ui` browser, `@tc96/utils` isomorphic) | outro `ui` abaixo; só `app` importa um `ui` |
 | `runner` | `packages/tooling/*` (`@tc96/boundaries`) | tudo; ninguém o importa |
 | `kit` | `packages/tooling/*`, `packages/config` (`@tc96/test-kit`, `@tc96/config`) | `contract`, `kit`; só em `devDependencies` de quem não é tooling |
 

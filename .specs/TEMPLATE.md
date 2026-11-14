@@ -40,7 +40,7 @@ Rótulos: **Fato** é o que foi lido no código em 2026-11-14; **Decidido** é o
 ## 4. Bun como runtime e toolkit (Decidido)
 
 - **Runtime:** Bun em tudo o que roda: api (`bun --watch`, `bun build --target bun`), testes, scripts e runners, seeds e migrations.
-- **Toolkit:** `bun fmt` (formato, configurado em `bunfig.toml [fmt]`), `bun test` (testes), `bun run --filter` (tarefas do monorepo), `bun build` (bundle da api), `bun install` com catálogo (dependências), `tsc --noEmit` (tipos; `bun check` como atalho local, como na ADR-0004).
+- **Toolkit:** `bun fmt` (formato, configurado em `bunfig.toml [fmt]`), `bun test` (testes), `bun run --filter` (tarefas do monorepo), `bun build` (bundle da api), `bun install` (dependências, com versões exatas no `package.json` de cada pacote; o `catalog` da raiz guarda só o `vite`), `tsc --noEmit` por workspace (tipos; `bun run typecheck`).
 - **Lint:** as regras que importam viram testes (`@tc96/boundaries`, `checkEntries`), como na ADR-0004; o `bunfig.toml [lint]` gerado fica preparado para o `bun lint` estável.
 - **Vite+ sai** (`vite-plus`, `vp lint`, `vp check`, o alias do `vite` para `@voidzero-dev/vite-plus-core` no `catalog`, o `vite.config.ts` da raiz).
 - **Vite fica só como bundler interno de framework:** o admin (TanStack Start com nitro) e a web (Astro) dependem do Vite para dev e build. Eles usam o `vite` original (não o fork do Vite+), chamado pelo CLI do próprio framework ou por `vite`, e rodam sob o Bun. A api não usa Vite.
@@ -54,15 +54,15 @@ Os nomes de camada do tc96-mono ficam; da ADR-0006 fica o que não colide. O kin
 | --- | --- | --- | --- |
 | `app` | `apps/*` | api, web, admin | tudo, menos outro app (entre apps, só `import type`) |
 | `domain` | `packages/core/*` | `@tc96/users` | `infra`, `contract` |
-| `infra` | `packages/infra/*` | database, env, observability | outro `infra` abaixo; nunca `domain`, `sdk`, `client` |
+| `infra` | `packages/infra/*` | database, env, observability | outro `infra` abaixo; nunca `domain`, `contract`, `sdk`, `client`, `ui` |
 | `contract` | isomórfico, compartilhado | `@tc96/auth-schemas` (validadores) | só bibliotecas isomórficas (`zod`) |
-| `sdk` | roda no processo da api | `@tc96/auth-config`, `@tc96/auth-api` | `contract`, `infra`, `sdk` abaixo na família |
+| `sdk` | roda no processo da api | `@tc96/auth-config`, `@tc96/auth-api` | `contract`, `sdk` abaixo na família; `infra` só como tipo (`import type`, em `devDependencies`), e o teste de um `sdk` pode montar o `infra` que injeta |
 | `client` | fala com a api por HTTP | `@tc96/auth-actions` (`.` navegador, `./server` BFF), `-hooks`, `-forms` | `contract`, `client` abaixo na família |
 | `ui` | `packages/ui`, `packages/utils` | `@tc96/ui` (browser), `@tc96/utils` (isomorphic) | outro `ui` abaixo; só `app` importa um `ui` |
 | `runner` | `packages/tooling/*`, processo próprio | `@tc96/boundaries` | tudo; ninguém o importa |
 | `kit` | `packages/tooling/*`, `packages/config` | `@tc96/test-kit`, `@tc96/config` | `contract`, `kit`; só em `devDependencies` de quem não é tooling |
 
-Continuam valendo da ADR-0006: o manifesto `tc96` em todo `package.json` (com `family`, `kind`, `platform` por entrada, `forbidden`), as arestas como as dependências declaradas e acíclicas, `sdk` e `client` nunca se importam, nada de import entre famílias de domínio (a composição é no app, por injeção), e a plataforma por entrada (`isomorphic`, `browser`, `server`). A direção do template fica `app → domain/sdk/client → contract/infra`.
+Continuam valendo da ADR-0006: o manifesto `tc96` em todo `package.json` (com `family`, `kind`, `forbidden` e `platform` por entrada, este obrigatório em `contract`, `sdk` e `client`; o `@tc96/ui` fica sem `platform` porque os `exports` dele são curingas), as arestas como as dependências declaradas e acíclicas, `sdk` e `client` nunca se importam, nada de import entre famílias de domínio (a composição é no app, por injeção), e a plataforma por entrada (`isomorphic`, `browser`, `server`). A direção do template fica `app → domain/sdk/client → contract/infra`.
 
 ## 6. Gatilho para voltar ao SSOT (Decidido)
 
