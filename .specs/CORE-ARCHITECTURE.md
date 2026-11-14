@@ -5,6 +5,8 @@ date: 2026-11-14
 owner: dono do tc96 (aprova); planejador: Claude, sob delegação de 2026-11-14
 ---
 
+> **Histórico:** este documento descreve o modelo SSOT do tc96-core (pacotes publicados no npm) e foi substituído por `.specs/TEMPLATE.md` e pela ADR-0007 (`.specs/adr/0007-tc96-mono-as-kickoff-template.md`); os caminhos citados aqui são do tc96-core.
+
 # Arquitetura de monorepo do tc96-core
 
 Este documento separa o que é SDK e o que é tooling dentro de `packages/auth`, define core, sdk, client, runner e kit para todo o tc96-core, e ordena em ondas o trabalho que leva o repositório até essa forma. É o mapa que o time de agents segue ao criar ou mover código no tc96-core.

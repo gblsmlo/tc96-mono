@@ -1,56 +1,181 @@
 # AGENTS.md
 
-Bun monorepo. Packages: `@tc96/api` (Elysia), `@tc96/admin` (TanStack Start), `@tc96/web` (Astro), `@tc96/users` (domain), `@tc96/database` (infra: the tables, migrations, seeds and client of the tc96 database), `@tc96/env` (infra, env validation), `@tc96/observability` (infra, logging/trace/audit), `@tc96/config` (shared tsconfig). Auth is the six source workspaces of `packages/auth/*`, absorbed from tc96-core: on the server, `@tc96/auth-schemas` (the validators; `./env` with `authClientEnv`), `@tc96/auth-config` (`createAuth`, `authEnv`) and `@tc96/auth-api` (the Elysia plugin), the last two in `@tc96/api`; on the client, in `@tc96/web`, `@tc96/auth-actions` (the sign-in/sign-up actions, messages, toasts and `redirectTo`), `@tc96/auth-hooks` (`createAuthClient` and the form hooks) and `@tc96/auth-forms` (`SignInForm`, `SignUpForm`, `AuthFormsProvider`). `packages/tooling/*` holds the test kits (`@tc96/test-kit`, `@tc96/package-checks`). Toolchain: Bun as runtime and toolkit (ADR-0008): `bun fmt`, `bun test`, `bun run --filter`, `bun build` for the api, `tsc --noEmit`; the upstream `vite` only as the bundler of the admin and the web. The dependency rules are tests of `@tc96/boundaries` (`packages/tooling/boundaries`), read from the `tc96` manifest of every workspace.
+tc96-mono is the kickoff template of the tc96 factory: a new SaaS is born as a copy of this repository and owns it from then on (`.specs/TEMPLATE.md`, ADR-0007). It is a Bun monorepo, with Bun as runtime and toolkit (ADR-0008): `bun fmt`, `bun test`, `bun run --filter`, `bun build` for the api, `tsc --noEmit` for types, and the upstream `vite` only as the bundler of the admin and the web. Every workspace declares its kind in a `tc96` manifest, and `@tc96/boundaries` proves the dependency rules as tests. The decisions live in `.specs/` (`TEMPLATE.md`, `adr/`, `features/<ID>/`).
+
+## Layout
+
+```
+apps/                         kind app: what runs (between apps, only `import type`)
+  api/                        @tc96/api     Elysia, :3001; the composition root (env, db, auth)
+  admin/                      @tc96/admin   TanStack Start, :4000; talks to the api through Eden (`type App`)
+  web/                        @tc96/web     Astro, :3000; the public site and the auth pages
+packages/
+  core/users/                 @tc96/users   domain (family users): contract and repository of an entity
+  infra/                      kind infra: technical, no business rule
+    database/                 @tc96/database       the tables (users and the six auth tables), migrations, seeds, createDb, the test db
+    env/                      @tc96/env            createEnv and the env shapes
+    observability/            @tc96/observability  logging, traces, audit
+  auth/                       the auth family, as source
+    schemas/                  @tc96/auth-schemas   contract  ./validators, ./env (isomorphic)
+    config/                   @tc96/auth-config    sdk       . (server): createAuth, authEnv
+    api/                      @tc96/auth-api       sdk       . (server): the Elysia authPlugin
+    actions/                  @tc96/auth-actions   client    . (browser), ./server (server: proxyAuthRequest, fetchSessionUser, loginUrl)
+    hooks/                    @tc96/auth-hooks     client    . (browser): createAuthClient and the React hooks
+    forms/                    @tc96/auth-forms     client    . (browser): SignInForm, SignUpForm, the app's UI injected
+  ui/                         @tc96/ui      ui (browser): the COSS components, owned as source
+  utils/                      @tc96/utils   ui (isomorphic): cn and small helpers
+  config/                     @tc96/config  kit: the shared tsconfig, static only
+  tooling/                    never imported by app code
+    boundaries/               @tc96/boundaries      runner: the dependency rules; generates bunfig.toml [lint]
+    package-checks/           @tc96/package-checks  kit: the manifest reader, the import and platform scans, checkEntries
+    test-kit/                 @tc96/test-kit        kit: createPgliteDb, the happy-dom and Testing Library preloads
+    template/                 @tc96/template        runner: template:init and template:check
+```
+
+The root `package.json` lists `apps/*`, `packages/auth/*`, `packages/config`, `packages/core/*`, `packages/infra/*`, `packages/tooling/*`, `packages/ui` and `packages/utils` in `workspaces`; every `apps/*/package.json` and `packages/**/package.json` must be one of them. There is no `scripts/` folder: repository tooling is a workspace in `packages/tooling/*`.
+
+## Kinds and where new code goes
+
+The kind answers where the code runs and who may import it (`.specs/TEMPLATE.md` section 5):
+
+| Kind | What it is | Example |
+| --- | --- | --- |
+| `app` | A deployable process: routes, pages, the composition root. | `@tc96/api`, `@tc96/admin`, `@tc96/web` |
+| `domain` | The business rules of an entity the api serves: its contract and repository, `db` as first argument. | `@tc96/users` |
+| `infra` | Technical building blocks with no business rule: the database model, env, observability. | `@tc96/database`, `@tc96/env` |
+| `contract` | Isomorphic shapes both sides of the api share: validators, env shapes, on `zod` only. | `@tc96/auth-schemas` |
+| `sdk` | A family's code that runs inside the api process. | `@tc96/auth-config`, `@tc96/auth-api` |
+| `client` | A family's code that talks to the api over HTTP: browser entries and app-server entries. | `@tc96/auth-actions`, `-hooks`, `-forms` |
+| `ui` | Presentation owned as source, imported only by apps. | `@tc96/ui`, `@tc96/utils` |
+| `runner` | A process with its own entry point that acts on the repository; nobody imports it. | `@tc96/boundaries`, `@tc96/template` |
+| `kit` | Configures or tests; a devDependency of anything that is not tooling. | `@tc96/test-kit`, `@tc96/config` |
+
+The `tc96` field of every workspace `package.json`:
+
+```jsonc
+"tc96": {
+  "family": "auth",                                     // required, explicit: null for a workspace of no family
+  "kind": "client",                                     // one of the nine kinds
+  "platform": { ".": "browser", "./server": "server" }, // one per exports entry, required for contract, sdk and client
+  "forbidden": ["@tc96/ui"]                             // npm names this workspace never imports, subpaths included
+}
+```
+
+A platform is declared per `exports` entry, because a client can have a browser entry and a server entry. `@tc96/ui` declares none: its `exports` are wildcards (`./*`) that name no single source file.
+
+| Platform | May not use |
+| --- | --- |
+| `isomorphic` | `node:*` and unprefixed Node built-ins (`fs`), `bun`, `Bun.*`, `window`, `document`, React |
+| `browser` | `node:*` and unprefixed Node built-ins, `bun`, `Bun.*` |
+| `server` | `window`, `document`, React |
+
+What each kind may import, as `@tc96/boundaries` enforces it (a closed list; "below in the family" follows from the acyclic graph):
+
+| From ↓ | May import |
+| --- | --- |
+| `app` | every kind but `app` and `runner`; another app only with a whole `import type` statement (the admin takes `type App` from the api) |
+| `domain` | `infra`, `contract` |
+| `infra` | `infra` below it; never `domain`, `contract`, `sdk`, `client`, `ui` |
+| `contract` | no workspace: isomorphic libraries only |
+| `sdk` | `contract`, `sdk` below in its family; `infra` only with `import type`, declared in `devDependencies` (the tables come in by injection) |
+| `client` | `contract`, `client` below in its family |
+| `ui` | `ui` below it; only an `app` imports a `ui` (a client gets its UI by injection, as `AuthFormsProvider`) |
+| `runner` | every kind but `app` and `runner` |
+| `kit` | `contract`, `kit` |
+
+And for every workspace:
+
+1. Every package import is declared: a value import in `dependencies` or `peerDependencies`, an `import type` may use `devDependencies` (B3). The declared graph between workspaces is acyclic (B4).
+2. `sdk` and `client` never import each other (B5); no file imports a package of another family, between two non-null families (B6). Families compose in the app, by injection (`createAuth(db, { schema })`).
+3. A kit is a devDependency of anything that is not tooling and is imported only from `test/**` (B7); nobody imports or depends on a runner (B8).
+4. Every file an entry reaches uses only what its platform allows (B9); nothing imports its `tc96.forbidden` names (B11).
+5. A relative import never leaves its workspace: import the other package by its name.
+6. `test/**` answers to the same import rules, read without its string and template literals (tests quote forbidden imports as fixtures), with two allowances: a kit in `devDependencies`, and an sdk test importing the infra it injects (`createTestDb`).
+7. The root: no Vite+ (`vite-plus`, `@voidzero-dev/*`, a root `vite.config.*`) in any manifest; no `vendor/`; no `file:` tarball in a dependency or an override (B12); no root `[test] preload`, and a DOM preload only in a workspace with a browser entry; no two `test/` files with the same content (a shared helper goes into a kit); in `packages/auth/*`, no dependency that no `src/**` imports (B14); the `[lint]` region of `bunfig.toml` is exactly what `bun run lint:generate` writes (B13).
+
+The runner does not read `.astro` files nor config files (`vite.config.ts`, `astro.config.mjs`, `drizzle.config.ts`); its README lists the known limits.
+
+Where new code goes:
+
+1. A route, a page, a screen, or the wiring of the process? The app (`apps/<app>`, in its `modules/` or `features/`). It stays there until a second consumer appears.
+2. A visual component, a style helper shared by the apps? A `ui` (`@tc96/ui`; `@tc96/utils` for isomorphic helpers). A family never imports it: it receives the components by injection.
+3. A process of its own, run in CI or on a dev machine, never in an app? A `runner` in `packages/tooling/<name>`.
+4. Only configures or tests? A `kit`: `packages/config` if static, `packages/tooling/<name>` if generic.
+5. Technical, with no business rule (a client, env, logging), or a table? `infra` in `packages/infra/<name>`; every table lives in `@tc96/database` (`src/schemas`), the persistence model.
+6. The rules and data access of an entity the api serves? A `domain` in `packages/core/<entity>`, its contract in `src/contract.ts`.
+7. A capability that spans the api and its clients (as auth)? A family in `packages/<family>/*`, by responsibility: shapes both sides share go to its `contract`; what runs inside the api process to an `sdk`; what talks to the api over HTTP to a `client` (entry `.` in the browser, `./server` in an app's server; React state in `hooks`, injected UI in `forms`).
+8. Used by one package only? It stays there, and moves when a second consumer appears (`FSD-PLACE-01`).
+
+Placement details:
+
+- Extend an existing package before creating one: a new package needs a responsibility of its own. In auth, `config` composes Better Auth and its env (`createAuth`, `authEnv`), and `api` adapts it to Elysia (plugin, macro, Problem Details); `hooks` holds React state, and a call to the Better Auth client goes through an action in `actions` first. The same goes for tooling: a new mode of an existing runner, or a new entry of an existing kit, before a new workspace.
+- In `@tc96/auth-schemas`, `./validators` and `./env` import only `zod`; a new validator joins `./validators` in a domain-named file. A new kind of shape gets its own entry, with its platform.
+- An entry's public export list is pinned in the package's `test/entries.test.ts` (a call of `checkEntries` of `@tc96/package-checks`): change the source, that list and the package README together.
+- A barrel re-exports with `export * from './<file>'`, never `export { x } from './<file>'`: Bun can drop the module behind a named re-export from a bundle, and `checkEntries` fails when an export comes out `undefined`.
+- Files are named by their domain (`FSD-NAME-01`): never `types.ts` or `helpers.ts`.
+- Third-party libraries are `dependencies` at the exact versions the repository pins, one hoisted copy each (`linker = "hoisted"`); the auth workspaces have no peers. A peer is only for what the consumer provides: the optional peers of `@tc96/database` (`@electric-sql/pglite` for `./testing`, `drizzle-seed` for `./seeds`) and `react` for `@tc96/test-kit`.
+- No `paths` aliases in tsconfig: extend `@tc96/config/tsconfig.base.json`, or `tsconfig.react.json` for React.
+- A new package: create the workspace in its folder, write its `tc96` manifest, declare what it imports, run `bun install` and `bun run lint:generate`, and add `test/entries.test.ts` if it is a `contract`, `sdk` or `client`.
+- New behaviour in a family starts with a feature under `.specs/features/<ID>/` (`spec.md` and `tasks.md`).
+
+## The template
+
+- `bun run template:init <scope>` starts a project from a clone: it renames `@tc96/` to `@<scope>/` everywhere but `.specs/**`, `CHANGELOG.md`, `.tc96-template.json`, `bun.lock` and the runner's own source; runs `bun install` and `bun run lint:generate`; copies the four `.env.example` files without overwriting a `.env`, with a random `BETTER_AUTH_SECRET` in place of the public placeholder; and runs `docker compose up -d --wait db` and `bun run db:migrate` (skip them with `--skip-db`). It is idempotent with the same scope, and a failing step names itself and lists what is still to run. The database, its user and the compose names stay `tc96`.
+- `CHANGELOG.md` is the template's: newest first, `## <semver> — <date>`, one line per change, and an `Ação no projeto:` line when a project must port something by hand.
+- `.tc96-template.json` (`{ "source": "gblsmlo/tc96-mono", "version": "<semver>" }`) records the template version a project was born from; the project bumps it by hand after porting the entries up to that version.
+- `bun run template:check` is the drift check: it compares that version with the template's newest `CHANGELOG.md` (from `--changelog <path or url>`, `TC96_TEMPLATE_CHANGELOG`, or the source's `main` on GitHub) and exits 0 up to date, 1 behind (listing the entries to port), 2 unreadable. It is not part of `bun run check`.
+- A generic improvement (auth, tooling, the toolkit, a rule) starts in the template, lands in its `CHANGELOG.md`, and is ported to the live projects; a project-specific change stays in the project. When two or more products in production pay for the same fix twice in a quarter, or a security fix is applied by hand in more than one repository, extract only that family back into a published package (`.specs/TEMPLATE.md` section 6).
 
 ## Dev environment tips
-- Layout: `apps/*` (api :3001, admin :4000, web :3000), `packages/core/*` (domain), `packages/infra/*` (infrastructure), `packages/config` (shared config).
+
 - Check the `name` field inside each package's `package.json` (`@tc96/<name>`) before using `--filter`; skip the root one.
 - Run `bun install` from the root after adding a dependency. Add one to a single package with `bun add <dep> --filter @tc96/<name>`.
 - Run everything with `bun run dev`, or one app with `bun run dev:<app>` (`api`, `admin`, `web`).
 - Build every app with `bun run build` (parallel), or one with `bun run build:<app>`. Serve a build with `bun run start:<app>` (the web runs `astro preview`).
-- The api build is `bun build` on `src/index.ts` into `apps/api/dist`, and `start` and the Dockerfile run `dist/index.js`. The bundle carries its dependencies, so the image holds only `dist/`. The api knows no table and no migration: it opens the connection with `createDb(env.DATABASE_URL)` from `@tc96/database` in `src/index.ts` and calls the core packages.
-- Copy the env files once: `cp apps/api/.env.example apps/api/.env && cp apps/admin/.env.example apps/admin/.env && cp apps/web/.env.example apps/web/.env && cp packages/infra/database/.env.example packages/infra/database/.env`. The api needs Postgres (`docker compose up -d db`). `bun run template:init <scope>` does the copy, with a random `BETTER_AUTH_SECRET`; the compose `api` service reads that secret from `apps/api/.env` (`env_file`), so compose needs the file and no secret is committed.
-- Database (`packages/infra/database`): each table lives in `src/schemas` with its Zod schemas generated by drizzle-zod (`createSelectSchema`, `createInsertSchema`, `createUpdateSchema`), which mirror the columns and carry no business rule (export `@tc96/database/schemas`, only `drizzle-orm`, `drizzle-orm/pg-core`, `drizzle-zod` and `zod`; no driver, since the admin bundle reaches it through the core contracts). The business rules (trim, length, format) and the choice of fields live in the core package's contract, which narrows those schemas with `.pick()` and `.extend()`; a rule on a nullable column must add `.nullable()` itself, since `.extend()` replaces the field. drizzle-kit owns the migrations: `bun run db:generate` writes `drizzle/` from `src/schemas`, `bun run db:migrate` applies it (`bun --bun drizzle-kit migrate`, through postgres.js, since drizzle-kit does not speak Bun SQL). `bun run db:seed` empties the tables and writes development data with drizzle-seed (`src/seeds`, export `@tc96/database/seeds`); it refuses `NODE_ENV=production`, the default. The core package that owns a table tests that its seed passes the contract. `test/drift.test.ts` fails when `src/schemas` changed without `db:generate`.
-- Tenant isolation (`packages/infra/database`): a table owned by an organization is declared with `tenantTable` from `@tc96/database/tenancy` (adds `organizationId`, its index and the RLS policy), needs a custom migration with `FORCE ROW LEVEL SECURITY`, and is read and written through `withOrganization(db, organizationId, run)`. The repository keeps filtering by `organizationId` too: RLS is the second line. The api connects as a role that is neither the owner nor a superuser (`tc96_api`, member of `tc96_app`). `test/tenancy.test.ts` fails for a table with no `organization_id` or no policy unless the table is in its allowlist with a reason; the package README has the steps and the roles.
-- Deploy runs the migrations before the api, once, from the `@tc96/database` image (`packages/infra/database/Dockerfile`, the `migrate` service in `docker-compose.yml`); the api starts only when it succeeds. Never apply migrations from the api's process.
-- Migrations only go forward. Do not write rollback (down) SQL by hand: drizzle-kit does not generate it, the migrator does not track it (undoing a migration by hand leaves its row in `drizzle.__drizzle_migrations`, so the history no longer matches the schema), and no test runs it. To undo a change, change the schema and generate a new migration that reverts it. Ship a breaking change in expand/contract steps (add the new shape, backfill, move the readers, then drop the old one), so every deployed version runs on the schema before and after its migration.
-- Auth (the six `@tc96/auth-*` workspaces of `packages/auth/*`: `schemas`, `config` and `api` on the server, `actions`, `hooks` and `forms` on the web; the api imports `@tc96/auth-config` and `@tc96/auth-api` directly): `createAuth(db, { schema, secret, baseURL, trustedOrigins })` (from `@tc96/auth-config`) builds Better Auth on the drizzle adapter, and the api's composition root (`apps/api/src/index.ts`) calls it with `schema` (`import * as schema from '@tc96/database/schemas'`) and the keys of `authEnv` (`BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `WEB_URL`), which `apps/api/src/env.ts` spreads into `createEnv`. Its user is the `users` row (`usePlural`, `generateId: 'serial'`), and its tables (`sessions`, `accounts`, `verifications`, `organizations`, `members`, `invitations`; the organization plugin is on, without teams) are plain drizzle tables in `@tc96/database/src/schemas/auth.ts`; `db:generate` migrates them like any other table. Customizing one is plain drizzle editing there, then `db:generate`; never `npx auth generate` or `auth migrate`. Better Auth answers ids as strings. The api serves it on `/api/auth/*` with `authPlugin(auth)` (from `@tc96/auth-api`), used in `app.ts` and in each module with a protected route, and a route opts into a session with `{ auth: true }` (without one it answers 401 Problem Details). The web (`apps/web/src/features/auth`) mounts `SignInForm`/`SignUpForm` of `@tc96/auth-forms` in its pages, inside `<AuthFormsProvider ui={authFormsUi}>`, which injects the `@tc96/ui` components (`Form`, `Field`, `FieldLabel`, `FieldError`, `Input`, `Button`, `toastManager.add` as `notify`) wired once in `lib/auth-forms-ui.ts`; `lib/auth-client.ts` is `createAuthClient({ baseURL: import.meta.env.PUBLIC_API_URL })` of `@tc96/auth-hooks`, and the page decides where to go in `onSuccess` (`redirectTo(import.meta.env.PUBLIC_ADMIN_URL)` of `@tc96/auth-actions`). Validation, messages and actions come from the auth family: do not add a local auth form, hook, validator or feedback to the web; change them in `packages/auth/*`. `PasswordField` (`apps/web/src/components/password-field.tsx`, injected as `PasswordInput`) stays in the consumer until tc96-ui ships it. The feature's only test (`apps/web/test/auth-forms-ui.test.ts`) checks that `authFormsUi` fills every member of `AuthFormsUi`; the forms' own tests live in `packages/auth/forms`.
-- The auth workspaces are source with no build, like `packages/core/users`: `exports` point at `./src/*.ts`, the apps bundle them, and they declare their third-party libraries as `dependencies` at the exact versions the repository pins (one hoisted copy each). Each one's `test/entries.test.ts` is a call of `checkEntries` of `@tc96/package-checks`; `hooks` and `forms` preload the DOM of `@tc96/test-kit` from their own `bunfig.toml`. The tests of `config` and `api` run on `createTestDb()` of `@tc96/database/testing` (the real migrations). The web also declares `zod` (the runtime of `@tc96/auth-schemas/validators`, which the forms import).
-- Shared TypeScript config lives in `packages/config`: extend `@tc96/config/tsconfig.base.json` (or `tsconfig.react.json` for React apps).
-- The admin's `dev` and `build` are `bun --bun vite dev --port 4000` and `bun --bun vite build` (upstream `vite`, pinned once in the root `catalog` and `overrides`); the web runs the Astro CLI under `bun --bun`.
-- Each app's `build` script calls its tool's own CLI (`bun build`, `vite build`, `astro build`) with the flags in `package.json`. `test/build.test.ts` runs that script and checks the output the app's `start` and Dockerfile depend on.
-- Do not write a shared build runner or a per-app `build.ts` wrapper while only one app uses a recipe. Extract one only when two or more apps repeat the same non-trivial flags, and then in its own tooling package (for example `packages/tooling`), never in `@tc96/config`: `@tc96/config` holds static config only (tsconfig), with no runtime code, dependencies or tests. A wrapper around a single CLI call adds an indirection without removing a duplication, and it moves an app's invariant (an entrypoint, an output path) away from the app that depends on it.
-- Format is `bun fmt` (`bunfig.toml [fmt]`: single quotes, no semicolons, width 120). There is no lint script: `bun lint` is not in a stable Bun yet, and `bunfig.toml [lint]` carries a region generated from the manifests (`bun run lint:generate`), ready for it.
+- The api build is `bun build` on `src/index.ts` into `apps/api/dist`, and `start` and the Dockerfile run `dist/index.js`. The bundle carries its dependencies, so the image holds only `dist/`. The api knows no table and no migration: it opens the connection with `createDb(env.DATABASE_URL)` from `@tc96/database` in `src/index.ts` and calls the domain packages.
+- The admin's `dev` and `build` are `bun --bun vite dev --port 4000` and `bun --bun vite build` (upstream `vite`, pinned once in the root `catalog` and `overrides`); the web runs the Astro CLI under `bun --bun`. Each app's `build` script calls its tool's own CLI, and its `test/build.test.ts` runs that script and checks the output the app's `start` and Dockerfile depend on.
+- Do not write a shared build runner or a per-app `build.ts` wrapper while only one app uses a recipe. Extract one only when two or more apps repeat the same non-trivial flags, and then in its own tooling package, never in `@tc96/config`: `@tc96/config` holds static config only (tsconfig), with no runtime code, dependencies or tests.
+- Format is `bun fmt` (`bunfig.toml [fmt]`: single quotes, no semicolons, width 120; Markdown, JSON, YAML and TOML are hand-formatted). There is no lint script: `bun lint` is not in a stable Bun yet, and `bunfig.toml [lint]` carries a region generated from the manifests, ready for it.
 - Traces: `docker compose up -d jaeger` and open http://localhost:16686. The api exports spans when `OTEL_EXPORTER_OTLP_ENDPOINT` is set; every log line carries `traceId`/`spanId`, and responses carry `x-trace-id`.
 
+## Database
+
+- `packages/infra/database` is the persistence model. Each table lives in `src/schemas` with its Zod schemas generated by drizzle-zod (`createSelectSchema`, `createInsertSchema`, `createUpdateSchema`), which mirror the columns and carry no business rule (export `@tc96/database/schemas`, only `drizzle-orm`, `drizzle-orm/pg-core`, `drizzle-zod` and `zod`; no driver, since the admin bundle reaches it through the domain contracts). The business rules (trim, length, format) and the choice of fields live in the domain package's contract, which narrows those schemas with `.pick()` and `.extend()`; a rule on a nullable column must add `.nullable()` itself, since `.extend()` replaces the field.
+- A domain package keeps its contract in `src/contract.ts`, and only there: the Zod schemas of every door, built on the table's schemas, each with its type inferred by `z.infer` beside it. No `types.ts`, no hand-written type and no hand-written field list. The response schema decides which columns leave (hide one with `.omit()`), the repository reads only its keys, and a test pins the list of public fields, so a new column fails it until someone decides.
+- Importing `@tc96/database` opens nothing: it exports `createDb(url)`, and only an app's composition root calls it, with the URL from its own env. The domain packages take the `db` as their first argument. Tests build a PGlite database from the real migrations with `createTestDb()` of `@tc96/database/testing`.
+- drizzle-kit owns the migrations: `bun run db:generate` writes `drizzle/` from `src/schemas`, `bun run db:migrate` applies it (`bun --bun drizzle-kit migrate`, through postgres.js). `bun run db:seed` empties the tables and writes development data with drizzle-seed (`src/seeds`, export `@tc96/database/seeds`); it refuses `NODE_ENV=production`, the default. `test/drift.test.ts` fails when `src/schemas` changed without `db:generate`.
+- Tenant isolation: a table owned by an organization is declared with `tenantTable` from `@tc96/database/tenancy` (adds `organizationId`, its index and the RLS policy), needs a custom migration with `FORCE ROW LEVEL SECURITY`, and is read and written through `withOrganization(db, organizationId, run)`. The repository keeps filtering by `organizationId` too: RLS is the second line. The api connects as a role that is neither the owner nor a superuser (`tc96_api`, member of `tc96_app`). `test/tenancy.test.ts` fails for a table with no `organization_id` or no policy unless the table is in its allowlist with a reason; the package README has the steps and the roles.
+- Deploy runs the migrations before the api, once, from the `@tc96/database` image (`packages/infra/database/Dockerfile`, the `migrate` service in `docker-compose.yml`); the api starts only when it succeeds. Never apply migrations from the api's process.
+- Migrations only go forward. Do not write rollback (down) SQL by hand: drizzle-kit does not generate it and the migrator does not track it. To undo a change, change the schema and generate a new migration that reverts it. Ship a breaking change in expand/contract steps (add the new shape, backfill, move the readers, then drop the old one).
+
+## Auth
+
+- `createAuth(db, { schema, secret, baseURL, trustedOrigins })` of `@tc96/auth-config` builds Better Auth on the drizzle adapter; the api's composition root (`apps/api/src/index.ts`) calls it with `schema` (`import * as schema from '@tc96/database/schemas'`) and the keys of `authEnv` (`BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `WEB_URL`), which `apps/api/src/env.ts` spreads into `createEnv`. Its user is the `users` row (`usePlural`, `generateId: 'serial'`), and its tables (`sessions`, `accounts`, `verifications`, `organizations`, `members`, `invitations`; the organization plugin is on, without teams) are plain drizzle tables in `@tc96/database/src/schemas/auth.ts`. Customizing one is editing it there and running `db:generate`; never `npx auth generate` or `auth migrate`. Better Auth answers ids as strings: convert with `Number()`.
+- The api serves it on `/api/auth/*` with `authPlugin(auth)` of `@tc96/auth-api`, used in `app.ts` and in each module with a protected route; a route opts into a session with `{ auth: true }` (without one it answers 401 Problem Details).
+- The web (`apps/web/src/features/auth`) mounts `SignInForm`/`SignUpForm` of `@tc96/auth-forms` inside `<AuthFormsProvider ui={authFormsUi}>`, which injects the `@tc96/ui` components wired once in `lib/auth-forms-ui.ts`; `lib/auth-client.ts` is `createAuthClient({ baseURL: import.meta.env.PUBLIC_API_URL })` of `@tc96/auth-hooks`, and the page decides where to go in `onSuccess` (`redirectTo(import.meta.env.PUBLIC_ADMIN_URL)` of `@tc96/auth-actions`). Validation, messages and actions come from the auth family: do not add a local auth form, hook, validator or feedback to an app; change them in `packages/auth/*`. `PasswordField` (`apps/web/src/components/password-field.tsx`, injected as `PasswordInput`) stays in the web.
+- `@tc96/auth-schemas/env` holds `authClientEnv`, the env a client app exposes to the browser; no client declares `@tc96/auth-config`. The web declares `zod`, the runtime of the validators the forms import.
+
 ## Environment variables
-- One `.env` per deployable app (`apps/<app>/.env`), plus `packages/infra/database/.env` for drizzle-kit and the seed, never one at the root. Bun reads `.env` files from the cwd, and `bun run --filter` sets the cwd to the workspace, so a root `.env` is never loaded. Do not use `--env-file=../../.env`: it switches off the automatic load of the app's own `.env` and does not exist in the container.
-- Bun's precedence, last wins: `.env` → `.env.{NODE_ENV}` → `.env.local` → the shell. Without `NODE_ENV`, Bun picks `.env.development`. `NODE_ENV` only selects a file when it comes from the shell, not when it is written inside `.env`.
-- Committed: `.env.example` (template) and `.env.test` (test values). Ignored: `.env`, `.env.local`, `.env.*.local`. No `.env.production`: production gets its config from the platform (compose `environment`, ECS), which wins over every file. The images exclude all `.env*` files.
-- `bun test` sets `NODE_ENV=test` and loads `.env` → `.env.test` → `.env.test.local`. It skips `.env.local`. Tests must not depend on a developer's `.env`: pass an explicit `source` to `createEnv`, and put fixed values in `.env.test`.
-- `bun run` does not pass `.env` to child processes that run on Node. `vite` (admin), `astro` (web) and `drizzle-kit` are Node scripts unless run with `bun --bun`: the admin gets its `.env` from Nitro (`.env`, `.env.local`, `.env.<mode>`, `.env.<mode>.local`), and `drizzle-kit` gets nothing. Use `bun --bun drizzle-kit …` when it needs `DATABASE_URL`.
+
+- One `.env` per deployable app (`apps/<app>/.env`), plus `packages/infra/database/.env` for drizzle-kit and the seed, never one at the root. Bun reads `.env` files from the cwd, and `bun run --filter` sets the cwd to the workspace, so a root `.env` is never loaded. Do not use `--env-file=../../.env`.
+- `bun run template:init <scope>` copies the `.env.example` files once (or copy them by hand); the api needs Postgres (`docker compose up -d --wait db`). The compose `api` service reads `BETTER_AUTH_SECRET` from `apps/api/.env` (`env_file`), so compose needs that file and no secret is committed.
+- Bun's precedence, last wins: `.env` → `.env.{NODE_ENV}` → `.env.local` → the shell. Without `NODE_ENV`, Bun picks `.env.development`. `NODE_ENV` only selects a file when it comes from the shell.
+- Committed: `.env.example` (template) and `.env.test` (test values). Ignored: `.env`, `.env.local`, `.env.*.local`. No `.env.production`: production gets its config from the platform, which wins over every file. The images exclude all `.env*` files.
+- `bun test` sets `NODE_ENV=test` and loads `.env` → `.env.test` → `.env.test.local`. Tests must not depend on a developer's `.env`: pass an explicit `source` to `createEnv`, and put fixed values in `.env.test`.
+- `bun run` does not pass `.env` to child processes that run on Node: the admin gets its `.env` from Nitro, and `drizzle-kit` gets nothing. Use `bun --bun drizzle-kit …` when it needs `DATABASE_URL`.
 - Read variables through `createEnv` from `@tc96/env`, validated once at the app boundary (for example `apps/api/src/env.ts`), not with raw `process.env` in the code.
 
-## Guardrails
-- MONO-02: `packages/` never imports `apps/`. The dependency goes `apps → core → infra`.
-- `packages/infra` never imports `packages/core`. It imports no `@tc96/auth-*` package either: the auth tables are its own. `@tc96/database` is the persistence model: it declares the tables and the Zod schemas generated from them, and the core packages build their contracts and rules on them; every other infra package knows no table.
-- A core package keeps its contract in `src/contract.ts`, and only there: the Zod schemas of every door, built on the table's schemas from `@tc96/database/schemas` (`.pick()`, `.extend()` with the business rules), each with its type inferred by `z.infer` beside it. No `types.ts`, no hand-written type and no hand-written field list: a caller that needs only a type imports it with `import type` from the contract. The response schema decides which columns leave (hide one with `.omit()`), the repository reads only its keys, and a test pins the list of public fields, so a new column fails it until someone decides.
-- Importing `@tc96/database` opens nothing: it exports `createDb(url)`, and only an app's composition root calls it, with the URL from its own env. The core packages take the `db` as their first argument.
-- `@tc96/boundaries` enforces these rules from the `tc96` manifests (kinds `app`, `domain`, `infra`, `contract`, `sdk`, `client`, `ui`, `runner`, `kit`; `.specs/TEMPLATE.md` section 5): run `bun run test:tooling` after changing imports or a `package.json`, and `bun run lint:generate` after a manifest or a dependency changes.
-- Between apps, only `import type` (the admin imports `type App` from the api).
-- No `paths` aliases in tsconfig.
+## Tests
 
-## Testing instructions
-- CI (`.github/workflows/check.yml`) runs `bun run check` on every pull request and on push to `main`, with the Bun version from `packageManager` in `package.json` (`bun@1.4.4`, also in the three Dockerfiles).
-- Run `bun run test` from the root to run every package's `bun test`; from a package root, `bun test`.
-- Run one package: `bun run --filter '@tc96/<name>' test`.
-- To focus on one test: `bun test -t "<test name>"` or `bun test <path>`.
-- Run `bun run typecheck` for all packages. The web package runs `astro sync && tsc --noEmit`, so `.astro` files are not type-checked.
-- After moving files or changing imports, run `bun run test:tooling` to be sure the dependency rules still pass.
-- Fix any test, lint or type errors until the whole suite is green.
-- Add or update tests for the code you change, even if nobody asked.
+- `bun run test` runs `bun test` in every workspace outside `packages/tooling/*`; `bun run test:tooling` in `packages/tooling/*`, including the boundaries rules over the real repository. From a package root, `bun test`. One package: `bun run --filter '@tc96/<name>' test`. One test: `bun test -t "<name>"` or `bun test <path>`.
+- `bun test` reads the `bunfig.toml` of the directory it runs from, so the DOM reaches only the packages that render: `hooks` and `forms` preload `@tc96/test-kit/happy-dom` and `@tc96/test-kit/testing-library` from their own `bunfig.toml`. The packages without a browser entry test without a DOM.
+- `bun test` checks no types: `bun run typecheck` (`tsc --noEmit` in every workspace; the web runs `astro sync` first, so `.astro` files are not type-checked) is a separate step.
+- After moving files, changing imports or a `package.json`, run `bun run test:tooling`, and `bun run lint:generate` when a manifest or a dependency changed.
+- Fix any format, type or test error until `bun run check` is green, and add or update tests for the code you change, even if nobody asked.
 
-## PR instructions
-- Title format: [<project_name>] <Title> (for example `[admin] Rename web to admin`).
-- Always run `bun run check` (`bun run format:check`, `bun run typecheck`, `bun run test` and `bun run test:tooling`) before committing.
-- Use `bun run format` (`bun fmt`) to fix formatting.
+## Commands and PRs
+
+- `bun run check` is the gate, and CI (`.github/workflows/check.yml`) runs it after `bun install --frozen-lockfile` on every pull request and on push to `main`, with the Bun of `packageManager` (`bun@1.4.4`, also in the three Dockerfiles): `format:check` (`bun fmt --check`), `typecheck`, `test`, `test:tooling`.
+- `bun run format` (`bun fmt`) fixes the formatting. Code, comments and this file are in English; the README and `.specs/` are in pt-BR.
+- `bun run lint:generate` regenerates the `[lint]` region of `bunfig.toml`; `bun run template:init <scope>` and `bun run template:check` are the template's.
+- PR title format: `[<project_name>] <Title>` (for example `[admin] Rename web to admin`). Run `bun run check` before committing.

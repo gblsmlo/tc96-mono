@@ -5,6 +5,8 @@ date: 2026-11-07
 owner: dono do tc96 (aprova); planejador: Claude, sob delegação de 2026-11-07
 ---
 
+> **Histórico:** este documento descreve o modelo SSOT do tc96-core (pacotes publicados no npm) e foi substituído por `.specs/TEMPLATE.md` e pela ADR-0007 (`.specs/adr/0007-tc96-mono-as-kickoff-template.md`); os caminhos citados aqui são do tc96-core.
+
 # tc96-core como SSOT do backend: plano faseado
 
 Rótulos: **Fato** é o que foi lido no código em 2026-11-07, com `repo/caminho:linha` relativo a `/home/gabs/www/c/gabriel-melo/tc96/`; **Proposta** é uma decisão do planejador sob a delegação do dono ("planeje a primeira fase do tc96-core para auth"), escrita como decidida até o dono responder; **Lacuna** é `[GAP: pergunta — decide: quem]`. Os documentos nascem `Draft` e o dono aprova na conversa, como no tc96-parttens (`tc96-parttens/AGENTS.md:136-146`).

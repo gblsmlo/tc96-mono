@@ -1,72 +1,20 @@
 # tc96-mono
 
-Template de projeto em monorepo Bun, com `users` como entidade base. Quatro camadas, cada uma dependendo só da de baixo:
+Template de partida para validar SaaS. Um produto novo nasce de uma cópia deste repositório e passa a ser dono dela: api, admin e site prontos, autenticação por e-mail com organizações, banco com isolamento por tenant, testes e regras de dependência que o próprio repositório prova. Monorepo Bun, com o Bun como runtime e toolkit (`.specs/TEMPLATE.md`, ADR-0007 e ADR-0008).
 
 ```
-database  ◄──  packages/core/users  ◄──  apps/api  ◄┈┈ type App ┈┈  apps/admin
-(Postgres)     tabela, contrato,         Elysia: módulo     TanStack Start: feature
-               funções (db, input)       users (CRUD)       users (lista e detalhe)
+apps/web ─┐                                              ┌─► packages/auth/schemas (contract)
+          ├─► packages/auth/{actions,hooks,forms} (client)┘
+apps/api ─┼─► packages/auth/{config,api} (sdk) ──────────► packages/infra/database (só tipos)
+          ├─► packages/core/users (domain) ──────────────► packages/infra/* (infra)
+apps/admin ┈┈ type App ┈┈► apps/api                       packages/ui, packages/utils (ui): só os apps
 ```
 
 `──►` é import de código. `┈┈►` é import só de tipo: em runtime, o admin conversa com o api por HTTP.
 
-## Estrutura
-
-```
-tc96-mono/
-  package.json            workspaces: apps/*, packages/core/*, packages/infra/*
-  bunfig.toml             linker = "hoisted": uma cópia só do drizzle-orm para todos
-  packages/config/        @tc96/config: tsconfig.base.json, as flags que todo pacote estende (sem paths, MONO-05)
-  docker-compose.yml      Postgres, api e admin
-  apps/                   o que sobe
-    api/                  @tc96/api: Elysia por feature, com banco e migrations próprios
-    admin/                @tc96/admin: TanStack Start, Feature-Based Architecture
-    web/                  @tc96/web: site público em Astro
-  packages/               o que é consumido
-    core/                 o domínio: o que o negócio é
-      users/              @tc96/users: tabela, schemas base, contrato, tipos, CRUD
-    infra/                o técnico: não conhece nenhuma tabela
-      database/           @tc96/database: connectPostgres, migratePostgres, createTestDb
-    auth/                 a família de auth como fonte: @tc96/auth-{schemas,config,api,actions,hooks,forms}
-    tooling/              os kits de teste: @tc96/test-kit, @tc96/package-checks
-```
-
-A autenticação é a família `@tc96/auth-*`, trazida do [tc96-core](https://github.com/gblsmlo/tc96-core) como fonte em `packages/auth/*` (sem build, `exports` para `./src`). O lado do servidor: `@tc96/auth-schemas` (os validadores e, em `./env`, o `authClientEnv` isomórfico), `@tc96/auth-config` (`createAuth` e `authEnv`, chamados pela raiz de composição do api) e `@tc96/auth-api` (o plugin do Elysia, com o handler em `/api/auth/*` e a macro `auth`); o api importa os dois direto. O lado do cliente, na web: `@tc96/auth-actions` (as ações de entrar e criar conta, as mensagens, os toasts e o `redirectTo`), `@tc96/auth-hooks` (`createAuthClient` e os hooks dos formulários) e `@tc96/auth-forms` (`SignInForm`, `SignUpForm` e `AuthFormsProvider`). As páginas de `apps/web/src/features/auth` montam os formulários dentro de `AuthFormsProvider`, que injeta os componentes do `@tc96/ui` (`lib/auth-forms-ui.ts`); validação, mensagens e ações vêm da família, e a página decide para onde ir no `onSuccess`. As tabelas do Better Auth são tabelas drizzle comuns do `@tc96/database` (`src/schemas/auth.ts`): personalizar uma é editar o drizzle e rodar `db:generate`. `packages/tooling/*` guarda os kits de teste (`@tc96/test-kit`, `@tc96/package-checks`).
-
-| Camada | Onde | Dono de |
-| --- | --- | --- |
-| database | `apps/api/drizzle/` + `apps/api/src/db/` | as migrations e a lista de tabelas deste banco |
-| package | `packages/core/users` | a tabela, os schemas, as regras e o acesso a dados |
-| api | `apps/api/src/modules/users` | a porta HTTP: valida, chama o pacote, traduz em status |
-| admin | `apps/admin/src/features/users` | a tela e a jornada; lê o api pelo `type App` |
-
-## As regras que seguram o desenho
-
-- **A dependência vai numa direção só:** `apps → packages/core → packages/infra`. O `@tc96/boundaries` (`packages/tooling/boundaries`) barra, pelos manifestos `tc96`, os sentidos errados: `packages/` importando `apps/` (`MONO-02`), `infra` importando `core` ou a família de auth, e o resto da matriz de `.specs/TEMPLATE.md`.
-- **Entre apps, só tipo** (`MONO-03`). O admin importa `type App` do api, e nenhuma linha do servidor vai junto.
-- **A tabela é a fonte única** (`DRZ-ZOD-01`). Os schemas base saem dela, o contrato os recorta, os tipos são inferidos. Nenhum tipo de usuário é escrito à mão.
-- **O que sai é uma lista explícita** (`DRZ-ZOD-03`, OWASP API3:2023). `publicUserFields` decide os campos da resposta e das queries. Uma coluna nova não sai até alguém acrescentá-la ali.
-- **O contrato tem uma versão só** (`MONO-04`). O api e o admin validam com os schemas do pacote.
-- **O banco é de quem faz o deploy.** As migrations ficam no app (`apps/api/drizzle`), e não no pacote, porque cada banco tem um dono.
-
-## O caminho de um pedido
-
-```
- navegador ─► apps/admin  routes/users.index.tsx          validateSearch: listUsersQuery
-                          │ loader → listUsersFn (server function, valida de novo)
-                          │ treaty<App do api>(API_URL).users.get({ query })
-                          ▼ HTTP
-              apps/api  modules/users/index.ts           valida (UsersModel.listQuery)   ✗ 422
-                          │ listUsers(db, query)
-                          ▼
-              packages/core/users  listUsers           select só de publicUserFields
-                          ▼
-              Postgres  users
-```
-
 ## Novo projeto a partir do template
 
-O tc96-mono é um template: um SaaS novo nasce de uma cópia dele, que passa a ser do projeto. Com Bun e Docker instalados:
+Com Bun e Docker instalados:
 
 ```bash
 git clone https://github.com/gblsmlo/tc96-mono.git meu-saas && cd meu-saas
@@ -76,62 +24,94 @@ bun run check                   # o projeto novo nasce verde
 bun run dev                     # api :3001, admin :4000, web :3000
 ```
 
-O `template:init` imprime cada passo e pode rodar de novo com o mesmo escopo: não sobrescreve um `.env` existente, e só renomeia uma vez. Sem Docker, use `bun run template:init acme --skip-db` e rode depois `docker compose up -d db` e `bun run db:migrate`. O nome do banco, o usuário e os serviços do compose continuam `tc96`; `.specs/`, `CHANGELOG.md` e `.tc96-template.json` guardam a história do template e não são renomeados.
+O `template:init` imprime cada passo e pode rodar de novo com o mesmo escopo: não sobrescreve um `.env` existente, troca o segredo de exemplo do Better Auth por um aleatório e só renomeia uma vez. Um passo que falha diz qual foi e lista o que falta rodar. Sem Docker, use `bun run template:init acme --skip-db` e rode depois `docker compose up -d --wait db` e `bun run db:migrate`. O nome do banco, o usuário e os serviços do compose continuam `tc96`; `.specs/`, `CHANGELOG.md` e `.tc96-template.json` guardam a história do template e não são renomeados.
 
-O projeto guarda em `.tc96-template.json` a versão do template de que nasceu. `bun run template:check` compara essa versão com o `CHANGELOG.md` do template (o do GitHub por padrão; `--changelog <caminho ou URL>` ou `TC96_TEMPLATE_CHANGELOG` para outro) e lista as entradas que o projeto ainda não portou: sai com 0 quando está em dia, 1 quando está atrás e 2 quando não consegue ler o arquivo ou o CHANGELOG. Ele fica fora do `check`. Depois de portar as entradas, atualize a `version` do arquivo à mão.
+O projeto guarda em `.tc96-template.json` a versão do template de que nasceu. `bun run template:check` compara essa versão com o `CHANGELOG.md` do template (o do GitHub por padrão; `--changelog <caminho ou URL>` ou `TC96_TEMPLATE_CHANGELOG` para outro) e lista as entradas que o projeto ainda não portou: sai com 0 quando está em dia, 1 quando está atrás e 2 quando não consegue ler o arquivo ou o CHANGELOG. Ele fica fora do `check`. Depois de portar as entradas, atualize a `version` do arquivo à mão. Uma melhoria genérica nasce no template, entra no CHANGELOG dele e é portada para os projetos vivos.
 
-## Instalação
+## Estrutura
 
-```bash
-bun install
-docker compose up -d db                       # só o Postgres
+Cada workspace declara no `package.json` um manifesto `tc96` com o seu kind; o `@tc96/boundaries` lê os manifestos e prova, como teste, quem pode importar quem.
+
+```
+apps/                         app: o que sobe (entre apps, só import type)
+  api/                        @tc96/api      Elysia, :3001; a raiz de composição (env, banco, auth)
+  admin/                      @tc96/admin    TanStack Start, :4000; fala com o api pelo Eden (type App)
+  web/                        @tc96/web      Astro, :3000; o site público e as páginas de auth
+packages/
+  core/users/                 @tc96/users    domain: o contrato e o repositório de uma entidade
+  infra/                      infra: o técnico, sem regra de negócio
+    database/                 @tc96/database        as tabelas (users e as seis do Better Auth), migrations, seeds, createDb
+    env/                      @tc96/env             createEnv e os formatos de env
+    observability/            @tc96/observability   logs, traces, auditoria
+  auth/                       a família de auth, como fonte
+    schemas/                  @tc96/auth-schemas    contract: validadores e o env do navegador (isomórficos)
+    config/  api/             @tc96/auth-config, @tc96/auth-api      sdk: Better Auth e o plugin do Elysia, no processo do api
+    actions/ hooks/ forms/    @tc96/auth-actions, -hooks, -forms     client: ações, hooks React e os formulários, a UI injetada
+  ui/  utils/                 @tc96/ui, @tc96/utils  ui: os componentes COSS e o cn, só os apps importam
+  config/                     @tc96/config   kit: o tsconfig compartilhado
+  tooling/                    boundaries, template (runners); package-checks, test-kit (kits)
 ```
 
-## Configuração
+| Kind | Pode importar |
+| --- | --- |
+| `app` | tudo, menos outro app (entre apps, só `import type`) e runner |
+| `domain` | `infra`, `contract` |
+| `infra` | outro `infra` abaixo |
+| `contract` | só bibliotecas isomórficas (`zod`) |
+| `sdk` | `contract`, `sdk` abaixo na família; `infra` só como tipo |
+| `client` | `contract`, `client` abaixo na família |
+| `ui` | outro `ui`; só um `app` importa um `ui` |
+| `runner` | tudo, menos app e runner; ninguém o importa |
+| `kit` | `contract`, `kit`; só em `devDependencies` de quem não é tooling |
 
-Cada app deployável tem seu próprio `.env`, mais um para o `packages/infra/database` (drizzle-kit e seed). Copie os templates:
+`AGENTS.md` traz as regras completas e a árvore de onde vai cada código novo.
 
-```bash
-cp apps/api/.env.example apps/api/.env
-cp apps/admin/.env.example apps/admin/.env
-cp packages/infra/database/.env.example packages/infra/database/.env
+## As regras que seguram o desenho
+
+- **A dependência vai numa direção só:** `app → domain/sdk/client → contract/infra`. O `@tc96/boundaries` barra os sentidos errados: `packages/` importando `apps/` (`MONO-02`), `infra` importando domínio ou a família de auth, import entre famílias, import relativo que sai do workspace.
+- **Entre apps, só tipo** (`MONO-03`). O admin importa `type App` do api, e nenhuma linha do servidor vai junto.
+- **A tabela é a fonte única** (`DRZ-ZOD-01`). As tabelas ficam em `@tc96/database`; os schemas base saem delas, o contrato do domínio os recorta, e os tipos são inferidos.
+- **O que sai é uma lista explícita** (`DRZ-ZOD-03`, OWASP API3:2023). O schema de resposta do contrato decide as colunas que saem, e um teste fixa a lista: uma coluna nova não sai até alguém decidir.
+- **O banco é de quem faz o deploy.** As migrations ficam em `packages/infra/database/drizzle` e rodam antes do api, uma vez, pelo serviço `migrate` do compose.
+
+## O caminho de um pedido
+
+```
+ navegador ─► apps/admin  routes/users.index.tsx          validateSearch: listUsersQuery
+                          │ loader → server function (valida de novo)
+                          │ treaty<App do api>(API_URL).users.get({ query })
+                          ▼ HTTP
+              apps/api  modules/users                     valida (listUsersQuery)   ✗ 422
+                          │ listUsers(db, query)
+                          ▼
+              packages/core/users  repository             select só das colunas de userResponse
+                          ▼
+              Postgres  users  (tabela de @tc96/database)
 ```
 
-Depois aplique as migrations e suba os apps:
+## Comandos
 
 ```bash
-bun run db:migrate                            # aplica packages/infra/database/drizzle
-bun run dev                                   # api em :3001, admin em :4000, web em :3000
+bun run dev                 # os três apps; um só com dev:api, dev:admin, dev:web
+bun run build               # os três apps; um só com build:api, build:admin, build:web
+bun run db:generate         # escreve a migration de uma mudança em packages/infra/database/src/schemas
+bun run db:migrate          # aplica as migrations
+bun run db:seed             # dados de desenvolvimento (recusa NODE_ENV=production)
+bun run check               # o gate: format:check, typecheck, test e test:tooling (o CI roda este)
+bun run test                # os testes de todos os workspaces fora de packages/tooling; o banco em PGlite
+bun run test:tooling        # os kits, os runners e as regras de dependência sobre o repositório real
+bun run format              # bun fmt
+bun run lint:generate       # regenera a região [lint] do bunfig.toml depois de mudar um manifesto
 ```
 
-### Prompt para o agente configurar
-
-Para pedir a um agente (Claude Code ou outro) que prepare o ambiente local, use:
-
-> Configure o ambiente de dev deste repo: rode `bun install`, suba o Postgres com `docker compose up -d db`, copie os arquivos de env com `cp apps/api/.env.example apps/api/.env && cp apps/admin/.env.example apps/admin/.env && cp apps/web/.env.example apps/web/.env && cp packages/infra/database/.env.example packages/infra/database/.env`, aplique as migrations com `bun run db:migrate` e confirme que `bun run dev` sobe sem erro.
-
-Tudo em containers: `docker compose up -d --build` (api em :3001, admin em :4000).
-
-```bash
-bun run typecheck     # os 9 pacotes
-bun run test          # database (23), api (18), users (16), admin (8), observability (5), env (3), web (2); o banco em PGlite, sem Postgres
-bun run test:tooling  # os kits e o @tc96/boundaries: as regras de dependência sobre o repositório real
-bun run format        # bun fmt: aplica o formato
-```
-
-O CI (`.github/workflows/check.yml`) roda `bun run check` em todo PR e em push na `main`.
+Tudo em containers, depois do `template:init` (o compose lê o segredo de `apps/api/.env`): `docker compose up -d --build` (api em :3001, admin em :4000). Traces no Jaeger: `docker compose up -d jaeger` e http://localhost:16686.
 
 ## Acrescentando uma entidade
 
 Exemplo: `projects`.
 
-1. **Pacote:** `packages/core/projects/`, no mesmo formato de `users`:
-   - `schema.ts`: a tabela e os schemas base;
-   - `contract.ts`: a lista do que sai e os schemas de pedido;
-   - `types.ts`;
-   - `repository.ts` com funções `(db, input)`;
-   - testes em PGlite.
-2. **Banco:** acrescente a tabela em `apps/api/src/db/client.ts` (`schema`) e em `apps/api/drizzle.config.ts`. Depois rode `bun run db:generate`.
-3. **api:** crie `apps/api/src/modules/projects/` com `index.ts`, `service.ts` e `model.ts`, e acrescente `.use(projectsModule(db))` em `app.ts`.
-4. **admin:** crie `apps/admin/src/features/projects/` e as rotas. O client do api fica na feature que o usa, e vai para `features/core/` quando a terceira feature precisar dele (`REACT-ARCH-08`).
-5. **Infra:** só se uma peça técnica se repetir em dois lugares (`MONO-01`), ela vira um pacote em `packages/infra/`.
+1. **Tabela:** `packages/infra/database/src/schemas/projects.ts`, com os schemas do drizzle-zod, exportada em `src/schemas/index.ts`; uma tabela de organização usa `tenantTable` (veja o README do pacote). Rode `bun run db:generate`.
+2. **Domínio:** `packages/core/projects/`, no formato de `users`: `src/contract.ts` (os schemas de cada porta, recortados da tabela, com os tipos inferidos ao lado), `src/repository.ts` com funções `(db, input)` e testes sobre `createTestDb()`; o manifesto `{ "family": "projects", "kind": "domain" }`.
+3. **api:** `apps/api/src/modules/projects/` com `index.ts`, `service.ts` e `model.ts`, e `.use(projectsModule(db))` em `app.ts`.
+4. **admin:** `apps/admin/src/features/projects/` e as rotas. O client do api fica na feature que o usa, e vai para `features/core/` quando a terceira feature precisar dele (`REACT-ARCH-08`).
+5. Rode `bun install`, `bun run lint:generate` e `bun run check`.

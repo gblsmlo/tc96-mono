@@ -8,15 +8,16 @@ Dependencies: `better-auth 1.7.14`, `drizzle-orm 0.45.4` and `zod 4.6.7`, at the
 
 ## `createAuth`
 
-Called once, from the api's composition root, with the consumer's client, its schema module and the secret from its own env:
+Called once, from the api's composition root (`apps/api/src/index.ts`), with the database client, the schema module of `@tc96/database` and the secret from the api's own env:
 
 ```ts
-// apps/api/src/auth.ts
+// apps/api/src/index.ts
 import { createAuth } from '@tc96/auth-config'
-import { db } from '<consumer>/database'
-import * as schema from '<consumer>/database/schemas'
+import { createDb } from '@tc96/database'
+import * as schema from '@tc96/database/schemas'
 import { env } from './env'
 
+const db = createDb(env.DATABASE_URL)
 export const auth = createAuth(db, {
   schema,
   secret: env.BETTER_AUTH_SECRET,
@@ -47,7 +48,7 @@ A Zod 4 shape (a plain object of zod schemas), so the api spreads it into its ow
 ```ts
 // apps/api/src/env.ts
 import { authEnv } from '@tc96/auth-config'
-import { createEnv } from '<consumer>/env'
+import { createEnv, databaseEnv } from '@tc96/env'
 
 export const env = createEnv({ ...databaseEnv, ...authEnv })
 ```
@@ -60,11 +61,11 @@ export const env = createEnv({ ...databaseEnv, ...authEnv })
 
 ## Decisions
 
-- **One identity.** Better Auth's user is the consumer's `users` row: `usePlural` points the models at `users`, `sessions`, `accounts`, `verifications`, `organizations`, `members` and `invitations`, and `generateId: 'serial'` lets Postgres generate the integer ids. The password (hashed) and the tokens live in `accounts` and `sessions`, never in `users`.
+- **One identity.** Better Auth's user is the `users` row of `@tc96/database`: `usePlural` points the models at `users`, `sessions`, `accounts`, `verifications`, `organizations`, `members` and `invitations`, and `generateId: 'serial'` lets Postgres generate the integer ids. The password (hashed) and the tokens live in `accounts` and `sessions`, never in `users`.
 - **Ids are integers, answered as strings.** Better Auth answers every id as a string (`session.user.id === '1'`); whoever calls a core function converts it with `Number()`. `session.activeOrganizationId` is typed string but arrives as a number (the plugin declares no `references` on it, so the adapter skips its id conversion): always go through `Number()`.
 - **The tables are plain drizzle tables of `@tc96/database`** (`src/schemas/auth.ts`), migrated by its drizzle-kit. Do not use `npx auth generate` or `auth migrate`. The adapter checks the tables against what Better Auth writes on the first query, so a drift fails the consumer's auth tests, not `createAuth`.
 - **`db` is the first argument**, as in the other core packages. Whoever calls `createAuth` is the app's composition root, with the secret from its own env.
-- **Email and password only** (`emailAndPassword`), plus the organization plugin, always on in 0.x. Social providers and other plugins come as options when a consumer needs them; a plugin with its own table needs that table in `@tc96/auth-schemas` first.
+- **Email and password only** (`emailAndPassword`), plus the organization plugin, always on. Social providers and other plugins come as options when a consumer needs them; a plugin with its own table needs that table in `@tc96/auth-schemas` first.
 - **`cookieDomain` for subdomains.** Set it when the api and the web app live on subdomains of one domain (`api.example.com`, `app.example.com`); leave it unset for a single host.
 
 ## Development
