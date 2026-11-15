@@ -9,7 +9,7 @@ import {
   uniqueEmail,
   waitForMail,
 } from '../../fixtures'
-import { lastMessage, readMailbox } from '../../mailbox'
+import { readMailbox } from '../../mailbox'
 
 // Journey (#71): a visitor who forgot the password asks for a link on the web, opens the link the api sent (read from
 // its log mailer's outbox), sets a new password, and signs in with it; the old password no longer signs in, and the
@@ -20,7 +20,8 @@ let account: Account
 
 test.beforeEach(async ({ request, signUpThroughApi, createOrganization }) => {
   account = newAccount()
-  // A verified account, through the api; the test's own `request`, so the browser starts without a session.
+  // A verified account, through the api; the test's own `request`, so the browser starts without a session. The
+  // verification signs `request` in: the reset journey checks that the reset ends that session.
   await signUpThroughApi(account)
   // AUTHZ-01: the account owns an organization, which the sign-in activates, so the admin lists the users.
   await createOrganization(request)
@@ -31,12 +32,15 @@ test.afterEach(async ({ cleanupUser }) => {
 })
 
 const NEUTRAL = 'Se houver uma conta com esse e-mail, enviamos um link para redefinir a senha.'
+const SENT_TITLE = 'Confira seu e-mail'
 
 test(
   'forgot password, reset through the emailed link, sign in with the new password; the old one fails',
   { tag: '@auth' },
-  async ({ page, env, playwright }) => {
+  async ({ page, env, playwright, request }) => {
     const newPassword = `${account.password}-new`
+    // The session the verification opened on `request`, before the reset.
+    expect((await request.get(`${env.apiUrl}/me`)).status()).toBe(200)
 
     await page.goto('/sign-in')
     await hydrated(page)
@@ -45,6 +49,7 @@ test(
     await hydrated(page)
     await page.getByRole('textbox', { name: 'Email' }).fill(account.email)
     await page.getByRole('button', { name: 'Enviar link' }).click()
+    await expect(page.getByRole('heading', { level: 1, name: SENT_TITLE })).toBeVisible()
     await expect(page.getByRole('status').filter({ hasText: NEUTRAL })).toBeVisible()
 
     // The link goes to the api, which checks the token and sends the browser to the web's /reset-password?token=.
@@ -59,6 +64,8 @@ test(
     // On /sign-in, which says the password changed and drops its flag.
     await expect(page.getByText('Sua senha foi alterada. Entre com a nova senha.')).toBeVisible()
     await landedOn(page).toBe(`${env.webUrl}/sign-in`)
+    // The reset ended every session of the account (`revokeSessionsOnPasswordReset`): the one on `request` too.
+    expect((await request.get(`${env.apiUrl}/me`)).status()).toBe(401)
     await hydrated(page)
     await page.getByRole('textbox', { name: 'Email' }).fill(account.email)
     await page.getByLabel('Senha', { exact: true }).fill(newPassword)
@@ -102,8 +109,16 @@ test(
     await hydrated(page)
     await page.getByRole('textbox', { name: 'Email' }).fill(nobody)
     await page.getByRole('button', { name: 'Enviar link' }).click()
-
     await expect(page.getByRole('status').filter({ hasText: NEUTRAL })).toBeVisible()
-    expect(lastMessage(readMailbox(), 'reset', nobody)).toBeUndefined()
+
+    // A "no mail" check proves nothing alone: the sender may not have run yet. So a known mail follows, on the same
+    // page ("Usar outro e-mail"), and only once it is in the outbox is the outbox read for `nobody`.
+    await page.getByRole('button', { name: 'Usar outro e-mail' }).click()
+    await page.getByRole('textbox', { name: 'Email' }).fill(account.email)
+    await page.getByRole('button', { name: 'Enviar link' }).click()
+    await expect(page.getByRole('status').filter({ hasText: NEUTRAL })).toBeVisible()
+    await waitForMail('reset', account.email)
+
+    expect(readMailbox().filter((message) => message.to === nobody)).toEqual([])
   },
 )

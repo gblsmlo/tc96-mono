@@ -30,10 +30,14 @@ test.afterEach(async ({ cleanupUser }) => {
   await cleanupUser(account.email)
 })
 
-const CHECK_EMAIL = 'Confira seu e-mail'
+// The web's check-email screen after a sign-up (#97): the header in the family's wording, and the status, focused,
+// with the family's neutral text.
+const CHECK_EMAIL_TITLE = 'Confirme seu e-mail'
+const VERIFICATION_SENT =
+  'Se este e-mail puder ser usado, enviamos um link para confirmá-lo. Confira sua caixa de entrada.'
 
 test(
-  'a new email creates the account, waits on "confira seu e-mail", verifies it through the emailed link, lands on the admin without permission, and sees the users once it owns an organization',
+  'a new email creates the account, waits on "confirme seu e-mail", verifies it through the emailed link, lands on the admin without permission, and sees the users once it owns an organization',
   { tag: '@auth' },
   async ({ page, env, findUser, createOrganization }) => {
     await page.goto('/sign-up')
@@ -43,8 +47,9 @@ test(
     await page.getByLabel('Senha', { exact: true }).fill(account.password)
     await page.getByRole('button', { name: 'Criar conta' }).click()
 
-    // No session until the email is verified: the web stays on /sign-up, on its "confira seu e-mail" screen.
-    const checkEmail = page.getByRole('status').filter({ hasText: CHECK_EMAIL })
+    // No session until the email is verified: the web stays on /sign-up, on its check-email screen.
+    await expect(page.getByRole('heading', { level: 1, name: CHECK_EMAIL_TITLE })).toBeVisible()
+    const checkEmail = page.getByRole('status').filter({ hasText: VERIFICATION_SENT })
     await expect(checkEmail).toBeVisible()
     await expect(checkEmail).toBeFocused()
     await expect(page.getByRole('button', { name: 'Criar conta' })).toHaveCount(0)
@@ -95,11 +100,29 @@ test('a sign-up that waits for verification never navigates', { tag: '@auth' }, 
   await page.getByRole('textbox', { name: 'Email' }).fill(account.email)
   await page.getByLabel('Senha', { exact: true }).fill(account.password)
   const navigations = recordNavigations(page)
+  // The order of the sign-up's answer and the session reads that follow it: the client refetches the session after a
+  // sign-up, and only an answer to that refetch could start `useRedirectSignedIn`'s navigation.
+  const answers: string[] = []
+  page.on('response', (response) => {
+    const { pathname } = new URL(response.url())
+    if (pathname.endsWith('/api/auth/sign-up/email')) answers.push('sign-up')
+    else if (pathname.endsWith('/api/auth/get-session')) answers.push('get-session')
+  })
   await page.getByRole('button', { name: 'Criar conta' }).click()
 
-  await expect(page.getByRole('status').filter({ hasText: CHECK_EMAIL })).toBeVisible()
-  // The verification email was sent: the api is done with the sign-up, and the page is still the one it was.
-  await waitForMail('verification', account.email)
+  await expect(page.getByRole('status').filter({ hasText: VERIFICATION_SENT })).toBeVisible()
+  // The session read after the sign-up has answered (no session), so a redirect it would start had its chance.
+  await expect
+    .poll(
+      () => {
+        const signUp = answers.indexOf('sign-up')
+        return signUp >= 0 && answers.indexOf('get-session', signUp) > signUp
+      },
+      { message: 'the client never read the session again after the sign-up' },
+    )
+    .toBe(true)
+  // `useRedirectSignedIn` waits one task before it navigates: let a few run in the page before looking.
+  await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 100)))
   await landedOn(page).toBe(`${env.webUrl}/sign-up`)
   expect(navigations.requested).toEqual([])
   expect(navigations.failed).toEqual([])
