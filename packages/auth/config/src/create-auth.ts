@@ -1,6 +1,6 @@
 import type * as databaseSchema from '@tc96/database/schemas'
 import { drizzleAdapter } from 'better-auth/adapters/drizzle'
-import { betterAuth } from 'better-auth/minimal'
+import { type BetterAuthOptions, betterAuth } from 'better-auth/minimal'
 import { organization, type OrganizationOptions } from 'better-auth/plugins/organization'
 import type { PgDatabase, PgQueryResultHKT } from 'drizzle-orm/pg-core'
 
@@ -14,6 +14,29 @@ export type AuthTables = Pick<
   'users' | 'organizations' | 'sessions' | 'accounts' | 'verifications' | 'members' | 'invitations'
 >
 
+/**
+ * Sends the link that verifies an email address: `url` opens Better Auth's `GET /api/auth/verify-email` with the
+ * token, which marks the address verified and, here, signs the user in. A plain function the app injects: the family
+ * imports no mail provider.
+ */
+export type VerificationEmailSender = NonNullable<
+  NonNullable<BetterAuthOptions['emailVerification']>['sendVerificationEmail']
+>
+
+/**
+ * Sends the link that resets a password: `url` opens Better Auth's `GET /api/auth/reset-password/:token`, and `token`
+ * is what `POST /api/auth/reset-password` takes with the new password. One use, one hour.
+ */
+export type ResetPasswordEmailSender = NonNullable<
+  NonNullable<BetterAuthOptions['emailAndPassword']>['sendResetPassword']
+>
+
+/**
+ * Sends an organization invitation: Better Auth builds no URL for it, so the sender gets the invitation (`id`,
+ * `email`, `role`, the `organization` and the `inviter`) and links to the app's own accept page.
+ */
+export type InvitationEmailSender = NonNullable<OrganizationOptions['sendInvitationEmail']>
+
 export type AuthOptions = {
   /** The schema namespace of `@tc96/database/schemas`, as the api passes it: the seven tables of `AuthTables`, under these keys. Other keys are ignored. */
   schema: AuthTables & Record<string, unknown>
@@ -25,7 +48,22 @@ export type AuthOptions = {
   trustedOrigins?: string[]
   /** Parent domain the session cookie is set on (`example.com`), so every subdomain shares it; host-only when unset. */
   cookieDomain?: string
-  /** Options of Better Auth's organization plugin, passed as they are. Default `{}`: the plugin is on, without teams. */
+  /**
+   * Sends the email verification link. With it, sign-up sends the link, an unverified email cannot sign in
+   * (`requireEmailVerification`), and opening the link signs the user in. Without it, nobody can verify an email.
+   */
+  sendVerificationEmail?: VerificationEmailSender
+  /** Sends the password reset link. With it, `request-password-reset` works; without it, it answers 400. */
+  sendResetPassword?: ResetPasswordEmailSender
+  /**
+   * Sends an organization invitation, as `organization.sendInvitationEmail` (which wins when both are set). An
+   * invitation is accepted only by a verified email, so without `sendVerificationEmail` none can be accepted.
+   */
+  sendInvitationEmail?: InvitationEmailSender
+  /**
+   * Options of Better Auth's organization plugin, spread over the family's defaults, so any key here wins:
+   * `requireEmailVerificationOnInvitation: true` and the `sendInvitationEmail` above. The plugin is on, without teams.
+   */
   organization?: OrganizationOptions
 }
 
@@ -38,6 +76,13 @@ export type AuthOptions = {
  * Better Auth answers every id as a string (`session.user.id` is `'1'`); a core function takes it back with
  * `Number()`. `session.activeOrganizationId` is typed string but arrives as a number (the plugin declares no
  * `references` on it, so the adapter skips its id conversion): always go through `Number()`.
+ *
+ * Email (AUTH-03): the senders are plain functions the app injects. With `sendVerificationEmail`, an email must be
+ * verified before it signs in; with `sendResetPassword`, a password can be reset (and the reset revokes the user's
+ * sessions); with `sendInvitationEmail`, an invitation reaches its recipient. Listing, accepting or rejecting an
+ * invitation always takes a verified email (`requireEmailVerificationOnInvitation`): the invitation ids are serial,
+ * so knowing one proves nothing. Only Better Auth's own verification link marks an email verified: never set the
+ * column on a path a visitor reaches (apps/api/test/no-verified-bypass.test.ts).
  *
  * `db` is any drizzle Postgres database (node-postgres, Bun SQL, PGlite) whatever its schema generic: the adapter
  * reads the tables from `options.schema`, not from the client.
@@ -52,8 +97,28 @@ export const createAuth = (db: PgDatabase<PgQueryResultHKT, any>, options: AuthO
       database: { generateId: 'serial' },
       ...(options.cookieDomain && { crossSubDomainCookies: { enabled: true, domain: options.cookieDomain } }),
     },
-    emailAndPassword: { enabled: true },
-    plugins: [organization(options.organization ?? {})],
+    emailAndPassword: {
+      enabled: true,
+      requireEmailVerification: options.sendVerificationEmail !== undefined,
+      ...(options.sendResetPassword && {
+        sendResetPassword: options.sendResetPassword,
+        revokeSessionsOnPasswordReset: true,
+      }),
+    },
+    ...(options.sendVerificationEmail && {
+      emailVerification: {
+        sendVerificationEmail: options.sendVerificationEmail,
+        sendOnSignUp: true,
+        autoSignInAfterVerification: true,
+      },
+    }),
+    plugins: [
+      organization({
+        requireEmailVerificationOnInvitation: true,
+        ...(options.sendInvitationEmail && { sendInvitationEmail: options.sendInvitationEmail }),
+        ...options.organization,
+      }),
+    ],
   })
 
 export type Auth = ReturnType<typeof createAuth>

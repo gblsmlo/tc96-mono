@@ -1,0 +1,44 @@
+---
+source: .specs/features/AUTH-03-email-delivery/spec.md
+criteria: AC-1, AC-2, AC-3, AC-4, AC-5, AC-6, AC-7, AC-8
+status: Draft
+---
+
+# AUTH-03 · Tarefas: senders de e-mail injetados no `createAuth` (parte A, servidor)
+
+As partes B (cliente da família) e C (web) da issue #71 têm as próprias tarefas. Esta fecha com `bun run check` verde e o PR da parte A.
+
+### Fase 1 · A família
+
+- [x] T1 [AC-1] Aceitar `sendVerificationEmail`, `sendResetPassword` e `sendInvitationEmail` em `AuthOptions` e ligá-los no Better Auth e no plugin de organização, com `requireEmailVerificationOnInvitation: true` — `packages/auth/config/src/create-auth.ts`
+  - Depends on: none
+  - Done when: `tsc --noEmit` passa e `options.organization` ainda vence os padrões.
+
+- [x] T2 [AC-1, AC-2, AC-3, AC-4] Testar com um sender falso a verificação, o reset, o convite e o comportamento sem senders — `packages/auth/config/test/email.test.ts`
+  - Depends on: T1
+  - Done when: os casos dos AC-2 a AC-4 e o "sem senders" passam.
+
+- [x] T3 [AC-1] Documentar os senders, o que cada um liga e que sem eles os convites ficam inutilizáveis — `packages/auth/config/README.md`
+  - Depends on: T1
+
+### Fase 2 · A api
+
+- [x] T4 [AC-6] Escrever o log mailer e o `devMailer`, ligar no `index.ts` por `NODE_ENV` (pelo `createEnv`) e testar que em produção nenhum link de reset chega ao log — `apps/api/src/utils/mail/log-mailer.ts`, `src/env.ts`, `src/index.ts`, `test/mail.test.ts`
+  - Depends on: T1
+  - Done when: o teste prova o log fora de produção, o aviso e a recusa em produção, e nenhum `reset-password/` em log nem token criado.
+
+- [x] T5 [P] [AC-5] Varrer os `src/**` do repositório atrás de `emailVerified: true`, com a allowlist das seeds e o motivo — `apps/api/test/no-verified-bypass.test.ts`
+  - Depends on: none
+
+- [x] T6 [AC-6] Mostrar no README da api o mailer de desenvolvimento e um provedor ligado só no `index.ts` — `apps/api/README.md`
+  - Depends on: T4
+
+### Fase 3 · O e2e
+
+- [ ] T7 [AC-7] Ler os links do outbox do log mailer no e2e e ligar a jornada 7; ajustar as jornadas que contavam com a sessão do sign-up — `packages/tooling/e2e/src/**`, `README.md`
+  - Depends on: T4, a #91 em main
+  - Done when: `bun run test:e2e` passa com a jornada 7 sem `fixme`.
+
+- [ ] T8 [AC-8] Rodar `bun run check` — raiz
+  - Depends on: T2, T4, T5, T7
+  - Done when: `format:check`, `typecheck`, `test` e `test:tooling` terminam com código zero.

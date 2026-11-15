@@ -1,0 +1,77 @@
+import type { InvitationEmailSender, ResetPasswordEmailSender, VerificationEmailSender } from '@tc96/auth-config'
+import type { LogEvent } from '@tc96/observability'
+import { appendFile } from 'node:fs/promises'
+
+/** The three senders `createAuth` takes (AUTH-03): what the api injects, from a provider or from this log mailer. */
+export type MailSenders = {
+  sendVerificationEmail: VerificationEmailSender
+  sendResetPassword: ResetPasswordEmailSender
+  sendInvitationEmail: InvitationEmailSender
+}
+
+/**
+ * One message the log mailer handed out: what it logs, and one JSON line of the outbox file. The e2e runner
+ * (`@tc96/e2e`) reads this shape from the file, so a change here changes its `mailbox` fixture too.
+ */
+export type OutboxMessage =
+  | { kind: 'verification' | 'reset'; to: string; url: string; token: string }
+  | { kind: 'invitation'; to: string; invitationId: string; organizationId: string; role: string }
+
+type Log = (event: LogEvent) => void
+
+export type LogMailerOptions = {
+  /** The api's `NODE_ENV`: the log mailer refuses `production`, where a reset link in the log would hand over the account. */
+  nodeEnv: 'development' | 'test' | 'production'
+  log: Log
+  /** When set, each message is also appended to this file as one JSON line, for the e2e runner to read. */
+  outboxFile?: string
+}
+
+/**
+ * The development mailer: hands no email to anyone, but writes each link to the log (and, with `outboxFile`, to a
+ * file), so a developer opens the verification or reset link from the terminal. Never in production: it throws there.
+ */
+export const createLogMailer = ({ nodeEnv, log, outboxFile }: LogMailerOptions): MailSenders => {
+  if (nodeEnv === 'production') {
+    throw new Error('The log mailer writes reset links to the log: never use it with NODE_ENV=production.')
+  }
+  const deliver = async (message: OutboxMessage) => {
+    const { kind, to, ...rest } = message
+    // `token` is left out of the log (the sanitizer would redact it anyway): the link carries it.
+    const { token: _token, ...context } = rest as Record<string, unknown>
+    log({ level: 'info', message: `mail (dev, not sent): ${kind} for ${to}`, context: { to, ...context } })
+    if (outboxFile) await appendFile(outboxFile, `${JSON.stringify(message)}\n`)
+  }
+  return {
+    sendVerificationEmail: ({ user, url, token }) => deliver({ kind: 'verification', to: user.email, url, token }),
+    sendResetPassword: ({ user, url, token }) => deliver({ kind: 'reset', to: user.email, url, token }),
+    sendInvitationEmail: ({ id, email, role, organization }) =>
+      deliver({
+        kind: 'invitation',
+        to: email,
+        invitationId: String(id),
+        organizationId: String(organization.id),
+        role,
+      }),
+  }
+}
+
+/** What `NODE_ENV` and the outbox file of the api's env decide. */
+export type DevMailerEnv = { NODE_ENV: LogMailerOptions['nodeEnv']; MAIL_OUTBOX_FILE?: string }
+
+/**
+ * The senders the api injects when it has no provider: the log mailer outside production; in production none, with a
+ * warning at boot, so `createAuth` keeps its behaviour without senders (no verification, no reset, invitations that
+ * cannot be accepted) and no link ever reaches the log.
+ */
+export const devMailer = (env: DevMailerEnv, log: Log): MailSenders | undefined => {
+  if (env.NODE_ENV === 'production') {
+    log({
+      level: 'warn',
+      message:
+        'No email sender: emails are not verified, password reset answers 400 and invitations cannot be accepted. Wire a provider in apps/api/src/index.ts.',
+    })
+    return undefined
+  }
+  return createLogMailer({ nodeEnv: env.NODE_ENV, log, outboxFile: env.MAIL_OUTBOX_FILE })
+}
