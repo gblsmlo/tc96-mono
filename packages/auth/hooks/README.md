@@ -75,7 +75,7 @@ A credential error never throws: it reaches `onError`.
 | Hook | Usage |
 | --- | --- |
 | `useSession(client)` | `const { data, isPending } = useSession(authClient)`: `client.useSession()`, re-rendering when the session changes |
-| `useRedirectSignedIn(client, url)` | `const holding = useRedirectSignedIn(authClient, import.meta.env.PUBLIC_ADMIN_URL)`: when there is a session, leaves for `url` with `redirectTo` (`window.location.assign`); returns `isPending \|\| Boolean(data)`, so a sign-in page renders nothing (or a spinner) while it is `true` |
+| `useRedirectSignedIn(client, url)` | `const holding = useRedirectSignedIn(authClient, import.meta.env.PUBLIC_ADMIN_URL)`: when there is a session, leaves for `url` with `redirectTo` (`window.location.assign`) one task later, once (the effect's cleanup cancels a redirect that has not run); returns `isPending \|\| Boolean(data)`, so a sign-in page renders nothing (or a spinner) while it is `true` |
 
 ```tsx
 function SignInPage() {
@@ -87,4 +87,4 @@ function SignInPage() {
 ## Development
 
 - A source workspace with no build: the `exports` of the family point at the TypeScript source, and the apps bundle it.
-- `bun test` runs on happy-dom with two preloads of `@tc96/test-kit` from this package's `bunfig.toml`, in this order: `@tc96/test-kit/happy-dom` registers the browser globals with `GlobalRegistrator`, and `@tc96/test-kit/testing-library` unmounts what a test rendered (`cleanup` in `afterEach`). Run it from this directory (or `bun run --filter '@tc96/auth-hooks' test` from the root): the root `bunfig.toml` has no `[test]` section. The tests use `@testing-library/react` (`renderHook`, `act`) and a fake client; `window.location.assign` is spied, so no test navigates.
+- `bun test` runs on happy-dom with two preloads of `@tc96/test-kit` from this package's `bunfig.toml`, in this order: `@tc96/test-kit/happy-dom` registers the browser globals with `GlobalRegistrator`, and `@tc96/test-kit/testing-library` renders every `renderHook` under `<StrictMode>` and unmounts what a test rendered (`cleanup` in `afterEach`). StrictMode runs each effect setup, cleanup and setup on mount, so an effect without a matching cleanup fails its test (ADR-0009); `test/strict-mode.test.tsx` proves the wrapper is on. Run it from this directory (or `bun run --filter '@tc96/auth-hooks' test` from the root): the root `bunfig.toml` has no `[test]` section. The tests use `@testing-library/react` (`renderHook`, `act`) and a fake client; `window.location.assign` is spied, so no test navigates.
