@@ -62,12 +62,25 @@ const withRedirect = (path: string, redirect: string) => `${path}?${new URLSearc
 // redirectTo (@tc96/auth-actions) leaves through window.location.assign: the spy keeps happy-dom from navigating.
 let assign: Mock<Location['assign']>
 
+// No test of this file reaches the network: every request of a Better Auth client goes through its `customFetchImpl`
+// (`heldClient`). Anything that falls back to the global fetch is recorded, rejected at once (the same on every
+// machine, whatever its DNS does with api.test), and fails the test in `afterEach`.
+const realFetch = globalThis.fetch
+const networkCalls: string[] = []
+const refuseNetwork = (async (input: RequestInfo | URL) => {
+  const url = input instanceof Request ? input.url : String(input)
+  networkCalls.push(url)
+  throw new Error(`auth-pages.test.tsx: a real network request to ${url}; route it through customFetchImpl`)
+}) as unknown as typeof fetch
+
 beforeAll(() => {
   // happy-dom starts on about:blank, where history.replaceState cannot set a path: the web's origin first.
   ;(window as unknown as { happyDOM: { setURL(url: string): void } }).happyDOM.setURL(`${WEB}/`)
+  globalThis.fetch = refuseNetwork
 })
 
 afterAll(() => {
+  globalThis.fetch = realFetch
   mock.restore()
 })
 
@@ -80,6 +93,8 @@ beforeEach(() => {
 
 afterEach(() => {
   assign.mockRestore()
+  const made = networkCalls.splice(0)
+  expect(made).toEqual([])
 })
 
 const pages = [
@@ -208,21 +223,13 @@ describe.each(pages)('$name: the build HTML and its hydration', ({ Page, path })
     container = undefined
   })
 
-  test('the HTML depends on no URL: target and the carried ?redirect= are never in the first render', () => {
-    const client = createAuthClient({ baseURL: env.PUBLIC_API_URL })
-    useSessionOf = () => client.useSession()
-    visit(path)
-    const bare = renderToString(<Page />)
-    visit(withRedirect(path, USERS))
-    const asked = renderToString(<Page />)
-
-    expect(asked).toBe(bare)
-    expect(asked).not.toContain('users')
-  })
-
-  test('holds no form, hydrates without a mismatch, then sends the signed-in visitor to ?redirect=', async () => {
-    // The api's answer waits for the test: it is released inside `act`, so every state update it causes (the session,
-    // then the redirect one task later) runs inside `act`, whatever the speed of the machine.
+  /**
+   * A real Better Auth client whose every request goes through `customFetchImpl`, never the network: it records the
+   * URL and holds the answer (the signed-in session) until `answer()`. Even a client that only renders to a string
+   * needs it: `useSession` reads the store with `store.get()`, which mounts it for a moment (nanostores), and its mount
+   * starts a `get-session` request.
+   */
+  const heldClient = () => {
     const answered: string[] = []
     let answer: () => void = () => {}
     const released = new Promise<void>((resolve) => {
@@ -238,6 +245,25 @@ describe.each(pages)('$name: the build HTML and its hydration', ({ Page, path })
         },
       },
     })
+    return { client, answered, answer: () => answer() }
+  }
+
+  test('the HTML depends on no URL: target and the carried ?redirect= are never in the first render', () => {
+    const { client } = heldClient()
+    useSessionOf = () => client.useSession()
+    visit(path)
+    const bare = renderToString(<Page />)
+    visit(withRedirect(path, USERS))
+    const asked = renderToString(<Page />)
+
+    expect(asked).toBe(bare)
+    expect(asked).not.toContain('users')
+  })
+
+  test('holds no form, hydrates without a mismatch, then sends the signed-in visitor to ?redirect=', async () => {
+    // The api's answer waits for the test: it is released inside `act`, so every state update it causes (the session,
+    // then the redirect one task later) runs inside `act`, whatever the speed of the machine.
+    const { client, answered, answer } = heldClient()
     useSessionOf = () => client.useSession()
     visit(withRedirect(path, USERS))
     const html = renderToString(<Page />)
