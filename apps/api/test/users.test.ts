@@ -2,7 +2,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:tes
 import { treaty } from '@elysia/eden'
 import { userResponse } from '@tc96/users'
 import { DEFAULT_ROLE } from '@tc96/auth-schemas/access'
-import { members, users } from '@tc96/database/schemas'
+import { members, sessions, users } from '@tc96/database/schemas'
 import { eq, sql } from 'drizzle-orm'
 import { createApiApp } from '../src/app'
 import { createTestDb } from '@tc96/database/testing'
@@ -231,6 +231,65 @@ describe('AUTHZ-01: another organization is out of reach', () => {
     await signUpVera()
     expect((await api().users.post({ name: 'Copy', email: vera.email })).status).toBe(409)
     expect((await api().users.get(page)).data?.total).toBe(1)
+  })
+})
+
+describe('AUTHZ-01: the permission check and the scope name the same organization', () => {
+  // The re-review's probe (F1): Mallory owns her own organization and is a plain member of the operator's. The
+  // permission check and the scope must read one organization: if the active one flips between the macro's session
+  // read and Better Auth's own read inside `hasPermission`, the role checked (owner of hers) and the scope of the
+  // handler (the operator's, where she manages nothing) would differ.
+  const mallory = { name: 'Mallory', email: 'mallory@example.com', password: 'x'.repeat(12) }
+
+  const setUp = async () => {
+    const malloryCookie = await signedInCookie(app(), mallory)
+    const ownId = await createOrganization(app(), malloryCookie, 'mallory-ltd')
+    const auth = createTestAuth(db)
+    await auth.api.addMember({ body: { userId: '2', role: 'member', organizationId } })
+    await api().users.post({ name: 'Victor', email: 'victor@example.com' })
+    const cookieOfMallory = await signInCookie(app(), mallory)
+    // Her session points at the operator's organization, where she is a plain member.
+    await db
+      .update(sessions)
+      .set({ activeOrganizationId: Number(organizationId) })
+      .where(eq(sessions.userId, 2))
+    // Right after the macro reads the session, the active organization flips to hers, where she is the owner: what a
+    // concurrent `POST /api/auth/organization/set-active` does.
+    const flipping = {
+      ...auth,
+      handler: auth.handler,
+      api: {
+        ...auth.api,
+        getSession: async (...args: Parameters<typeof auth.api.getSession>) => {
+          const session = await auth.api.getSession(...args)
+          await db
+            .update(sessions)
+            .set({ activeOrganizationId: Number(ownId) })
+            .where(eq(sessions.userId, 2))
+          return session
+        },
+      },
+    } as unknown as typeof auth
+    const asMallory = treaty(createApiApp({ db, auth: flipping }), { headers: { cookie: cookieOfMallory } })
+    const repin = () =>
+      db
+        .update(sessions)
+        .set({ activeOrganizationId: Number(organizationId) })
+        .where(eq(sessions.userId, 2))
+    return { asMallory, repin }
+  }
+
+  test('a member whose active organization flips mid-request still gets 403, and nothing changes', async () => {
+    const { asMallory, repin } = await setUp()
+
+    const listed = await asMallory.users.get(page)
+    expect(listed.status).toBe(403)
+    expect(listed.error?.value).toEqual(forbidden('missing-permission', 'Missing permission user:list'))
+
+    await repin()
+    const removed = await asMallory.users({ id: 3 }).delete()
+    expect(removed.status).toBe(403)
+    expect(await db.$count(members, eq(members.userId, 3))).toBe(1)
   })
 })
 

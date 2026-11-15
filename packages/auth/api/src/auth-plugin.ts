@@ -47,15 +47,18 @@ export const authPlugin = (auth: Auth) => {
   }
 
   /**
-   * Asks Better Auth whether the session's role in its active organization grants `permission`. Two refusals of
-   * Better Auth are a 403 too: its 401 when the user is no longer a member of that organization (removed after the
-   * session was activated), and its 400 when it finds no active organization (deleted between the session read and
-   * this call). Any other failure throws, so the app answers 500 and never runs the handler.
+   * Asks Better Auth whether the user's role in `organizationId` grants `permission`. The organization is named in
+   * the body, taken from the same session object `resolve` hands to the handler: without it, Better Auth would read
+   * the session again and check the role in whatever organization is active by then, so a concurrent
+   * `set-active` could check the owner role of one organization while the handler runs scoped to another, where the
+   * user is a plain member. Two refusals of Better Auth are a 403 too: its 401 when the user is no longer a member of
+   * that organization (removed after the session was activated), and its 400 when it finds no organization. Any
+   * other failure throws, so the app answers 500 and never runs the handler.
    */
-  const check = async (request: Request, { resource, action }: Permission) => {
+  const check = async (request: Request, organizationId: string, { resource, action }: Permission) => {
     const res = await auth.api.hasPermission({
       headers: request.headers,
-      body: { permissions: { [resource]: [action] } as Record<string, string[]> },
+      body: { organizationId, permissions: { [resource]: [action] } as Record<string, string[]> },
       asResponse: true,
     })
     if (res.status === 400) return 'no-organization' as const
@@ -91,7 +94,8 @@ export const authPlugin = (auth: Auth) => {
         async transform(context) {
           const session = await requireSession(context, context.request)
           if (!session.session.activeOrganizationId) throw forbid(context, { reason: 'no-organization' })
-          const answer = await check(context.request, permission)
+          // One read of the active organization for both the check and the scope (`resolveOrganization`).
+          const answer = await check(context.request, String(session.session.activeOrganizationId), permission)
           if (answer === 'no-organization') throw forbid(context, { reason: answer })
           if (answer === 'missing-permission')
             throw forbid(context, { reason: answer, permission: `${permission.resource}:${permission.action}` })
