@@ -31,7 +31,7 @@ const removingSelf = () =>
  * validates through the model, calls the service with what it destructured, and turns the answer
  * into a status. Every expected failure is returned with `status()`, so Eden types it.
  *
- * - `undefined` from the service becomes a 404, `'email-taken'` a 409.
+ * - `undefined` from the service becomes a 404 (and from `createUser`, a 409: the email is in use).
  * - Every status a route answers is declared in `response`, or the OpenAPI spec omits it.
  * - Responses are validated against `UsersModel.user`, so only the fields of `userResponse` leave.
  *
@@ -49,7 +49,10 @@ const removingSelf = () =>
  *   and refuses the caller itself (409: leaving is Better Auth's `POST /api/auth/organization/leave`, which keeps its
  *   own last-owner rule); the 409 for the last owner is kept for direct callers of `removeMember`, since the owner
  *   rule and the self rule already keep the last owner here;
- * - `PATCH` changes the member's identity, which every organization of that user shares (AUTHZ-01, gap L3b);
+ * - `PATCH` changes the member's name only, which every organization of that user shares: its body has no email
+ *   (422 for one), since an operator who changed the shared email could take over the user's account in another
+ *   organization through a password reset; only the person changes it, through Better Auth's verified `changeEmail`
+ *   (AUTHZ-01, gap L3b, option (b));
  * - only an owner changes or removes an owner (403 otherwise), Better Auth's rule for its own `remove-member`;
  * - `PATCH` and `DELETE` run in a transaction that locks the memberships they read, so the owner rule and the change
  *   see the same roles, and an actor removed in between gets 403.
@@ -112,7 +115,6 @@ export const usersModule = (db: Database, auth: Auth) =>
         )
         if (user === 'actor-not-member') return status(403, noLongerAMember('update'))
         if (user === 'owner-only') return status(403, onlyAnOwner('update'))
-        if (user === 'email-taken') return status(409, emailTaken(body.email))
         return user ?? status(404, notFound(id))
       },
       {
@@ -125,10 +127,12 @@ export const usersModule = (db: Database, auth: Auth) =>
           401: problemSchema,
           403: forbiddenProblemSchema,
           404: problemSchema,
-          409: problemSchema,
           422: problemSchema,
         },
-        detail: { summary: 'Change some fields of a member of the active organization', operationId: 'updateUser' },
+        detail: {
+          summary: 'Change the name of a member of the active organization (never the email)',
+          operationId: 'updateUser',
+        },
       },
     )
     .delete(

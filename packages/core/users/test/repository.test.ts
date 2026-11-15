@@ -120,7 +120,7 @@ describe('getUserById and getSessionUser', () => {
 })
 
 describe('updateUser', () => {
-  test('changes only the fields given and moves updatedAt', async () => {
+  test('changes the name, keeps the email, and moves updatedAt', async () => {
     const created = await create()
     await Bun.sleep(5)
     const updated = await updateUser(db, {
@@ -132,30 +132,6 @@ describe('updateUser', () => {
     expect(updated).toMatchObject({ name: 'Ada King', email: ada.email })
     if (typeof updated !== 'object') throw new Error('expected a user')
     expect(updated.updatedAt.getTime()).toBeGreaterThan(created.updatedAt.getTime())
-  })
-
-  test("returns 'email-taken' for another user's email, and keeps your own", async () => {
-    await create()
-    const { id } = await create(grace)
-    expect(await updateUser(db, { id, organizationId: orgA, ...asSelf(id), patch: { email: ada.email } })).toBe(
-      'email-taken',
-    )
-    expect(
-      await updateUser(db, { id, organizationId: orgA, ...asSelf(id), patch: { email: grace.email } }),
-    ).toMatchObject(grace)
-  })
-
-  test("answers 'email-taken' inside the caller's transaction without aborting it", async () => {
-    await create()
-    const { id } = await create(grace)
-    const after = await db.transaction(async (tx) => {
-      expect(await updateUser(tx, { id, organizationId: orgA, ...asSelf(id), patch: { email: ada.email } })).toBe(
-        'email-taken',
-      )
-      // The transaction is still usable: the failed update ran in a savepoint.
-      return updateUser(tx, { id, organizationId: orgA, ...asSelf(id), patch: { name: 'Grace H.' } })
-    })
-    expect(after).toMatchObject({ name: 'Grace H.' })
   })
 
   test("is 'actor-not-member' when the actor is no longer a member of the organization, and changes nothing", async () => {

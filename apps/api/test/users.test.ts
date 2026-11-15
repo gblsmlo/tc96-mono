@@ -328,6 +328,69 @@ describe('AUTHZ-01: owners are protected from admins, as Better Auth does', () =
   })
 })
 
+describe('AUTHZ-01 L3b: PATCH never changes the email', () => {
+  // The row is one identity shared by every organization of the user. Vera owns organization B and is a plain member
+  // of the operator's organization; Ada is an admin there. Were the email patchable, Ada would point Vera's email at an
+  // address she controls, ask for a password reset, and own B. Only the person changes their own email, through Better
+  // Auth's verified `changeEmail` (option (b), decided by the owner on 2026-11-15).
+  const vera = { name: 'Vera Rubin', email: 'vera@example.com', password: 'x'.repeat(12) }
+  const ada = { name: 'Ada Lovelace', email: 'ada@example.com', password: 'x'.repeat(12) }
+
+  const setUp = async () => {
+    const auth = createTestAuth(db)
+    const veraCookie = await signedInCookie(app(), vera)
+    await createOrganization(app(), veraCookie, 'org-b')
+    const veraId = 2
+    await auth.api.addMember({ body: { userId: String(veraId), role: 'member', organizationId } })
+    const { user } = await auth.api.signUpEmail({ body: ada })
+    await auth.api.addMember({ body: { userId: user.id, role: 'admin', organizationId } })
+    const adaCookie = await signInCookie(app(), ada)
+    const patchAsAda = (body: object) =>
+      app().handle(
+        new Request(`http://localhost/users/${veraId}`, {
+          method: 'PATCH',
+          headers: { 'content-type': 'application/json', cookie: adaCookie },
+          body: JSON.stringify(body),
+        }),
+      )
+    return { veraId, patchAsAda }
+  }
+  const rowOf = async (id: number) =>
+    (await db.select({ name: users.name, email: users.email }).from(users).where(eq(users.id, id)))[0]
+
+  test('an admin who sends the email of the owner of another organization gets 422, and the row stays', async () => {
+    const { veraId, patchAsAda } = await setUp()
+    for (const body of [{ email: 'mallory@example.com' }, { name: 'Vera R.', email: 'mallory@example.com' }]) {
+      const res = await patchAsAda(body)
+      expect(res.status).toBe(422)
+      expect(res.headers.get('content-type')).toStartWith('application/problem+json')
+    }
+    expect(await rowOf(veraId)).toEqual({ name: vera.name, email: vera.email })
+    // Vera still signs in with her own email, as the owner of B.
+    const asVera = treaty(app(), { headers: { cookie: await signInCookie(app(), vera) } })
+    expect((await asVera.users.get(page)).data?.items.map(({ email }) => email)).toEqual([vera.email])
+  })
+
+  test('the name still changes, scoped to the organization and under the owner rule (gap L3b, still open)', async () => {
+    const { veraId, patchAsAda } = await setUp()
+    const res = await patchAsAda({ name: 'Vera R.' })
+    expect(res.status).toBe(200)
+    expect(await res.json()).toMatchObject({ id: veraId, name: 'Vera R.', email: vera.email })
+    expect(await rowOf(veraId)).toEqual({ name: 'Vera R.', email: vera.email })
+  })
+
+  test('even the operator, owner of the organization, cannot change the email of a member', async () => {
+    await api().users.post({ name: 'Linus', email: 'linus@example.com' })
+    const res = await raw('/users/2', {
+      method: 'PATCH',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ email: 'other@example.com' }),
+    })
+    expect(res.status).toBe(422)
+    expect(await rowOf(2)).toEqual({ name: 'Linus', email: 'linus@example.com' })
+  })
+})
+
 describe('AUTHZ-01: a removed member keeps its cookie, not its access', () => {
   test('every users route answers 403 missing-permission on the stale session, and /me stays 200', async () => {
     const other = { name: 'Ada Lovelace', email: 'ada@example.com', password: 'x'.repeat(12) }

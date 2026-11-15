@@ -4,7 +4,7 @@ import { and, asc, eq, exists, getTableColumns, inArray, sql } from 'drizzle-orm
 import { type CreateUserBody, type ListUsersQuery, type UpdateUserBody, userResponse } from './contract'
 
 // Every function takes `(db, input)` and returns an expected outcome as a value (`undefined`,
-// `'email-taken'`, `'not-member'`, `'last-owner'`), never as an exception. Queries read only the columns of
+// `'not-member'`, `'owner-only'`, `'last-owner'`), never as an exception. Queries read only the columns of
 // `userResponse`: a caller may hand the result straight to a browser.
 //
 // `users` is identity across tenants: one row per person, many organizations each. Every function an organization's
@@ -102,33 +102,26 @@ const lockMemberships = (db: Database, organizationId: number, userIds?: number[
     .for('update')
 
 /**
- * Changes a member's identity. The row is shared by every organization the user belongs to, so the change shows in
- * all of them (AUTHZ-01, gap L3b). `undefined` for a user who is not a member; `'actor-not-member'` when the actor is
- * no longer a member (removed since its session was checked); `'owner-only'` when the target holds `ownerRole` and the
+ * Changes a member's name: the patch has no email (AUTHZ-01, gap L3b, option (b)), which only the person changes,
+ * through Better Auth's verified `changeEmail`. The row is shared by every organization the user belongs to, so a new
+ * name shows in all of them. `undefined` for a user who is not a member; `'actor-not-member'` when the actor is no
+ * longer a member (removed since its session was checked); `'owner-only'` when the target holds `ownerRole` and the
  * actor does not (only an owner changes an owner, as Better Auth's rule for removing one).
  *
  * `db` should be a transaction: the actor's and the target's memberships are locked before the owner rule is checked,
- * so the rule and the change see the same roles, as in `removeMember`. The update runs in a savepoint, so an email
- * already in use answers `'email-taken'` without aborting the caller's transaction.
+ * so the rule and the change see the same roles, as in `removeMember`.
  */
 export async function updateUser(db: Database, { id, organizationId, actorId, ownerRole, patch }: UpdateUserInput) {
   const rows = await lockMemberships(db, organizationId, [actorId, id])
   const isOwner = (userId: number) => rows.some((row) => row.userId === userId && holds(row.role, ownerRole))
   if (!rows.some((row) => row.userId === actorId)) return 'actor-not-member' as const
   if (isOwner(id) && !isOwner(actorId)) return 'owner-only' as const
-  try {
-    return await db.transaction(async (savepoint) => {
-      const [user] = await savepoint
-        .update(users)
-        .set(patch)
-        .where(and(eq(users.id, id), isMemberOf(savepoint, organizationId)))
-        .returning(publicUserColumns)
-      return user
-    })
-  } catch (error) {
-    if (patch.email && isUniqueViolation(error)) return 'email-taken' as const
-    throw error
-  }
+  const [user] = await db
+    .update(users)
+    .set(patch)
+    .where(and(eq(users.id, id), isMemberOf(db, organizationId)))
+    .returning(publicUserColumns)
+  return user
 }
 
 /**
@@ -155,14 +148,4 @@ export async function removeMember(db: Database, { userId, organizationId, actor
   if (isOwner && otherOwners.length === 0) return 'last-owner' as const
   await db.delete(members).where(and(eq(members.userId, userId), eq(members.organizationId, organizationId)))
   return 'removed' as const
-}
-
-// An UPDATE has no ON CONFLICT, so the constraint error is caught. Drizzle wraps the driver error in
-// `cause`; PGlite and postgres.js put SQLSTATE 23505 in `code`, Bun SQL in `errno`.
-function isUniqueViolation(error: unknown): boolean {
-  for (let current = error; current instanceof Error; current = current.cause) {
-    const { code, errno } = current as { code?: unknown; errno?: unknown }
-    if (code === '23505' || errno === '23505') return true
-  }
-  return false
 }
