@@ -93,3 +93,33 @@ describe('@tc96/observability package surface', () => {
     expect(createHttpContext(new Request('http://x/')).requestId).toBeString()
   })
 })
+
+describe('redactPath', () => {
+  test('redacts the segment after a secret-bearing one, and nothing else', async () => {
+    const { redactPath } = await import('../src/redact')
+    expect(redactPath('/api/auth/reset-password/AbC123xyz')).toBe('/api/auth/reset-password/[redacted]')
+    expect(redactPath('/api/auth/reset-password/AbC123xyz/')).toBe('/api/auth/reset-password/[redacted]/')
+    expect(redactPath('/api/auth/Reset-Password/AbC')).toBe('/api/auth/Reset-Password/[redacted]')
+    expect(redactPath('/api/auth/reset%2Dpassword/AbC')).toBe('/api/auth/reset%2Dpassword/[redacted]')
+    expect(redactPath('/api/auth/verify-email/tok')).toBe('/api/auth/verify-email/[redacted]')
+    expect(redactPath('/api/auth/reset-password')).toBe('/api/auth/reset-password')
+    expect(redactPath('/api/auth/verify-email')).toBe('/api/auth/verify-email')
+    expect(redactPath('/users/12')).toBe('/users/12')
+    expect(redactPath('/')).toBe('/')
+  })
+
+  test('the http context and the request span carry the redacted path', async () => {
+    const { createHttpContext } = await import('../src/index')
+    const { initTracing, startRequestSpan, endRequestSpan } = await import('../src/otel')
+    const request = new Request('http://x/api/auth/reset-password/s3cr3t-token?callbackURL=%2F')
+    expect(createHttpContext(request).route).toBe('GET /api/auth/reset-password/[redacted]')
+
+    initTracing({ serviceName: 'redact-test' })
+    const started = startRequestSpan(request)
+    const span = started.span as unknown as { name: string; attributes: Record<string, unknown> }
+    expect(span.name).toBe('GET /api/auth/reset-password/[redacted]')
+    expect(span.attributes['url.path']).toBe('/api/auth/reset-password/[redacted]')
+    expect(JSON.stringify({ name: span.name, attributes: span.attributes })).not.toContain('s3cr3t')
+    endRequestSpan(started, 302)
+  })
+})

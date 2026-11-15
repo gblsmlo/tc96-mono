@@ -24,3 +24,32 @@ export const sanitize = (value: unknown, depth = 0): unknown => {
 
   return value
 }
+
+/**
+ * Path segments whose next segment is a secret: Better Auth's reset link is `GET /api/auth/reset-password/<token>`
+ * (its only route with a secret in the path; the verification link carries its token in the query, which no span or
+ * log line reads). `verify-email` and `magic-link` cover the same shape if a plugin or an app puts a token there.
+ */
+const SECRET_PARENT_SEGMENT = /^(reset-password|verify-email|magic-link)$/i
+
+/**
+ * A request path safe for a span name, a span attribute or a log line: the segment after a secret-bearing one is
+ * replaced by `[redacted]` (`/api/auth/reset-password/abc` → `/api/auth/reset-password/[redacted]`).
+ */
+export const redactPath = (pathname: string) =>
+  pathname
+    .split('/')
+    .map((segment, index, segments) =>
+      index > 0 && segment !== '' && SECRET_PARENT_SEGMENT.test(decodeSegment(segments[index - 1] ?? ''))
+        ? REDACTED
+        : segment,
+    )
+    .join('/')
+
+const decodeSegment = (segment: string) => {
+  try {
+    return decodeURIComponent(segment)
+  } catch {
+    return segment
+  }
+}

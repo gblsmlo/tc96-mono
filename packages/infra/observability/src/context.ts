@@ -1,3 +1,5 @@
+import { redactPath } from './redact'
+
 /**
  * Infra knows no domain: anything specific to a product (a workspace, a tenant) goes in
  * `attributes`, not as a field here.
@@ -23,6 +25,6 @@ export const createHttpContext = (request: Request): ObservabilityContext => {
 
   return createObservabilityContext({
     requestId: request.headers.get('x-request-id')?.trim(),
-    route: `${request.method} ${url.pathname}`,
+    route: `${request.method} ${redactPath(url.pathname)}`,
   })
 }
