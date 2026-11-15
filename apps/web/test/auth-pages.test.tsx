@@ -325,8 +325,10 @@ describe('SignUpPage: email verification', () => {
 
     expect(authClient.signUp.email).toHaveBeenCalledTimes(1)
     expect(authClient.signUp.email.mock.calls[0]?.[0]).toMatchObject({ email: 'ana@example.com', callbackURL: USERS })
+    // The header follows the screen, in the family's wording (the title of the verification toast too).
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Confirme seu e-mail')
+    expect(screen.queryByText('Crie sua conta para começar a usar a plataforma.')).toBeNull()
     const status = screen.getByRole('status')
-    expect(status.textContent).toContain('Confira seu e-mail')
     expect(status.textContent).toContain(VERIFY)
     expect(document.activeElement).toBe(status)
     expect(screen.queryByRole('button', { name: 'Criar conta' })).toBeNull()

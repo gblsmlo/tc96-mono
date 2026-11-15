@@ -11,6 +11,8 @@ import { useAuthRedirect } from '../hooks/use-auth-redirect'
 import { authClient } from '../lib/auth-client'
 import { authFormsUi } from '../lib/auth-forms-ui'
 
+const verification = authFeedback.signUp.verificationRequired
+
 export function SignUpPage() {
   const { target, carry } = useAuthRedirect()
   // True while the session is unknown (the build's HTML and the first render after hydration) or a signed-in visitor is
@@ -24,12 +26,17 @@ export function SignUpPage() {
   return (
     <ToastProvider>
       <Page>
-        <Page.Header description="Crie sua conta para começar a usar a plataforma." title="Criar conta" />
+        {checkEmail ? (
+          // The family's wording, the same title as the verification toast `SignUpForm` shows.
+          <Page.Header title={verification.title} />
+        ) : (
+          <Page.Header description="Crie sua conta para começar a usar a plataforma." title="Criar conta" />
+        )}
         <Page.Body>
           {checkEmail ? (
             <CheckEmail
               hint="Abra o link do e-mail para confirmar sua conta e entrar. Se ele não chegar, confira a caixa de spam."
-              message={authFeedback.signUp.verificationRequired.description}
+              message={verification.description}
               signInHref={`/sign-in${carry}`}
             />
           ) : holding ? (

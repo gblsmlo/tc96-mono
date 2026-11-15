@@ -45,6 +45,10 @@ const TOKEN = 'reset-token-0123456789'
 const NEUTRAL = authFeedback.requestPasswordReset.success.description
 const INVALID_LINK = 'Este link é inválido ou expirou. Peça um novo.'
 const OPENING = 'Abrindo o link…'
+const LOADING = 'Carregando…'
+const SENT_TITLE = authFeedback.requestPasswordReset.success.title
+// The class of the screen's focus, never written whole here: the web's Tailwind scans apps/web/test too.
+const FOCUS_OUTLINE_HIDDEN = ['focus', ['outline', 'hidden'].join('-')].join(':')
 
 const nextTask = () => new Promise((resolve) => setTimeout(resolve, 0))
 /** Lets tasks run until `done()` holds, for up to 5 s: called inside `act`, so what they update stays inside it. */
@@ -124,15 +128,42 @@ describe('ForgotPasswordPage', () => {
       email: 'ana@example.com',
       redirectTo: `${WEB}/reset-password`,
     })
+    // The header follows the screen, with the family's title of the flow; the old prompt is gone.
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(SENT_TITLE)
+    expect(screen.queryByText(/Informe o e-mail da sua conta/)).toBeNull()
     const screenStatus = screen.getByRole('status')
-    expect(screenStatus.textContent).toContain('Confira seu e-mail')
     expect(screenStatus.textContent).toContain(NEUTRAL)
-    // The form left with its submit button: the focus goes to the screen, so the status is read out.
+    // The form left with its submit button: the focus goes to the screen, so the status is read out, with no outline
+    // of its own (it is not interactive; forced colors still repaint the transparent one).
     expect(document.activeElement).toBe(screenStatus)
+    expect(screenStatus.className.split(' ')).toContain(FOCUS_OUTLINE_HIDDEN)
     expect(screen.queryByRole('button', { name: 'Enviar link' })).toBeNull()
     expect(screen.getByRole('link', { name: 'Voltar para entrar' }).getAttribute('href')).toBe('/sign-in')
     expect(screen.queryByRole('link', { name: 'Entrar' })).toBeNull()
     await act(nextTask)
+    expect(assign).not.toHaveBeenCalled()
+  })
+
+  test('"Usar outro e-mail" brings the form back, with the header and the focus on the email, to ask again', async () => {
+    visit('/forgot-password')
+    render(<ForgotPasswordPage />)
+    await act(nextTask)
+    typeInto('Email', 'ana@exmaple.com')
+    submit('Enviar link')
+    await settle(() => screen.queryByText(NEUTRAL) !== null)
+
+    act(() => fireEvent.click(screen.getByRole('button', { name: 'Usar outro e-mail' })))
+    await act(nextTask)
+
+    expect(screen.getByRole('heading', { level: 1, name: 'Esqueceu a senha?' })).toBeDefined()
+    expect(screen.queryByText(NEUTRAL)).toBeNull()
+    expect(document.activeElement).toBe(screen.getByLabelText('Email'))
+    typeInto('Email', 'ana@example.com')
+    submit('Enviar link')
+    await settle(() => screen.queryByText(NEUTRAL) !== null)
+
+    expect(fake.requestPasswordReset).toHaveBeenCalledTimes(2)
+    expect(fake.requestPasswordReset.mock.calls[1]?.[0]).toMatchObject({ email: 'ana@example.com' })
     expect(assign).not.toHaveBeenCalled()
   })
 
@@ -328,7 +359,7 @@ describe('the build HTML and its hydration', () => {
     }
   }
 
-  test('/forgot-password: the HTML holds the form and no URL; it hydrates and asks for the link through the api', async () => {
+  test('/forgot-password: the HTML holds a status, no form and no URL; it hydrates, shows the form and asks for the link through the api', async () => {
     const { real, requests, answer } = heldClient()
     client = real
     visit('/forgot-password')
@@ -337,12 +368,17 @@ describe('the build HTML and its hydration', () => {
     const html = renderToString(<ForgotPasswordPage />)
 
     expect(html).toBe(bare)
-    expect(html).toContain('<form')
+    // No live form before hydration: its native submit (a GET with no method) would put the email in the URL.
+    expect(html).toContain(LOADING)
+    expect(html).not.toContain('<form')
+    expect(html).not.toContain('<input')
     expect(html).not.toContain('reset-password')
     expect(html).not.toContain('users')
 
     await hydrate(html, <ForgotPasswordPage />, async () => {
       const host = container as HTMLElement
+      expect(host.textContent).not.toContain(LOADING)
+      expect(host.querySelector('form')).not.toBeNull()
       const email = host.querySelector('input[type="email"]') as HTMLInputElement
       fireEvent.change(email, { target: { value: 'ana@example.com' } })
       fireEvent.submit(host.querySelector('form') as HTMLFormElement)
