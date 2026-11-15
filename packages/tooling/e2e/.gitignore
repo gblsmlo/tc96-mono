@@ -1,0 +1,4 @@
+# The saved session (setup project), and the traces, screenshots and report of a run.
+.auth/
+test-results/
+playwright-report/

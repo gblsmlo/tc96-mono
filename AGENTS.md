@@ -27,6 +27,7 @@ packages/
   config/                     @tc96/config  kit: the shared tsconfig, static only
   tooling/                    never imported by app code
     boundaries/               @tc96/boundaries      runner: the dependency rules; generates bunfig.toml [lint]
+    e2e/                      @tc96/e2e             runner: the Playwright suite (`bun run test:e2e`), outside the gate
     package-checks/           @tc96/package-checks  kit: the manifest reader, the import and platform scans, checkEntries
     test-kit/                 @tc96/test-kit        kit: createPgliteDb, the happy-dom and Testing Library preloads
     template/                 @tc96/template        runner: template:init and template:check
@@ -182,6 +183,7 @@ Placement details:
 - The rules of hooks have no linter while Bun has no `bun lint` (ADR-0009): the `@tc96/test-kit/testing-library` preload calls `configure({ reactStrictMode: true })`, so every `render` and `renderHook` of `hooks` and `forms` runs under `<StrictMode>` (each component renders twice, each effect runs setup, cleanup, setup), so an impure render or an effect without a matching cleanup runs twice, and fails a test that asserts on its external effect (the exact call count, the listeners left, what was written); a test that does not assert on it still passes. `test/strict-mode.test.tsx` in both packages proves the wrapper is on. An effect that touches an external system cancels or undoes it in its cleanup (as `useRedirectSignedIn` does), and its test asserts on that system. Opt a call out with `reactStrictMode: false` only with a comment that says why. A Hook after an early return, a missing effect dependency, and every hook of the web and the admin (which have no render tests) are still caught only in review.
 - `bun test` checks no types: `bun run typecheck` (`tsc --noEmit` in every workspace; the web runs `astro sync` first, so `.astro` files are not type-checked) is a separate step.
 - After moving files, changing imports or a `package.json`, run `bun run test:tooling`, and `bun run lint:generate` when a manifest or a dependency changed.
+- The browser suite is `bun run test:e2e` (`@tc96/e2e`: Playwright under Bun, `bun --bun playwright test`, on the database `tc96_e2e` and the ports 3200, 3201 and 3202; its README has the steps). It is not part of `bun run check`; CI runs it only on demand (`.github/workflows/e2e.yml`: `workflow_dispatch` or the `e2e` label). A spec is `src/e2e/**/*.e2e.ts`, never `*.spec.ts` (which `bun test` collects), tagged (`@smoke`, `@auth`), with a unique email per test and its data removed through the fixtures (`cleanupUser`), never raw SQL.
 - Fix any format, type or test error until `bun run check` is green, and add or update tests for the code you change, even if nobody asked.
 
 ## Commands and PRs
