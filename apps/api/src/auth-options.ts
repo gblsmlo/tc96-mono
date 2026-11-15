@@ -13,6 +13,21 @@ export const cookieDomainSchema = z
   .string()
   .regex(new RegExp(`^\\.?${LABEL}(?:\\.${LABEL})*$`, 'i'), 'a bare hostname, such as example.com')
 
+/** An http(s) URL: `z.url()` alone takes `foo:bar`, whose origin is the string "null". */
+export const httpUrlSchema = z.url({ protocol: /^https?$/ })
+
+/**
+ * The api's own auth keys, spread into its env after the family's `authEnv`: `WEB_URL` narrowed to http(s), and the
+ * deployment choices of this api (not of the auth family), which `authOptionsFrom` reads:
+ * - `ADMIN_URL`: the admin's origin, trusted by Better Auth because the admin proxies `/api/auth/*` (sign-out);
+ * - `AUTH_COOKIE_DOMAIN`: the parent domain of web, admin and api in production; unset, the cookie is host-only.
+ */
+export const apiAuthEnv = {
+  WEB_URL: httpUrlSchema,
+  ADMIN_URL: httpUrlSchema.optional(),
+  AUTH_COOKIE_DOMAIN: cookieDomainSchema.optional(),
+}
+
 /** The keys of the api's env that configure Better Auth. */
 export type AuthEnv = {
   BETTER_AUTH_SECRET: string

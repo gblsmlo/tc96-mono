@@ -4,7 +4,8 @@ import * as schema from '@tc96/database/schemas'
 import { createTestDb } from '@tc96/database/testing'
 import { sql } from 'drizzle-orm'
 import { createApiApp } from '../src/app'
-import { type AuthEnv, authOptionsFrom, cookieDomainSchema } from '../src/auth-options'
+import { createEnv } from '@tc96/env'
+import { apiAuthEnv, type AuthEnv, authOptionsFrom, cookieDomainSchema } from '../src/auth-options'
 
 // The composition of Better Auth from the api's env, as src/index.ts does it, with a fixed env instead of the
 // developer's .env.
@@ -96,7 +97,8 @@ describe('the origin check, outside NODE_ENV=test', () => {
   const run = async (...args: string[]) => {
     const child = Bun.spawn(['bun', `${import.meta.dir}/origin-check-process.ts`, ...args], {
       cwd: `${import.meta.dir}/..`,
-      env: { ...process.env, NODE_ENV: 'development', TEST: '' },
+      // LOG_LEVEL silent: whatever the developer's .env says, the child prints only its result line.
+      env: { ...process.env, NODE_ENV: 'development', TEST: '', LOG_LEVEL: 'silent' },
       stdout: 'pipe',
       stderr: 'pipe',
     })
@@ -106,8 +108,10 @@ describe('the origin check, outside NODE_ENV=test', () => {
       new Response(child.stderr).text(),
     ])
     expect(code, stderr).toBe(0)
-    const lines = stdout.trim().split('\n')
-    return JSON.parse(lines[lines.length - 1] ?? '{}') as { nodeEnv: string; signUp: number; signOut: number }
+    // The result line, wherever it is: a log line of Better Auth may come before or after it.
+    const result = stdout.split('\n').find((line) => line.startsWith('{"nodeEnv"'))
+    if (!result) throw new Error(`no result line in the child's output:\n${stdout}\n${stderr}`)
+    return JSON.parse(result) as { nodeEnv: string; signUp: number; signOut: number }
   }
 
   test(
@@ -125,4 +129,15 @@ describe('the origin check, outside NODE_ENV=test', () => {
     },
     { timeout: 60_000 },
   )
+})
+
+describe('WEB_URL and ADMIN_URL', () => {
+  test('are http(s) URLs: any other scheme fails at boot (`foo:bar` has the origin "null")', () => {
+    const valid = { WEB_URL: 'https://web.example.com', ADMIN_URL: 'http://localhost:4000' }
+    expect(createEnv(apiAuthEnv, valid)).toEqual(valid)
+    expect(createEnv(apiAuthEnv, { WEB_URL: 'http://localhost:3000' })).toEqual({ WEB_URL: 'http://localhost:3000' })
+    for (const key of ['WEB_URL', 'ADMIN_URL'] as const)
+      for (const value of ['foo:bar', 'javascript:alert(1)', 'ftp://example.com'])
+        expect(() => createEnv(apiAuthEnv, { ...valid, [key]: value })).toThrow(key)
+  })
 })
