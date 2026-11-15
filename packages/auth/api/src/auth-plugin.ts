@@ -1,7 +1,7 @@
 import type { Auth, AuthSession } from '@tc96/auth-config'
 import type { Permission } from '@tc96/auth-schemas/access'
 import { Elysia } from 'elysia'
-import { forbiddenProblem, type ForbiddenProblem } from './forbidden-problem'
+import { forbiddenProblem } from './forbidden-problem'
 import { PROBLEM_CONTENT_TYPE, unauthorizedProblem } from './unauthorized-problem'
 
 /**
@@ -10,7 +10,8 @@ import { PROBLEM_CONTENT_TYPE, unauthorizedProblem } from './unauthorized-proble
  * - `{ auth: true }`: the route receives `user` and `session`, or answers 401 in Problem Details without running the
  *   handler;
  * - `{ permission: { resource, action } }` (AUTHZ-01): the same, and the role of the user in the session's active
- *   organization must grant that action, or the route answers 403 in Problem Details.
+ *   organization must grant that action, or the route answers 403 in Problem Details. The route also receives
+ *   `organizationId`, the active organization as a number, which every query of the route must filter by.
  *
  * The handler takes `/api/auth/*` only, not `.mount(auth.handler)`: a mount without a path claims `/*`, and every
  * unknown route would get Better Auth's 404 instead of the app's own. A mount with a path strips it, and Better Auth
@@ -40,32 +41,41 @@ export const authPlugin = (auth: Auth) => {
     return session
   }
 
-  const forbid = ({ set, status }: Answer, detail: ForbiddenProblem['detail']) => {
+  const forbid = ({ set, status }: Answer, cause: Parameters<typeof forbiddenProblem>[0]) => {
     set.headers['content-type'] = PROBLEM_CONTENT_TYPE
-    return status(403, forbiddenProblem(detail))
+    return status(403, forbiddenProblem(cause))
   }
 
   /**
-   * Asks Better Auth whether the session's role in its active organization grants `permission`. It answers 401 when
-   * the user is no longer a member of that organization (removed after the session was activated): a 403 here too.
-   * Any other failure throws, so the app answers 500 and never runs the handler.
+   * Asks Better Auth whether the session's role in its active organization grants `permission`. Two refusals of
+   * Better Auth are a 403 too: its 401 when the user is no longer a member of that organization (removed after the
+   * session was activated), and its 400 when it finds no active organization (deleted between the session read and
+   * this call). Any other failure throws, so the app answers 500 and never runs the handler.
    */
-  const isGranted = async (request: Request, { resource, action }: Permission) => {
+  const check = async (request: Request, { resource, action }: Permission) => {
     const res = await auth.api.hasPermission({
       headers: request.headers,
       body: { permissions: { [resource]: [action] } as Record<string, string[]> },
       asResponse: true,
     })
-    if (res.status === 401) return false
+    if (res.status === 400) return 'no-organization' as const
+    if (res.status === 401) return 'missing-permission' as const
     if (!res.ok) throw new Error(`authPlugin: hasPermission answered ${res.status}`)
     const { success } = (await res.json()) as { success: boolean }
-    return success === true
+    return success === true ? ('granted' as const) : ('missing-permission' as const)
   }
 
   const resolveSession = ({ request }: { request: Request }) => {
     const session = sessions.get(request)
     if (!session) throw new Error('authPlugin: no session was read for this request')
     return { user: session.user, session: session.session }
+  }
+
+  // Better Auth types `activeOrganizationId` as a string but answers the integer (see `@tc96/auth-config`): the
+  // number the domain packages filter by.
+  const resolveOrganization = (context: { request: Request }) => {
+    const { user, session } = resolveSession(context)
+    return { user, session, organizationId: Number(session.activeOrganizationId) }
   }
 
   return new Elysia({ name: 'better-auth' })
@@ -80,11 +90,13 @@ export const authPlugin = (auth: Auth) => {
       permission: (permission: Permission) => ({
         async transform(context) {
           const session = await requireSession(context, context.request)
-          if (!session.session.activeOrganizationId) throw forbid(context, 'No active organization')
-          if (!(await isGranted(context.request, permission)))
-            throw forbid(context, `Missing permission ${permission.resource}:${permission.action}`)
+          if (!session.session.activeOrganizationId) throw forbid(context, { reason: 'no-organization' })
+          const answer = await check(context.request, permission)
+          if (answer === 'no-organization') throw forbid(context, { reason: answer })
+          if (answer === 'missing-permission')
+            throw forbid(context, { reason: answer, permission: `${permission.resource}:${permission.action}` })
         },
-        resolve: resolveSession,
+        resolve: resolveOrganization,
       }),
     })
 }

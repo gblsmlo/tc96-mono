@@ -6,6 +6,7 @@ import { Elysia } from 'elysia'
 import { z } from 'zod'
 import {
   authPlugin,
+  FORBIDDEN_REASONS,
   forbiddenProblem,
   forbiddenProblemSchema,
   PROBLEM_CONTENT_TYPE,
@@ -23,14 +24,14 @@ const createApp = (auth: Auth) => {
     .use(authPlugin(auth))
     .get(
       '/users',
-      ({ user }) => {
+      ({ user, organizationId }) => {
         calls.list += 1
-        return { userId: user.id }
+        return { userId: user.id, organizationId }
       },
       {
         permission: { resource: 'user', action: 'list' },
         response: {
-          200: z.object({ userId: z.string() }),
+          200: z.object({ userId: z.string(), organizationId: z.number() }),
           401: unauthorizedProblemSchema,
           403: forbiddenProblemSchema,
         },
@@ -101,12 +102,12 @@ const get = (app: Pick<Elysia, 'handle'>, cookie?: string) =>
   app.handle(new Request('http://localhost/users', { headers: cookie ? { cookie } : {} }))
 
 describe('authPlugin: the permission macro', () => {
-  test('lets an owner and an admin through, with the user and the session, and runs the handler', async () => {
+  test('lets an owner and an admin through, with the user and the active organization as a number', async () => {
     const { app, calls } = createApp(auth)
     for (const person of [owner, admin]) {
       const res = await get(app, await cookieOf(app, person))
       expect({ email: person.email, status: res.status }).toEqual({ email: person.email, status: 200 })
-      expect(await res.json()).toEqual({ userId: ids[person.email] })
+      expect(await res.json()).toEqual({ userId: ids[person.email], organizationId: Number(organizationId) })
     }
     expect(calls.list).toBe(2)
   })
@@ -116,7 +117,7 @@ describe('authPlugin: the permission macro', () => {
     const res = await get(app, await cookieOf(app, member))
     expect(res.status).toBe(403)
     expect(res.headers.get('content-type')).toStartWith(PROBLEM_CONTENT_TYPE)
-    expect(await res.json()).toEqual(forbiddenProblem('Missing permission user:list'))
+    expect(await res.json()).toEqual(forbiddenProblem({ reason: 'missing-permission', permission: 'user:list' }))
     expect(calls.list).toBe(0)
   })
 
@@ -125,7 +126,7 @@ describe('authPlugin: the permission macro', () => {
     const res = await get(app, await cookieOf(app, loner))
     expect(res.status).toBe(403)
     expect(res.headers.get('content-type')).toStartWith(PROBLEM_CONTENT_TYPE)
-    expect(await res.json()).toEqual(forbiddenProblem('No active organization'))
+    expect(await res.json()).toEqual(forbiddenProblem({ reason: 'no-organization' }))
     expect(calls.list).toBe(0)
   })
 
@@ -168,21 +169,19 @@ describe('authPlugin: the permission macro', () => {
     })
     const res = await get(app, cookie)
     expect(res.status).toBe(403)
-    expect(await res.json()).toEqual(forbiddenProblem('Missing permission user:list'))
+    expect(await res.json()).toEqual(forbiddenProblem({ reason: 'missing-permission', permission: 'user:list' }))
     expect(calls.list).toBe(1)
   })
 
-  test('a permission check that fails answers 500, never the handler and never a 403', async () => {
+  // The real session, and a hasPermission that answers `status`: what Better Auth does in a race the real database
+  // cannot set up in a test (the active organization deleted between the session read and the check).
+  const answering = (status: number) => {
     let handled = 0
-    const failing = {
+    const fake = {
       handler: auth.handler,
-      api: {
-        getSession: auth.api.getSession,
-        hasPermission: async () => new Response('down', { status: 500 }),
-      },
+      api: { getSession: auth.api.getSession, hasPermission: async () => new Response('{}', { status }) },
     } as unknown as Auth
-    const { app: signIn } = createApp(auth)
-    const app = new Elysia().use(authPlugin(failing)).get(
+    const app = new Elysia().use(authPlugin(fake)).get(
       '/users',
       () => {
         handled += 1
@@ -190,10 +189,23 @@ describe('authPlugin: the permission macro', () => {
       },
       { permission: { resource: 'user', action: 'list' } },
     )
+    return { app, handled: () => handled }
+  }
 
-    const res = await get(app, await cookieOf(signIn, admin))
+  test("maps Better Auth's 400 (no active organization any more) to 403 no-organization", async () => {
+    const { app, handled } = answering(400)
+    const res = await get(app, await cookieOf(createApp(auth).app, admin))
+    expect(res.status).toBe(403)
+    expect(res.headers.get('content-type')).toStartWith(PROBLEM_CONTENT_TYPE)
+    expect(await res.json()).toEqual(forbiddenProblem({ reason: 'no-organization' }))
+    expect(handled()).toBe(0)
+  })
+
+  test('a permission check that fails otherwise answers 500, never the handler and never a 403', async () => {
+    const { app, handled } = answering(500)
+    const res = await get(app, await cookieOf(createApp(auth).app, admin))
     expect(res.status).toBe(500)
-    expect(handled).toBe(0)
+    expect(handled()).toBe(0)
   })
 
   test('declares the 403 so Eden reads it typed', async () => {
@@ -202,17 +214,41 @@ describe('authPlugin: the permission macro', () => {
     expect(status).toBe(403)
     expect(data).toBeNull()
     if (error?.status !== 403) throw new Error('expected a 403')
-    expect(error.value).toEqual(forbiddenProblem('Missing permission user:list'))
+    expect(error.value).toEqual(forbiddenProblem({ reason: 'missing-permission', permission: 'user:list' }))
   })
 })
 
 describe('forbiddenProblem', () => {
-  test('is the body its schema accepts, and the schema refuses any other status, title or detail', () => {
-    for (const detail of ['No active organization', 'Missing permission user:delete'] as const)
-      expect(forbiddenProblemSchema.parse(forbiddenProblem(detail))).toEqual(forbiddenProblem(detail))
-    const body = forbiddenProblem('No active organization')
+  test('carries a machine-readable reason next to the detail', () => {
+    expect(forbiddenProblem({ reason: 'no-organization' })).toEqual({
+      type: 'about:blank',
+      title: 'Forbidden',
+      status: 403,
+      reason: 'no-organization',
+      detail: 'No active organization',
+    })
+    expect(forbiddenProblem({ reason: 'missing-permission', permission: 'user:delete' })).toEqual({
+      type: 'about:blank',
+      title: 'Forbidden',
+      status: 403,
+      reason: 'missing-permission',
+      detail: 'Missing permission user:delete',
+    })
+    expect(FORBIDDEN_REASONS).toEqual(['no-organization', 'missing-permission'])
+  })
+
+  test('is the body its schema accepts, and the schema refuses any other status, title, reason or detail', () => {
+    const bodies = [
+      forbiddenProblem({ reason: 'no-organization' }),
+      forbiddenProblem({ reason: 'missing-permission', permission: 'user:delete' }),
+    ]
+    for (const body of bodies) expect(forbiddenProblemSchema.parse(body)).toEqual(body)
+    const body = forbiddenProblem({ reason: 'no-organization' })
     expect(forbiddenProblemSchema.safeParse({ ...body, status: 401 }).success).toBe(false)
     expect(forbiddenProblemSchema.safeParse({ ...body, title: 'Unauthorized' }).success).toBe(false)
     expect(forbiddenProblemSchema.safeParse({ ...body, detail: 'the cookie expired' }).success).toBe(false)
+    expect(forbiddenProblemSchema.safeParse({ ...body, reason: 'expired' }).success).toBe(false)
+    // The reason and the detail travel together.
+    expect(forbiddenProblemSchema.safeParse({ ...body, reason: 'missing-permission' }).success).toBe(false)
   })
 })

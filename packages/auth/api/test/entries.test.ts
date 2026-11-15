@@ -16,6 +16,7 @@ checkEntries({
       types: ['@tc96/auth-config', '@tc96/auth-schemas/access'],
       // The runtime values, as the README documents them: a new export lands here on purpose.
       publicApi: [
+        'FORBIDDEN_REASONS',
         'PROBLEM_CONTENT_TYPE',
         'authPlugin',
         'forbiddenProblem',
