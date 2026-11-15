@@ -13,7 +13,11 @@ export function SignUpPage() {
         <Page.Header description="Crie sua conta para começar a usar a plataforma." title="Criar conta" />
         <Page.Body>
           <AuthFormsProvider ui={authFormsUi}>
-            <SignUpForm client={authClient} onSuccess={() => redirectTo(import.meta.env.PUBLIC_ADMIN_URL)} />
+            <SignUpForm
+              client={authClient}
+              notifySuccess={false}
+              onSuccess={() => redirectTo(import.meta.env.PUBLIC_ADMIN_URL)}
+            />
           </AuthFormsProvider>
         </Page.Body>
         <Page.Footer>
