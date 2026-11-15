@@ -4,4 +4,4 @@
  * Elysia, so the service re-exports them instead of wrapping them. A use case only this api has
  * (one that combines two packages, say) is written here, in the same `(db, input)` shape.
  */
-export { createUser, deleteUser, getUserById, listUsers, updateUser } from '@tc96/users'
+export { createUser, getSessionUser, getUserById, listUsers, removeMember, updateUser } from '@tc96/users'

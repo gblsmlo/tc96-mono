@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./access": "./src/access/index.ts",
     "./env": "./src/env/index.ts",
     "./validators": "./src/validators/index.ts"
   },
@@ -11,6 +12,7 @@
     "family": "auth",
     "kind": "contract",
     "platform": {
+      "./access": "isomorphic",
       "./env": "isomorphic",
       "./validators": "isomorphic"
     }

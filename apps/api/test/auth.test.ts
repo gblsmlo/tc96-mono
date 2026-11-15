@@ -40,8 +40,9 @@ describe('/api/auth/*', () => {
     const cookie = await signUp()
     expect(cookie).toContain('better-auth.session_token=')
     expect(cookie.toLowerCase()).toContain('httponly')
+    // GET /me reads the users row: a fresh user belongs to no organization, so the users routes would answer 403.
     const signedIn = treaty(app(), { headers: { cookie } })
-    expect((await signedIn.users({ id: 1 }).get()).data).toMatchObject({ email: ada.email, emailVerified: false })
+    expect((await signedIn.me.get()).data).toMatchObject({ id: 1, email: ada.email, emailVerified: false })
   })
 
   test('signs in, and refuses a wrong password with a 401', async () => {

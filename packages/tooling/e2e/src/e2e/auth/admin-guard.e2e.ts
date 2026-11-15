@@ -18,9 +18,11 @@ test.use({ storageState: { cookies: [], origins: [] } })
 
 let account: Account
 
-test.beforeEach(async ({ signUpThroughApi }) => {
+test.beforeEach(async ({ request, signUpThroughApi, createOrganization }) => {
   account = newAccount()
   await signUpThroughApi(account)
+  // AUTHZ-01: the account owns an organization, which the sign-in activates, so the admin lists the users.
+  await createOrganization(request)
 })
 
 test.afterEach(async ({ cleanupUser }) => {

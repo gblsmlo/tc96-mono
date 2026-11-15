@@ -5,13 +5,15 @@ import {
   hydrated,
   landedOn,
   newAccount,
+  reactHydrated,
   recordNavigations,
   test,
   webSignInPage,
 } from '../../fixtures'
 
 // Journey 1 (#80): a visitor creates an account on the web, verifies the email through the link the api sent (AUTH-03)
-// and lands on the admin, which lists them.
+// and lands on the admin. A new account belongs to no organization (AUTHZ-01), so the admin shows its "Sem permissão"
+// page first; once the account owns an organization, "Verificar de novo" brings the list, with the user in it.
 test.use({ storageState: { cookies: [], origins: [] } })
 
 let account: Account
@@ -25,9 +27,9 @@ test.afterEach(async ({ cleanupUser }) => {
 })
 
 test(
-  'a new email creates the account, verifies it through the emailed link and lands on the admin, which shows the user',
+  'a new email creates the account, verifies it through the emailed link, lands on the admin without permission, and sees the users once it owns an organization',
   { tag: '@auth' },
-  async ({ page, env, findUser, verifyEmail }) => {
+  async ({ page, env, findUser, verifyEmail, createOrganization }) => {
     await page.goto('/sign-up')
     await hydrated(page)
     await page.getByRole('textbox', { name: 'Nome' }).fill(account.name)
@@ -47,10 +49,19 @@ test(
     await verifyEmail(account.email, page.request)
     await page.goto(env.adminUrl)
 
-    // The admin's home sends a signed-in visitor to its users list.
+    // The admin's home sends a signed-in visitor to its users list, which answers 403 no-organization.
     await landedOn(page).toMatch(adminUsersPage(env))
-    await expect(page.getByRole('heading', { level: 1, name: 'Usuários' })).toBeVisible()
+    await expect(page.getByRole('heading', { level: 1, name: 'Sem permissão' })).toBeVisible()
+    await expect(page.getByText('Sua conta ainda não faz parte de nenhuma organização.')).toBeVisible()
     await expect(page.getByRole('banner')).toContainText(account.name)
+
+    // The account creates an organization through the api, with the browser's own session (`page.request`): it owns
+    // it, and it is the session's active one. Checking again reloads the list.
+    await createOrganization(page.request)
+    const checkAgain = page.getByRole('button', { name: 'Verificar de novo' })
+    await reactHydrated(checkAgain)
+    await checkAgain.click()
+    await expect(page.getByRole('heading', { level: 1, name: 'Usuários' })).toBeVisible()
     await expect(page.getByRole('listitem').filter({ hasText: account.email })).toBeVisible()
     await expect(page.getByRole('link', { name: account.name })).toBeVisible()
   },
@@ -72,7 +83,8 @@ test.fixme(
     await page.getByRole('button', { name: 'Criar conta' }).click()
 
     await landedOn(page).toMatch(adminUsersPage(env))
-    await expect(page.getByRole('heading', { level: 1, name: 'Usuários' })).toBeVisible()
+    // A new account has no organization yet (AUTHZ-01): the admin's users page is its "Sem permissão" state.
+    await expect(page.getByRole('heading', { level: 1, name: 'Sem permissão' })).toBeVisible()
     expect(navigations.failed).toEqual([])
     expect(navigations.requested.filter((url) => url === `${env.adminUrl}/`)).toHaveLength(1)
   },

@@ -1,3 +1,4 @@
+import { roleSchema } from '@tc96/auth-schemas/access'
 import { type Account, expect, newAccount, test, waitForMail } from '../../fixtures'
 
 // Journey 7 (#80): an organization invites an email, and the invitation reaches the api's mail sender; the recipient
@@ -6,6 +7,9 @@ import { type Account, expect, newAccount, test, waitForMail } from '../../fixtu
 // role. With `requireEmailVerification` on, an unverified recipient never holds a session through the api, so the
 // 403 the organization plugin answers to an unverified session on list and accept is proven in
 // packages/auth/config/test/email.test.ts, not here.
+// The role the invitation offers, from the access contract (AUTHZ-01): no role is written in a spec.
+const invitedRole = roleSchema.enum.admin
+
 let owner: Account
 let recipient: Account
 
@@ -15,8 +19,7 @@ test.beforeEach(() => {
 })
 
 test.afterEach(async ({ cleanupUser }) => {
-  // The organization goes with its owner's membership; a leftover organization row is harmless (the database is
-  // recreated on every run), but #71 may add a fixture for it.
+  // `cleanupUser` also removes the organizations `createOrganization` made that are left without a member.
   await cleanupUser(owner.email)
   await cleanupUser(recipient.email)
 })
@@ -26,7 +29,7 @@ test(
   {
     tag: '@auth',
   },
-  async ({ playwright, env, signUpThroughApi, verifyEmail }) => {
+  async ({ playwright, env, signUpThroughApi, verifyEmail, createOrganization }) => {
     // An empty `storageState`: a request context inherits the project's, the saved session's, otherwise.
     const options = {
       baseURL: env.apiUrl,
@@ -37,21 +40,18 @@ test(
     const recipientApi = await playwright.request.newContext(options)
     try {
       await signUpThroughApi(owner, ownerApi)
-      const slug = `e2e-${crypto.randomUUID().slice(0, 8)}`
-      const created = await ownerApi.post('/api/auth/organization/create', { data: { name: `Org ${slug}`, slug } })
-      expect(created.status()).toBe(200)
-      const { id: organizationId } = (await created.json()) as { id: string }
+      const { id: organizationId } = await createOrganization(ownerApi)
 
       const invited = await ownerApi.post('/api/auth/organization/invite-member', {
-        data: { email: recipient.email, role: 'admin', organizationId },
+        data: { email: recipient.email, role: invitedRole, organizationId },
       })
       expect(invited.status()).toBe(200)
-      const { id: invitationId } = (await invited.json()) as { id: string | number }
+      const invitationId = String(((await invited.json()) as { id: string | number }).id)
       // The invitation reached the sender, with its id and role.
       expect(await waitForMail('invitation', recipient.email)).toMatchObject({
-        invitationId: String(invitationId),
-        organizationId: String(organizationId),
-        role: 'admin',
+        invitationId,
+        organizationId,
+        role: invitedRole,
       })
 
       // Not verified yet: the sign-up opens no session and the sign-in is refused, so the recipient can neither list
@@ -72,16 +72,14 @@ test(
       await verifyEmail(recipient.email, recipientApi)
       const listed = await recipientApi.get('/api/auth/organization/list-user-invitations')
       expect(listed.status()).toBe(200)
-      expect(((await listed.json()) as { id: string | number }[]).map(({ id }) => String(id))).toContain(
-        String(invitationId),
-      )
+      expect(((await listed.json()) as { id: string | number }[]).map(({ id }) => String(id))).toContain(invitationId)
 
       const accepted = await recipientApi.post('/api/auth/organization/accept-invitation', { data: { invitationId } })
       expect(accepted.status()).toBe(200)
       const member = await recipientApi.get('/api/auth/organization/get-active-member', {
         params: { organizationId },
       })
-      expect(await member.json()).toMatchObject({ role: 'admin' })
+      expect(await member.json()).toMatchObject({ role: invitedRole })
     } finally {
       await ownerApi.dispose()
       await recipientApi.dispose()

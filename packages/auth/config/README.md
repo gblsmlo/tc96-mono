@@ -1,10 +1,10 @@
 # @tc96/auth-config
 
-The server configuration of auth in the auth family (ADR-0003): `createAuth(db, options)` builds the [Better Auth](https://better-auth.com) instance on the consumer's own database and schema, and `authEnv` holds the env keys the api needs, as a zod shape for its `createEnv`. It knows no HTTP and no app: `@tc96/auth-api` mounts the handler.
+The server configuration of auth in the auth family (ADR-0003): `createAuth(db, options)` builds the [Better Auth](https://better-auth.com) instance on the consumer's own database and schema, and `authEnv` holds the env keys the api needs, as a zod shape for its `createEnv`, and `accessControl` and `accessRoles` turn the roles and grants of `@tc96/auth-schemas/access` into Better Auth's access control (AUTHZ-01). It knows no HTTP and no app: `@tc96/auth-api` mounts the handler.
 
-It imports no other package of the family. The type of its `schema` option, `AuthTables`, comes from `@tc96/database/schemas` by `import type` only. One entry, `.`.
+From the family it imports only the contract's `@tc96/auth-schemas/access`. The type of its `schema` option, `AuthTables`, comes from `@tc96/database/schemas` by `import type` only. One entry, `.`.
 
-Dependencies: `better-auth 1.7.14`, `drizzle-orm 0.45.4` and `zod 4.6.7`, at the versions the whole repository pins, one hoisted copy each.
+Dependencies: `better-auth 1.7.14`, `drizzle-orm 0.45.4` and `zod 4.6.7`, at the versions the whole repository pins, one hoisted copy each, and `@tc96/auth-schemas` of the workspace.
 
 ## `createAuth`
 
@@ -36,13 +36,21 @@ export const auth = createAuth(db, {
 | `sendVerificationEmail` | Sends the email verification link (AUTH-03). With it, sign-up sends the link, an unverified email cannot sign in (`requireEmailVerification`), and opening the link verifies and signs in. |
 | `sendResetPassword` | Sends the password reset link and token. With it, `request-password-reset` works and a reset revokes the user's sessions; without it, it answers 400 `RESET_PASSWORD_DISABLED`. |
 | `sendInvitationEmail` | Sends an organization invitation (the same as `organization.sendInvitationEmail`, which wins when both are set). |
-| `organization` | Options of Better Auth's organization plugin, spread over the family's defaults, so a key here wins: `requireEmailVerificationOnInvitation: true` and the `sendInvitationEmail` above. The plugin is on, without teams. |
+| `organization` | Options of Better Auth's organization plugin, spread over the family's defaults, so a key here wins: `ac: accessControl`, `roles: accessRoles`, `creatorRole: 'owner'` (`CREATOR_ROLE`), `allowUserToCreateOrganization: true`, `requireEmailVerificationOnInvitation: true` and the `sendInvitationEmail` above. The plugin is on, without teams. |
 
 `db` is any drizzle Postgres database (`PgDatabase<PgQueryResultHKT, any>`): node-postgres, Bun SQL or PGlite, whatever its schema generic, because the adapter reads the tables from `schema`, not from the client.
 
 `Auth` is the type of the instance (`ReturnType<typeof createAuth>`), and `AuthSession` the type `auth.api.getSession` answers.
 
 With `baseURL` on `http` and no `cookieDomain`, the session cookie is `better-auth.session_token`, host-only and without `Secure`. With `baseURL` on `https` and `cookieDomain`, it is `__Secure-better-auth.session_token`, with `Domain=<cookieDomain>`, `Secure`, `HttpOnly` and `SameSite=Lax`.
+
+## Access control (AUTHZ-01)
+
+`accessControl` is `createAccessControl(STATEMENTS)` of `better-auth/plugins/access`, and `accessRoles` holds one `accessControl.newRole(ROLE_GRANTS[role])` per role of `ROLES` (`owner`, `admin`, `member`), all from `@tc96/auth-schemas/access`. `createAuth` passes them to the organization plugin by default, so `auth.api.hasPermission` (the `permission` macro of `@tc96/auth-api`) and the plugin's own endpoints (creating an invitation, removing a member) answer from the same matrix: Better Auth's default roles, plus every `user` action for `owner` and `admin`.
+
+- Any signed-in user may create an organization (`allowUserToCreateOrganization: true`) and becomes its `owner` (`creatorRole`), with it active on that session.
+- A new session activates one of the user's organizations (`databaseHooks.session.create.before`, read through Better Auth's adapter), when the user has one and the session comes without `activeOrganizationId`: otherwise each sign-in would start without an active organization, and the permission, which is checked against the role in the active organization, would answer 403 to an owner. It picks the oldest membership whose role manages something (grants more than `ac:read`: today `owner` and `admin`), else the oldest one; oldest is `createdAt`, then `id`, so the choice is deterministic. Preferring a managing role keeps an admin who is a plain member elsewhere from landing, at each sign-in, where every route answers 403, while the admin has no organization switcher (AUTHZ-01 gap L1). A member of several organizations who manages none still lands on the oldest one.
+- A user who just signed up belongs to no organization, so a route that asks for a permission answers 403 until the user creates one or is added to one.
 
 ## Email (AUTH-03)
 
@@ -95,6 +103,7 @@ export const env = createEnv({ ...databaseEnv, ...authEnv })
 - **Ids are integers, answered as strings.** Better Auth answers every id as a string (`session.user.id === '1'`); whoever calls a core function converts it with `Number()`. `session.activeOrganizationId` is typed string but arrives as a number (the plugin declares no `references` on it, so the adapter skips its id conversion): always go through `Number()`.
 - **The tables are plain drizzle tables of `@tc96/database`** (`src/schemas/auth.ts`), migrated by its drizzle-kit. Do not use `npx auth generate` or `auth migrate`. The adapter checks the tables against what Better Auth writes on the first query, so a drift fails the consumer's auth tests, not `createAuth`.
 - **`db` is the first argument**, as in the other core packages. Whoever calls `createAuth` is the app's composition root, with the secret from its own env.
+- **The roles have one source.** The words `owner`, `admin` and `member` and what each may do live in `@tc96/auth-schemas/access`; this package only builds Better Auth's objects from them (`test/access-single-source.test.ts` of the contract fails on a quoted role elsewhere in `src/**`). `test/access.test.ts` fails when a Better Auth upgrade changes its default statements or roles, so the copy in the contract cannot drift silently.
 - **Email and password only** (`emailAndPassword`), plus the organization plugin, always on. Social providers and other plugins come as options when a consumer needs them; a plugin with its own table needs that table in `@tc96/auth-schemas` first.
 - **`cookieDomain` for subdomains.** Set it when the api and the web app live on subdomains of one domain (`api.example.com`, `app.example.com`); leave it unset for a single host.
 
@@ -112,4 +121,5 @@ The tests build on the test database of `@tc96/database`: `createTestDb()` of `@
 - `test/auth.test.ts`: sign-up into `users` and `accounts` with a hash, sign-in with a cookie and `getSession`, the wrong password (401) and no cookie (`null`), the organization with integer ids, and the two session cookies (host-only on `http`, `__Secure-` with `Domain=` on `https`).
 - `test/email.test.ts`, with a fake sender: sign-up hands a verification link to it, sign-in answers 403 before the link is opened and 200 after, and a tampered link verifies nothing; a reset request hands a token to it, the new password signs in, the old one fails, the old session ends and the token is refused the second time, and an unknown email gets the same answer with nothing sent; creating an invitation hands it to the sender, an unverified recipient (a session opened before the app had a verification sender) gets 403 on list and accept, and once verified accepts and becomes a member with the invited role; `organization.sendInvitationEmail` wins over the top-level one; without senders, sign-up signs in unverified, a reset answers 400 and an invitation can never be accepted.
 - `test/env.test.ts`: `authEnv` accepts a valid set and refuses a short secret and an invalid URL, naming the key; `authClientEnv` is no longer exported here.
-- `test/entries.test.ts` pins the imports of the source and of the bundle, and the public export list (`createAuth`, `authEnv`).
+- `test/access.test.ts`: `accessControl` holds Better Auth's default statements plus `user`, and each of `accessRoles` exactly `ROLE_GRANTS`; any user creates an organization and becomes its owner; a member's invitation is refused (403) and an admin's accepted; `hasPermission` answers `user:update` for owner and admin only; a new session activates the user's oldest organization, prefers a newer one where the role manages something, and stays without one for a user who has none; `pickActiveMembership` breaks a `createdAt` tie by `id`; a key of `options.organization` (`allowUserToCreateOrganization: false`) wins over the defaults.
+- `test/entries.test.ts` pins the imports of the source and of the bundle, and the public export list (`accessControl`, `accessRoles`, `authEnv`, `createAuth`).
