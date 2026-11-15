@@ -27,6 +27,7 @@
     "@elysiajs/cors": "^1.4.2",
     "@tc96/auth-api": "workspace:*",
     "@tc96/auth-config": "workspace:*",
+    "@tc96/auth-schemas": "workspace:*",
     "@tc96/database": "workspace:*",
     "@tc96/env": "workspace:*",
     "@tc96/observability": "workspace:*",

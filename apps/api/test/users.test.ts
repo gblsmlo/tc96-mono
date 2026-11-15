@@ -1,7 +1,9 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
 import { treaty } from '@elysia/eden'
 import { userResponse } from '@tc96/users'
-import { sql } from 'drizzle-orm'
+import { DEFAULT_ROLE } from '@tc96/auth-schemas/access'
+import { members, users } from '@tc96/database/schemas'
+import { eq, sql } from 'drizzle-orm'
 import { createApiApp } from '../src/app'
 import { createTestDb } from '@tc96/database/testing'
 import { createOrganization, createTestAuth, operator, signedInCookie, signInCookie } from './test-auth'
@@ -9,9 +11,9 @@ import { createOrganization, createTestAuth, operator, signedInCookie, signInCoo
 // The whole api in-process: the app on PGlite, migrated by @tc96/database, called through Eden with
 // no network and no port. The same client type the admin uses.
 //
-// Every users route asks for a `user` permission (AUTHZ-01): each test runs signed in as `operator`, the users row 1
-// (signed up in beforeEach), owner of the organization it creates there, active in its session. The users a test
-// creates start at id 2.
+// Every users route asks for a `user` permission (AUTHZ-01) and acts on the members of the active organization: each
+// test runs signed in as `operator`, the users row 1 (signed up in beforeEach), owner of the organization it creates
+// there, active in its session. The users a test creates start at id 2.
 
 let db: Awaited<ReturnType<typeof createTestDb>>
 let cookie: string
@@ -31,6 +33,14 @@ const api = () => treaty(app(), { headers: { cookie } })
 const raw = (path: string, init: RequestInit = {}) =>
   app().handle(new Request(`http://localhost${path}`, { ...init, headers: { ...init.headers, cookie } }))
 const ada = { name: 'Ada Lovelace', email: 'ada@example.com' }
+const page = { query: { limit: 20, offset: 0 } }
+const forbidden = (reason: string, detail: string) => ({
+  type: 'about:blank',
+  title: 'Forbidden',
+  status: 403,
+  reason,
+  detail,
+})
 
 describe('POST /users', () => {
   test('creates with 201 and a Location, and answers only the public fields', async () => {
@@ -71,19 +81,34 @@ describe('GET /users', () => {
 })
 
 describe('GET, PATCH and DELETE /users/:id', () => {
-  test('reads, changes and removes one user, and answers 404 once it is gone', async () => {
+  test('reads and changes a member; DELETE removes the membership, not the user, and then answers 404', async () => {
     await api().users.post(ada)
     expect((await api().users({ id: 2 }).get()).data).toMatchObject(ada)
     expect((await api().users({ id: 2 }).patch({ name: 'Ada King' })).data).toMatchObject({ name: 'Ada King' })
     expect((await api().users({ id: 2 }).patch({})).status).toBe(422)
     expect((await api().users({ id: 2 }).delete()).status).toBe(204)
     expect((await api().users({ id: 2 }).get()).status).toBe(404)
+    expect((await api().users({ id: 2 }).delete()).status).toBe(404)
+    // The identity stays: the users row, with the name it was given.
+    expect(await db.select({ id: users.id, name: users.name }).from(users).where(eq(users.id, 2))).toEqual([
+      { id: 2, name: 'Ada King' },
+    ])
+  })
+
+  test('POST makes the new user a member of the active organization with the default role', async () => {
+    await api().users.post(ada)
+    expect(
+      await db
+        .select({ organizationId: members.organizationId, role: members.role })
+        .from(members)
+        .where(eq(members.userId, 2)),
+    ).toEqual([{ organizationId: Number(organizationId), role: DEFAULT_ROLE }])
   })
 })
 
 describe('AUTHZ-01: the role in the active organization decides who manages users', () => {
-  // Pinned on purpose (usersModule's doc comment): owner and admin manage users, member does not, so access cannot
-  // widen or narrow by accident. It replaces the provisional rule of #69, "any session manages users".
+  // Pinned on purpose (usersModule's doc comment): owner and admin manage the members, member does not, so access
+  // cannot widen or narrow by accident. It replaces the provisional rule of #69, "any session manages users".
   const other = { name: 'Ada Lovelace', email: 'ada@example.com', password: 'x'.repeat(12) }
 
   // Ada (row 2) signs up, joins the operator's organization with `role`, and signs in again: a new session, with that
@@ -94,10 +119,8 @@ describe('AUTHZ-01: the role in the active organization decides who manages user
     await auth.api.addMember({ body: { userId: user.id, role, organizationId } })
     return treaty(app(), { headers: { cookie: await signInCookie(app(), other) } })
   }
-  const page = { query: { limit: 20, offset: 0 } }
-  const forbidden = (detail: string) => ({ type: 'about:blank', title: 'Forbidden', status: 403, detail })
 
-  test('an admin lists, changes and deletes another user', async () => {
+  test('an admin lists, changes and removes another member of its organization', async () => {
     const asAdmin = await signedInAs('admin')
     await api().users.post({ name: 'Linus', email: 'linus@example.com' })
 
@@ -106,11 +129,12 @@ describe('AUTHZ-01: the role in the active organization decides who manages user
     expect(patched.status).toBe(200)
     expect(patched.data).toMatchObject({ id: 3, name: 'Linus T.' })
     expect((await asAdmin.users({ id: 3 }).delete()).status).toBe(204)
+    expect((await asAdmin.users.get(page)).data?.total).toBe(2)
     // The operator, row 1, is untouched.
     expect((await api().users({ id: 1 }).get()).data).toMatchObject({ id: 1, email: operator.email })
   })
 
-  test("a member gets 403 Problem Details on every users route, even on another user's id, and nothing changes", async () => {
+  test("a member gets 403 Problem Details on every users route, even on another member's id, and nothing changes", async () => {
     const asMember = await signedInAs('member')
     const answers = [
       await asMember.users.post({ name: 'Mallory', email: 'mallory@example.com' }),
@@ -121,7 +145,9 @@ describe('AUTHZ-01: the role in the active organization decides who manages user
     ]
     expect(answers.map(({ status }) => status)).toEqual([403, 403, 403, 403, 403])
     expect(answers.map(({ error }) => error?.value)).toEqual(
-      ['create', 'list', 'read', 'update', 'delete'].map((action) => forbidden(`Missing permission user:${action}`)),
+      ['create', 'list', 'read', 'update', 'delete'].map((action) =>
+        forbidden('missing-permission', `Missing permission user:${action}`),
+      ),
     )
     const { data } = await api().users.get(page)
     expect(data?.items.map(({ id, name }) => ({ id, name }))).toEqual([
@@ -130,15 +156,81 @@ describe('AUTHZ-01: the role in the active organization decides who manages user
     ])
   })
 
-  test('a user with no organization gets 403; once it creates one, it is the owner and gets through', async () => {
+  test('a user with no organization gets 403; once it creates one, it owns it and lists only its members', async () => {
     const fresh = await signedInCookie(app(), other)
     const asFresh = treaty(app(), { headers: { cookie: fresh } })
     const before = await asFresh.users.get(page)
     expect(before.status).toBe(403)
-    expect(before.error?.value).toEqual(forbidden('No active organization'))
+    expect(before.error?.value).toEqual(forbidden('no-organization', 'No active organization'))
 
     await createOrganization(app(), fresh, 'ada-ltd')
-    expect((await asFresh.users.get(page)).status).toBe(200)
+    const after = await asFresh.users.get(page)
+    expect(after.status).toBe(200)
+    expect(after.data).toMatchObject({ total: 1, items: [expect.objectContaining({ email: other.email })] })
+  })
+
+  test('the last owner cannot be removed, and nobody removes themselves', async () => {
+    const asAdmin = await signedInAs('admin')
+    const lastOwner = await asAdmin.users({ id: 1 }).delete()
+    expect(lastOwner.status).toBe(409)
+    expect(lastOwner.error?.value).toMatchObject({ type: 'about:blank', title: 'Last owner', status: 409 })
+
+    for (const [client, id] of [
+      [asAdmin, 2],
+      [api(), 1],
+    ] as const) {
+      const self = await client.users({ id }).delete()
+      expect(self.status).toBe(409)
+      expect(self.error?.value).toMatchObject({ title: 'Cannot remove yourself', status: 409 })
+    }
+    expect((await api().users.get(page)).data?.total).toBe(2)
+  })
+})
+
+describe('AUTHZ-01: another organization is out of reach', () => {
+  // Vera signs up and creates organization B, of which she is the only member. The operator owns its own organization.
+  const vera = { name: 'Vera Rubin', email: 'vera@example.com', password: 'x'.repeat(12) }
+  const signUpVera = async () => {
+    const veraCookie = await signedInCookie(app(), vera)
+    await createOrganization(app(), veraCookie, 'org-b')
+    return { id: 2, cookie: veraCookie }
+  }
+
+  test('a user of another organization is 404 on read, update and delete, and absent from the list and the total', async () => {
+    const { id } = await signUpVera()
+    expect((await api().users({ id }).get()).status).toBe(404)
+    expect((await api().users({ id }).patch({ name: 'Mallory' })).status).toBe(404)
+    expect((await api().users({ id }).delete()).status).toBe(404)
+    expect((await api().users.get(page)).data).toMatchObject({ total: 1, items: [expect.objectContaining({ id: 1 })] })
+    // Vera is as she was, and still the owner of B.
+    expect(await db.select({ name: users.name }).from(users).where(eq(users.id, id))).toEqual([{ name: vera.name }])
+    expect(await db.$count(members, eq(members.userId, id))).toBe(1)
+  })
+
+  test('the probe of the review: a visitor who signs up and creates an organization cannot reach anyone else', async () => {
+    // The hole before the scope: Mallory listed Vera (200), renamed her (200) and deleted her (204).
+    const { id } = await signUpVera()
+    const mallory = { name: 'Mallory', email: 'mallory@example.com', password: 'x'.repeat(12) }
+    const malloryCookie = await signedInCookie(app(), mallory)
+    await createOrganization(app(), malloryCookie, 'org-a')
+    const asMallory = treaty(app(), { headers: { cookie: malloryCookie } })
+
+    const listed = await asMallory.users.get(page)
+    expect(listed.status).toBe(200)
+    expect(listed.data?.items.map(({ email }) => email)).toEqual([mallory.email])
+    expect(listed.data?.total).toBe(1)
+    expect((await asMallory.users({ id }).patch({ name: 'Pwned' })).status).toBe(404)
+    expect((await asMallory.users({ id }).delete()).status).toBe(404)
+
+    // Vera still signs in, under her own name, as the owner of B, and lists herself.
+    const asVera = treaty(app(), { headers: { cookie: await signInCookie(app(), vera) } })
+    expect((await asVera.users.get(page)).data?.items.map(({ name }) => name)).toEqual([vera.name])
+  })
+
+  test('POST with the email of a user of another organization answers 409, and adds nobody', async () => {
+    await signUpVera()
+    expect((await api().users.post({ name: 'Copy', email: vera.email })).status).toBe(409)
+    expect((await api().users.get(page)).data?.total).toBe(1)
   })
 })
 

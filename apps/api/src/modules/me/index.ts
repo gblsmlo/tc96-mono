@@ -4,7 +4,7 @@ import type { Database } from '@tc96/database'
 import { Elysia } from 'elysia'
 import { problem, problemSchema } from '../../utils/problem'
 import { UsersModel } from '../users/model'
-import { getUserById } from '../users/service'
+import { getSessionUser } from '../users/service'
 
 /**
  * The signed-in user, read from the `users` table, not from the session: Better Auth answers its own
@@ -15,7 +15,8 @@ export const meModule = (db: Database, auth: Auth) =>
     .use(authPlugin(auth))
     .get(
       '/me',
-      async ({ user, status }) => (await getUserById(db, Number(user.id))) ?? status(401, problem(401, 'Unauthorized')),
+      async ({ user, status }) =>
+        (await getSessionUser(db, Number(user.id))) ?? status(401, problem(401, 'Unauthorized')),
       {
         auth: true,
         response: { 200: UsersModel.user, 401: problemSchema },

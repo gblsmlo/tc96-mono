@@ -1,14 +1,23 @@
-import { authPlugin } from '@tc96/auth-api'
+import { authPlugin, forbiddenProblemSchema } from '@tc96/auth-api'
 import type { Auth } from '@tc96/auth-config'
+import { CREATOR_ROLE, DEFAULT_ROLE } from '@tc96/auth-schemas/access'
 import { Elysia } from 'elysia'
 import { z } from 'zod'
 import type { Database } from '@tc96/database'
 import { problem, problemSchema } from '../../utils/problem'
 import { UsersModel } from './model'
-import { createUser, deleteUser, getUserById, listUsers, updateUser } from './service'
+import { createUser, getUserById, listUsers, removeMember, updateUser } from './service'
 
 const notFound = (id: number) => problem(404, 'User not found', { detail: `No user with id ${id}` })
 const emailTaken = (email?: string) => problem(409, 'Email already in use', { detail: email })
+const lastOwner = (id: number) =>
+  problem(409, 'Last owner', {
+    detail: `User ${id} is the only owner of the organization; make another member owner first`,
+  })
+const removingSelf = () =>
+  problem(409, 'Cannot remove yourself', {
+    detail: 'Leave the organization through POST /api/auth/organization/leave instead',
+  })
 
 /**
  * The users controller: one Elysia instance with the routes, and nothing else. Each handler
@@ -20,22 +29,29 @@ const emailTaken = (email?: string) => problem(409, 'Email already in use', { de
  * - Responses are validated against `UsersModel.user`, so only the fields of `userResponse` leave.
  *
  * Every route asks for a permission on the `user` resource (`{ permission: { resource: 'user', action } }`, AUTHZ-01),
- * which `owner` and `admin` hold and `member` does not: without a session it answers 401 Problem Details, and without
- * an active organization or with a role that lacks the action, 403 Problem Details, both before the input is
- * validated. The paths carry `/users` themselves, with no module `prefix`, so `authPlugin` keeps its single
- * `/api/auth/*` route (a prefix would mount a second one under `/users`).
+ * which the owner and the admin roles hold and the member role does not: without a session it answers 401 Problem
+ * Details, and without an active organization or with a role that lacks the action, 403 Problem Details (with its
+ * `reason`), both before the input is validated. The paths carry `/users` themselves, with no module `prefix`, so
+ * `authPlugin` keeps its single `/api/auth/*` route (a prefix would mount a second one under `/users`).
  *
- * `users` is identity across tenants: the permission is checked against the role in the session's active
- * organization, yet the routes act on every user, not only the members of that organization (AUTHZ-01, gap L3).
- * `test/users.test.ts` pins who may and who may not.
+ * Every route acts on the members of the session's active organization only (`organizationId` from the macro):
+ *
+ * - a user who is not a member answers 404, as one that does not exist, so its existence does not leak;
+ * - `POST` creates the user and its membership with `DEFAULT_ROLE`, in one transaction this controller opens;
+ * - `DELETE` removes the membership, never the user (its identity, accounts, sessions and other memberships stay),
+ *   refuses the organization's last owner (409) and the caller itself (409: leaving is Better Auth's
+ *   `POST /api/auth/organization/leave`, which keeps its own last-owner rule);
+ * - `PATCH` changes the member's identity, which every organization of that user shares (AUTHZ-01, gap L3b).
+ *
+ * `test/users.test.ts` pins who may and who may not, across two organizations.
  */
 export const usersModule = (db: Database, auth: Auth) =>
   new Elysia({ detail: { tags: ['users'] } })
     .use(authPlugin(auth))
     .post(
       '/users',
-      async ({ body, set, status }) => {
-        const user = await createUser(db, body)
+      async ({ body, organizationId, set, status }) => {
+        const user = await db.transaction((tx) => createUser(tx, { user: body, organizationId, role: DEFAULT_ROLE }))
         if (!user) return status(409, emailTaken(body.email))
         set.headers.location = `/users/${user.id}`
         return status(201, user)
@@ -47,35 +63,40 @@ export const usersModule = (db: Database, auth: Auth) =>
           201: UsersModel.user,
           400: problemSchema,
           401: problemSchema,
-          403: problemSchema,
+          403: forbiddenProblemSchema,
           409: problemSchema,
           422: problemSchema,
         },
-        detail: { summary: 'Create a user', operationId: 'createUser' },
+        detail: { summary: 'Create a user, as a member of the active organization', operationId: 'createUser' },
       },
     )
-    .get('/users', ({ query }) => listUsers(db, query), {
+    .get('/users', ({ query, organizationId }) => listUsers(db, { ...query, organizationId }), {
       permission: { resource: 'user', action: 'list' },
       query: UsersModel.listQuery,
-      response: { 200: UsersModel.page, 401: problemSchema, 403: problemSchema, 422: problemSchema },
-      detail: { summary: 'List users, paginated', operationId: 'listUsers' },
+      response: { 200: UsersModel.page, 401: problemSchema, 403: forbiddenProblemSchema, 422: problemSchema },
+      detail: { summary: 'List the members of the active organization, paginated', operationId: 'listUsers' },
     })
-    .get('/users/:id', async ({ params: { id }, status }) => (await getUserById(db, id)) ?? status(404, notFound(id)), {
-      permission: { resource: 'user', action: 'read' },
-      params: UsersModel.params,
-      response: {
-        200: UsersModel.user,
-        401: problemSchema,
-        403: problemSchema,
-        404: problemSchema,
-        422: problemSchema,
+    .get(
+      '/users/:id',
+      async ({ params: { id }, organizationId, status }) =>
+        (await getUserById(db, { id, organizationId })) ?? status(404, notFound(id)),
+      {
+        permission: { resource: 'user', action: 'read' },
+        params: UsersModel.params,
+        response: {
+          200: UsersModel.user,
+          401: problemSchema,
+          403: forbiddenProblemSchema,
+          404: problemSchema,
+          422: problemSchema,
+        },
+        detail: { summary: 'Get a member of the active organization by id', operationId: 'getUser' },
       },
-      detail: { summary: 'Get a user by id', operationId: 'getUser' },
-    })
+    )
     .patch(
       '/users/:id',
-      async ({ params: { id }, body, status }) => {
-        const user = await updateUser(db, { id, patch: body })
+      async ({ params: { id }, body, organizationId, status }) => {
+        const user = await updateUser(db, { id, organizationId, patch: body })
         if (user === 'email-taken') return status(409, emailTaken(body.email))
         return user ?? status(404, notFound(id))
       },
@@ -87,18 +108,23 @@ export const usersModule = (db: Database, auth: Auth) =>
           200: UsersModel.user,
           400: problemSchema,
           401: problemSchema,
-          403: problemSchema,
+          403: forbiddenProblemSchema,
           404: problemSchema,
           409: problemSchema,
           422: problemSchema,
         },
-        detail: { summary: 'Change some fields of a user', operationId: 'updateUser' },
+        detail: { summary: 'Change some fields of a member of the active organization', operationId: 'updateUser' },
       },
     )
     .delete(
       '/users/:id',
-      async ({ params: { id }, status }) => {
-        if (!(await deleteUser(db, id))) return status(404, notFound(id))
+      async ({ params: { id }, organizationId, user, status }) => {
+        if (id === Number(user.id)) return status(409, removingSelf())
+        const removed = await db.transaction((tx) =>
+          removeMember(tx, { userId: id, organizationId, ownerRole: CREATOR_ROLE }),
+        )
+        if (removed === 'not-member') return status(404, notFound(id))
+        if (removed === 'last-owner') return status(409, lastOwner(id))
         return status(204, undefined)
       },
       {
@@ -107,10 +133,14 @@ export const usersModule = (db: Database, auth: Auth) =>
         response: {
           204: z.undefined(),
           401: problemSchema,
-          403: problemSchema,
+          403: forbiddenProblemSchema,
           404: problemSchema,
+          409: problemSchema,
           422: problemSchema,
         },
-        detail: { summary: 'Delete a user', operationId: 'deleteUser' },
+        detail: {
+          summary: 'Remove a member from the active organization (the user itself stays)',
+          operationId: 'removeUserFromOrganization',
+        },
       },
     )
