@@ -17,22 +17,22 @@
     "test": "bun test"
   },
   "dependencies": {
-    "@electric-sql/pglite": "0.5.12",
+    "@electric-sql/pglite": "catalog:",
     "@happy-dom/global-registrator": "21.0.4",
     "@testing-library/dom": "10.4.2",
-    "@testing-library/react": "16.3.3",
-    "drizzle-orm": "0.45.4",
+    "@testing-library/react": "catalog:",
+    "drizzle-orm": "catalog:",
     "happy-dom": "21.0.4"
   },
   "peerDependencies": {
-    "react": "^19",
-    "react-dom": "^19"
+    "react": "catalog:",
+    "react-dom": "catalog:"
   },
   "devDependencies": {
     "@tc96/config": "workspace:*",
-    "@types/bun": "1.4.4",
-    "react": "19.3.1",
-    "react-dom": "19.3.1",
-    "typescript": "7.0.2"
+    "@types/bun": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "typescript": "catalog:"
   }
 }

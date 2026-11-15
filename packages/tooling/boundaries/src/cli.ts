@@ -3,7 +3,7 @@ import { repositoryViolations, writeLint } from './repository-check'
 
 /**
  * The entry of `@tc96/boundaries` (the runner of TPL-01, item 5), run by its file path from the repository root:
- *   bun packages/tooling/boundaries/src/cli.ts               checks B1 to B14 and lists every violation
+ *   bun packages/tooling/boundaries/src/cli.ts               checks B1 to B16 and lists every violation
  *   bun packages/tooling/boundaries/src/cli.ts --write-lint  regenerates the [lint] region of bunfig.toml
  * It exits 1 on a violation, an invalid manifest or an unknown argument, and writes nothing then.
  */
