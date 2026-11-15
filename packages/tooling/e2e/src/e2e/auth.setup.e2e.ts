@@ -5,13 +5,17 @@ import { SESSION_FILE, sessionUser } from '../session-user'
 // through the web's form, as a visitor's does, and lands on the admin.
 setup(
   'signs the session user in through the web and saves the session',
-  async ({ page, request, env, cleanupUser }) => {
+  async ({ page, request, env, cleanupUser, findUser }) => {
     await cleanupUser(sessionUser.email)
     const signUp = await request.post(`${env.apiUrl}/api/auth/sign-up/email`, {
       data: sessionUser,
       headers: { origin: env.webUrl },
     })
     expect(signUp.status(), await signUp.text()).toBe(200)
+    // The api wrote to the e2e database: one reused from a dev session, on another database, fails here.
+    expect(await findUser(sessionUser.email), `the api on ${env.apiUrl} did not write to ${env.databaseName}`).toEqual(
+      expect.objectContaining({ email: sessionUser.email }),
+    )
 
     await page.goto('/sign-in')
     await hydrated(page)

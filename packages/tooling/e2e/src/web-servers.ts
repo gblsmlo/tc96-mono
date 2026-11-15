@@ -11,12 +11,11 @@ const REPOSITORY_ROOT = join(import.meta.dirname, '..', '..', '..', '..')
  * 4000) stay out of the run. Outside CI an app already answering on its e2e port is reused. Readiness never needs
  * the database: the api on `/health`, the web on `/sign-in`, the admin on its port.
  *
- * - The api takes its port from `PORT`; `ADMIN_URL` is ignored by an api that does not read it (`createEnv` keeps
- *   only the keys of its shape) and trusted by one that does.
- * - The admin takes `-- --port`: `bun run --filter` passes it on and Vite keeps the last `--port`.
- * - The web runs `astro dev` from its folder: Astro turns a repeated `--port` into a list and falls back to 4321.
- *   `--ignore-lock` keeps it in the foreground when an AI agent runs it, and lets it start next to a running
- *   `bun run dev:web`.
+ * - The api runs its own `dev` script and takes its port from `PORT`; `ADMIN_URL` puts the admin in its
+ *   `trustedOrigins`. A reused api is not trusted blindly: the setup checks that its sign-up landed in the e2e database.
+ * - The admin runs its own `dev` script with `-- --port`: `bun run --filter` passes it on and Vite keeps the last
+ *   `--port`. It reads `API_URL`, `WEB_URL` and `ADMIN_URL` (its public origin, where the sign-in comes back).
+ * - The web does not: see its entry.
  */
 export const webServers = (env: E2eEnv): WebServer[] => {
   const common = { reuseExistingServer: !env.isCI, timeout: 120_000, stdout: 'ignore', stderr: 'pipe' } as const
@@ -41,6 +40,11 @@ export const webServers = (env: E2eEnv): WebServer[] => {
     {
       ...common,
       name: 'web',
+      // This duplicates the `dev` script of apps/web (`bun --bun astro dev --port 3000`) with another port, because
+      // the script's port cannot be overridden: `bun run --filter … dev -- --port 3200` reaches Astro as
+      // `--port 3000 --port 3200`, which Astro reads as a list and silently replaces with its default 4321. Keep the
+      // two in step. `--ignore-lock` keeps it in the foreground when an AI agent runs it (Astro 7 backgrounds itself
+      // then), and lets it start next to a running `bun run dev:web`, whose lock file would refuse it.
       command: `bun --bun astro dev --port ${env.E2E_WEB_PORT} --ignore-lock`,
       cwd: join(REPOSITORY_ROOT, 'apps', 'web'),
       url: `${env.webUrl}/sign-in`,
@@ -52,9 +56,9 @@ export const webServers = (env: E2eEnv): WebServer[] => {
       command: `bun run --filter '@tc96/admin' dev -- --port ${env.E2E_ADMIN_PORT}`,
       cwd: REPOSITORY_ROOT,
       // Ready when it listens, not on a page: its pages read the api, and Playwright starts the servers before the
-      // global setup creates the database, so a page answers 500 until then.
+      // global setup recreates the database.
       port: env.E2E_ADMIN_PORT,
-      env: { API_URL: env.apiUrl, WEB_URL: env.webUrl },
+      env: { API_URL: env.apiUrl, WEB_URL: env.webUrl, ADMIN_URL: env.adminUrl },
     },
   ]
 }

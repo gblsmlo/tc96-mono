@@ -18,7 +18,8 @@ export default defineConfig({
   fullyParallel: false,
   forbidOnly: env.isCI,
   retries: 0,
-  reporter: env.isCI ? [['list'], ['html', { open: 'never' }]] : [['list'], ['html', { open: 'on-failure' }]],
+  // Never served at the end, not even on a local failure: open it with `bunx playwright show-report`.
+  reporter: [['list'], ['html', { open: 'never' }]],
   use: {
     baseURL: env.webUrl,
     trace: 'retain-on-failure',
