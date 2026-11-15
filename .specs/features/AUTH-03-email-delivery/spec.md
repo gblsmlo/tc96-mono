@@ -76,3 +76,4 @@ O `createAuth` passa a receber três senders, funções simples que o app injeta
 
 - G1: a página de aceite de convite no admin (o link do `sendInvitationEmail` de um provedor de verdade aponta para ela): follow-up da #71.
 - G2: até as partes B e C, o sign-up da web com o log mailer não leva à tela "confira seu e-mail": o `onSuccess` vai ao admin sem sessão, que devolve ao login (403 até abrir o link do log).
+- G3: a lacuna L3b do AUTHZ-01 (`.specs/features/AUTHZ-01-access/spec.md`): um `admin` da organização A pode trocar, pelo `PATCH /users/:id`, o e-mail de quem é `owner` da organização B; com o reset de senha desta feature, isso vira tomada de conta. Pede a decisão do dono antes do merge desta parte A; esta feature não muda a rota.

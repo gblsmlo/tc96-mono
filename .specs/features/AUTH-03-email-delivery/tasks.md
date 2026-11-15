@@ -35,10 +35,10 @@ As partes B (cliente da família) e C (web) da issue #71 têm as próprias taref
 
 ### Fase 3 · O e2e
 
-- [ ] T7 [AC-7] Ler os links do outbox do log mailer no e2e e ligar a jornada 7; ajustar as jornadas que contavam com a sessão do sign-up — `packages/tooling/e2e/src/**`, `README.md`
-  - Depends on: T4, a #91 em main
+- [x] T7 [AC-7] Ler os links do outbox do log mailer no e2e e ligar a jornada 7; ajustar as jornadas que contavam com a sessão do sign-up — `packages/tooling/e2e/src/**`, `README.md`
+  - Depends on: T4, a #91 em main (o `createOrganization` do e2e e os papéis de `@tc96/auth-schemas/access`)
   - Done when: `bun run test:e2e` passa com a jornada 7 sem `fixme`.
 
-- [ ] T8 [AC-8] Rodar `bun run check` — raiz
+- [x] T8 [AC-8] Rodar `bun run check` — raiz
   - Depends on: T2, T4, T5, T7
   - Done when: `format:check`, `typecheck`, `test` e `test:tooling` terminam com código zero.
