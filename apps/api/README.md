@@ -23,7 +23,8 @@ test/
   users.test.ts           o app inteiro em processo, sobre o createTestDb do @tc96/database, chamado por Eden com sessão
   auth.test.ts            cadastro, login, /me e o 401
   route-inventory.test.ts toda rota fora da lista pública responde 401 sem cookie
-  auth-options.test.ts    authOptionsFrom: Domain=example.com com AUTH_COOKIE_DOMAIN, cookie host-only sem ele
+  auth-options.test.ts    authOptionsFrom: Domain=example.com com AUTH_COOKIE_DOMAIN, cookie host-only sem ele; trustedOrigins por origem; a checagem de origem com NODE_ENV=development
+  origin-check-process.ts o processo à parte que esse teste roda (não é um *.test.ts)
   test-auth.ts            createTestAuth(db) (o createAuth com opções fixas, sem ler o .env) e signedInCookie(app)
   build.test.ts           o build gera o dist/index.js que o start e o Dockerfile rodam
 ```
@@ -60,13 +61,14 @@ O Better Auth vem da família de auth do repositório (`packages/auth/*`): o `in
 ```
 
 - O handler fica só em `/api/auth/*`, não em `.mount(auth.handler)`: sem caminho, o mount toma `/*`, e o 404 das rotas desconhecidas deixaria de ser Problem Details. Com caminho, o mount corta o prefixo e o Better Auth não acha o `basePath`.
-- `authOptionsFrom(env)` monta as opções do `createAuth`: `trustedOrigins` com `WEB_URL` (a web faz login direto no api) e `ADMIN_URL` quando definido (o proxy `/api/auth/*` do admin repassa o `Origin` do navegador, e o Better Auth recusa um `POST` com cookie de origem desconhecida, como o sign-out); e `cookieDomain` com `AUTH_COOKIE_DOMAIN`.
+- `authOptionsFrom(env)` monta as opções do `createAuth`: `trustedOrigins` com `WEB_URL` (a web faz login direto no api) e `ADMIN_URL` quando definido (o proxy `/api/auth/*` do admin repassa o `Origin` do navegador, e o Better Auth recusa um `POST` com cookie de origem desconhecida, como o sign-out); e `cookieDomain` com `AUTH_COOKIE_DOMAIN`. Cada URL de `trustedOrigins` vira só a origem (`new URL(x).origin`): o Better Auth compara origens exatas, e `http://localhost:4000/` ou `https://example.com/admin` nunca casariam. `AUTH_COOKIE_DOMAIN` é validado como hostname puro (`example.com` ou `.example.com`, sem esquema, porta nem caminho).
+- O Better Auth pula a checagem de origem com `NODE_ENV=test`, então o `test/auth-options.test.ts` roda `test/origin-check-process.ts` num processo à parte, com `NODE_ENV=development` e PGlite: o sign-out com `Origin` do admin responde 200 com `ADMIN_URL` e 403 sem ele.
 - `AUTH_COOKIE_DOMAIN` fica sem valor em desenvolvimento e no compose (tudo em `localhost`, cookie host-only). Em produção, com web, admin e api em subdomínios de um mesmo domínio, é o domínio pai (`example.com`), para o cookie de sessão chegar ao SSR do admin. Veja "Deploying on subdomains" no README do admin. A variável é do api, não do `authEnv` da família: é uma escolha de deploy, e a família já expõe a opção.
 - O `user` da macro é o do Better Auth, com id em string. Para devolver um usuário, leia `users` pelo `Number(user.id)`, como o `/me` faz, e o `userResponse` decide o que sai.
-- Toda rota de `/users` pede sessão (`auth: true`), e o 401 vem antes da validação: sem sessão, ninguém descobre o corpo que a rota aceitaria. O admin chama a api pelo servidor repassando o cookie do visitante.
+- Toda rota de `/users` pede sessão (`auth: true`), e o 401 vem antes da validação (mas depois do parse: um corpo que não é JSON ainda responde 400): sem sessão, ninguém descobre o corpo que a rota aceitaria. O admin chama a api pelo servidor repassando o cookie do visitante.
 - **Regra provisória, até a [#70](https://github.com/gblsmlo/tc96-mono/issues/70):** qualquer sessão gerencia usuários (lista, cria, edita e apaga qualquer id). O `test/users.test.ts` fixa essa regra, então fechar a #70 obriga a mudar o teste.
 - As rotas do módulo levam `/users` no caminho, sem `prefix` no módulo: com prefixo, o `authPlugin` montaria um segundo `/users/api/auth/*`.
-- `test/route-inventory.test.ts` percorre as rotas do `createApiApp` e exige 401 em Problem Details sem cookie de todas, menos `/api/auth/*`, `GET /health` e o preflight de CORS. Uma rota nova falha nele até declarar `auth: true` ou entrar na lista com o motivo.
+- `test/route-inventory.test.ts` percorre as rotas do `createApiApp` e exige 401 em Problem Details sem cookie de todas, menos `ALL /api/auth/*` (só a rota do Better Auth, fixada com método e caminho exatos), `GET /health` e o preflight de CORS. Uma rota nova falha nele até declarar `auth: true` ou entrar na lista com o motivo.
 
 ## Rodando
 

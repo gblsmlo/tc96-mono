@@ -4,7 +4,7 @@ import * as schema from '@tc96/database/schemas'
 import { createTestDb } from '@tc96/database/testing'
 import { sql } from 'drizzle-orm'
 import { createApiApp } from '../src/app'
-import { type AuthEnv, authOptionsFrom } from '../src/auth-options'
+import { type AuthEnv, authOptionsFrom, cookieDomainSchema } from '../src/auth-options'
 
 // The composition of Better Auth from the api's env, as src/index.ts does it, with a fixed env instead of the
 // developer's .env.
@@ -56,4 +56,73 @@ describe('authOptionsFrom', () => {
       'http://localhost:4000',
     ])
   })
+
+  test('reduces each trusted URL to its origin: Better Auth compares origins exactly', () => {
+    const options = authOptionsFrom({
+      ...env,
+      WEB_URL: 'https://example.com/',
+      ADMIN_URL: 'https://example.com:8443/admin',
+    })
+    expect(options.trustedOrigins).toEqual(['https://example.com', 'https://example.com:8443'])
+  })
+})
+
+describe('AUTH_COOKIE_DOMAIN', () => {
+  test('is a bare hostname, with an optional leading dot', () => {
+    for (const domain of ['example.com', '.example.com', 'app.example.co.uk', 'localhost', 'my-app.example.com'])
+      expect({ domain, ok: cookieDomainSchema.safeParse(domain).success }).toEqual({ domain, ok: true })
+  })
+
+  test('refuses a scheme, a port, a path or anything a Domain attribute cannot hold', () => {
+    const invalid = [
+      'https://example.com',
+      'example.com:443',
+      'example.com/admin',
+      'example.com.',
+      '-example.com',
+      'exa mple.com',
+      '',
+      '..example.com',
+    ]
+    for (const domain of invalid)
+      expect({ domain, ok: cookieDomainSchema.safeParse(domain).success }).toEqual({ domain, ok: false })
+  })
+})
+
+// Better Auth skips its origin check under NODE_ENV=test, read once when it loads, so this runs a process of its own
+// with NODE_ENV=development (test/origin-check-process.ts, on PGlite: no Postgres needed).
+describe('the origin check, outside NODE_ENV=test', () => {
+  const ADMIN = 'http://localhost:4000'
+  const run = async (...args: string[]) => {
+    const child = Bun.spawn(['bun', `${import.meta.dir}/origin-check-process.ts`, ...args], {
+      cwd: `${import.meta.dir}/..`,
+      env: { ...process.env, NODE_ENV: 'development', TEST: '' },
+      stdout: 'pipe',
+      stderr: 'pipe',
+    })
+    const [code, stdout, stderr] = await Promise.all([
+      child.exited,
+      new Response(child.stdout).text(),
+      new Response(child.stderr).text(),
+    ])
+    expect(code, stderr).toBe(0)
+    const lines = stdout.trim().split('\n')
+    return JSON.parse(lines[lines.length - 1] ?? '{}') as { nodeEnv: string; signUp: number; signOut: number }
+  }
+
+  test(
+    'a sign-out through the admin proxy (Origin: ADMIN_URL) answers 200 with ADMIN_URL set, and 403 without',
+    async () => {
+      const [trusted, untrusted, withSlash] = await Promise.all([
+        run(ADMIN, ADMIN),
+        run(ADMIN),
+        run(ADMIN, `${ADMIN}/`),
+      ])
+      expect(trusted).toEqual({ nodeEnv: 'development', signUp: 200, signOut: 200 })
+      expect(untrusted).toEqual({ nodeEnv: 'development', signUp: 200, signOut: 403 })
+      // ADMIN_URL with a trailing slash still matches the browser's Origin, which never has one.
+      expect(withSlash.signOut).toBe(200)
+    },
+    { timeout: 60_000 },
+  )
 })
