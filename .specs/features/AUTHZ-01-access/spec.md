@@ -79,7 +79,7 @@ A cópia dos statements padrão do Better Auth em `STATEMENTS` segue cada upgrad
 - A macro `permission: { resource, action }` ao lado de `auth`, em `transform` (antes da validação, como `auth`):
   - sem sessão: 401, o mesmo corpo de `auth`;
   - sessão sem `activeOrganizationId`: 403 `no-organization`;
-  - `auth.api.hasPermission({ headers, body: { permissions: { [resource]: [action] } } })` falso, ou o 401 dele (o usuário já não é membro da organização ativa): 403 `missing-permission`;
+  - `auth.api.hasPermission({ headers, body: { organizationId, permissions: { [resource]: [action] } } })` falso, ou o 401 dele (o usuário já não é membro da organização ativa): 403 `missing-permission`. O `organizationId` vem do mesmo objeto de sessão que o `resolve` entrega ao handler: sem ele, o Better Auth lia a sessão de novo, e um `set-active` concorrente fazia a checagem olhar o papel de dono numa organização enquanto o handler rodava no escopo de outra, onde o usuário é só `member` (achado F1 da re-revisão; `apps/api/test/users.test.ts` vira a organização ativa logo depois da leitura da macro, e responde 403);
   - o 400 dele (não acha mais a organização ativa, apagada entre a leitura da sessão e a checagem): 403 `no-organization`;
   - outra falha do Better Auth: 500, nunca o handler;
   - com a permissão, `resolve` entrega `user`, `session` e `organizationId` (a organização ativa, por `Number()`).
@@ -88,7 +88,7 @@ A cópia dos statements padrão do Better Auth em `STATEMENTS` segue cada upgrad
 **`@tc96/users`** (**Decidido**, 2026-11-15):
 
 - `listUsers`, `getUserById`, `updateUser` e a contagem recebem `organizationId` e só alcançam quem é membro dela, por um `exists` correlacionado em `members` (do `@tc96/database/schemas`; o domínio pode importar infra).
-- `createUser` cria o usuário e a linha de `members` com o papel que recebe; `removeMember` substitui `deleteUser`: apaga só a linha de `members` e devolve `'not-member'` ou `'last-owner'` quando não pode. Os dois esperam a transação do chamador como `db`: o pacote nunca abre uma. `removeMember` trava as linhas de `members` da organização (`for update`) antes de contar os donos.
+- `createUser` cria o usuário e a linha de `members` com o papel que recebe; `removeMember` substitui `deleteUser`: apaga só a linha de `members` e devolve `'not-member'` ou `'last-owner'` quando não pode. Os dois esperam a transação do chamador como `db`: o pacote nunca abre uma. `removeMember` trava as linhas de `members` da organização (`for update`, em ordem de `id`, para duas remoções travarem na mesma ordem) antes de contar os donos. O `leave`, o `remove-member` e o `update-member-role` do próprio Better Auth não travam nada: uma chamada concorrente a eles ainda pode deixar uma organização sem dono.
 - `getSessionUser(db, id)` lê a própria linha do usuário da sessão, sem escopo, para `GET /me` (que um usuário sem organização também chama).
 - O pacote não conhece o vocabulário de papéis: o papel do novo membro e o papel de dono chegam como argumento (o domínio `users` não importa outra família).
 
@@ -98,6 +98,7 @@ A cópia dos statements padrão do Better Auth em `STATEMENTS` segue cada upgrad
 - Todas usam o `organizationId` da macro. Um usuário que não é membro da organização ativa responde **404**, nunca 403, então a existência não vaza (**Decidido**, 2026-11-15).
 - `POST /users` cria o usuário e o membro numa transação aberta pelo controller, com `DEFAULT_ROLE` (`member`). **Decidido no PR:** o papel não vem do pedido. Subir um membro a `admin` é um ato explícito de quem administra (o `updateMemberRole` do Better Auth), e aceitar o papel no corpo deixaria um `admin` criar um `owner` por essa porta.
 - `DELETE /users/:id` tira o membro da organização ativa (**Decidido**, 2026-11-15): apaga só a linha de `members` e responde 204; o usuário, as contas, as sessões e as outras participações ficam. Um não membro responde 404. Tirar o último `owner` da organização responde 409 Problem Details (`Last owner`). As sessões do membro removido continuam com a organização ativa antiga: a macro responde 403 nelas (o `hasPermission` não acha o membro), e o próximo login ativa outra organização dele, se houver.
+- **Só um dono mexe num dono** (a regra do `remove-member` do próprio Better Auth, `crud-members.mjs`, sem decisão nova do dono, que pode mudá-la depois): `DELETE` e `PATCH` de um membro que tem `owner` respondem 403 Problem Details (`reason: 'missing-permission'`, `detail` `Missing permission user:<ação> on an owner`) quando quem pede não é `owner` na organização. Com essa regra e a de não tirar a si mesmo, a rota não alcança o último dono; o 409 `Last owner` de `removeMember` fica como a guarda por trás delas, para um papel trocado em paralelo.
 - **Decidido no PR:** ninguém tira a si mesmo por `DELETE /users/:id` (409 `Cannot remove yourself`). Sair é `POST /api/auth/organization/leave` do Better Auth, que tem a própria regra de último dono; manter uma porta só para sair evita que um `admin` se tranque fora da tela que está usando por engano.
 
 **`@tc96/admin`** (**Decidido no PR**, com a revisão do admin):
@@ -114,7 +115,8 @@ A cópia dos statements padrão do Better Auth em `STATEMENTS` segue cada upgrad
 - Os papéis montados por `createAuth` têm exatamente as permissões de `ROLE_GRANTS`, e `STATEMENTS` contém os `defaultStatements` do Better Auth: um upgrade que mude os padrões falha no teste de `@tc96/auth-config`.
 - A macro responde 401 e 403 antes de validar o corpo: quem não tem a permissão nunca vê um 422.
 - Uma rota de users nunca alcança um usuário fora da organização ativa: 404 em ler, alterar e remover, e fora da lista e do total.
-- Uma organização nunca fica sem `owner` por `DELETE /users/:id`.
+- Uma organização nunca fica sem `owner` por `DELETE /users/:id`, e só um `owner` tira ou altera um `owner`.
+- A checagem da permissão e o escopo do handler nomeiam a mesma organização, lida uma vez só.
 
 ### Decisões
 
@@ -133,7 +135,7 @@ A cópia dos statements padrão do Better Auth em `STATEMENTS` segue cada upgrad
 - AC-3: `createAuth` liga o controle de acesso por padrão, com `allowUserToCreateOrganization: true` e `creatorRole: 'owner'`, e uma chave de `options.organization` vence o padrão; um teste de `@tc96/auth-config` prova que um `member` não cria convite e um `admin` cria, e que os papéis montados batem com `ROLE_GRANTS`.
 - AC-4: uma sessão nova ativa a organização mais antiga em que o papel gerencia algo, senão a mais antiga, com desempate por `id`; sem organização, a sessão fica sem `activeOrganizationId`. Testado com duas organizações.
 - AC-5: a macro `permission` tem testes para 2xx (com `organizationId`), 403 Problem Details com `reason` (sem a permissão, sem organização ativa, e o 400 do `hasPermission`) e 401 sem sessão; `test/entries.test.ts` e o README de `@tc96/auth-api` listam os exports novos.
-- AC-6: as rotas de users usam `permission`, declaram 403 e só alcançam os membros da organização ativa; o teste da #69 passa a esperar 403 de um `member` e 2xx de um `admin`; um usuário de outra organização responde 404 em ler, alterar e remover e fica fora da lista e do total; tirar o último `owner` responde 409; a sonda da revisão é um teste de regressão; o inventário de rotas continua passando.
+- AC-6: as rotas de users usam `permission`, declaram 403 e só alcançam os membros da organização ativa; o teste da #69 passa a esperar 403 de um `member` e 2xx de um `admin`; um usuário de outra organização responde 404 em ler, alterar e remover e fica fora da lista e do total; só um `owner` tira ou altera um `owner` (403 para um `admin`), e o último `owner` responde 409 em `removeMember`; a sonda da revisão e a da re-revisão (a organização ativa trocada no meio do pedido) são testes de regressão; um membro removido recebe 403 `missing-permission` em toda rota de users com o cookie antigo, e `/me` segue 200; o inventário de rotas continua passando.
 - AC-7: o admin mostra o estado de 403 em `/users` e `/users/$id` pelo `reason`, trata 403 e 404 no salvamento, e não lança da checagem de e-mail num 403, com testes (incluindo um corpo de 403 inesperado ou `null`, e a renderização de `NoPermission` para os dois motivos).
 - AC-8: `bun run check` verde, o runner de boundaries incluído.
 
@@ -151,5 +153,9 @@ A cópia dos statements padrão do Better Auth em `STATEMENTS` segue cada upgrad
 
 - **L1:** o admin não cria, escolhe nem troca de organização, e não convida membros. Um usuário novo vê o 403 até criar uma organização pela api ou ser convidado; um usuário que é só `member` em várias organizações cai na mais antiga a cada login. Feature própria.
 - **L2:** os clientes (`@tc96/auth-hooks`) não têm `organizationClient({ ac, roles })`, então não checam permissão no navegador; a api é a única que decide.
-- **L3b:** a identidade é uma só. Um `admin` da organização A que renomeia (ou troca o e-mail de) alguém que também é membro da B muda essa pessoa na B também; e o 409 de e-mail em uso, em `POST` e `PATCH`, confirma que o e-mail existe em alguma organização. Opções: (a) só o próprio usuário altera a identidade, e a organização altera só dados dela (um perfil por membro); (b) só alterar quem é membro de uma organização só, e recusar (409) quem está em mais de uma; (c) aceitar e registrar, como hoje. Fica para uma decisão do dono.
+- **L3b:** a identidade é uma só. Fica para uma decisão do dono, em três partes:
+  - **Alterar:** um `admin` da organização A que renomeia (ou troca o e-mail de) alguém que também é membro da B muda essa pessoa na B também. Opções: (a) só o próprio usuário altera a identidade, e a organização altera só dados dela (um perfil por membro); (b) só alterar quem é membro de uma organização só, e recusar (409) quem está em mais de uma; (c) aceitar e registrar, como hoje.
+  - **Ocupar um e-mail (achado F3 da re-revisão):** `POST /users` cria uma identidade sem senha para qualquer e-mail. Mallory cria `ceo@victim.com` na organização dela, e depois o cadastro do CEO de verdade falha com 422 `USER_ALREADY_EXISTS` e o login dele com 401. Opções: (a) o `POST` só acrescenta um usuário que já existe, ou manda um convite por e-mail (o fluxo de convite do Better Auth, que depende da #71); (b) o cadastro passa a ser fechado (por convite ou por domínio); (c) o `POST` fica só com o `owner`. Hoje o `POST` segue como está.
+  - **O oráculo de e-mail:** o 409 de e-mail em uso, em `POST` e `PATCH`, confirma que o e-mail existe em alguma organização. O cadastro aberto já entrega o mesmo oráculo (o Better Auth responde 422 `USER_ALREADY_EXISTS`), então fechá-lo só nas rotas de users custa pouco e protege pouco; fechá-lo de verdade passa pelo cadastro também.
+- **L5:** a tabela `members` não tem índice único em `(organization_id, user_id)`: duas linhas do mesmo usuário na mesma organização são possíveis (o Better Auth confere antes de inserir, sem trava). Pede uma migration própria, fora deste PR.
 - **L4:** sair de uma organização, ou ser tirado dela, não troca a organização ativa das outras sessões do usuário; a macro responde 403 nelas até um novo login ou `setActiveOrganization`.
