@@ -4,12 +4,14 @@ import { mkdir, mkdtemp, rm } from 'node:fs/promises'
 import { readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import {
+  boundaryViolations,
   domPreloadViolations,
   duplicateTestFiles,
   LINT_BEGIN,
   LINT_END,
   lintDrift,
   main,
+  readRepository,
   rootToolchainViolations,
   writeLint,
 } from '../src'
@@ -116,6 +118,22 @@ describe('every package under packages/ and apps/ is a listed workspace', () => 
     expect(unlistedPackages(root, readWorkspaces(root))).toEqual([
       'apps/x/package.json: not in the workspaces of the root package.json (B1: no package escapes the rules)',
       'packages/tooling/y/package.json: not in the workspaces of the root package.json (B1: no package escapes the rules)',
+    ])
+  })
+})
+
+describe('an .astro file on disk is read', () => {
+  test('the frontmatter of a page answers to the rules; its template does not', async () => {
+    const root = await repositoryOnDisk({
+      'apps/site/package.json': { name: '@fx/site', tc96: { family: null, kind: 'app' } },
+      'apps/site/src/pages/index.astro': `---\nimport { env } from '@fx/env'\n---\n\n<p>import { z } from 'zod'</p>\n`,
+    })
+    const repository = readRepository(root)
+    expect(Object.keys(repository.files).filter((file) => file.endsWith('.astro'))).toEqual([
+      'apps/site/src/pages/index.astro',
+    ])
+    expect(boundaryViolations(repository)).toEqual([
+      'apps/site/src/pages/index.astro: @fx/env (not declared in dependencies or peerDependencies of @fx/site, B3)',
     ])
   })
 })

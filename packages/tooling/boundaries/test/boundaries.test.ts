@@ -447,9 +447,11 @@ describe('B15 the feature boundaries inside an app', () => {
             `import { client } from '../features/auth'`,
             `import { Button } from '@fx/ui/button'`,
           ],
+          'apps/web/src/components/footer.ts': [`import * as features from '../features'`],
         },
       }),
     ).toEqual([
+      'apps/web/src/components/footer.ts: ../features (src/components/** never imports src/features/**, B15)',
       'apps/web/src/components/header.ts: ../features/auth (src/components/** never imports src/features/**, B15)',
     ])
   })
@@ -479,6 +481,7 @@ describe('B15 the feature boundaries inside an app', () => {
           'apps/web/src/features/billing/index.ts': [
             `import { client } from '../auth/index'`,
             `import { signIn } from '../auth/index.ts'`,
+            `import { Panel } from '../auth/index.tsx'`,
             `import { billing } from './lib/billing'`,
           ],
           'apps/admin/src/routes/users.tsx': [`import { UsersList } from '../features/users/'`],
@@ -519,5 +522,31 @@ describe('the runner reads the source text of src/** and test/** only', () => {
       }),
     ).toEqual(['apps/web/src/pages/db.astro: @fx/db (not declared in dependencies or peerDependencies of @fx/web, B3)'])
     expect(astroFrontmatterOf(['---', `import a from 'a'`, '---', '<p />'].join('\n'))).toBe(`import a from 'a'`)
+  })
+
+  test('the frontmatter fences: empty, with trailing blanks, with CRLF, after a BOM, and at the end of the file', () => {
+    // An empty frontmatter ends at its own closing fence: a later `---` in the template does not extend it.
+    expect(astroFrontmatterOf(['---', '---', `<p>import b from 'b'</p>`, '---', ''].join('\n'))).toBe('')
+    expect(astroFrontmatterOf(['--- ', `import a from 'a'`, '---\t', '<p />'].join('\n'))).toBe(`import a from 'a'`)
+    expect(astroFrontmatterOf(['---', `import a from 'a'`, '---', '<p />'].join('\r\n'))).toBe(`import a from 'a'`)
+    expect(astroFrontmatterOf(`﻿---\nimport a from 'a'\n---\n`)).toBe(`import a from 'a'`)
+    expect(astroFrontmatterOf(`---\nimport a from 'a'\n---`)).toBe(`import a from 'a'`)
+    expect(astroFrontmatterOf(`<p>import z from 'z'</p>`)).toBe('')
+  })
+
+  test('an empty frontmatter leaves the template unread, and a fence with trailing blanks still opens one', () => {
+    expect(
+      violationsOf({
+        files: {
+          'apps/web/src/pages/empty.astro': [`---`, `---`, `<p>import { z } from 'zod'</p>`, `---`],
+          'apps/web/src/pages/blanks.astro': [`---  `, `import { db } from '@fx/db'`, `--- `, `<p />`],
+          // The fixture joins lines with \n: a trailing \r makes each a CRLF line.
+          'apps/web/src/pages/crlf.astro': [`---\r`, `import { users } from '@fx/users'\r`, `---\r`, `<p />`],
+        },
+      }),
+    ).toEqual([
+      'apps/web/src/pages/blanks.astro: @fx/db (not declared in dependencies or peerDependencies of @fx/web, B3)',
+      'apps/web/src/pages/crlf.astro: @fx/users (not declared in dependencies or peerDependencies of @fx/web, B3)',
+    ])
   })
 })

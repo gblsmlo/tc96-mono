@@ -64,8 +64,12 @@ const isDeclaredValue = (workspace: Workspace, name: string) =>
 const VIRTUAL_PREFIXES = ['astro:']
 const isVirtualModule = (specifier: string) => VIRTUAL_PREFIXES.some((prefix) => specifier.startsWith(prefix))
 
+// The opening fence, the script (absent when the frontmatter is empty) and the first closing fence; a fence may carry
+// trailing blanks, and a leading BOM or blank line is skipped (`\s`).
+const ASTRO_FRONTMATTER = /^\s*---[ \t]*\r?\n(?:([\s\S]*?)\r?\n)??---[ \t]*(?:\r?\n|$)/
+
 /** The frontmatter of an `.astro` file, the script between its two `---` fences: the rest is template, not imports. */
-export const astroFrontmatterOf = (code: string): string => /^\s*---\r?\n([\s\S]*?)\r?\n---/.exec(code)?.[1] ?? ''
+export const astroFrontmatterOf = (code: string): string => ASTRO_FRONTMATTER.exec(code)?.[1] ?? ''
 
 /** The text whose imports count: the whole file, or the frontmatter of an `.astro` one. */
 const scriptOf = (file: string, code: string) => (file.endsWith('.astro') ? astroFrontmatterOf(code) : code)
