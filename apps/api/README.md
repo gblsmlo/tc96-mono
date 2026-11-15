@@ -26,6 +26,8 @@ test/
   users.test.ts           o app inteiro em processo, sobre o createTestDb do @tc96/database, chamado por Eden com sessão
   auth.test.ts            cadastro, login, /me e o 401
   route-inventory.test.ts toda rota fora da lista pública responde 401 sem cookie
+  account-takeover.test.ts a regressão da L3b com o reset: o admin de uma organização não troca o e-mail do dono de outra
+                          (422), e a cadeia troca-de-e-mail + reset não toma a conta
   compose-auth.test.ts    composeAuth: o log mailer fora de produção, nenhum sender em produção, o provedor que vence,
                           os avisos de boot, o token do link de reset fora do log de requisição, AUTH_IP_ADDRESS_HEADERS
   mail.test.ts            o log mailer fora de produção (log e outbox); em produção nenhum sender, o aviso no boot e nenhum

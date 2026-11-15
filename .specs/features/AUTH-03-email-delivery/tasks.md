@@ -57,5 +57,6 @@ As partes B (cliente da família) e C (web) da issue #71 têm as próprias taref
 - [x] T12 [AC-11] Extrair a composição do `src/index.ts` para `composeAuth`, testada, com o aviso de `MAIL_OUTBOX_FILE` em produção — `apps/api/src/auth-options.ts`, `src/index.ts`, `test/compose-auth.test.ts`
   - Depends on: T10
 
-- [ ] T13 Depois do merge do PR da L3b (`fix/users-patch-no-email`): mesclar `origin/main`, transformar a sonda da revisão num teste de regressão (o `PATCH` com e-mail responde 422) e atualizar a G3 e o "Blocked by" do PR — `apps/api/test`, este spec
-  - Depends on: o PR da L3b em main
+- [x] T13 Depois do merge do PR da L3b (#96, `fix/users-patch-no-email`): mesclar `origin/main`, transformar a sonda da revisão num teste de regressão (o `PATCH` com e-mail responde 422) e atualizar a G3 e o "Blocked by" do PR — `apps/api/test/account-takeover.test.ts`, este spec
+  - Depends on: a #96 em main
+  - Done when: o teste refaz a cadeia (PATCH 422, e-mail igual, reset sem envio, login do atacante 401, dono de B entra) e passa.
