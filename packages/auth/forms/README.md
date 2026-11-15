@@ -35,6 +35,14 @@ type AuthFormsUi = {
 - The submit is `<div className="grid"><Button loading={isSubmitting} type="submit">{label}</Button></div>`.
 - `notify` receives an `AuthFeedbackToast` (`{ title, description, type: 'error' | 'success' }`), the shape of COSS `toastManager.add`.
 
+The forms ship those Tailwind classes (`flex`, `flex-col`, `gap-5`, `grid`) in their source, and Tailwind does not scan `node_modules`, where the app sees this package as a workspace symlink. The consumer's entry stylesheet names the source folder with an `@source` relative to itself, as the tc96 web does in `apps/web/src/styles/globals.css`:
+
+```css
+@source "../../../../packages/auth/forms/src";
+```
+
+Without it, the layout comes out only when another scanned file happens to use the same classes. `apps/web/test/tailwind-sources.test.ts` pins the path and checks that these files alone bring the classes into the web's CSS.
+
 `useAuthFormsUi()` returns the injected `ui`; outside `AuthFormsProvider` it throws `useAuthFormsUi: wrap the form in <AuthFormsProvider ui={...}>`, and so does rendering a form there.
 
 ## Usage
