@@ -4,6 +4,7 @@ import { users } from '@tc96/database/schemas'
 import { eq } from 'drizzle-orm'
 import { openE2eDatabase } from './e2e-database'
 import { readE2eEnv, type E2eEnv } from './env'
+import { lastMessage, MAIL_OUTBOX_FILE, type OutboxMessage, readMailbox } from './mailbox'
 
 /** A fresh address per call, so two tests never fight over one row. */
 export const uniqueEmail = () => `e2e+${crypto.randomUUID()}@example.com`
@@ -70,6 +71,21 @@ export const recordNavigations = (page: Page) => {
   return { requested, failed }
 }
 
+/**
+ * The newest message of `kind` the api's log mailer wrote for `to`, polled from its outbox for up to 5 s. Fails with
+ * the way out when none comes: a reused api started without `MAIL_OUTBOX_FILE` writes no outbox.
+ */
+export const waitForMail = async <K extends OutboxMessage['kind']>(kind: K, to: string) => {
+  let found: (OutboxMessage & { kind: K }) | undefined
+  await expect
+    .poll(() => (found = lastMessage(readMailbox(), kind, to)) !== undefined, {
+      message: `no ${kind} email for ${to} in ${MAIL_OUTBOX_FILE}: a reused api must run with MAIL_OUTBOX_FILE set to it (README)`,
+      timeout: 5_000,
+    })
+    .toBe(true)
+  return found as OutboxMessage & { kind: K }
+}
+
 /** The credentials of one test's account. */
 export type Account = { name: string; email: string; password: string }
 
@@ -89,11 +105,17 @@ type StoredUser = { id: number; email: string }
 
 type TestFixtures = {
   /**
-   * Creates `account` through the api's sign-up (no UI to wait for) and checks it landed in the e2e database. Better
-   * Auth signs the new account in, so the session cookie lands in `request` (the test's own `request` by default;
-   * pass `page.request` to sign the page's browser context in).
+   * Creates `account` through the api's sign-up (no UI to wait for), checks it landed in the e2e database, and opens
+   * the verification link the api's log mailer wrote (AUTH-03), which verifies the email and signs it in: the session
+   * cookie lands in `request` (the test's own `request` by default; pass `page.request` to sign the page's browser
+   * context in). With `{ verify: false }` the account stays unverified and signed out: it cannot sign in yet.
    */
-  signUpThroughApi: (account: Account, request?: APIRequestContext) => Promise<void>
+  signUpThroughApi: (account: Account, request?: APIRequestContext, options?: { verify?: boolean }) => Promise<void>
+  /**
+   * Opens, through `request`, the newest verification link the api's log mailer wrote for `email`: the email is
+   * verified and `request` signed in (Better Auth's `autoSignInAfterVerification`).
+   */
+  verifyEmail: (email: string, request?: APIRequestContext) => Promise<void>
   /** Deletes the user with that email, if any (sessions, accounts and memberships go with it, by cascade). */
   cleanupUser: (email: string) => Promise<void>
   /**
@@ -135,13 +157,24 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
       return user
     })
   },
-  signUpThroughApi: async ({ env, request, findUser }, use) => {
-    await use(async (account, via = request) => {
+  verifyEmail: async ({ request }, use) => {
+    await use(async (email, via = request) => {
+      const { url } = await waitForMail('verification', email)
+      // Not followed: the link redirects to its `callbackURL`, and the cookie is what matters here.
+      const verified = await via.get(url, { maxRedirects: 0 })
+      expect(verified.status(), await verified.text()).toBe(302)
+      const cookies = verified.headersArray().filter(({ name }) => name.toLowerCase() === 'set-cookie')
+      expect(cookies.map(({ value }) => value).join('\n')).toContain('better-auth.session_token=')
+    })
+  },
+  signUpThroughApi: async ({ env, request, findUser, verifyEmail }, use) => {
+    await use(async (account, via = request, { verify = true } = {}) => {
       const signUp = await via.post(`${env.apiUrl}/api/auth/sign-up/email`, { data: account, headers: fromWeb(env) })
       expect(signUp.status(), await signUp.text()).toBe(200)
       expect(await findUser(account.email), `the api on ${env.apiUrl} did not write to ${env.databaseName}`).toEqual(
         expect.objectContaining({ email: account.email }),
       )
+      if (verify) await verifyEmail(account.email, via)
     })
   },
 })

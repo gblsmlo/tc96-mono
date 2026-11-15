@@ -1,6 +1,7 @@
 import type { PlaywrightTestConfig } from '@playwright/test'
 import { join } from 'node:path'
 import { blankPgVariables, type E2eEnv } from './env'
+import { MAIL_OUTBOX_FILE } from './mailbox'
 
 type WebServer = Extract<NonNullable<PlaywrightTestConfig['webServer']>, readonly unknown[]>[number]
 
@@ -13,6 +14,8 @@ const REPOSITORY_ROOT = join(import.meta.dirname, '..', '..', '..', '..')
  *
  * - The api runs its own `dev` script and takes its port from `PORT`; `ADMIN_URL` puts the admin in its
  *   `trustedOrigins`. A reused api is not trusted blindly: the setup checks that its sign-up landed in the e2e database.
+ *   `NODE_ENV=test` gives it the development log mailer, and `MAIL_OUTBOX_FILE` makes that mailer append each link
+ *   to the file the `mailbox` helpers read (AUTH-03): the verification and reset links, and the invitations.
  * - The admin runs its own `dev` script with `-- --port`: `bun run --filter` passes it on and Vite keeps the last
  *   `--port`. It reads `API_URL`, `WEB_URL` and `ADMIN_URL` (its public origin, where the sign-in comes back).
  * - The web does not: see its entry.
@@ -39,6 +42,7 @@ export const webServers = (env: E2eEnv): WebServer[] => {
         BETTER_AUTH_URL: env.apiUrl,
         WEB_URL: env.webUrl,
         ADMIN_URL: env.adminUrl,
+        MAIL_OUTBOX_FILE,
       },
     },
     {

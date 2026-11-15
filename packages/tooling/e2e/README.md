@@ -10,16 +10,17 @@ src/
   e2e-database.ts         os passos destrutivos, cada um atrás da guarda: recreate, migrate, openE2eDatabase
   global-setup.ts         apaga e recria o banco e2e, roda o db:migrate nele
   web-servers.ts          api, web e admin nas portas e2e, cada um com o próprio env
-  fixtures.ts             test com env, db (createDb, sem processo filho), cleanupUser, findUser e signUpThroughApi;
-                          uniqueEmail, newAccount, hydrated (ilhas Astro), reactHydrated (admin), recordNavigations,
-                          documentUrl e landedOn
+  mailbox.ts              o outbox do log mailer da api (.mail/outbox.jsonl): MAIL_OUTBOX_FILE, resetMailbox, readMailbox
+  fixtures.ts             test com env, db (createDb, sem processo filho), cleanupUser, findUser, signUpThroughApi e
+                          verifyEmail; uniqueEmail, newAccount, waitForMail, hydrated (ilhas Astro), reactHydrated
+                          (admin), recordNavigations, documentUrl e landedOn
   session-user.ts         o usuário da sessão salva e o caminho de .auth/user.json
   e2e/                    os specs, *.e2e.ts
     auth.setup.e2e.ts     projeto setup: cria a conta pela api, entra pela web, salva .auth/user.json
     auth.teardown.e2e.ts  teardown do setup: remove o usuário da sessão
     smoke/                @smoke: a fiação de ponta a ponta
-    auth/                 @auth: as jornadas de auth da #80, um arquivo por jornada; em fixme, a 7 (convite, até a
-                          #71) e a navegação única depois de entrar ou criar conta (até a #93, a navegação dupla)
+    auth/                 @auth: as jornadas de auth da #80, um arquivo por jornada; em fixme, a navegação única
+                          depois de entrar ou criar conta (até a #93, a navegação dupla)
 test/
   env.test.ts             o env recusa o DATABASE_URL de packages/infra/database/.env.example, ?database=/?dbname=,
                           nome com mais de 63 caracteres, URL que os dois drivers leem diferente, PGDATABASE e PGOPTIONS
@@ -67,7 +68,8 @@ Reaproveitar um servidor que já roda: fora do CI (`reuseExistingServer: !CI`), 
 NODE_ENV=test LOG_LEVEL=warn PORT=3201 \
   DATABASE_URL=postgres://tc96_api:tc96_api@localhost:5432/tc96_e2e \
   BETTER_AUTH_SECRET=e2e-only-secret-not-for-any-real-environment BETTER_AUTH_URL=http://localhost:3201 \
-  WEB_URL=http://localhost:3200 ADMIN_URL=http://localhost:3202 bun run dev:api
+  WEB_URL=http://localhost:3200 ADMIN_URL=http://localhost:3202 \
+  MAIL_OUTBOX_FILE=$PWD/packages/tooling/e2e/.mail/outbox.jsonl bun run dev:api
 ```
 
 A web roda `bun --bun astro dev --port 3200 --ignore-lock` em `apps/web` com `PUBLIC_API_URL` e `PUBLIC_ADMIN_URL`; o admin, `bun run dev:admin -- --port 3202` com `API_URL`, `WEB_URL` e `ADMIN_URL`. Uma api reaproveitada em outro banco não passa despercebida: o setup confere, pelo `findUser`, que o sign-up dela caiu no banco e2e, e falha. Mas a linha do sign-up (`e2e+session@example.com`) fica no banco em que essa api escreve: apague-a lá, ou derrube a api e deixe o Playwright subir a dele. Os servidores de dev (3000, 3001, 4000) não atrapalham, porque o e2e usa as próprias portas e o `astro dev` sobe com `--ignore-lock`. O relatório HTML nunca abre sozinho, nem numa falha local: use `show-report`.
@@ -86,6 +88,7 @@ A web roda `bun --bun astro dev --port 3200 --ignore-lock` em `apps/web` com `PU
 - **Global setup:** apaga e recria o banco a cada execução (`drop database if exists … with (force)` e `create database`, pelo banco `postgres` do cluster), roda `bun run --filter @tc96/database db:migrate` com `DATABASE_URL` do dono (pelo drizzle-kit, num processo filho: o `@tc96/database` não exporta a pasta das migrations para rodá-las no mesmo cliente que a guarda conferiu) e confere que o `tc96_api` lê `users` (o role vem do `init-roles.sql`, os grants da migration `0003_app_role`). Recriar deixa a execução idempotente: nada vaza de uma para a outra (`users`, `organizations`, `verifications`), e um schema velho não engana o migrator, que pula sem aviso quando a última migration registrada é mais nova que as do repositório. Se o drop falhar, o erro diz como apagar à mão, como o de uma migration que falha. O Playwright sobe os `webServer` antes do global setup; a api só abre conexão na primeira request (e o `with (force)` derruba as de uma api reaproveitada, que reconecta), então o banco fica pronto a tempo.
 - **Servidores:** a api com `bun run --filter @tc96/api dev` e `PORT`; o admin com `bun run --filter @tc96/admin dev -- --port 3202` (o `bun run --filter` repassa o argumento e o Vite fica com o último `--port`); a web com `bun --bun astro dev --port 3200 --ignore-lock` na pasta `apps/web`, porque o Astro transforma `--port` repetido numa lista e cai na 4321. O env de cada um vem do `src/web-servers.ts` e vence o `.env` do app; a api recebe `ADMIN_URL`, que uma api que não o lê descarta (`createEnv` só guarda as chaves do seu shape).
 - **Sessão:** o projeto `setup` cria a conta pela api, confere com `findUser` que ela está no banco e2e, entra pelo formulário da web (espera a hidratação da ilha, `hydrated(page)`), confere `GET /me` com o cookie e salva `.auth/user.json`; o projeto `chromium` parte dessa sessão. Um spec que precisa de visitante sem sessão usa `test.use({ storageState: { cookies: [], origins: [] } })`, como o smoke. Um `playwright.request.newContext()` criado dentro de um teste herda as opções `use` do projeto, a sessão salva inclusive: passe `storageState: { cookies: [], origins: [] }` para ter um cliente sem cookie (como o `auth/api-unauthenticated.e2e.ts`).
+- **E-mail (AUTH-03):** com `NODE_ENV=test`, a api injeta o log mailer, que não manda nada e, com `MAIL_OUTBOX_FILE`, acrescenta cada mensagem como uma linha JSON ao `.mail/outbox.jsonl` deste workspace (`src/mailbox.ts`, no `.gitignore`); o global setup o esvazia junto com o banco. O `waitForMail(kind, email)` lê dali o link de verificação ou de reset, ou o convite, mais novo daquele e-mail, por até 5 s. Uma api reaproveitada sem `MAIL_OUTBOX_FILE` não escreve o arquivo, e o teste falha dizendo isso. Com o sender de verificação, o sign-up não abre sessão e o login responde 403 até o link ser aberto: o `signUpThroughApi` abre o link (`verifyEmail`) e deixa a conta verificada e com sessão; `{ verify: false }` a deixa sem verificar e sem sessão. Nenhuma rota de teste: o mailer só existe fora de produção, e o arquivo, só quando o runner passa a variável.
 - **Dados:** um e-mail por teste (`uniqueEmail()`, ou `newAccount()` com nome, e-mail e senha), e o spec remove o que criou com `cleanupUser(email)` no `afterEach`, que roda `createDb` no próprio worker (sob Bun, sem processo filho). Uma conta que o teste não cria pela tela vem do `signUpThroughApi` (pelo `page.request`, o cookie da sessão cai no navegador). SQL cru fica fora dos specs.
 - **Hidratação:** a web espera as ilhas Astro (`hydrated(page)`); o admin renderiza no servidor e não tem marcador, então o `reactHydrated(locator)` espera o React ligar o elemento que o teste vai clicar (um clique antes disso cai num botão sem handler).
 - **Chegada:** depois de um clique que troca de app, `await landedOn(page).toMatch(adminUsersPage(env))` (ou `webSignInPage(env)`, ou `.toBe(url)`), que lê a URL do próprio documento (`documentUrl`) por até 15 s, o tempo de um servidor de dev compilar a página na primeira request. Nunca `page.waitForURL` nem `toHaveURL`: hoje a web navega duas vezes depois de entrar ou criar conta, a segunda aborta a primeira (`net::ERR_ABORTED`), o `waitForURL` falha nisso, e o `page.url()` do Playwright já ficou na página deixada com o admin na tela (uma vez em umas 30 chegadas). Quando a #93 for corrigida (a web navegando uma vez só, com os dois `fixme` dela ligados e verdes), esta regra pode ser revista e o `toHaveURL` voltar.
