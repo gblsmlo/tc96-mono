@@ -75,5 +75,5 @@ O `createAuth` passa a receber três senders, funções simples que o app injeta
 ### Lacunas
 
 - G1: a página de aceite de convite no admin (o link do `sendInvitationEmail` de um provedor de verdade aponta para ela): follow-up da #71.
-- G2: até as partes B e C, o sign-up da web com o log mailer não leva à tela "confira seu e-mail": o `onSuccess` vai ao admin sem sessão, que devolve ao login (403 até abrir o link do log).
+- G2: até as partes B (#94, o `SignUpForm` chama `onVerificationRequired` em vez de `onSuccess`) e C (a web passa esse callback e mostra "confira seu e-mail"), o sign-up da web com o log mailer não para numa tela de verificação: o `onSuccess` vai ao admin sem sessão, que devolve ao login (403 até abrir o link do log). A jornada 1 do e2e afirma esse caminho provisório (chega ao `/sign-in` da web, abre o link, segue ao admin); a parte C troca essa asserção pela tela "confira seu e-mail".
 - G3: a lacuna L3b do AUTHZ-01 (`.specs/features/AUTHZ-01-access/spec.md`): um `admin` da organização A pode trocar, pelo `PATCH /users/:id`, o e-mail de quem é `owner` da organização B; com o reset de senha desta feature, isso vira tomada de conta. Pede a decisão do dono antes do merge desta parte A; esta feature não muda a rota.
