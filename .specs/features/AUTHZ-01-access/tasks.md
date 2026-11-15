@@ -44,6 +44,10 @@ Duas fases, fechadas cada uma com `bun run check` verde: a spec (PR 1) e o códi
   - Depends on: T7
   - Done when: um usuário de outra organização responde 404 em ler, alterar e remover e fica fora da lista e do total; o último dono responde 409; a sonda da revisão é um teste de regressão.
 
+- [ ] T7c [AC-6] Fechar os achados da re-revisão: a checagem da permissão nomeia a organização da sessão da macro (F1); só um dono tira ou altera um dono (F2); a trava de `removeMember` em ordem de `id` (F7); o teste do membro removido com o cookie antigo (F6); o scanner de comentários que respeita strings (F5) — `packages/auth/api/src/auth-plugin.ts`, `packages/core/users/src/repository.ts`, `apps/api/src/modules/users/index.ts`, `packages/auth/schemas/test/access-single-source.test.ts`, os testes
+  - Depends on: T7b
+  - Done when: o teste que troca a organização ativa no meio do pedido falha antes da correção e passa depois; um `admin` recebe 403 ao tirar ou alterar um `owner`.
+
 ### Fase 3 · As consequências
 
 - [ ] T8 [P] [AC-7] Mostrar o estado de 403 no admin em `/users` e `/users/$id`, pelo `reason`; tratar 403 e 404 no salvamento, com retorno visível sempre; não lançar da checagem de e-mail num 403 — `apps/admin/src/features/users/api/*.ts`, `components/no-permission.tsx`, `components/user-edit-form.tsx`, `src/routes/_authed/users.index.tsx`, `users.$id.tsx`, `apps/admin/test/users.test.ts`, `apps/admin/test/no-permission.test.tsx`, `apps/admin/README.md`
