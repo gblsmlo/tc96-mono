@@ -22,8 +22,9 @@ export const authPlugin = (auth: Auth) => {
     .all('/api/auth/*', ({ request }) => auth.handler(request), { parse: 'none', detail: { hide: true } })
     .macro({
       auth: {
-        // `transform` runs before validation, so a caller without a session gets the 401 and never learns which body,
-        // query or params the route would accept (a 422 would). A hook that answers skips the app's onAfterHandle, so
+        // `transform` runs after parsing and before validation, so a caller without a session gets the 401 and never
+        // learns which body, query or params the route would accept (a 422 would); a body that is not JSON still gets
+        // the 400 of the parse. A hook that answers skips the app's onAfterHandle, so
         // it sets the content type itself.
         async transform({ set, status, request }) {
           const session = await auth.api.getSession({ headers: request.headers })
