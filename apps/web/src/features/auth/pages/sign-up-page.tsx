@@ -2,7 +2,7 @@ import { redirectTo } from '@tc96/auth-actions'
 import { AuthFormsProvider, SignUpForm } from '@tc96/auth-forms'
 import { ToastProvider } from '@tc96/ui/toast'
 import { Page } from '../../../components/page'
-import { TextLink } from '../../../components/text-link'
+import { TextLink } from '../components/text-link'
 import { authClient } from '../lib/auth-client'
 import { authFormsUi } from '../lib/auth-forms-ui'
 

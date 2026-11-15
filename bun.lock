@@ -72,7 +72,6 @@
         "@tc96/ui": "workspace:*",
         "@tc96/utils": "workspace:*",
         "astro": "7.4.4",
-        "better-auth": "1.7.14",
         "class-variance-authority": "0.7.1",
         "lucide-react": "1.28.0",
         "react": "19.3.1",
