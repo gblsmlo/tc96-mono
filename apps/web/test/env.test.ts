@@ -44,7 +44,10 @@ describe('parseClientEnv', () => {
 })
 
 describe('env', () => {
-  test('is the env of the run, parsed once: the fixed values of .env.test under bun test', () => {
-    expect(env).toEqual({ PUBLIC_API_URL: 'http://api.test:3001', PUBLIC_ADMIN_URL: 'http://admin.test:4000' })
+  // The values come from .env.test unless the shell exports its own (the shell wins), so only their shape is asserted.
+  test('is the env of the run, parsed once: both variables, each an http(s) URL', () => {
+    expect(Object.keys(env).sort()).toEqual([...keys].sort())
+    expect(parseClientEnv(env)).toEqual(env)
+    for (const key of keys) expect(new URL(env[key]).protocol).toMatch(/^https?:$/)
   })
 })

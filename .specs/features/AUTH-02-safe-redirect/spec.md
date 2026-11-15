@@ -37,13 +37,14 @@ O admin manda o visitante sem sessão para `/sign-in?redirect=<URL absoluta do a
 - **Shape (Decidido):** `safeRedirect(value: string | null | undefined, appUrl: string): string`, exportada por `@tc96/auth-actions` e `@tc96/auth-actions/server`.
 - **Invariantes:**
   - aceita só um caminho que começa com `/` ou uma URL absoluta `http(s)://`;
-  - cai na home quando `value` é vazio, tem mais de 4096 caracteres, tem caractere de controle ou `\`, tem outro esquema (`javascript:`, `data:`, `blob:`) ou credenciais, ou quando alguma forma decodificada (até parar de mudar, no máximo 4 vezes) resolve em outra origem ou num `pathname` que começa com `//` ou tem `\`;
-  - nunca lança para um `value` qualquer; lança só se `appUrl` não for URL (o env já a valida).
+  - cai na home quando `value` é vazio, tem mais de 4096 caracteres, começa com `//` (mesmo `//<host do app>/x`), tem outro esquema (`javascript:`, `data:`, `blob:`) ou credenciais, resolve numa URL absoluta com mais de 4096 caracteres, ou quando ele ou alguma forma decodificada (até parar de mudar, no máximo 4 vezes) tem caractere de controle ou `\` (crus ou codificados, como `/%00`), começa com `//`, ou resolve em outra origem ou num `pathname` que começa com `//`;
+  - é idempotente: `safeRedirect(safeRedirect(x, a), a) === safeRedirect(x, a)`, porque o limite vale para a resposta (a web leva a resposta de uma página de auth para a outra no `?redirect=`);
+  - nunca lança para um `value` qualquer; lança `TypeError` se `appUrl` não for uma URL absoluta http(s) (o env já a valida).
 - **Fato:** a regra original está em `apps/admin/src/features/auth/api/get-session.ts:16-56` (`origin/main` @ f9810e7), com `URL.parse`; a versão compartilhada usa `new URL` num `try`, porque roda também no navegador, onde `URL.parse` falta em navegadores anteriores a 2024.
 
 ### Critérios de aceitação
 
-- AC-1: `safeRedirect` aceita `/users` e `<admin>/users` e recusa `//evil.example`, `https://evil.example`, `/\evil.example`, `javascript:alert(1)`, `/..//evil`, `/%2e%2e%2f%2fevil` e `/%252F%252Fevil`, caindo na home.
+- AC-1: `safeRedirect` aceita `/users` e `<admin>/users` e recusa `//evil.example`, `https://evil.example`, `/\evil.example`, `javascript:alert(1)`, `/..//evil`, `/%2e%2e%2f%2fevil`, `/%252F%252Fevil`, `//<host do admin>/x` e `/%00`, caindo na home; é idempotente nas entradas aceitas; e lança `TypeError` para um `appUrl` que não é http(s).
 - AC-2: as duas entradas exportam `safeRedirect`, com a mesma resposta nos dois bundles; `test/entries.test.ts` e o README listam o export.
 - AC-3: o `absoluteReturnTo` do admin delega a `safeRedirect` e os testes do admin passam sem mudança.
 - AC-4: a web segue o `?redirect=` só por `safeRedirect`, e o teste das páginas cobre um destino válido e `//evil.example`.

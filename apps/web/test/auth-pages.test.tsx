@@ -1,7 +1,10 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, type Mock, mock, spyOn, test } from 'bun:test'
 import * as authForms from '@tc96/auth-forms'
-import { render, screen } from '@testing-library/react'
+import { createAuthClient } from '@tc96/auth-hooks'
+import { act, render, screen, waitFor } from '@testing-library/react'
 import type { ComponentProps, ComponentType } from 'react'
+import { hydrateRoot, type Root } from 'react-dom/client'
+import { renderToString } from 'react-dom/server'
 import { env } from '../src/env'
 
 // The auth pages rendered with Testing Library, under the StrictMode of the @tc96/test-kit preload, with a fake session
@@ -14,7 +17,9 @@ const SIGNED_OUT: SignedInSession = { data: null, isPending: false }
 const SIGNED_IN: SignedInSession = { data: { user: { id: '1' }, session: { id: 's' } }, isPending: false }
 
 let session = PENDING
-const authClient = { useSession: mock(() => session) }
+// The fake session by default; the hydration tests swap in the `useSession` of a real Better Auth client.
+let useSessionOf: () => SignedInSession = () => session
+const authClient = { useSession: mock(() => useSessionOf()) }
 
 type FormProps = ComponentProps<typeof authForms.SignInForm> | ComponentProps<typeof authForms.SignUpForm>
 const formProps: FormProps[] = []
@@ -62,6 +67,7 @@ beforeEach(() => {
   assign = spyOn(window.location, 'assign').mockImplementation(() => {})
   formProps.length = 0
   session = PENDING
+  useSessionOf = () => session
 })
 
 afterEach(() => {
@@ -173,4 +179,79 @@ describe.each(pages)('$name', ({ Page, path, link, other }) => {
       expect(assign).toHaveBeenCalledWith(HOME)
     },
   )
+})
+
+// The build renders each page to HTML (no session, `client:load` on a static site) and the browser hydrates it. With
+// the `useSession` of a real Better Auth client, whose server snapshot is its initial state (`isPending: true`), the
+// HTML holds the status and no form, and the first render in the browser matches it: no hydration mismatch. The
+// session arrives only after hydration, through `customFetchImpl` in place of the api.
+describe.each(pages)('$name: the build HTML and its hydration', ({ Page, path }) => {
+  const SIGNED_IN_ANSWER = {
+    session: { id: 's', userId: '1', token: 't', expiresAt: '2099-01-01T00:00:00.000Z' },
+    user: { id: '1', email: 'ana@example.com', name: 'Ana', emailVerified: true },
+  }
+  let root: Root | undefined
+  let container: HTMLElement | undefined
+
+  afterEach(() => {
+    act(() => root?.unmount())
+    container?.remove()
+    root = undefined
+    container = undefined
+  })
+
+  test('the HTML depends on no URL: target and the carried ?redirect= are never in the first render', () => {
+    const client = createAuthClient({ baseURL: env.PUBLIC_API_URL })
+    useSessionOf = () => client.useSession()
+    visit(path)
+    const bare = renderToString(<Page />)
+    visit(withRedirect(path, USERS))
+    const asked = renderToString(<Page />)
+
+    expect(asked).toBe(bare)
+    expect(asked).not.toContain('users')
+  })
+
+  test('holds no form, hydrates without a mismatch, then sends the signed-in visitor to ?redirect=', async () => {
+    const answered: string[] = []
+    const client = createAuthClient({
+      baseURL: env.PUBLIC_API_URL,
+      fetchOptions: {
+        customFetchImpl: async (input, init) => {
+          answered.push(new Request(input, init).url)
+          return Response.json(SIGNED_IN_ANSWER)
+        },
+      },
+    })
+    useSessionOf = () => client.useSession()
+    visit(withRedirect(path, USERS))
+    const html = renderToString(<Page />)
+
+    expect(html).toContain(STATUS)
+    expect(html).not.toContain('<form')
+    expect(html).not.toContain('<input')
+
+    const errors = spyOn(console, 'error')
+    const recoverable = mock((_error: unknown) => {})
+    try {
+      const host = document.createElement('div')
+      host.innerHTML = html
+      document.body.append(host)
+      container = host
+      await act(async () => {
+        root = hydrateRoot(host, <Page />, { onRecoverableError: recoverable })
+      })
+
+      expect(recoverable).not.toHaveBeenCalled()
+      expect(errors).not.toHaveBeenCalled()
+    } finally {
+      errors.mockRestore()
+    }
+
+    await waitFor(() => expect(assign).toHaveBeenCalledWith(USERS))
+    expect(answered.some((url) => url.endsWith('/api/auth/get-session'))).toBe(true)
+    expect(assign).toHaveBeenCalledTimes(1)
+    expect(formProps).toHaveLength(0)
+    expect(container?.querySelector('form')).toBeNull()
+  })
 })

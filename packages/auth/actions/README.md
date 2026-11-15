@@ -49,12 +49,12 @@ const target = safeRedirect(new URLSearchParams(location.search).get('redirect')
 redirectTo(target)
 ```
 
-It answers `value` made absolute on `appUrl`'s origin, still encoded as it was asked, or the home of `appUrl` (its origin with `/`) when `value` could lead anywhere else. It takes a path that starts with `/` or an absolute `http:`/`https:` URL, and falls back to the home when `value`:
+It answers `value` made absolute on `appUrl`'s origin, still encoded as it was asked, or the home of `appUrl` (its origin with `/`) when `value` could lead anywhere else. `appUrl` must be an absolute `http:`/`https:` URL: anything else (`foo:bar`, whose origin is `"null"`) throws a `TypeError`. It takes a path that starts with a single `/` or an absolute `http:`/`https:` URL, and falls back to the home when `value`:
 
-- is `null`, `undefined` or empty, or longer than 4096 characters;
-- holds a control character or `\` (the URL parser drops a tab or newline and reads `\` as `/`, so `/\evil` and `/<tab>/evil` would become `//evil`);
+- is `null`, `undefined` or empty, or longer than 4096 characters, or resolves to an absolute URL longer than 4096 characters (the cap is on the answer, so an answer passed back in is accepted unchanged: `safeRedirect(safeRedirect(x, a), a) === safeRedirect(x, a)`, which the web relies on when it carries the target from one auth page to the other);
+- starts with `//`, even `//<the app's own host>/x`: a protocol-relative URL is never a path;
 - is neither a path nor an http(s) URL (`evil.example`, `javascript:alert(1)`, `data:`, `blob:http://<the app>/…`, whose origin is the app's), or carries credentials (`http://user@<the app>/`);
-- or any of its percent-decoded forms (decoded until it stops changing, at most 4 times) resolves to another origin, or to a pathname that starts with `//` or holds `\`: `//evil`, `https://evil`, `/..//evil` (normalised to `//evil`), `/%2e%2e%2f%2fevil`, `/%2F%2Fevil` and `/%252F%252Fevil` all come back home, so no reader that decodes the URL again can find another host.
+- or it, or any of its percent-decoded forms (decoded until it stops changing, at most 4 times), holds a control character or `\` (raw or encoded: `/%00`, `/%0a`, `/%5C`; the URL parser drops a tab or newline and reads `\` as `/`, so `/\evil` and `/<tab>/evil` would become `//evil`), starts with `//`, or resolves to another origin or to a pathname that starts with `//`: `//evil`, `https://evil`, `/..//evil` (normalised to `//evil`), `/%2e%2e%2f%2fevil`, `/%2F%2Fevil` and `/%252F%252Fevil` all come back home, so no reader that decodes the URL again can find another host. A query with an encoded control character (`?q=a%0Ab`) comes back home too: the rule does not tell the path from the query.
 
 ## Messages and toasts
 
