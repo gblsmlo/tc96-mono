@@ -3,8 +3,9 @@ import { join } from 'node:path'
 
 /**
  * The static invariant of ADR-0003: each entry of this package depends only on its own library.
- * `./validators` imports `zod` and `./env` imports `zod` (T49: the client env, isomorphic), and each imports its own files by a relative path
- * that never reaches another entry. No package of the family, nothing else.
+ * `./validators` imports `zod`, `./env` imports `zod` (T49: the client env, isomorphic) and `./access` imports `zod`
+ * (AUTHZ-01: the roles and the permission matrix), and each imports its own files by a relative path that never
+ * reaches another entry. No package of the family, nothing else.
  */
 
 // One fixture for every entry: each refuses what another one allows.
@@ -22,6 +23,24 @@ const fixture = [
 checkEntries({
   root: join(import.meta.dir, '..'),
   entries: {
+    './access': {
+      values: ['zod'],
+      // The roles, the statements and the grants (AUTHZ-01): a new export lands here on purpose. The types (`Role`,
+      // `Resource`, `Action`, `Permission`, `Statements`, `RoleGrants`) are pinned by tsc.
+      publicApi: ['CREATOR_ROLE', 'DEFAULT_ROLE', 'ROLES', 'ROLE_GRANTS', 'STATEMENTS', 'roleCan', 'roleSchema'],
+      bundled: ['zod'],
+      refuses: {
+        code: fixture,
+        offenders: [
+          'drizzle-orm/pg-core',
+          'drizzle-orm/pglite',
+          'type @tc96/auth-config',
+          '../validators',
+          './../validators',
+          'better-auth',
+        ],
+      },
+    },
     './env': {
       values: ['zod'],
       // The client env shape, moved here from `@tc96/auth-config` (T49): a new export lands here on purpose.

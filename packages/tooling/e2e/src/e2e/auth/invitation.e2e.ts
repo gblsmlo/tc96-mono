@@ -1,3 +1,4 @@
+import { roleSchema } from '@tc96/auth-schemas/access'
 import { type Account, expect, newAccount, test } from '../../fixtures'
 
 // Journey 7 (#80): an organization invites an email; the recipient can neither list nor accept it before verifying
@@ -5,6 +6,9 @@ import { type Account, expect, newAccount, test } from '../../fixtures'
 // no sender is injected, so nobody can verify an email and no invitation can be accepted. Once #71 lands, drop the
 // `fixme`, read the verification link from the dev sender's log (how #71 exposes it to the runner decides the
 // helper), and keep the steps below.
+// The role the invitation offers, from the access contract (AUTHZ-01): no role is written in a spec.
+const invitedRole = roleSchema.enum.admin
+
 let owner: Account
 let recipient: Account
 
@@ -14,8 +18,7 @@ test.beforeEach(() => {
 })
 
 test.afterEach(async ({ cleanupUser }) => {
-  // The organization goes with its owner's membership; a leftover organization row is harmless (the database is
-  // recreated on every run), but #71 may add a fixture for it.
+  // `cleanupUser` also removes the organizations `createOrganization` made that are left without a member.
   await cleanupUser(owner.email)
   await cleanupUser(recipient.email)
 })
@@ -25,7 +28,7 @@ test.fixme(
   {
     tag: '@auth',
   },
-  async ({ playwright, env, signUpThroughApi }) => {
+  async ({ playwright, env, signUpThroughApi, createOrganization }) => {
     // An empty `storageState`: a request context inherits the project's, the saved session's, otherwise.
     const options = {
       baseURL: env.apiUrl,
@@ -36,13 +39,10 @@ test.fixme(
     const recipientApi = await playwright.request.newContext(options)
     try {
       await signUpThroughApi(owner, ownerApi)
-      const slug = `e2e-${crypto.randomUUID().slice(0, 8)}`
-      const created = await ownerApi.post('/api/auth/organization/create', { data: { name: `Org ${slug}`, slug } })
-      expect(created.status()).toBe(200)
-      const { id: organizationId } = (await created.json()) as { id: string }
+      const { id: organizationId } = await createOrganization(ownerApi)
 
       const invited = await ownerApi.post('/api/auth/organization/invite-member', {
-        data: { email: recipient.email, role: 'admin', organizationId },
+        data: { email: recipient.email, role: invitedRole, organizationId },
       })
       expect(invited.status()).toBe(200)
       const { id: invitationId } = (await invited.json()) as { id: string }
@@ -61,7 +61,7 @@ test.fixme(
       const member = await recipientApi.get('/api/auth/organization/get-active-member', {
         params: { organizationId },
       })
-      expect(await member.json()).toMatchObject({ role: 'admin' })
+      expect(await member.json()).toMatchObject({ role: invitedRole })
     } finally {
       await ownerApi.dispose()
       await recipientApi.dispose()

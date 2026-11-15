@@ -9,23 +9,48 @@ export const createTestAuth = (db: Database) =>
 /** The account `signedInCookie` signs up, unless a test passes its own. */
 export const operator = { name: 'Grace Hopper', email: 'grace@example.com', password: 'correct horse battery' }
 
-/**
- * Signs up through `POST /api/auth/sign-up/email` of `app` and returns the `cookie` header a browser would send back:
- * the `name=value` pair of every `set-cookie` of the answer. Throws when the sign-up fails, so a test never runs
- * without the session it asked for.
- */
-export const signedInCookie = async (
-  app: { handle: (request: Request) => Response | Promise<Response> },
-  account: { name: string; email: string; password: string } = operator,
-) => {
-  const res = await app.handle(
-    new Request('http://localhost/api/auth/sign-up/email', {
+type Handles = { handle: (request: Request) => Response | Promise<Response> }
+
+const post = (app: Handles, path: string, body: unknown, cookie?: string) =>
+  app.handle(
+    new Request(`http://localhost${path}`, {
       method: 'POST',
-      headers: { 'content-type': 'application/json', origin: 'http://localhost:3000' },
-      body: JSON.stringify(account),
+      headers: { 'content-type': 'application/json', origin: 'http://localhost:3000', ...(cookie && { cookie }) },
+      body: JSON.stringify(body),
     }),
   )
+
+// The `name=value` pair of every `set-cookie` of a 200, as a browser would send them back; throws otherwise, so a
+// test never runs without the session it asked for.
+const cookieOf = (res: Response, step: string) => {
   const cookies = res.headers.getSetCookie()
-  if (res.status !== 200 || cookies.length === 0) throw new Error(`setup: sign-up answered ${res.status}`)
+  if (res.status !== 200 || cookies.length === 0) throw new Error(`setup: ${step} answered ${res.status}`)
   return cookies.map((cookie) => cookie.split(';')[0]).join('; ')
+}
+
+/**
+ * Signs up through `POST /api/auth/sign-up/email` of `app` and returns the `cookie` header a browser would send back.
+ * The new user belongs to no organization: create one (`createOrganization`) or be added to one before calling a
+ * route that asks for a permission.
+ */
+export const signedInCookie = async (
+  app: Handles,
+  account: { name: string; email: string; password: string } = operator,
+) => cookieOf(await post(app, '/api/auth/sign-up/email', account), 'sign-up')
+
+/**
+ * Signs in through `POST /api/auth/sign-in/email` of `app`: a new session, which activates the user's oldest
+ * organization (`createAuth`), so a user added to one after signing up gets it here.
+ */
+export const signInCookie = async (app: Handles, { email, password }: { email: string; password: string }) =>
+  cookieOf(await post(app, '/api/auth/sign-in/email', { email, password }), 'sign-in')
+
+/**
+ * Creates an organization through `POST /api/auth/organization/create` of `app`, as the signed-in `cookie`: its user
+ * becomes the owner, and the organization the active one of that session. Returns the organization's id.
+ */
+export const createOrganization = async (app: Handles, cookie: string, slug: string) => {
+  const res = await post(app, '/api/auth/organization/create', { name: slug, slug }, cookie)
+  if (res.status !== 200) throw new Error(`setup: organization/create answered ${res.status}`)
+  return String(((await res.json()) as { id: string | number }).id)
 }

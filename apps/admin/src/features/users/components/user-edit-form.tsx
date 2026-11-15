@@ -11,6 +11,7 @@ import { Field, FieldDescription, FieldError, FieldLabel } from '@tc96/ui/field'
 import { Input } from '@tc96/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@tc96/ui/select'
 import { checkEmailAvailableFn } from '../api/check-email-available'
+import { isForbidden } from '../api/forbidden'
 import { updateUserFn } from '../api/update-user'
 
 type UserFormValues = {
@@ -26,6 +27,14 @@ type UserFormValues = {
 const nameFormat = z.string().trim().min(2).max(120)
 const emailFormat = z.string().trim().toLowerCase().pipe(z.email())
 const zipFormat = /^\d{4,10}$/
+
+/** The pt-BR message of an expected refusal of `updateUserFn`, or `undefined` when it saved the user. */
+function refusalMessage(result: Awaited<ReturnType<typeof updateUserFn>>): string | undefined {
+  if (result === 'email-taken') return 'Este email já está em uso por outro usuário.'
+  if (result === 'not-found') return 'Este usuário não faz mais parte da sua organização.'
+  if (isForbidden(result)) return 'Você não tem permissão para alterar usuários desta organização.'
+  return undefined
+}
 
 function emptyAddress() {
   return { label: '', street: '', city: '', zip: '' }
@@ -47,12 +56,15 @@ export function UserEditForm({ user }: { user: User }) {
     defaultValues,
     onSubmit: async ({ value }) => {
       setSubmitState({ status: 'idle' })
-      const result = await updateUserFn({ data: { id: user.id, name: value.name, email: value.email } })
-      if (result === 'email-taken') {
-        setSubmitState({ status: 'error', message: 'Este email já está em uso por outro usuário.' })
-        return
+      // Every outcome shows something: the expected refusals by their message, any other failure (the api down, the
+      // network) by a generic one, so the button never just stops.
+      try {
+        const result = await updateUserFn({ data: { id: user.id, name: value.name, email: value.email } })
+        const refusal = refusalMessage(result)
+        setSubmitState(refusal ? { status: 'error', message: refusal } : { status: 'success' })
+      } catch {
+        setSubmitState({ status: 'error', message: 'Não foi possível salvar o usuário. Tente de novo.' })
       }
-      setSubmitState({ status: 'success' })
     },
   })
 
@@ -104,8 +116,13 @@ export function UserEditForm({ user }: { user: User }) {
             onChangeAsyncDebounceMs: 500,
             onChangeAsync: async ({ value }) => {
               if (!emailFormat.safeParse(value).success) return undefined
-              const available = await checkEmailAvailableFn({ data: { email: value, excludeId: user.id } })
-              return available ? undefined : 'Este email já está em uso.'
+              // A hint only: when the check itself fails, the field stays valid and the save's 409 decides.
+              try {
+                const available = await checkEmailAvailableFn({ data: { email: value, excludeId: user.id } })
+                return available ? undefined : 'Este email já está em uso.'
+              } catch {
+                return undefined
+              }
             },
           }}
         >

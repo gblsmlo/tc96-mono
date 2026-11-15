@@ -14,10 +14,13 @@ test.use({ storageState: { cookies: [], origins: [] } })
 
 let account: Account
 
-test.beforeEach(async ({ signUpThroughApi }) => {
+test.beforeEach(async ({ request, signUpThroughApi, createOrganization }) => {
   account = newAccount()
   // The test's own `request`, not the page's: the browser starts without a session.
   await signUpThroughApi(account)
+  // AUTHZ-01: a user with no organization gets the admin's "Sem permissão" page. The account owns one, which the
+  // sign-in below activates, so the admin lists the users.
+  await createOrganization(request)
 })
 
 test.afterEach(async ({ cleanupUser }) => {

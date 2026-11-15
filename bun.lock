@@ -44,6 +44,7 @@
         "@elysiajs/cors": "^1.4.2",
         "@tc96/auth-api": "workspace:*",
         "@tc96/auth-config": "workspace:*",
+        "@tc96/auth-schemas": "workspace:*",
         "@tc96/database": "workspace:*",
         "@tc96/env": "workspace:*",
         "@tc96/observability": "workspace:*",
@@ -120,6 +121,7 @@
       "devDependencies": {
         "@electric-sql/pglite": "catalog:",
         "@elysia/eden": "catalog:",
+        "@tc96/auth-schemas": "workspace:*",
         "@tc96/config": "workspace:*",
         "@tc96/database": "workspace:*",
         "@tc96/package-checks": "workspace:*",
@@ -132,6 +134,7 @@
       "name": "@tc96/auth-config",
       "version": "0.0.0",
       "dependencies": {
+        "@tc96/auth-schemas": "workspace:*",
         "better-auth": "catalog:",
         "drizzle-orm": "catalog:",
         "zod": "catalog:",
@@ -296,6 +299,7 @@
       "version": "0.0.0",
       "dependencies": {
         "@playwright/test": "1.65.1",
+        "@tc96/auth-schemas": "workspace:*",
         "@tc96/database": "workspace:*",
         "@tc96/env": "workspace:*",
         "drizzle-orm": "catalog:",

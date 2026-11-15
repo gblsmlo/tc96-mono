@@ -15,6 +15,7 @@
   },
   "dependencies": {
     "@playwright/test": "1.65.1",
+    "@tc96/auth-schemas": "workspace:*",
     "@tc96/database": "workspace:*",
     "@tc96/env": "workspace:*",
     "drizzle-orm": "catalog:",
