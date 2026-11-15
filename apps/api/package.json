@@ -8,7 +8,13 @@
   },
   "tc96": {
     "family": null,
-    "kind": "app"
+    "kind": "app",
+    "forbidden": [
+      "@tc96/auth-actions",
+      "@tc96/auth-forms",
+      "@tc96/auth-hooks",
+      "@tc96/ui"
+    ]
   },
   "scripts": {
     "dev": "bun --watch src/index.ts",

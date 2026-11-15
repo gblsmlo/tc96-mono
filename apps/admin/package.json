@@ -5,7 +5,12 @@
   "type": "module",
   "tc96": {
     "family": null,
-    "kind": "app"
+    "kind": "app",
+    "forbidden": [
+      "@tc96/auth-api",
+      "@tc96/auth-config",
+      "@tc96/database"
+    ]
   },
   "scripts": {
     "dev": "bun --bun vite dev --port 4000",

@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { resolve } from 'node:path'
-import { boundaryViolations, MATRIX, repositoryViolations } from '../src'
+import { astroFrontmatterOf, boundaryViolations, MATRIX, readRepository, repositoryViolations } from '../src'
 import { fixturePackage, fixtureRepository, type FixturePatch } from './fixture-repository'
 
 const ROOT = resolve(import.meta.dir, '../../../..')
@@ -12,7 +12,7 @@ const withDependencies = (dir: string, field: string, extra: Record<string, stri
 })
 
 describe('the real repository', () => {
-  test('holds every rule: B1 to B14, the listed workspaces, no duplicated test file, no DOM where nothing renders', () => {
+  test('holds every rule: B1 to B15, the listed workspaces, no duplicated test file, no DOM where nothing renders', () => {
     expect(repositoryViolations(ROOT)).toEqual([])
   })
 })
@@ -363,15 +363,26 @@ describe('B9, B11 and B14', () => {
     ])
   })
 
-  test('B11: a tc96.forbidden package, subpath included', () => {
+  test('B11: a tc96.forbidden package, declared or imported, subpath included', () => {
     expect(
       violationsOf({
         packages: withDependencies('packages/auth/client', 'dependencies', { '@fx/ui': 'workspace:*' }),
         files: { 'packages/auth/client/src/button.ts': [`import { Button } from '@fx/ui/button'`] },
       }),
     ).toEqual([
+      'packages/auth/client/package.json: @fx/ui in dependencies (@fx/auth-client never declares it, tc96.forbidden B11)',
       'packages/auth/client/src/button.ts: @fx/ui/button (@fx/auth-client never imports @fx/ui, tc96.forbidden B11)',
       'packages/auth/client/src/button.ts: @fx/ui/button (B2: client never imports ui)',
+    ])
+  })
+
+  test('B11 on the manifest alone: a forbidden name in devDependencies, imported by nothing', () => {
+    expect(
+      violationsOf({
+        packages: withDependencies('packages/auth/client', 'devDependencies', { '@fx/ui': 'workspace:*' }),
+      }),
+    ).toEqual([
+      'packages/auth/client/package.json: @fx/ui in devDependencies (@fx/auth-client never declares it, tc96.forbidden B11)',
     ])
   })
 
@@ -390,10 +401,123 @@ describe('B9, B11 and B14', () => {
   })
 })
 
+// The apps' fences (issue #77): the real manifests, with one app declaring and importing what its tc96.forbidden lists.
+describe('B11 fences the apps of the real repository', () => {
+  const declaringAndImporting = (dir: string, name: string) => {
+    const repository = readRepository(ROOT)
+    return boundaryViolations({
+      ...repository,
+      workspaces: repository.workspaces.map((workspace) =>
+        workspace.dir === dir
+          ? { ...workspace, dependencies: { ...workspace.dependencies, [name]: 'workspace:*' } }
+          : workspace,
+      ),
+      files: { ...repository.files, [`${dir}/src/fenced.ts`]: `import { fenced } from '${name}'` },
+    })
+  }
+
+  test('the web never takes the server side of auth: @tc96/auth-config', () => {
+    expect(declaringAndImporting('apps/web', '@tc96/auth-config')).toEqual([
+      'apps/web/package.json: @tc96/auth-config in dependencies (@tc96/web never declares it, tc96.forbidden B11)',
+      'apps/web/src/fenced.ts: @tc96/auth-config (@tc96/web never imports @tc96/auth-config, tc96.forbidden B11)',
+    ])
+  })
+
+  test('the admin never opens the database: @tc96/database', () => {
+    expect(declaringAndImporting('apps/admin', '@tc96/database')).toEqual([
+      'apps/admin/package.json: @tc96/database in dependencies (@tc96/admin never declares it, tc96.forbidden B11)',
+      'apps/admin/src/fenced.ts: @tc96/database (@tc96/admin never imports @tc96/database, tc96.forbidden B11)',
+    ])
+  })
+
+  test('the api never renders the auth UI: @tc96/auth-forms', () => {
+    expect(declaringAndImporting('apps/api', '@tc96/auth-forms')).toEqual([
+      'apps/api/package.json: @tc96/auth-forms in dependencies (@tc96/api never declares it, tc96.forbidden B11)',
+      'apps/api/src/fenced.ts: @tc96/auth-forms (@tc96/api never imports @tc96/auth-forms, tc96.forbidden B11)',
+    ])
+  })
+})
+
+describe('B15 the feature boundaries inside an app', () => {
+  test('src/components/** never imports src/features/**', () => {
+    expect(
+      violationsOf({
+        files: {
+          'apps/web/src/components/header.ts': [
+            `import { client } from '../features/auth'`,
+            `import { Button } from '@fx/ui/button'`,
+          ],
+        },
+      }),
+    ).toEqual([
+      'apps/web/src/components/header.ts: ../features/auth (src/components/** never imports src/features/**, B15)',
+    ])
+  })
+
+  test("a feature, a route or a page never reaches into another feature's files", () => {
+    expect(
+      violationsOf({
+        files: {
+          'apps/web/src/features/billing/index.ts': [`import { client } from '../auth/lib/client'`],
+          'apps/admin/src/routes/users.tsx': [`import { UsersList } from '../features/users/components/users-list'`],
+          'apps/web/src/pages/sign-in.astro': [`---`, `import { client } from '../features/auth/lib/client'`, `---`],
+        },
+      }),
+    ).toEqual([
+      'apps/admin/src/routes/users.tsx: ../features/users/components/users-list (a feature is imported only through its index.ts: src/features/users, B15)',
+      'apps/web/src/features/billing/index.ts: ../auth/lib/client (a feature is imported only through its index.ts: src/features/auth, B15)',
+      'apps/web/src/pages/sign-in.astro: ../features/auth/lib/client (a feature is imported only through its index.ts: src/features/auth, B15)',
+    ])
+  })
+
+  test('through the index.ts of a feature, inside one feature, and from test/**, an import holds', () => {
+    expect(fixtureRepository().files['apps/web/src/features/billing/index.ts']).toContain(`from '../auth'`)
+    expect(fixtureRepository().files['apps/web/test/client.test.ts']).toContain(`'../src/features/auth/lib/client'`)
+    expect(
+      violationsOf({
+        files: {
+          'apps/web/src/features/billing/index.ts': [
+            `import { client } from '../auth/index'`,
+            `import { signIn } from '../auth/index.ts'`,
+            `import { billing } from './lib/billing'`,
+          ],
+          'apps/admin/src/routes/users.tsx': [`import { UsersList } from '../features/users/'`],
+        },
+      }),
+    ).toEqual([])
+  })
+
+  test('the rule reads only the apps: a package keeps its own folders', () => {
+    expect(
+      violationsOf({
+        files: { 'packages/ui/src/components/form.tsx': [`import { field } from '../features/forms/lib/field'`] },
+      }),
+    ).toEqual([])
+  })
+})
+
 describe('the runner reads the source text of src/** and test/** only', () => {
   test('a virtual module of a framework is no package to declare', () => {
     expect(
       violationsOf({ files: { 'apps/web/src/content.ts': [`import { getCollection } from 'astro:content'`] } }),
     ).toEqual([])
+  })
+
+  test('an .astro file is read by its frontmatter: its imports answer to the rules, its template does not', () => {
+    expect(
+      violationsOf({
+        files: {
+          'apps/web/src/pages/db.astro': [
+            `---`,
+            `import { db } from '@fx/db'`,
+            `---`,
+            ``,
+            `<p>import { users } from '@fx/users'</p>`,
+          ],
+          'apps/web/src/pages/plain.astro': [`<p>import { z } from 'zod'</p>`],
+        },
+      }),
+    ).toEqual(['apps/web/src/pages/db.astro: @fx/db (not declared in dependencies or peerDependencies of @fx/web, B3)'])
+    expect(astroFrontmatterOf(['---', `import a from 'a'`, '---', '<p />'].join('\n'))).toBe(`import a from 'a'`)
   })
 })

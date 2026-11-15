@@ -3,8 +3,9 @@ import type { Repository } from '../src'
 
 /**
  * A repository in the template's shape that holds every rule, so a test that adds one offending line or field proves
- * that line alone is refused: three apps, a domain, two infra, the auth family (contract, sdk, client), two ui, a kit
- * and a runner. Every name is `@fx/*`, so the fixtures quoted in the tests never name a real workspace.
+ * that line alone is refused: three apps (the web with two features and an `.astro` page), a domain, two infra, the
+ * auth family (contract, sdk, client), two ui, a kit and a runner. Every name is `@fx/*`, so the fixtures quoted in the
+ * tests never name a real workspace.
  */
 
 type PackageJson = Record<string, unknown>
@@ -99,6 +100,25 @@ const FILES: Record<string, string[]> = {
   ],
   'apps/admin/test/client.test.ts': [`import { kit } from '@fx/kit'`],
   'apps/web/src/page.ts': [`import { signIn } from '@fx/auth-client'`, `import { Button } from '@fx/ui/button'`],
+  // The feature layout of an app (B15): a feature reached through its index.ts, deep imports only inside it.
+  'apps/web/src/components/header.ts': [`import { Button } from '@fx/ui/button'`, `export const Header = Button`],
+  'apps/web/src/features/auth/index.ts': [`export * from './lib/client'`],
+  'apps/web/src/features/auth/lib/client.ts': [
+    `import { signIn } from '@fx/auth-client'`,
+    `import { Header } from '../../../components/header'`,
+    `export const client = [signIn, Header]`,
+  ],
+  'apps/web/src/features/billing/index.ts': [`import { client } from '../auth'`, `export const billing = client`],
+  // An .astro file is read by its frontmatter: the import quoted in its template is text.
+  'apps/web/src/pages/sign-in.astro': [
+    `---`,
+    `import { client } from '../features/auth'`,
+    `import { getCollection } from 'astro:content'`,
+    `---`,
+    ``,
+    `<p>import { z } from 'zod'</p>`,
+  ],
+  'apps/web/test/client.test.ts': [`import { client } from '../src/features/auth/lib/client'`],
   'packages/core/users/src/index.ts': [`import { db } from '@fx/db'`, `export const users = db`],
   'packages/infra/db/src/index.ts': [`import { env } from '@fx/env'`, `export const db = env`],
   'packages/infra/env/src/index.ts': [`export const env = 1`],

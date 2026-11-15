@@ -24,12 +24,25 @@ describe('the tc96 manifests of the repository', () => {
   })
 
   // The table of item 1 and item 4 of .specs/features/TPL-01-template/spec.md: `schemas` is a contract with its
-  // `./env` entry (T49) and no `./tables` (phase 2), and actions has its browser entry and its ./server entry.
+  // `./env` entry (T49) and no `./tables` (phase 2), and actions has its browser entry and its ./server entry. The
+  // apps fence the other side of auth with `forbidden` (issue #77).
   test('each workspace declares the family, kind and platforms of the TPL-01 table (item 4, decision 2)', () => {
     expect(Object.fromEntries(workspaces.map(({ dir, tc96 }) => [dir, tc96]))).toEqual({
-      'apps/admin': { family: null, kind: 'app' },
-      'apps/api': { family: null, kind: 'app' },
-      'apps/web': { family: null, kind: 'app' },
+      'apps/admin': {
+        family: null,
+        kind: 'app',
+        forbidden: ['@tc96/auth-api', '@tc96/auth-config', '@tc96/database'],
+      },
+      'apps/api': {
+        family: null,
+        kind: 'app',
+        forbidden: ['@tc96/auth-actions', '@tc96/auth-forms', '@tc96/auth-hooks', '@tc96/ui'],
+      },
+      'apps/web': {
+        family: null,
+        kind: 'app',
+        forbidden: ['@tc96/auth-api', '@tc96/auth-config', '@tc96/database', '@tc96/observability'],
+      },
       'packages/auth/actions': { family: 'auth', kind: 'client', platform: { '.': 'browser', './server': 'server' } },
       'packages/auth/api': { family: 'auth', kind: 'sdk', platform: { '.': 'server' } },
       'packages/auth/config': { family: 'auth', kind: 'sdk', platform: { '.': 'server' } },

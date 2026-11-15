@@ -21,13 +21,14 @@ import type { Repository } from './repository'
  * The dependency rules of the template (`.specs/TEMPLATE.md` section 5, item 5 of TPL-01), read from the `tc96`
  * manifests: B1 the manifest, B2 the matrix, B3 every import declared, B4 an acyclic declared graph, B5 sdk and client
  * never import each other, B6 no import across two families, B7 kits and runners off the runtime graph, B8 nobody
- * imports a runner, B9 the platform of each entry, B11 `tc96.forbidden`. Each violation reads
- * `<file or package.json>: <specifier or what is wrong> (<rule>)`.
+ * imports a runner, B9 the platform of each entry, B11 `tc96.forbidden` (imported or declared), B15 the feature
+ * boundaries inside an app. Each violation reads `<file or package.json>: <specifier or what is wrong> (<rule>)`.
  *
  * `src/**` and `test/**` answer to the same import rules, with two allowances for tests: a kit (declared in
  * `devDependencies`), and an sdk's runtime import of infra (a test is where the tables are injected). A test is read
  * without its string and template literals (`codeImportsOf`), because the entries tests quote forbidden imports as
- * fixtures; `src/**` is read as text, strings included. A relative import never leaves its workspace.
+ * fixtures; `src/**` is read as text, strings included. A relative import never leaves its workspace. An `.astro` file
+ * is read by its frontmatter, the script between its two `---` fences.
  *
  * The three rules of the former root `vite.config.ts` lint block are B2 here: nobody imports an `app` (MONO-02, but
  * an app may `import type` another, as the admin takes `type App` from the api); `infra` never imports a `domain`; and
@@ -63,6 +64,32 @@ const isDeclaredValue = (workspace: Workspace, name: string) =>
 const VIRTUAL_PREFIXES = ['astro:']
 const isVirtualModule = (specifier: string) => VIRTUAL_PREFIXES.some((prefix) => specifier.startsWith(prefix))
 
+/** The frontmatter of an `.astro` file, the script between its two `---` fences: the rest is template, not imports. */
+export const astroFrontmatterOf = (code: string): string => /^\s*---\r?\n([\s\S]*?)\r?\n---/.exec(code)?.[1] ?? ''
+
+/** The text whose imports count: the whole file, or the frontmatter of an `.astro` one. */
+const scriptOf = (file: string, code: string) => (file.endsWith('.astro') ? astroFrontmatterOf(code) : code)
+
+const FEATURES = 'src/features/'
+const featureOf = (path: string) => (path.startsWith(FEATURES) ? path.slice(FEATURES.length).split('/')[0] : undefined)
+
+/**
+ * B15 (REACT-ARCH-05 and -06), for a path relative to an app's folder importing another: `src/components/**` never
+ * imports `src/features/**`, and from outside a feature, `src/features/<name>` is reached only through its `index.ts`.
+ * `undefined` when the import holds.
+ */
+export const featureBoundaryViolation = (from: string, to: string): string | undefined => {
+  if (from.startsWith('src/components/') && (to === 'src/features' || to.startsWith(FEATURES))) {
+    return 'src/components/** never imports src/features/**, B15'
+  }
+  const feature = featureOf(to)
+  if (!feature || feature === featureOf(from)) return undefined
+  const inside = to.slice(`${FEATURES}${feature}`.length).replace(/^\//, '')
+  return /^(?:index(?:\.[cm]?[jt]sx?)?)?$/.test(inside)
+    ? undefined
+    : `a feature is imported only through its index.ts: ${FEATURES}${feature}, B15`
+}
+
 /** The members whose manifest is valid: the rules below read only those (B1 reports the rest). */
 export const membersOf = (repository: Repository): Member[] =>
   repository.workspaces
@@ -89,7 +116,7 @@ const importViolations = (
   const violations: string[] = []
   const at = (specifier: string, rule: string) => violations.push(`${file}: ${specifier} (${rule})`)
   const tooling = TOOLING.includes(from.kind)
-  const code = repository.files[file] ?? ''
+  const code = scriptOf(file, repository.files[file] ?? '')
   const test = area === 'test'
 
   for (const { specifier, typeOnly } of test ? codeImportsOf(code) : importsOf(code)) {
@@ -100,6 +127,11 @@ const importViolations = (
       const target = specifier.startsWith('/') ? specifier : posix.join(posix.dirname(file), specifier)
       if (!target.startsWith(`${source.dir}/`)) {
         at(specifier, `relative import leaves the workspace ${source.dir}: import the package by its name, B2`)
+      } else if (from.kind === 'app' && !test) {
+        // test/** may reach a feature's private module on purpose, to test it alone.
+        const inside = (path: string) => path.slice(source.dir.length + 1).replace(/\/$/, '')
+        const feature = featureBoundaryViolation(inside(file), inside(target))
+        if (feature !== undefined) at(specifier, feature)
       }
       continue
     }
@@ -186,11 +218,19 @@ const platformViolations = (repository: Repository, { workspace, manifest }: Mem
 const RUNTIME_FIELDS = ['dependencies', 'peerDependencies', 'optionalDependencies'] as const
 const ALL_FIELDS = [...RUNTIME_FIELDS, 'devDependencies'] as const
 
-/** B7 and B8 on the manifests: no kit in the runtime graph of a workspace that is not tooling, no runner anywhere. */
+/**
+ * B7, B8 and B11 on the manifests: no kit in the runtime graph of a workspace that is not tooling, no runner anywhere,
+ * and no `tc96.forbidden` name in any dependency field.
+ */
 const declarationViolations = (byName: Map<string, Member>, { workspace, manifest }: Member): string[] => {
   const violations: string[] = []
   for (const field of ALL_FIELDS) {
     for (const name of Object.keys(workspace[field])) {
+      if (manifest.forbidden?.includes(name)) {
+        violations.push(
+          `${workspace.manifestPath}: ${name} in ${field} (${workspace.name} never declares it, tc96.forbidden B11)`,
+        )
+      }
       const target = byName.get(name)
       if (target === undefined || name === workspace.name) continue
       if (target.manifest.kind === 'runner') {
@@ -250,7 +290,7 @@ const unusedDependencyViolations = (repository: Repository, { workspace }: Membe
   const used = new Set(
     Object.entries(repository.files)
       .filter(([file]) => file.startsWith(`${workspace.dir}/src/`))
-      .flatMap(([, code]) => importsOf(code).map(({ specifier }) => packageOf(specifier))),
+      .flatMap(([file, code]) => importsOf(scriptOf(file, code)).map(({ specifier }) => packageOf(specifier))),
   )
   return Object.keys(workspace.dependencies)
     .filter((name) => !used.has(name))
@@ -258,7 +298,7 @@ const unusedDependencyViolations = (repository: Repository, { workspace }: Membe
     .map((name) => `${workspace.manifestPath}: ${name} in dependencies, imported by no src/** file (B14)`)
 }
 
-/** Every violation of B1 to B11 and B14 in a repository; `[]` when it holds. */
+/** Every violation of B1 to B11, B14 and B15 in a repository; `[]` when it holds. */
 export const boundaryViolations = (repository: Repository): string[] => {
   const manifest = repository.workspaces.flatMap(manifestProblems)
   const members = membersOf(repository)

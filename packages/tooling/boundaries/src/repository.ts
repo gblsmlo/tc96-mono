@@ -15,11 +15,11 @@ export type Repository = {
   files: Record<string, string>
 }
 
-// The build and framework outputs, and the generated route tree of the admin; `.astro` files are not read (a known
-// limit: an import only an `.astro` page makes is not seen).
+// The build and framework outputs (the `.astro` folder among them), and the generated route tree of the admin. An
+// `.astro` file is read whole; the rules read only its frontmatter.
 const SKIPPED = new Set(['dist', 'node_modules', '.test-output', 'drizzle', '.astro', '.output', '.tanstack'])
 const GENERATED = new Set(['routeTree.gen.ts'])
-const SOURCE = '{src,test}/**/*.{ts,tsx,mts,cts,js,mjs}'
+const SOURCE = '{src,test}/**/*.{ts,tsx,mts,cts,js,mjs,astro}'
 
 /** The `src/**` and `test/**` files of a workspace, skipping the outputs, `drizzle` and the generated route tree. */
 export const sourceFilesOf = (root: string, workspace: Workspace) =>
