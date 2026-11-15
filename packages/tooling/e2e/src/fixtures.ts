@@ -1,7 +1,7 @@
 import { type APIRequestContext, test as base, expect, type Locator, type Page } from '@playwright/test'
 import type { Database } from '@tc96/database'
-import { users } from '@tc96/database/schemas'
-import { eq } from 'drizzle-orm'
+import { members, organizations, users } from '@tc96/database/schemas'
+import { and, eq, like, notExists } from 'drizzle-orm'
 import { openE2eDatabase } from './e2e-database'
 import { readE2eEnv, type E2eEnv } from './env'
 
@@ -87,15 +87,29 @@ const fromWeb = (env: E2eEnv) => ({ origin: env.webUrl })
 
 type StoredUser = { id: number; email: string }
 
+/** The slug prefix of every organization `createOrganization` makes, so `cleanupUser` finds the orphans. */
+const E2E_SLUG = 'e2e-'
+
 type TestFixtures = {
   /**
    * Creates `account` through the api's sign-up (no UI to wait for) and checks it landed in the e2e database. Better
    * Auth signs the new account in, so the session cookie lands in `request` (the test's own `request` by default;
-   * pass `page.request` to sign the page's browser context in).
+   * pass `page.request` to sign the page's browser context in). The new user belongs to no organization: the users
+   * routes answer it 403 until `createOrganization` (AUTHZ-01).
    */
   signUpThroughApi: (account: Account, request?: APIRequestContext) => Promise<void>
-  /** Deletes the user with that email, if any (sessions, accounts and memberships go with it, by cascade). */
+  /**
+   * Deletes the user with that email, if any (sessions, accounts and memberships go with it, by cascade), and every
+   * organization `createOrganization` made that has no member left.
+   */
   cleanupUser: (email: string) => Promise<void>
+  /**
+   * Creates an organization through the api, as the user signed in on `request` (the `request` fixture after a
+   * sign-up, or `page.request` after a sign-in through the web): the user becomes its owner, and the organization the
+   * active one of that session; a later sign-in activates it too (AUTHZ-01). The users routes, and the admin's users
+   * screens, answer 403 to a user with no organization.
+   */
+  createOrganization: (request: APIRequestContext) => Promise<{ id: string; slug: string }>
   /**
    * The user with that email in the e2e database, or `undefined`: proves a write through the api landed here, so an
    * api reused on another database fails the spec instead of passing on the wrong one.
@@ -127,6 +141,26 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
   cleanupUser: async ({ db }, use) => {
     await use(async (email) => {
       await db.delete(users).where(eq(users.email, email))
+      await db
+        .delete(organizations)
+        .where(
+          and(
+            like(organizations.slug, `${E2E_SLUG}%`),
+            notExists(db.select().from(members).where(eq(members.organizationId, organizations.id))),
+          ),
+        )
+    })
+  },
+  createOrganization: async ({ env }, use) => {
+    await use(async (request) => {
+      const slug = `${E2E_SLUG}${crypto.randomUUID()}`
+      const res = await request.post(`${env.apiUrl}/api/auth/organization/create`, {
+        data: { name: slug, slug },
+        headers: { origin: env.webUrl },
+      })
+      expect(res.status(), await res.text()).toBe(200)
+      const { id } = (await res.json()) as { id: string | number }
+      return { id: String(id), slug }
     })
   },
   findUser: async ({ db }, use) => {

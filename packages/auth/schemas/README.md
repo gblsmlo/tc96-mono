@@ -1,10 +1,11 @@
 # @tc96/auth-schemas
 
-The contract of the auth family (kind `contract`, ADR-0003): the validation rules of sign-in and sign-up and the env shape a client app exposes, on `zod` only, with no dependency on any other `@tc96/auth-*` package. Both sides of the api import it: `forms` and `actions` on the client. A source workspace of this repository (no build). The auth tables are not here: they are plain drizzle tables of `@tc96/database` (`src/schemas/auth.ts`, phase 2 of TPL-01).
+The contract of the auth family (kind `contract`, ADR-0003): the validation rules of sign-in and sign-up, the env shape a client app exposes, and the roles and permissions (AUTHZ-01), on `zod` only, with no dependency on any other `@tc96/auth-*` package. Both sides of the api import it: `forms` and `actions` on the client. A source workspace of this repository (no build). The auth tables are not here: they are plain drizzle tables of `@tc96/database` (`src/schemas/auth.ts`, phase 2 of TPL-01).
 
-Two entries, chosen explicitly (there is no `.` entry), both isomorphic:
+Three entries, chosen explicitly (there is no `.` entry), all isomorphic:
 
 - `@tc96/auth-schemas/validators`: the zod schemas and field validators of sign-in and sign-up.
+- `@tc96/auth-schemas/access`: the roles (`ROLES`, `roleSchema`, `CREATOR_ROLE`), the resources and their actions (`STATEMENTS`), and what each role may do (`ROLE_GRANTS`, `roleCan`). `@tc96/auth-config` builds Better Auth's access control from it.
 - `@tc96/auth-schemas/env`: `authClientEnv`, the zod shape of the env a client app exposes to the browser (`PUBLIC_API_URL`, `PUBLIC_ADMIN_URL`, each an `http:` or `https:` URL), moved here from `@tc96/auth-config` (T49 of CORE-04). The web validates it once in `apps/web/src/env.ts` (`createEnv(authClientEnv, …)`).
 
 Dependency: `zod 4.6.7`, at the version the whole repository pins.
@@ -29,6 +30,31 @@ validatePassword('short') // 'A senha precisa ter ao menos 8 caracteres.'
 signUpInput.parse({ name: ' Ana ', email: 'ana@example.com', password: 'correct horse' }) // name: 'Ana'
 ```
 
+## `./access`
+
+The one source of the role vocabulary (AUTHZ-01). `test/access-single-source.test.ts` scans `apps/*/src/**` and `packages/**/src/**`, strips the comments with a small scanner that keeps string literals intact, so a `/*` in a glob or a `//` in a URL stays code (prose and Markdown code spans name the roles), and fails on `owner`, `admin` or `member` written in code outside `src/access/`: a string in single quotes, double quotes or backticks, or an unquoted object key (`{ owner: … }`). Import the words from here. It is a guard, not a proof: a role built at runtime (`'own' + 'er'`) passes. The test pins the lines it catches and the ones it ignores (`'administrator'`, `ROLE_GRANTS.owner`, a parameter `(member: Member)`). Its allowlist names each exception and why (the default of `members.role` in `@tc96/database`, an infra package that may not import a contract; the e2e server named `admin`; a `member` key meaning a workspace in `@tc96/boundaries`), and fails on an entry that no longer exists; the migrations sit outside `src/`.
+
+| Export | |
+| --- | --- |
+| `ROLES` | `['owner', 'admin', 'member']`, Better Auth's roles. `Role` is its type. |
+| `roleSchema` | `z.enum(ROLES)`. |
+| `CREATOR_ROLE` | `'owner'`: whoever creates an organization (`creatorRole` of `createAuth`), and the role the api keeps at least one of in every organization. |
+| `DEFAULT_ROLE` | `'member'`: the role of a user the api adds to an organization (`POST /users`), Better Auth's own default for a new member. Raising it is someone else's explicit act. |
+| `STATEMENTS` | Every resource and its actions: Better Auth's default statements (`organization`, `member`, `invitation`, `team`, `ac`), copied as data, plus `user: ['list', 'read', 'create', 'update', 'delete']`. `Resource`, `Action<R>` and `Permission` (`{ resource, action }`, what a route asks for) are its types. |
+| `ROLE_GRANTS` | What each role may do: Better Auth's default `owner`, `admin` and `member`, plus every `user` action for `owner` and `admin`. |
+| `roleCan(role, resource, action)` | Whether `ROLE_GRANTS` grants it, for a client that hides what the role may not do. The api decides on its own, through Better Auth. |
+
+| Resource | `owner` | `admin` | `member` |
+| --- | --- | --- | --- |
+| `user` | `list`, `read`, `create`, `update`, `delete` | `list`, `read`, `create`, `update`, `delete` | none |
+| `organization` | `update`, `delete` | `update` | none |
+| `member` | `create`, `update`, `delete` | `create`, `update`, `delete` | none |
+| `invitation` | `create`, `cancel` | `create`, `cancel` | none |
+| `team` | `create`, `update`, `delete` | `create`, `update`, `delete` | none |
+| `ac` | `create`, `read`, `update`, `delete` | `create`, `read`, `update`, `delete` | `read` |
+
+`users` is identity across tenants, so the `user` actions act on the members of the session's active organization only: `list` and `read` see its members, `create` makes a user and adds it as a member (`DEFAULT_ROLE`), `update` changes a member's identity (shared by every organization of that user, AUTHZ-01 gap L3b), and `delete` removes the member from the organization (its `members` row), never the user. The `STATEMENTS` copy of Better Auth's defaults follows each Better Auth upgrade by hand; `@tc96/auth-config`'s tests fail when they drift.
+
 ## Development
 
 ```bash
@@ -38,5 +64,7 @@ bun run typecheck
 
 - `test/validators.test.ts`: each validator's messages and limits, and the parsed (trimmed) values.
 - `test/env.test.ts`: `authClientEnv` accepts the two http(s) URLs and refuses anything else (another scheme included, such as `foo:bar`, whose origin is `"null"`), naming the key.
+- `test/access.test.ts`: the roles and `roleSchema`, `CREATOR_ROLE`, every grant inside `STATEMENTS`, and `roleCan` on the matrix.
+- `test/access-single-source.test.ts`: no role in code (a literal in any quote, or a key) in `src/**` outside `src/access/`, comments stripped, but the allowlist, each entry with its reason and still present; the patterns and the comment stripping pin their own examples.
 - `test/entries.test.ts` pins the imports of each entry (`zod` only), in the source and in the bundle, and the public export lists.
 - `test/no-dom.test.ts` proves the tests run without a DOM.

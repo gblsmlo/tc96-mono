@@ -12,7 +12,7 @@ src/
   auth-options.ts         authOptionsFrom(env): as opções do createAuth (secret, baseURL, trustedOrigins, cookieDomain)
   modules/
     me/
-      index.ts            GET /me: o usuário da sessão, lido de users
+      index.ts            GET /me: o usuário da sessão, lido de users sem escopo de organização (getSessionUser)
     users/
       index.ts            controller: só as rotas
       service.ts          service: as funções do pacote users
@@ -41,11 +41,11 @@ O service e o model escrevem pouco ou nada, porque o pacote já tem as funções
 
 | Rota | Sucesso | Falhas |
 | --- | --- | --- |
-| `POST /users` | 201 + `Location` | 401 sem sessão · 409 e-mail em uso · 422 |
-| `GET /users?limit&offset` | 200 `{ items, total, hasMore }` | 401 · 422 |
-| `GET /users/:id` | 200 | 401 · 404 · 422 |
-| `PATCH /users/:id` | 200 | 401 · 404 · 409 · 422 (inclusive `{}`) |
-| `DELETE /users/:id` | 204 | 401 · 404 · 422 |
+| `POST /users` | 201 + `Location`; o usuário entra como membro (`DEFAULT_ROLE`) da organização ativa | 401 sem sessão · 403 sem `user:create` · 409 e-mail em uso · 422 |
+| `GET /users?limit&offset` | 200 `{ items, total, hasMore }` dos membros da organização ativa | 401 · 403 (`user:list`) · 422 |
+| `GET /users/:id` | 200 | 401 · 403 (`user:read`) · 404 (não existe ou não é membro) · 422 |
+| `PATCH /users/:id` | 200 | 401 · 403 (`user:update`) · 404 (não é membro) · 409 · 422 (inclusive `{}`) |
+| `DELETE /users/:id` | 204: tira o membro da organização ativa; o usuário fica | 401 · 403 (`user:delete`) · 404 (não é membro) · 409 (o próprio chamador) · 422 |
 | `GET /me` | 200, o usuário da sessão | 401 |
 | `GET /health` | 200 | |
 | `/api/auth/*` | as rotas do Better Auth (`sign-up/email`, `sign-in/email`, `sign-out`, `get-session`, ...) | as dele |
@@ -54,7 +54,7 @@ Toda falha sai como Problem Details (`application/problem+json`), menos as de `/
 
 ## Autenticação
 
-O Better Auth vem da família de auth do repositório (`packages/auth/*`): o `index.ts` cria a instância com `createAuth(db, { schema, secret, baseURL, trustedOrigins })` do `@tc96/auth-config`, e o `authPlugin(auth)` do `@tc96/auth-api`, seguindo a [integração do Elysia](https://elysiajs.com/integrations/better-auth), registra o handler e uma macro `auth`. Uma rota protegida declara `auth: true` e recebe `user` e `session`, ou responde 401 em Problem Details (`{ type: 'about:blank', title: 'Unauthorized', status: 401 }`, o `unauthorizedProblem()` do pacote):
+O Better Auth vem da família de auth do repositório (`packages/auth/*`): o `index.ts` cria a instância com `createAuth(db, { schema, secret, baseURL, trustedOrigins })` do `@tc96/auth-config`, e o `authPlugin(auth)` do `@tc96/auth-api`, seguindo a [integração do Elysia](https://elysiajs.com/integrations/better-auth), registra o handler e duas macros. Uma rota protegida declara `auth: true` e recebe `user` e `session`, ou responde 401 em Problem Details (`{ type: 'about:blank', title: 'Unauthorized', status: 401 }`, o `unauthorizedProblem()` do pacote). Uma rota que pede uma permissão declara `permission: { resource, action }` (AUTHZ-01): além do 401, responde 403 em Problem Details (`forbiddenProblem(detail)`) quando a sessão não tem organização ativa ou o papel nela não concede a ação. O controle de acesso (`ac`, `roles`, `creatorRole`, `allowUserToCreateOrganization`) é o padrão do `createAuth`, e o `index.ts` não o repete:
 
 ```ts
 .get('/me', ({ user }) => ..., { auth: true, response: { 200: ..., 401: problemSchema } })
@@ -65,10 +65,11 @@ O Better Auth vem da família de auth do repositório (`packages/auth/*`): o `in
 - O Better Auth pula a checagem de origem com `NODE_ENV=test`, então o `test/auth-options.test.ts` roda `test/origin-check-process.ts` num processo à parte, com `NODE_ENV=development` e PGlite: o sign-out com `Origin` do admin responde 200 com `ADMIN_URL` e 403 sem ele.
 - `AUTH_COOKIE_DOMAIN` fica sem valor em desenvolvimento e no compose (tudo em `localhost`, cookie host-only). Em produção, com web, admin e api em subdomínios de um mesmo domínio, é o domínio pai (`example.com`), para o cookie de sessão chegar ao SSR do admin. Veja "Deploying on subdomains" no README do admin. A variável é do api, não do `authEnv` da família: é uma escolha de deploy, e a família já expõe a opção.
 - O `user` da macro é o do Better Auth, com id em string. Para devolver um usuário, leia `users` pelo `Number(user.id)`, como o `/me` faz, e o `userResponse` decide o que sai.
-- Toda rota de `/users` pede sessão (`auth: true`), e o 401 vem antes da validação (mas depois do parse: um corpo que não é JSON ainda responde 400): sem sessão, ninguém descobre o corpo que a rota aceitaria. O admin chama a api pelo servidor repassando o cookie do visitante.
-- **Regra provisória, até a [#70](https://github.com/gblsmlo/tc96-mono/issues/70):** qualquer sessão gerencia usuários (lista, cria, edita e apaga qualquer id). O `test/users.test.ts` fixa essa regra, então fechar a #70 obriga a mudar o teste.
+- Toda rota de `/users` pede a permissão `user:<ação>` (`list`, `read`, `create`, `update`, `delete`), que `owner` e `admin` têm e `member` não, na organização ativa da sessão. O 401 e o 403 vêm antes da validação (mas depois do parse: um corpo que não é JSON ainda responde 400): quem não pode, não descobre o corpo que a rota aceitaria. O admin chama a api pelo servidor repassando o cookie do visitante. O `test/users.test.ts` fixa a regra: um `admin` passa, um `member` recebe 403, um usuário sem organização recebe 403 até criar uma (`POST /api/auth/organization/create`), da qual vira `owner`, e quem é de outra organização fica fora de alcance (404, fora da lista e do total).
+- **Escopo (AUTHZ-01):** `users` é identidade entre tenants, e toda rota de `/users` age só sobre os membros da organização ativa: a macro entrega o `organizationId` e o `@tc96/users` filtra por ele. Um usuário de outra organização responde 404, igual a um que não existe, então a existência não vaza. O `POST` cria o usuário e a linha de `members` numa transação que o controller abre. O `DELETE` tira o membro da organização (apaga só a linha de `members`): o usuário, as contas, as sessões e as outras participações ficam; só um dono tira ou altera um dono (403 `missing-permission` para os outros, a regra do `remove-member` do Better Auth); ele recusa com 409 o próprio chamador (para sair, `POST /api/auth/organization/leave` do Better Auth); o 409 do último dono fica para quem chama `removeMember` direto, porque as duas regras já o guardam pela rota. O `PATCH` e o `DELETE` rodam numa transação que trava as participações que leem, então a regra do dono e a mudança veem os mesmos papéis, e quem saiu da organização no meio recebe 403. O 403 traz `reason` (`no-organization` ou `missing-permission`).
+- **Lacuna L3b (AUTHZ-01):** o `PATCH` muda a identidade, que é uma só: um `admin` da organização A que renomeia alguém que também é membro da B muda o nome dele na B também. O `409` de e-mail em uso também conta que o e-mail existe em alguma organização.
 - As rotas do módulo levam `/users` no caminho, sem `prefix` no módulo: com prefixo, o `authPlugin` montaria um segundo `/users/api/auth/*`.
-- `test/route-inventory.test.ts` percorre as rotas do `createApiApp` e exige 401 em Problem Details sem cookie de todas, menos `ALL /api/auth/*` (só a rota do Better Auth, fixada com método e caminho exatos), `GET /health` e o preflight de CORS. Uma rota nova falha nele até declarar `auth: true` ou entrar na lista com o motivo.
+- `test/route-inventory.test.ts` percorre as rotas do `createApiApp` e exige 401 em Problem Details sem cookie de todas, menos `ALL /api/auth/*` (só a rota do Better Auth, fixada com método e caminho exatos), `GET /health` e o preflight de CORS. Uma rota nova falha nele até declarar `auth: true` ou `permission`, ou entrar na lista com o motivo.
 
 ## Rodando
 
