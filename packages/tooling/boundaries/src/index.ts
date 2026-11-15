@@ -1,5 +1,6 @@
 // The runner's modules, for its own tests: nobody imports a runner (B8), so this barrel has no other consumer.
 export * from './boundaries'
+export * from './catalog'
 export * from './cli'
 export * from './dom-preload'
 export * from './duplicate-files'

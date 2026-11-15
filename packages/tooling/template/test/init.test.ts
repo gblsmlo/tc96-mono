@@ -18,10 +18,11 @@ const FIXTURE: Record<string, string> = {
     name: 'tc96-mono',
     workspaces: ['apps/*', 'packages/*'],
     scripts: { 'dev:api': "bun run --filter '@tc96/api' dev", build: "bun run --parallel --filter '@tc96/*' build" },
+    catalog: { '@electric-sql/pglite': '0.5.12', elysia: '1.4.30' },
   }),
   'apps/api/package.json': json({
     name: '@tc96/api',
-    dependencies: { '@tc96/db': 'workspace:*', elysia: '1.4.30', '@electric-sql/pglite': '0.5.12' },
+    dependencies: { '@tc96/db': 'workspace:*', elysia: 'catalog:', '@electric-sql/pglite': 'catalog:' },
   }),
   'apps/api/tsconfig.json': json({ extends: '@tc96/config/tsconfig.base.json' }),
   'apps/api/src/index.ts': `import { db } from '@tc96/db'\n// an upstream name that only starts like the scope: @tc96x/thing\nexport const app = db\n`,
@@ -142,6 +143,16 @@ describe('init renames @tc96/ to the scope', () => {
     expect(read(root, 'package.json')).toContain(`--filter '@acme/api'`)
     expect(read(root, 'package.json')).toContain(`--filter '@acme/*'`)
     expect(read(root, 'package.json')).toContain('"name": "tc96-mono"')
+    // The root catalog and the workspaces' catalog: specs (ADR-0010) come out of the rename as they went in.
+    expect(JSON.parse(read(root, 'package.json')).catalog).toEqual({
+      '@electric-sql/pglite': '0.5.12',
+      elysia: '1.4.30',
+    })
+    expect(JSON.parse(read(root, 'apps/api/package.json')).dependencies).toEqual({
+      '@acme/db': 'workspace:*',
+      elysia: 'catalog:',
+      '@electric-sql/pglite': 'catalog:',
+    })
     expect(JSON.parse(read(root, 'packages/db/package.json'))).toEqual({
       name: '@acme/db',
       tc96: { family: null, kind: 'infra', forbidden: ['@acme/ui'] },

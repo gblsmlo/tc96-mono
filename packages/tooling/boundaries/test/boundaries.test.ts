@@ -12,7 +12,7 @@ const withDependencies = (dir: string, field: string, extra: Record<string, stri
 })
 
 describe('the real repository', () => {
-  test('holds every rule: B1 to B15, the listed workspaces, no duplicated test file, no DOM where nothing renders', () => {
+  test('holds every rule: B1 to B16, the listed workspaces, no duplicated test file, no DOM where nothing renders', () => {
     expect(repositoryViolations(ROOT)).toEqual([])
   })
 })

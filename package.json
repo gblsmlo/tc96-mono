@@ -43,6 +43,26 @@
     "vite": "catalog:"
   },
   "catalog": {
-    "vite": "8.3.8"
+    "@base-ui/react": "1.8.0",
+    "@electric-sql/pglite": "0.5.12",
+    "@elysia/eden": "1.4.10",
+    "@tailwindcss/vite": "4.3.3",
+    "@tanstack/react-form": "1.33.5",
+    "@testing-library/react": "16.3.3",
+    "@testing-library/user-event": "14.6.8",
+    "@types/bun": "1.4.4",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "better-auth": "1.7.14",
+    "class-variance-authority": "0.7.1",
+    "drizzle-orm": "0.45.4",
+    "elysia": "1.4.30",
+    "lucide-react": "1.28.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "tailwindcss": "4.3.3",
+    "typescript": "7.0.2",
+    "vite": "8.3.8",
+    "zod": "4.6.7"
   }
 }
