@@ -1,8 +1,8 @@
 # @tc96/auth-forms
 
-`SignInForm` and `SignUpForm` of the tc96 auth family (ADR-0003), with the consumer's UI injected through `AuthFormsProvider`: the package imports no UI kit (never `@tc96/ui`, `@base-ui/react` or `lucide-react`). It sits on top of the client side of the family (`forms → hooks → actions → schemas`): the form state comes from `@tc96/auth-hooks`, the actions and toasts from `@tc96/auth-actions`, the field validators from `@tc96/auth-schemas/validators`.
+`SignInForm`, `SignUpForm`, `RequestPasswordResetForm` and `ResetPasswordForm` of the tc96 auth family (ADR-0003), with the consumer's UI injected through `AuthFormsProvider`: the package imports no UI kit (never `@tc96/ui`, `@base-ui/react` or `lucide-react`). It sits on top of the client side of the family (`forms → hooks → actions → schemas`): the form state comes from `@tc96/auth-hooks`, the actions and toasts from `@tc96/auth-actions`, the field validators from `@tc96/auth-schemas/validators`.
 
-One entry, `.`: `AuthFormsProvider`, `useAuthFormsUi`, `SignInForm`, `SignUpForm` and `defaultAuthFormLabels`, with the types `AuthFormsUi`, `AuthFormLabels`, `SignInFormProps` and `SignUpFormProps`.
+One entry, `.`: `AuthFormsProvider`, `useAuthFormsUi`, `SignInForm`, `SignUpForm`, `RequestPasswordResetForm`, `ResetPasswordForm` and `defaultAuthFormLabels`, with the types `AuthFormsUi`, `AuthFormLabels`, `SignInFormProps`, `SignUpFormProps`, `RequestPasswordResetFormProps` and `ResetPasswordFormProps`.
 
 ## Dependencies
 
@@ -21,7 +21,7 @@ type AuthFormsUi = {
   Form: ComponentType<{ className?: string; noValidate?: boolean; onSubmit: FormEventHandler; children: ReactNode }>
   Field: ComponentType<{ invalid?: boolean; name?: string; children: ReactNode }>
   FieldLabel: ComponentType<{ children: ReactNode }>
-  FieldError: ComponentType<{ match?: boolean; children: ReactNode }>
+  FieldError: ComponentType<{ id?: string; match?: boolean; children: ReactNode }>
   Input: ComponentType<InputHTMLAttributes<HTMLInputElement>>
   Button: ComponentType<{ type?: 'submit' | 'button'; loading?: boolean; children: ReactNode }>
   PasswordInput?: ComponentType<InputHTMLAttributes<HTMLInputElement>> // without it, `Input` with type="password"
@@ -31,7 +31,8 @@ type AuthFormsUi = {
 
 - `Form` gets `className="flex flex-col gap-5"`, `noValidate` and the submit handler.
 - Each field is a `Field` with `invalid` (it has an error) and `name`, holding a `FieldLabel`, the input and, when invalid, `FieldError match` with the first error.
-- The inputs keep the web's attributes: email `type="email"`, `inputMode="email"`, `autoComplete="email"`; name `type="text"`, `autoComplete="name"`; password `autoComplete="current-password"` (sign-in) or `"new-password"` (sign-up), in `PasswordInput` when given, else in `Input` with `type="password"`.
+- The inputs keep the web's attributes: email `type="email"`, `inputMode="email"`, `autoComplete="email"`; name `type="text"`, `autoComplete="name"`; password `autoComplete="current-password"` (sign-in) or `"new-password"` (sign-up and the new password), in `PasswordInput` when given, else in `Input` with `type="password"`.
+- `RequestPasswordResetForm` and `ResetPasswordForm` also bind the error to the input themselves: `FieldError` gets an `id` and the input `aria-describedby` with it and `aria-invalid`, while the field has an error. So `FieldError` must put `id` on its element (the COSS one does), and `Input` and `PasswordInput` must pass `aria-*` through to the `<input>`. The COSS `Field` wires the same ids by itself (Base UI merges and dedupes them); a UI without that wiring still gets the binding. `SignInForm` and `SignUpForm` rely on the injected `Field` for it, as before.
 - The submit is `<div className="grid"><Button loading={isSubmitting} type="submit">{label}</Button></div>`.
 - `notify` receives an `AuthFeedbackToast` (`{ title, description, type: 'error' | 'success' }`), the shape of COSS `toastManager.add`.
 
@@ -96,27 +97,67 @@ export function SignInPage() {
 }
 ```
 
-`SignUpForm` takes the same props, on the sign-up page:
+`SignUpForm` takes the same props, on the sign-up page, plus `onVerificationRequired` and `callbackURL` for an api that requires the email to be verified (AUTH-03, AUTH-04):
+
+```tsx
+const [checkEmail, setCheckEmail] = useState(false)
+
+return checkEmail ? (
+  <CheckYourEmail />
+) : (
+  <AuthFormsProvider ui={authFormsUi}>
+    <SignUpForm
+      callbackURL={import.meta.env.PUBLIC_ADMIN_URL}
+      client={authClient}
+      notifySuccess={false}
+      onSuccess={() => redirectTo(import.meta.env.PUBLIC_ADMIN_URL)}
+      onVerificationRequired={() => setCheckEmail(true)}
+    />
+  </AuthFormsProvider>
+)
+```
+
+Each submit ends in exactly one of `onSuccess`, `onVerificationRequired` and `onError`. When the api answers the sign-up without a session (`verificationRequired`, see `@tc96/auth-actions`), the form notifies `authFeedback.signUp.verificationRequired` and calls `onVerificationRequired`, and never `onSuccess`, even when `onVerificationRequired` is not given: the page must not go where a session is needed. The verification toast does not follow `notifySuccess`, since that branch does not navigate.
+
+The password reset takes two pages. The first asks for the link; `redirectTo` is the absolute URL of the second, on an origin the api trusts:
 
 ```tsx
 <AuthFormsProvider ui={authFormsUi}>
-  <SignUpForm
+  <RequestPasswordResetForm
     client={authClient}
-    notifySuccess={false}
-    onSuccess={() => redirectTo(import.meta.env.PUBLIC_ADMIN_URL)}
+    onSuccess={() => setSent(true)}
+    redirectTo={`${webUrl}/reset-password`}
   />
 </AuthFormsProvider>
 ```
 
-| Prop | |
-| --- | --- |
-| `client` | the Better Auth client (`AuthClient` of `@tc96/auth-actions`) |
-| `onSuccess()` | after `notify(authFeedback.signIn.success)` (or `signUp.success`), unless `notifySuccess` is `false` |
-| `onError?(result)` | after `notify(authFeedback.signIn.failure(result.message))` (or `signUp.failure`), with the failed `AuthResult` |
-| `labels?` | a partial of `AuthFormLabels`, merged over the defaults; a key left out (or `undefined`) keeps its default |
-| `notifySuccess?` | `true` by default; `false` skips the success toast (the failure toast stays). See below |
+The link in the email goes to the api, which sends the visitor to `redirectTo` with `?token=` (or `?error=INVALID_TOKEN` when the link is unknown or expired, a case the page shows instead of the form). The second page passes that token:
 
-On sign-up, an email already registered also shows on the `email` field. The validators (`validateEmail`, `validateName`, `validateRequiredPassword` on sign-in, `validatePassword` on sign-up) run with TanStack Form's `revalidateLogic()`: the errors show after the first submit and revalidate on change.
+```tsx
+<AuthFormsProvider ui={authFormsUi}>
+  <ResetPasswordForm
+    client={authClient}
+    notifySuccess={false}
+    onError={(result) => setExpired(result.code === INVALID_TOKEN_CODE)}
+    onSuccess={() => redirectTo(`${webUrl}/sign-in`)}
+    token={new URLSearchParams(location.search).get('token') ?? ''}
+  />
+</AuthFormsProvider>
+```
+
+| Prop | Forms | |
+| --- | --- | --- |
+| `client` | all | the Better Auth client (`AuthClient` of `@tc96/auth-actions`) |
+| `onSuccess()` | all | after `notify(authFeedback.<form>.success)`, unless `notifySuccess` is `false`. On sign-up, only when a session was opened; on the reset request, the same whether the account exists or not |
+| `onError?(result)` | all | after `notify(authFeedback.<form>.failure(result.message))`, with the failed `AuthResult`; on `ResetPasswordForm`, `result.code === INVALID_TOKEN_CODE` for an expired or used link |
+| `onVerificationRequired?()` | `SignUpForm` | after `notify(authFeedback.signUp.verificationRequired)`, when the account waits for its email to be verified; `onSuccess` does not run on that submit |
+| `callbackURL?` | `SignUpForm` | where the verification link lands once the email is verified (Better Auth's `callbackURL`) |
+| `redirectTo` | `RequestPasswordResetForm` | the absolute URL of the page that sets the new password |
+| `token` | `ResetPasswordForm` | the token of the reset link, read by the page from its URL |
+| `labels?` | all | a partial of `AuthFormLabels`, merged over the defaults; a key left out (or `undefined`) keeps its default |
+| `notifySuccess?` | all | `true` by default; `false` skips the success toast (the failure toast stays). See below |
+
+`<form>` is `signIn`, `signUp`, `requestPasswordReset` or `resetPassword` of `authFeedback`. On sign-up, an email already registered also shows on the `email` field. The validators (`validateEmail`, `validateName`, `validateRequiredPassword` on sign-in, `validatePassword` on sign-up and on the new password, `validateEmail` on the reset request) run with TanStack Form's `revalidateLogic()`: the errors show after the first submit and revalidate on change.
 
 ## The success toast and a navigation
 
@@ -134,11 +175,14 @@ Decision (issue #76): the opt-out on the form, over moving the success toast to 
 | `emailPlaceholder` | `voce@empresa.com` |
 | `password` | `Senha` |
 | `passwordPlaceholder` | `Sua senha` |
-| `newPasswordPlaceholder` | `Crie uma senha` |
+| `newPassword` | `Nova senha` (the label of `ResetPasswordForm`) |
+| `newPasswordPlaceholder` | `Crie uma senha` (sign-up and `ResetPasswordForm`) |
 | `name` | `Nome` |
 | `namePlaceholder` | `Seu nome` |
 | `signIn` | `Entrar` |
 | `signUp` | `Criar conta` |
+| `requestPasswordReset` | `Enviar link` |
+| `resetPassword` | `Redefinir senha` |
 
 ```tsx
 <SignInForm client={authClient} labels={{ signIn: 'Acessar' }} onSuccess={goToAdmin} />
@@ -147,4 +191,4 @@ Decision (issue #76): the opt-out on the form, over moving the success toast to 
 ## Development
 
 - A source workspace with no build: the `exports` of the family point at the TypeScript source, and the apps bundle it. `test/entries.test.ts` bundles the entry with the production JSX runtime (`react/jsx-runtime`), as the apps' production builds do.
-- `bun test` runs on happy-dom with two preloads of `@tc96/test-kit` from this package's `bunfig.toml`, in this order: `@tc96/test-kit/happy-dom` registers the browser globals with `GlobalRegistrator`, and `@tc96/test-kit/testing-library` renders every `render` under `<StrictMode>` and unmounts what a test rendered (`cleanup` in `afterEach`). StrictMode calls each component twice per render and runs each effect setup, cleanup and setup, so an impure render runs twice and fails a test that asserts on what it writes outside the component (ADR-0009); `test/strict-mode.test.tsx` proves the wrapper is on. Run it from this directory (or `bun run --filter '@tc96/auth-forms' test` from the root): the root `bunfig.toml` has no `[test]` section. The tests render the forms with a fake `ui` of native elements (`test/fake-auth-forms-ui.tsx`) and a fake client, and type and submit with `@testing-library/user-event`.
+- `bun test` runs on happy-dom with two preloads of `@tc96/test-kit` from this package's `bunfig.toml`, in this order: `@tc96/test-kit/happy-dom` registers the browser globals with `GlobalRegistrator`, and `@tc96/test-kit/testing-library` renders every `render` under `<StrictMode>` and unmounts what a test rendered (`cleanup` in `afterEach`). StrictMode calls each component twice per render and runs each effect setup, cleanup and setup, so an impure render runs twice and fails a test that asserts on what it writes outside the component (ADR-0009); `test/strict-mode.test.tsx` proves the wrapper is on. Run it from this directory (or `bun run --filter '@tc96/auth-forms' test` from the root): the root `bunfig.toml` has no `[test]` section. The tests render the forms with a fake `ui` of native elements (`test/fake-auth-forms-ui.tsx`, whose `FieldError` keeps its `id`) and a fake client, and type and submit with `@testing-library/user-event`; the error binding of the reset forms is checked through the accessible description (`getByRole('textbox', { description })`) and the element `aria-describedby` points at.

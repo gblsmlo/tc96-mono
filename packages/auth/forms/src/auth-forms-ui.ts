@@ -10,8 +10,11 @@ export type AuthFormsUi = {
   /** `invalid` when the field has an error; `name` is the field's. */
   Field: ComponentType<{ invalid?: boolean; name?: string; children: ReactNode }>
   FieldLabel: ComponentType<{ children: ReactNode }>
-  /** Rendered only when the field has an error, with `match` and the first error as children. */
-  FieldError: ComponentType<{ match?: boolean; children: ReactNode }>
+  /**
+   * Rendered only when the field has an error, with `match` and the first error as children. `id`, when given, goes on
+   * the element: the password reset forms point their input's `aria-describedby` at it.
+   */
+  FieldError: ComponentType<{ id?: string; match?: boolean; children: ReactNode }>
   Input: ComponentType<InputHTMLAttributes<HTMLInputElement>>
   Button: ComponentType<{ type?: 'submit' | 'button'; loading?: boolean; children: ReactNode }>
   /** The password field (with a show/hide toggle, say); without it, `Input` with `type="password"`. */

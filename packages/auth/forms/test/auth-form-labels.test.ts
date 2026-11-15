@@ -3,17 +3,20 @@ import { defaultAuthFormLabels } from '../src/auth-form-labels'
 import { mergeAuthFormLabels } from '../src/merge-auth-form-labels'
 
 describe('defaultAuthFormLabels', () => {
-  test('are the nine pt-BR texts of the spec', () => {
+  test('are the twelve pt-BR texts of the specs (AUTH-04 added newPassword and the two reset buttons)', () => {
     expect(defaultAuthFormLabels).toStrictEqual({
       email: 'Email',
       emailPlaceholder: 'voce@empresa.com',
       password: 'Senha',
       passwordPlaceholder: 'Sua senha',
+      newPassword: 'Nova senha',
       newPasswordPlaceholder: 'Crie uma senha',
       name: 'Nome',
       namePlaceholder: 'Seu nome',
       signIn: 'Entrar',
       signUp: 'Criar conta',
+      requestPasswordReset: 'Enviar link',
+      resetPassword: 'Redefinir senha',
     })
   })
 

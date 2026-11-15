@@ -15,18 +15,26 @@ afterEach(() => {
 
 const TAKEN = { code: 'USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL', message: 'User already exists. Use another email.' }
 
+/** Sign-up answered without a session: Better Auth's `token: null` under `requireEmailVerification`. */
+const NO_SESSION = { data: { token: null }, error: null }
+
 /** Renders the hook, fills the three fields as typed, and submits. */
-const submit = async (client: ReturnType<typeof fakeAuthClient>) => {
+const submit = async (
+  client: ReturnType<typeof fakeAuthClient>,
+  { withVerification = true, callbackURL }: { withVerification?: boolean; callbackURL?: string } = {},
+) => {
   const calls: string[] = []
   const errors: unknown[] = []
   const { result } = renderHook(() =>
     useSignUpForm({
       client,
+      callbackURL,
       onSuccess: () => calls.push('onSuccess'),
       onError: (failure) => {
         calls.push('onError')
         errors.push(failure)
       },
+      ...(withVerification ? { onVerificationRequired: () => calls.push('onVerificationRequired') } : {}),
     }),
   )
   await act(async () => {
@@ -49,6 +57,7 @@ describe('useSignUpForm', () => {
     const { calls, errors, result } = await submit(client)
 
     expect(client.signUp.email).toHaveBeenCalledTimes(1)
+    // No callbackURL given: none is sent.
     expect(client.signUp.email).toHaveBeenCalledWith({ name: 'Ana', email: 'ana@example.com', password: '12345678' })
     expect(calls).toEqual(['onSuccess'])
     expect(errors).toEqual([])
@@ -79,7 +88,65 @@ describe('useSignUpForm', () => {
   test('does not navigate: only the callbacks run', async () => {
     await submit(fakeAuthClient())
     await submit(fakeAuthClient({ error: TAKEN }))
+    await submit(fakeAuthClient(undefined, undefined, NO_SESSION))
 
     expect(assign).not.toHaveBeenCalled()
+  })
+
+  test('without a session (verification required) calls onVerificationRequired, never onSuccess', async () => {
+    const { calls, errors } = await submit(fakeAuthClient(undefined, undefined, NO_SESSION))
+
+    expect(calls).toEqual(['onVerificationRequired'])
+    expect(errors).toEqual([])
+  })
+
+  test('with a session token calls onSuccess, never onVerificationRequired', async () => {
+    const { calls } = await submit(fakeAuthClient(undefined, undefined, { data: { token: 't' }, error: null }))
+
+    expect(calls).toEqual(['onSuccess'])
+  })
+
+  test('verification required without onVerificationRequired still never calls onSuccess', async () => {
+    const { calls } = await submit(fakeAuthClient(undefined, undefined, NO_SESSION), { withVerification: false })
+
+    expect(calls).toEqual([])
+  })
+
+  test('passes callbackURL to the action', async () => {
+    const client = fakeAuthClient()
+    await submit(client, { callbackURL: 'http://localhost:4000/' })
+
+    expect(client.signUp.email).toHaveBeenCalledWith({
+      name: 'Ana',
+      email: 'ana@example.com',
+      password: '12345678',
+      callbackURL: 'http://localhost:4000/',
+    })
+  })
+
+  test('is submitting while the action runs, and stops when it settles', async () => {
+    const client = fakeAuthClient()
+    let settle: (response: { data: { token: null }; error: null }) => void = () => {}
+    client.signUp.email.mockImplementation(() => new Promise((resolve) => (settle = resolve)))
+    const calls: string[] = []
+    const { result } = renderHook(() =>
+      useSignUpForm({ client, onVerificationRequired: () => calls.push('onVerificationRequired') }),
+    )
+
+    let submitted: Promise<void> = Promise.resolve()
+    await act(async () => {
+      result.current.setFieldValue('name', 'Ana')
+      result.current.setFieldValue('email', 'ana@example.com')
+      result.current.setFieldValue('password', '12345678')
+      submitted = result.current.handleSubmit()
+    })
+    expect(result.current.state.isSubmitting).toBe(true)
+
+    await act(async () => {
+      settle(NO_SESSION)
+      await submitted
+    })
+    expect(result.current.state.isSubmitting).toBe(false)
+    expect(calls).toEqual(['onVerificationRequired'])
   })
 })

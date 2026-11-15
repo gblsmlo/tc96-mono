@@ -9,13 +9,51 @@ describe('signUpWithEmail', () => {
   test('trims name and email, keeps the password as typed and resolves to ok', async () => {
     const client = fakeAuthClient()
 
-    expect(await signUpWithEmail(client, input)).toEqual({ ok: true })
+    expect(await signUpWithEmail(client, input)).toEqual({ ok: true, verificationRequired: false })
     expect(client.signUp.email).toHaveBeenCalledTimes(1)
     expect(client.signUp.email).toHaveBeenCalledWith({
       name: 'Ana Lima',
       email: 'ana@example.com',
       password: ' 12345678 ',
     })
+  })
+
+  test('a session token means no verification is required', async () => {
+    const client = fakeAuthClient(undefined, { data: { token: 'session-token' }, error: null })
+
+    expect(await signUpWithEmail(client, input)).toStrictEqual({ ok: true, verificationRequired: false })
+  })
+
+  test('token: null (requireEmailVerification) resolves to ok with verificationRequired: true', async () => {
+    const client = fakeAuthClient(undefined, { data: { token: null }, error: null })
+
+    expect(await signUpWithEmail(client, input)).toStrictEqual({ ok: true, verificationRequired: true })
+  })
+
+  test('only token: null requires verification: no data or no token key is a session as before', async () => {
+    expect(await signUpWithEmail(fakeAuthClient(undefined, { data: null, error: null }), input)).toStrictEqual({
+      ok: true,
+      verificationRequired: false,
+    })
+    expect(await signUpWithEmail(fakeAuthClient(undefined, { data: {}, error: null }), input)).toStrictEqual({
+      ok: true,
+      verificationRequired: false,
+    })
+  })
+
+  test('passes callbackURL when given, and sends none otherwise', async () => {
+    const client = fakeAuthClient()
+
+    await signUpWithEmail(client, input, { callbackURL: 'http://localhost:4000/' })
+
+    expect(client.signUp.email).toHaveBeenCalledWith({
+      name: 'Ana Lima',
+      email: 'ana@example.com',
+      password: ' 12345678 ',
+      callbackURL: 'http://localhost:4000/',
+    })
+    await signUpWithEmail(client, input, { callbackURL: '' })
+    expect(client.signUp.email.mock.calls[1]?.[0]).not.toHaveProperty('callbackURL')
   })
 
   test('an email already registered resolves with field: email, without throwing', async () => {

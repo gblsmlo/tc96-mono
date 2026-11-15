@@ -14,7 +14,15 @@ checkEntries({
     '.': {
       values: ['react', '@tc96/auth-hooks', '@tc96/auth-actions', '@tc96/auth-schemas/validators'],
       // The runtime values, as the README documents them: a new export lands here on purpose.
-      publicApi: ['AuthFormsProvider', 'SignInForm', 'SignUpForm', 'defaultAuthFormLabels', 'useAuthFormsUi'],
+      publicApi: [
+        'AuthFormsProvider',
+        'RequestPasswordResetForm',
+        'ResetPasswordForm',
+        'SignInForm',
+        'SignUpForm',
+        'defaultAuthFormLabels',
+        'useAuthFormsUi',
+      ],
       // React and its production JSX runtime, and the three members below it. TanStack Form reaches `forms` through
       // the form API of `hooks`, so the bundle does not import it.
       bundled: [

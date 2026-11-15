@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { AUTH_ERROR_MESSAGES, authErrorMessage, EMAIL_TAKEN_CODE } from '../src/auth-messages'
+import { AUTH_ERROR_MESSAGES, authErrorMessage, EMAIL_TAKEN_CODE, INVALID_TOKEN_CODE } from '../src/auth-messages'
 
 // Moved from tc96-mono apps/web/test/auth-feedback.test.ts (the authErrorMessage cases), unchanged.
 describe('authErrorMessage', () => {
@@ -36,8 +36,27 @@ describe('authErrorMessage', () => {
   })
 })
 
+describe('authErrorMessage: the rate limiter', () => {
+  const TOO_MANY = 'Muitas tentativas seguidas. Aguarde um minuto e tente de novo.'
+
+  test('a 429 without a known code is the pt-BR rate-limit message, over the server message', () => {
+    expect(authErrorMessage({ status: 429, message: 'Too many requests. Please try again later.' }, 'fallback')).toBe(
+      TOO_MANY,
+    )
+    expect(authErrorMessage({ status: 429, code: 'SOME_NEW_CODE' }, 'fallback')).toBe(TOO_MANY)
+  })
+
+  test('a known code still wins over the status, and another status keeps the server message', () => {
+    expect(authErrorMessage({ status: 429, code: 'INVALID_TOKEN' }, 'fallback')).toBe(
+      'Este link é inválido ou expirou. Peça um novo.',
+    )
+    expect(authErrorMessage({ status: 500, message: 'from the server' }, 'fallback')).toBe('from the server')
+    expect(authErrorMessage({ status: null }, 'fallback')).toBe('fallback')
+  })
+})
+
 describe('AUTH_ERROR_MESSAGES', () => {
-  test('maps the six codes of the email flows to their pt-BR texts', () => {
+  test('maps the eleven codes of the email, reset and verification flows to their pt-BR texts', () => {
     expect(AUTH_ERROR_MESSAGES).toEqual({
       INVALID_EMAIL: 'Informe um e-mail válido.',
       INVALID_PASSWORD: 'Informe sua senha.',
@@ -45,7 +64,13 @@ describe('AUTH_ERROR_MESSAGES', () => {
       PASSWORD_TOO_LONG: 'A senha pode ter no máximo 128 caracteres.',
       USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL: 'Este e-mail já está cadastrado. Tente entrar.',
       INVALID_EMAIL_OR_PASSWORD: 'E-mail ou senha incorretos.',
+      EMAIL_NOT_VERIFIED: 'Confirme seu e-mail antes de entrar. Abra o link que enviamos para você.',
+      INVALID_TOKEN: 'Este link é inválido ou expirou. Peça um novo.',
+      TOKEN_EXPIRED: 'Este link é inválido ou expirou. Peça um novo.',
+      RESET_PASSWORD_DISABLED: 'A redefinição de senha não está disponível no momento.',
+      USER_NOT_FOUND: 'Não encontramos essa conta.',
     })
     expect(EMAIL_TAKEN_CODE).toBe('USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL')
+    expect(INVALID_TOKEN_CODE).toBe('INVALID_TOKEN')
   })
 })

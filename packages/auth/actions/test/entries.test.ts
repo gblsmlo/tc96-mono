@@ -20,10 +20,13 @@ checkEntries({
       publicApi: [
         'AUTH_ERROR_MESSAGES',
         'EMAIL_TAKEN_CODE',
+        'INVALID_TOKEN_CODE',
         'authErrorMessage',
         'authFeedback',
         'loginUrl',
         'redirectTo',
+        'requestPasswordReset',
+        'resetPassword',
         'safeRedirect',
         'signInWithEmail',
         'signOut',

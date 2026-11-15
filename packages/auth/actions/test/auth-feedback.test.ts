@@ -32,4 +32,38 @@ describe('authFeedback', () => {
       type: 'success',
     })
   })
+
+  test('sign-up has a fixed toast for an account that waits for its email to be verified', () => {
+    expect(authFeedback.signUp.verificationRequired).toEqual({
+      description: 'Enviamos um link de confirmação para o seu e-mail. Abra-o para ativar a conta.',
+      title: 'Confirme seu e-mail',
+      type: 'success',
+    })
+  })
+
+  test('the password reset request has its failure and a success that does not tell whether the account exists', () => {
+    expect(authFeedback.requestPasswordReset.failure('Muitas tentativas.')).toEqual({
+      description: 'Muitas tentativas.',
+      title: 'Falha ao enviar o link',
+      type: 'error',
+    })
+    expect(authFeedback.requestPasswordReset.success).toEqual({
+      description: 'Se houver uma conta com esse e-mail, enviamos um link para redefinir a senha.',
+      title: 'Confira seu e-mail',
+      type: 'success',
+    })
+  })
+
+  test('the new password has its failure and success toasts', () => {
+    expect(authFeedback.resetPassword.failure('Este link é inválido ou expirou. Peça um novo.')).toEqual({
+      description: 'Este link é inválido ou expirou. Peça um novo.',
+      title: 'Falha ao redefinir a senha',
+      type: 'error',
+    })
+    expect(authFeedback.resetPassword.success).toEqual({
+      description: 'Sua senha foi alterada. Entre com a nova senha.',
+      title: 'Senha redefinida',
+      type: 'success',
+    })
+  })
 })

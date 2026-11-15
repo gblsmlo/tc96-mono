@@ -1,10 +1,10 @@
 # @tc96/auth-hooks
 
-The React hooks of the tc96 auth family (ADR-0003): the sign-in and sign-up form state on [TanStack Form](https://tanstack.com/form), the session, the redirect of a visitor who is already signed in, and the creation of the [Better Auth](https://better-auth.com) React client in one place. It sits between `@tc96/auth-forms` and `@tc96/auth-actions` (`forms → hooks → actions → schemas`).
+The React hooks of the tc96 auth family (ADR-0003): the sign-in, sign-up and password reset form state on [TanStack Form](https://tanstack.com/form), the session, the redirect of a visitor who is already signed in, and the creation of the [Better Auth](https://better-auth.com) React client in one place. It sits between `@tc96/auth-forms` and `@tc96/auth-actions` (`forms → hooks → actions → schemas`).
 
-The hooks never show a toast and never navigate on their own: a form hook calls `onSuccess` or `onError`, and the consumer decides what to tell and where to go. The one exception is `useRedirectSignedIn`, whose purpose is the redirect. For ready-made forms with your UI injected, use `@tc96/auth-forms`, which builds on these hooks.
+The hooks never show a toast and never navigate on their own: a form hook calls `onSuccess` or `onError` (or, on sign-up, `onVerificationRequired`), and the consumer decides what to tell and where to go. The one exception is `useRedirectSignedIn`, whose purpose is the redirect. For ready-made forms with your UI injected, use `@tc96/auth-forms`, which builds on these hooks.
 
-One entry, `.`: `createAuthClient`, `useSignInForm`, `useSignUpForm`, `useSession` and `useRedirectSignedIn`, with the types `AuthReactClient`, `AuthFormOptions`, `AuthFailure`, `SignInFormApi`, `SignUpFormApi`, `SessionClient` and `SignedInSession`. Its source imports only `react`, `@tanstack/react-form`, `better-auth/react` and `@tc96/auth-actions`. It does not declare `@tc96/auth-schemas`, which nothing in `src` imports (T48 of CORE-04); only the example below uses its validators.
+One entry, `.`: `createAuthClient`, `useSignInForm`, `useSignUpForm`, `useRequestPasswordResetForm`, `useResetPasswordForm`, `useSession` and `useRedirectSignedIn`, with the types `AuthReactClient`, `AuthFormOptions`, `SignUpFormOptions`, `RequestPasswordResetFormOptions`, `ResetPasswordFormOptions`, `AuthFailure`, `SignInFormApi`, `SignUpFormApi`, `RequestPasswordResetFormApi`, `ResetPasswordFormApi`, `SessionClient` and `SignedInSession`. Its source imports only `react`, `@tanstack/react-form`, `better-auth/react` and `@tc96/auth-actions`. It does not declare `@tc96/auth-schemas`, which nothing in `src` imports (T48 of CORE-04); only the example below uses its validators.
 
 ## Dependencies
 
@@ -23,9 +23,9 @@ import { createAuthClient } from '@tc96/auth-hooks'
 export const authClient = createAuthClient({ baseURL: import.meta.env.PUBLIC_API_URL })
 ```
 
-## Form hooks: `useSignInForm` and `useSignUpForm`
+## Form hooks
 
-Both take `{ client, onSuccess?, onError? }` (`AuthFormOptions`) and return the TanStack Form API (`SignInFormApi`, `SignUpFormApi`): `form.Field`, `form.Subscribe`, `form.handleSubmit` and the rest. The validation logic is `revalidateLogic()`: put the field validators in `onDynamic`, and the errors show after the first submit and revalidate on change. The values reach the action as typed; the action trims the email (and the name).
+Each takes `{ client, onSuccess?, onError? }` (`AuthFormOptions`), plus its own options below, and returns the TanStack Form API (`SignInFormApi`, `SignUpFormApi`, `RequestPasswordResetFormApi`, `ResetPasswordFormApi`): `form.Field`, `form.Subscribe`, `form.handleSubmit` and the rest. The validation logic is `revalidateLogic()`: put the field validators in `onDynamic`, and the errors show after the first submit and revalidate on change. The values reach the action as typed; the action trims the email (and the name).
 
 ```tsx
 import { authFeedback, redirectTo } from '@tc96/auth-actions'
@@ -66,9 +66,13 @@ function SignIn() {
 | Hook | Values | Submit |
 | --- | --- | --- |
 | `useSignInForm({ client, onSuccess, onError })` | `{ email: '', password: '' }` | `signInWithEmail(client, value)`, then `onSuccess()`, or `onError(result)` with the failed `AuthResult` (`{ ok: false, code?, message }`) |
-| `useSignUpForm({ client, onSuccess, onError })` | `{ name: '', email: '', password: '' }` | `signUpWithEmail(client, value)`, then `onSuccess()` or `onError(result)`; an email already registered (`result.field === 'email'`) also lands on the `email` field, in `errorMap.onSubmit`, so `field.state.meta.errors` shows it |
+| `useSignUpForm({ client, onSuccess, onVerificationRequired, onError, callbackURL })` | `{ name: '', email: '', password: '' }` | `signUpWithEmail(client, value, { callbackURL })`, then `onSuccess()` when a session was opened, `onVerificationRequired()` when the account waits for its email to be verified (`verificationRequired`, see `@tc96/auth-actions`), or `onError(result)`; an email already registered (`result.field === 'email'`) also lands on the `email` field, in `errorMap.onSubmit`, so `field.state.meta.errors` shows it |
+| `useRequestPasswordResetForm({ client, redirectTo, onSuccess, onError })` | `{ email: '' }` | `requestPasswordReset(client, value, { redirectTo })`, then `onSuccess()` (the same whether the account exists or not) or `onError(result)`; `redirectTo` is the absolute URL of the page that sets the new password |
+| `useResetPasswordForm({ client, token, onSuccess, onError })` | `{ password: '' }` | `resetPassword(client, { token, password })`, then `onSuccess()` (no session is opened) or `onError(result)`, with `code: 'INVALID_TOKEN'` for a link unknown, expired or already used; the page reads `token` from its URL and passes it, and a new `token` reaches the next submit |
 
-A credential error never throws: it reaches `onError`.
+A credential error never throws: it reaches `onError`. On sign-up, exactly one of `onSuccess`, `onVerificationRequired` and `onError` runs per submit: when verification is required `onSuccess` never runs, even without an `onVerificationRequired`, so a page whose `onSuccess` navigates to the admin does not go there without a session.
+
+The validators of the new forms: `validateEmail` for `useRequestPasswordResetForm`, `validatePassword` for `useResetPasswordForm`.
 
 ## Session hooks: `useSession` and `useRedirectSignedIn`
 
