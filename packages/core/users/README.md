@@ -44,7 +44,7 @@ users ──► userSelectSchema / userInsertSchema / userUpdateSchema      @tc9
 - **O pacote não conhece o vocabulário de papéis.** O papel do novo membro e o papel de dono chegam como argumento: o api passa `DEFAULT_ROLE` e `CREATOR_ROLE` do `@tc96/auth-schemas/access` (o domínio `users` não importa outra família).
 - **Remover é tirar da organização.** `removeMember` apaga só a linha de `members`; o usuário, as contas, as sessões e as outras participações ficam. Ele trava as linhas de `members` da organização em ordem de `id` antes de contar os donos.
 - **Só um dono mexe num dono.** `removeMember` e `updateUser` devolvem `'owner-only'` quando o alvo tem `ownerRole` e quem pede (`actorId`) não tem, a regra do `remove-member` do próprio Better Auth.
-- **Alterar é só renomear, e o nome muda em todo lugar.** `updateUser` só alcança um membro, mas a linha é compartilhada: um nome novo aparece em todas as organizações do usuário. O e-mail não muda por aqui (lacuna L3b da AUTHZ-01, opção (b)): um operador que trocasse o e-mail de quem é dono de outra organização, somado à redefinição de senha, tomaria a conta. Só a própria pessoa o troca, pelo `changeEmail` do Better Auth, com verificação.
+- **Alterar é só renomear, e o nome muda em todo lugar.** `updateUser` só alcança um membro, mas a linha é compartilhada: um nome novo aparece em todas as organizações do usuário. O e-mail não muda por aqui (lacuna L3b da AUTHZ-01, a opção do dono: o e-mail sai do PATCH): um operador que trocasse o e-mail de quem é dono de outra organização, somado à redefinição de senha, tomaria a conta. Só a própria pessoa o troca, pelo `changeEmail` do Better Auth, com verificação.
 
 ## O que cada função devolve
 

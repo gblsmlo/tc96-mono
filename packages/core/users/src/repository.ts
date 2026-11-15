@@ -102,8 +102,8 @@ const lockMemberships = (db: Database, organizationId: number, userIds?: number[
     .for('update')
 
 /**
- * Changes a member's name: the patch has no email (AUTHZ-01, gap L3b, option (b)), which only the person changes,
- * through Better Auth's verified `changeEmail`. The row is shared by every organization the user belongs to, so a new
+ * Changes a member's name: the patch has no email (AUTHZ-01, gap L3b, the owner's option: email leaves PATCH), which
+ * only the person changes, through Better Auth's verified `changeEmail`. The row is shared by every organization the user belongs to, so a new
  * name shows in all of them. `undefined` for a user who is not a member; `'actor-not-member'` when the actor is no
  * longer a member (removed since its session was checked); `'owner-only'` when the target holds `ownerRole` and the
  * actor does not (only an owner changes an owner, as Better Auth's rule for removing one).
@@ -116,9 +116,11 @@ export async function updateUser(db: Database, { id, organizationId, actorId, ow
   const isOwner = (userId: number) => rows.some((row) => row.userId === userId && holds(row.role, ownerRole))
   if (!rows.some((row) => row.userId === actorId)) return 'actor-not-member' as const
   if (isOwner(id) && !isOwner(actorId)) return 'owner-only' as const
+  // The columns are named, never `.set(patch)`: a key the type does not allow (an `email` cast in at runtime) is not
+  // written. `updatedAt` moves by its `$onUpdate`.
   const [user] = await db
     .update(users)
-    .set(patch)
+    .set({ name: patch.name })
     .where(and(eq(users.id, id), isMemberOf(db, organizationId)))
     .returning(publicUserColumns)
   return user

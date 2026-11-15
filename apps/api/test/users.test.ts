@@ -332,7 +332,7 @@ describe('AUTHZ-01 L3b: PATCH never changes the email', () => {
   // The row is one identity shared by every organization of the user. Vera owns organization B and is a plain member
   // of the operator's organization; Ada is an admin there. Were the email patchable, Ada would point Vera's email at an
   // address she controls, ask for a password reset, and own B. Only the person changes their own email, through Better
-  // Auth's verified `changeEmail` (option (b), decided by the owner on 2026-11-15).
+  // Auth's verified `changeEmail` (the owner's option for L3b, decided on 2026-11-15: email leaves PATCH).
   const vera = { name: 'Vera Rubin', email: 'vera@example.com', password: 'x'.repeat(12) }
   const ada = { name: 'Ada Lovelace', email: 'ada@example.com', password: 'x'.repeat(12) }
 

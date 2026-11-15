@@ -52,7 +52,7 @@ const removingSelf = () =>
  * - `PATCH` changes the member's name only, which every organization of that user shares: its body has no email
  *   (422 for one), since an operator who changed the shared email could take over the user's account in another
  *   organization through a password reset; only the person changes it, through Better Auth's verified `changeEmail`
- *   (AUTHZ-01, gap L3b, option (b));
+ *   (AUTHZ-01, gap L3b, the owner's option: email leaves PATCH);
  * - only an owner changes or removes an owner (403 otherwise), Better Auth's rule for its own `remove-member`;
  * - `PATCH` and `DELETE` run in a transaction that locks the memberships they read, so the owner rule and the change
  *   see the same roles, and an actor removed in between gets 403.

@@ -1,7 +1,15 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
 import { members, organizations, users } from '@tc96/database/schemas'
 import { and, eq, sql } from 'drizzle-orm'
-import { createUser, getSessionUser, getUserById, listUsers, removeMember, updateUser } from '../src'
+import {
+  createUser,
+  getSessionUser,
+  getUserById,
+  listUsers,
+  removeMember,
+  type UpdateUserBody,
+  updateUser,
+} from '../src'
 import { createTestDb } from '@tc96/database/testing'
 
 // The repository on an in-memory PostgreSQL (PGlite): the SQL itself, so the unique email and the organization
@@ -132,6 +140,23 @@ describe('updateUser', () => {
     expect(updated).toMatchObject({ name: 'Ada King', email: ada.email })
     if (typeof updated !== 'object') throw new Error('expected a user')
     expect(updated.updatedAt.getTime()).toBeGreaterThan(created.updatedAt.getTime())
+  })
+
+  test('never writes an email passed at runtime past the type, alone or beside the name (AUTHZ-01, L3b)', async () => {
+    const created = await create()
+    const smuggled = { name: 'Ada King', email: 'mallory@example.com' } as unknown as UpdateUserBody
+    expect(
+      await updateUser(db, { id: created.id, organizationId: orgA, ...asSelf(created.id), patch: smuggled }),
+    ).toMatchObject({ name: 'Ada King', email: ada.email })
+    // With no name there is nothing to write: Drizzle refuses the empty `set()`, which the contract's `{}` refusal
+    // keeps the api from ever reaching.
+    const emailOnly = { email: 'mallory@example.com' } as unknown as UpdateUserBody
+    await expect(
+      updateUser(db, { id: created.id, organizationId: orgA, ...asSelf(created.id), patch: emailOnly }),
+    ).rejects.toThrow('No values to set')
+    expect(
+      await db.select({ name: users.name, email: users.email }).from(users).where(eq(users.id, created.id)),
+    ).toEqual([{ name: 'Ada King', email: ada.email }])
   })
 
   test("is 'actor-not-member' when the actor is no longer a member of the organization, and changes nothing", async () => {

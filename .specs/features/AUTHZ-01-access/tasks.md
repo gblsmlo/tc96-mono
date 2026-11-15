@@ -48,7 +48,7 @@ Três fases, cada uma fechada com `bun run check` verde: a spec (PR 1), e o cód
   - Depends on: T7b
   - Done when: o teste que troca a organização ativa no meio do pedido falha antes da correção e passa depois; um `admin` recebe 403 ao tirar ou alterar um `owner`.
 
-- [x] T7d [AC-6] Tirar o e-mail do `PATCH /users` (L3b, opção (b), decidida pelo dono em 2026-11-15): `updateUserBody` só com `name`, `.strict()`; `updateUser` sem `'email-taken'` e sem o savepoint; o `PATCH` sem o 409; o admin mostra o e-mail como texto, sem `checkEmailAvailableFn` — `packages/core/users/src/*`, `packages/core/users/test/*`, `apps/api/src/modules/users/index.ts`, `apps/api/test/users.test.ts`, `apps/admin/src/features/users/**`, `apps/admin/test/users.test.ts`, `apps/admin/test/user-edit-form.test.tsx`, READMEs, `AGENTS.md`
+- [x] T7d [AC-6] Tirar o e-mail do `PATCH /users` (L3b, a opção do dono: o e-mail sai do PATCH, decidida pelo dono em 2026-11-15): `updateUserBody` só com `name`, `.strict()`; `updateUser` sem `'email-taken'` e sem o savepoint; o `PATCH` sem o 409; o admin mostra o e-mail como texto, sem `checkEmailAvailableFn` — `packages/core/users/src/*`, `packages/core/users/test/*`, `apps/api/src/modules/users/index.ts`, `apps/api/test/users.test.ts`, `apps/admin/src/features/users/**`, `apps/admin/test/users.test.ts`, `apps/admin/test/user-edit-form.test.tsx`, READMEs, `AGENTS.md`
   - Depends on: T7c; precisa entrar antes da #95 (a redefinição de senha da #71, PR A)
   - Done when: um `PATCH` com `email` (sozinho ou com `name`) responde 422 e não muda a linha, inclusive o de um `admin` de A sobre quem é dono da B; o `PATCH` com `name` segue com escopo e com a regra do dono; o formulário do admin não tem campo de e-mail.
 
