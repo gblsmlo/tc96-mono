@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import {
   boundaryViolations,
+  catalogViolations,
   domPreloadViolations,
   duplicateTestFiles,
   LINT_BEGIN,
@@ -104,6 +105,148 @@ describe('B12: the root carries no Vite+ and no vendored package', () => {
       'package.json: overrides.@x/a (no file: tarball, a package is a workspace, B12)',
       'packages/env/package.json: dependencies.@x/b (no file: tarball, a package is a workspace, B12)',
       'vendor/: exists (no vendored package, B12)',
+    ])
+  })
+})
+
+describe('B16: a dependency shared by two workspaces comes from the root catalog (ADR-0010)', () => {
+  const lock = (packages: Record<string, string>) =>
+    `{\n  "lockfileVersion": 1,\n  "packages": {\n${Object.entries(packages)
+      .map(([key, id]) => `    ${JSON.stringify(key)}: [${JSON.stringify(id)}, "", {}, "sha512-x"],\n`)
+      .join('')}  },\n}\n`
+  const infra = (name: string, fields: object) => ({ name, tc96: { family: null, kind: 'infra' }, ...fields })
+  /** Two workspaces that share zod (one as a peer), one dependency of a single workspace, vite only through overrides. */
+  const shared = (patch: Record<string, string | object> = {}) =>
+    repositoryOnDisk({
+      'package.json': {
+        name: 'fixture',
+        workspaces: ['packages/*'],
+        catalog: { vite: '8.3.8', zod: '4.6.7' },
+        overrides: { vite: 'catalog:' },
+      },
+      'packages/a/package.json': infra('@fx/a', { dependencies: { zod: 'catalog:', clsx: '2.1.1' } }),
+      'packages/b/package.json': infra('@fx/b', { peerDependencies: { zod: 'catalog:' } }),
+      'bun.lock': lock({
+        clsx: 'clsx@2.1.1',
+        vite: 'vite@8.3.8',
+        zod: 'zod@4.6.7',
+        '@fx/a': '@fx/a@workspace:packages/a',
+      }),
+      ...patch,
+    })
+
+  test('passes: shared deps on catalog: (peers included), a single-workspace dep in place, vite used by overrides', async () => {
+    expect(catalogViolations(await shared())).toEqual([])
+  })
+
+  test('a literal version re-added to one of the workspaces that share a dependency, in any field', async () => {
+    const root = await shared({
+      'packages/b/package.json': infra('@fx/b', {
+        devDependencies: { zod: '4.6.7', clsx: '2.1.1' },
+        peerDependencies: { zod: '^4' },
+      }),
+    })
+    expect(catalogViolations(root)).toEqual([
+      'packages/a/package.json: dependencies.clsx is "2.1.1", declared by 2 workspaces: use catalog: (B16)',
+      'packages/b/package.json: devDependencies.zod is "4.6.7", declared by 2 workspaces: use catalog: (B16)',
+      'packages/b/package.json: devDependencies.clsx is "2.1.1", declared by 2 workspaces: use catalog: (B16)',
+      'packages/b/package.json: peerDependencies.zod is "^4", declared by 2 workspaces: use catalog: (B16)',
+    ])
+  })
+
+  test('a catalog entry that is a range, a tag or a protocol, and one no workspace uses', async () => {
+    const root = await shared({
+      'package.json': {
+        name: 'fixture',
+        workspaces: ['packages/*'],
+        catalog: { vite: '^8.3.8', zod: '4.6.7', react: 'latest', '@fx/x': 'workspace:*', clsx: '~2.1.1' },
+        overrides: { vite: 'catalog:' },
+      },
+      'packages/a/package.json': infra('@fx/a', { dependencies: { zod: 'catalog:', clsx: 'catalog:' } }),
+    })
+    expect(catalogViolations(root)).toEqual([
+      'package.json: catalog.vite is "^8.3.8", not an exact version (B16)',
+      'package.json: catalog.react is "latest", not an exact version (B16)',
+      'package.json: catalog.@fx/x is "workspace:*", not an exact version (B16)',
+      'package.json: catalog.clsx is "~2.1.1", not an exact version (B16)',
+      'package.json: catalog.react is used by no workspace (B16)',
+      'package.json: catalog.@fx/x is used by no workspace (B16)',
+      `bun.lock: vite resolves to 8.3.8, not the catalog's ^8.3.8: run bun install (B16)`,
+      `bun.lock: clsx resolves to 2.1.1, not the catalog's ~2.1.1: run bun install (B16)`,
+    ])
+  })
+
+  test('named catalogs, a catalog: with no entry, and catalog, overrides or resolutions in a workspace', async () => {
+    const root = await shared({
+      'package.json': {
+        name: 'fixture',
+        workspaces: ['packages/*'],
+        catalog: { vite: '8.3.8', zod: '4.6.7' },
+        catalogs: { testing: { 'happy-dom': '21.0.4' } },
+        overrides: { vite: 'catalog:' },
+      },
+      'packages/a/package.json': infra('@fx/a', {
+        dependencies: { zod: 'catalog:testing', clsx: 'catalog:' },
+        catalog: { zod: '4.6.7' },
+        overrides: { zod: '4.6.7' },
+        resolutions: { zod: '4.6.7' },
+      }),
+    })
+    expect(catalogViolations(root)).toEqual([
+      'package.json: catalogs (one default catalog, the top-level catalog: no named catalog, B16)',
+      'packages/a/package.json: catalog (only the root package.json declares it, B16)',
+      'packages/a/package.json: overrides (only the root package.json declares it, B16)',
+      'packages/a/package.json: resolutions (only the root package.json declares it, B16)',
+      'packages/a/package.json: dependencies.zod is "catalog:testing" (only the default catalog:, B16)',
+      'packages/a/package.json: dependencies.clsx is catalog: with no entry in the root catalog (B16)',
+    ])
+  })
+
+  test('the catalog under workspaces instead of the top level', async () => {
+    const root = await shared({
+      'package.json': {
+        name: 'fixture',
+        workspaces: { packages: ['packages/*'], catalog: { zod: '4.6.7' } },
+        catalog: { vite: '8.3.8', zod: '4.6.7' },
+        overrides: { vite: 'catalog:' },
+      },
+    })
+    expect(catalogViolations(root)).toEqual([
+      'package.json: workspaces.catalog (the catalog is the top-level catalog of the root, B16)',
+    ])
+  })
+
+  test('a catalog package that bun.lock resolves twice: one hoisted copy, through a root override', async () => {
+    const root = await shared({
+      'bun.lock': lock({
+        clsx: 'clsx@2.1.1',
+        vite: 'vite@8.3.8',
+        zod: 'zod@4.6.7',
+        'some-lib/zod': 'zod@3.25.76',
+      }),
+    })
+    expect(catalogViolations(root)).toEqual([
+      'bun.lock: zod resolves to 3.25.76, 4.6.7 (one hoisted copy: add overrides.zod = "catalog:" to the root, B16)',
+    ])
+  })
+
+  test('the real manifests pass, and fail when one workspace takes a literal version back', async () => {
+    const read = (path: string) => JSON.parse(readFileSync(join(ROOT, path), 'utf8')) as Record<string, unknown>
+    const paths = ['package.json', ...readWorkspaces(ROOT).map(({ manifestPath }) => manifestPath)]
+    const manifests = Object.fromEntries(paths.map((path) => [path, read(path)]))
+    const lockfile = readFileSync(join(ROOT, 'bun.lock'), 'utf8')
+    expect(catalogViolations(await repositoryOnDisk({ ...manifests, 'bun.lock': lockfile }))).toEqual([])
+
+    const web = manifests['apps/web/package.json'] as { devDependencies: Record<string, string> }
+    const drifted = await repositoryOnDisk({
+      ...manifests,
+      'bun.lock': lockfile,
+      'apps/web/package.json': { ...web, devDependencies: { ...web.devDependencies, typescript: '6.0.3' } },
+    })
+    expect(catalogViolations(drifted)).toEqual([
+      expect.stringMatching(
+        /^apps\/web\/package\.json: devDependencies\.typescript is "6\.0\.3", declared by \d+ workspaces: use catalog: \(B16\)$/,
+      ),
     ])
   })
 })

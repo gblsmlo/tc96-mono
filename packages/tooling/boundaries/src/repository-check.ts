@@ -1,6 +1,7 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { boundaryViolations } from './boundaries'
+import { catalogViolations } from './catalog'
 import { domPreloadViolations } from './dom-preload'
 import { duplicateTestFiles } from './duplicate-files'
 import { lintDrift, lintRegion, withLintRegion } from './lint-config'
@@ -8,7 +9,7 @@ import { manifestProblems, readWorkspaces, unlistedPackages } from '@tc96/packag
 import { readRepository } from './repository'
 import { rootToolchainViolations } from './root-toolchain'
 
-/** Every rule (B1 to B15, the listed workspaces, no duplicated test file, no DOM where nothing renders) at `root`; `[]` when it holds. */
+/** Every rule (B1 to B16, the listed workspaces, no duplicated test file, no DOM where nothing renders) at `root`; `[]` when it holds. */
 export const repositoryViolations = (root: string): string[] => {
   const repository = readRepository(root)
   const manifestsValid = repository.workspaces.every((workspace) => manifestProblems(workspace).length === 0)
@@ -19,6 +20,7 @@ export const repositoryViolations = (root: string): string[] => {
     ...duplicateTestFiles(root, repository.workspaces),
     ...domPreloadViolations(root, repository.workspaces),
     ...rootToolchainViolations(root),
+    ...catalogViolations(root),
     // The generated region reads the manifests: B1 already reports why it cannot be generated.
     ...(manifestsValid ? lintDrift(bunfig, repository.workspaces) : []),
   ]
