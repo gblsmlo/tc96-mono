@@ -8,7 +8,8 @@ Os pacotes de domínio atrás de HTTP. Hoje, o CRUD de usuários e a autenticaç
 src/
   index.ts                raiz de composição: lê o env, abre o banco com createDb, cria o auth com createAuth, injeta
   app.ts                  createApiApp({ db, auth }): erros, health, auth, módulos; export type App
-  env.ts                  DATABASE_URL, PORT e o authEnv do @tc96/auth-config (BETTER_AUTH_SECRET, BETTER_AUTH_URL, WEB_URL), validados no boot
+  env.ts                  DATABASE_URL, PORT, o authEnv do @tc96/auth-config (BETTER_AUTH_SECRET, BETTER_AUTH_URL, WEB_URL), ADMIN_URL e AUTH_COOKIE_DOMAIN, validados no boot
+  auth-options.ts         authOptionsFrom(env): as opções do createAuth (secret, baseURL, trustedOrigins, cookieDomain)
   modules/
     me/
       index.ts            GET /me: o usuário da sessão, lido de users
@@ -22,6 +23,7 @@ test/
   users.test.ts           o app inteiro em processo, sobre o createTestDb do @tc96/database, chamado por Eden com sessão
   auth.test.ts            cadastro, login, /me e o 401
   route-inventory.test.ts toda rota fora da lista pública responde 401 sem cookie
+  auth-options.test.ts    authOptionsFrom: Domain=example.com com AUTH_COOKIE_DOMAIN, cookie host-only sem ele
   test-auth.ts            createTestAuth(db) (o createAuth com opções fixas, sem ler o .env) e signedInCookie(app)
   build.test.ts           o build gera o dist/index.js que o start e o Dockerfile rodam
 ```
@@ -58,6 +60,8 @@ O Better Auth vem da família de auth do repositório (`packages/auth/*`): o `in
 ```
 
 - O handler fica só em `/api/auth/*`, não em `.mount(auth.handler)`: sem caminho, o mount toma `/*`, e o 404 das rotas desconhecidas deixaria de ser Problem Details. Com caminho, o mount corta o prefixo e o Better Auth não acha o `basePath`.
+- `authOptionsFrom(env)` monta as opções do `createAuth`: `trustedOrigins` com `WEB_URL` (a web faz login direto no api) e `ADMIN_URL` quando definido (o proxy `/api/auth/*` do admin repassa o `Origin` do navegador, e o Better Auth recusa um `POST` com cookie de origem desconhecida, como o sign-out); e `cookieDomain` com `AUTH_COOKIE_DOMAIN`.
+- `AUTH_COOKIE_DOMAIN` fica sem valor em desenvolvimento e no compose (tudo em `localhost`, cookie host-only). Em produção, com web, admin e api em subdomínios de um mesmo domínio, é o domínio pai (`example.com`), para o cookie de sessão chegar ao SSR do admin. Veja "Deploying on subdomains" no README do admin. A variável é do api, não do `authEnv` da família: é uma escolha de deploy, e a família já expõe a opção.
 - O `user` da macro é o do Better Auth, com id em string. Para devolver um usuário, leia `users` pelo `Number(user.id)`, como o `/me` faz, e o `userResponse` decide o que sai.
 - Toda rota de `/users` pede sessão (`auth: true`), e o 401 vem antes da validação: sem sessão, ninguém descobre o corpo que a rota aceitaria. O admin chama a api pelo servidor repassando o cookie do visitante.
 - **Regra provisória, até a [#70](https://github.com/gblsmlo/tc96-mono/issues/70):** qualquer sessão gerencia usuários (lista, cria, edita e apaga qualquer id). O `test/users.test.ts` fixa essa regra, então fechar a #70 obriga a mudar o teste.
