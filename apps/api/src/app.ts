@@ -68,7 +68,7 @@ export const createApiApp = ({ db, auth, log, webUrl }: ApiDeps) =>
     })
     .use(authPlugin(auth))
     .use(meModule(db, auth))
-    .use(usersModule(db))
+    .use(usersModule(db, auth))
 
 /**
  * The contract a front end reads with Eden, always through `import type` (MONO-03).

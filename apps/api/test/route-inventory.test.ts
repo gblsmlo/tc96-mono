@@ -1,0 +1,50 @@
+import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
+import { createApiApp } from '../src/app'
+import { createTestDb } from '@tc96/database/testing'
+import { createTestAuth } from './test-auth'
+
+// Every route of the api requires a session unless it is listed here, with the reason. A new route fails this test
+// until it declares `auth: true`, or joins the list on purpose.
+const PUBLIC_ROUTES: { method?: string; path: RegExp; reason: string }[] = [
+  { path: /^\/api\/auth\//, reason: 'Better Auth: sign-up, sign-in and the session itself' },
+  { method: 'GET', path: /^\/health$/, reason: 'liveness, read by the platform without a session' },
+  {
+    method: 'OPTIONS',
+    path: /^\/\*?$/,
+    reason: 'the CORS preflight of @elysiajs/cors, which a browser sends without cookies',
+  },
+]
+
+type Route = { method: string; path: string }
+const matches = ({ method, path }: (typeof PUBLIC_ROUTES)[number], route: Route) =>
+  (method === undefined || method === route.method) && path.test(route.path)
+const isPublic = (route: Route) => PUBLIC_ROUTES.some((entry) => matches(entry, route))
+
+let db: Awaited<ReturnType<typeof createTestDb>>
+beforeAll(async () => {
+  db = await createTestDb()
+})
+afterAll(() => db.$client.close())
+
+const app = () => createApiApp({ db, auth: createTestAuth(db) })
+
+describe('route inventory', () => {
+  test('lists the public routes it knows, so a stale entry is noticed', () => {
+    const routes = app().routes
+    for (const entry of PUBLIC_ROUTES) expect(routes.some((route) => matches(entry, route))).toBe(true)
+  })
+
+  test('every other route answers 401 in Problem Details without a cookie', async () => {
+    const routes = app().routes.filter((route) => !isPublic(route))
+    // The users routes and GET /me, at least: an empty list would pass without proving anything.
+    expect(routes.length).toBeGreaterThanOrEqual(6)
+
+    for (const { method, path } of routes) {
+      const url = `http://localhost${path.replace(/:[^/]+/g, '1')}`
+      const res = await app().handle(new Request(url, { method: method === 'ALL' ? 'GET' : method }))
+      expect({ route: `${method} ${path}`, status: res.status }).toEqual({ route: `${method} ${path}`, status: 401 })
+      expect(res.headers.get('content-type')).toStartWith('application/problem+json')
+      expect(await res.json()).toEqual({ type: 'about:blank', title: 'Unauthorized', status: 401 })
+    }
+  })
+})
