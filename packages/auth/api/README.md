@@ -1,10 +1,10 @@
 # @tc96/auth-api
 
-The HTTP side of auth in the auth family (ADR-0003): `authPlugin(auth)` puts the [Better Auth](https://better-auth.com) instance built by `@tc96/auth-config` inside an [Elysia](https://elysiajs.com) app. It serves Better Auth's handler on `/api/auth/*` and adds an `auth` macro: a route with `{ auth: true }` receives `user` and `session`, or answers 401 in Problem Details (RFC 9457) without running its handler.
+The HTTP side of auth in the auth family (ADR-0003): `authPlugin(auth)` puts the [Better Auth](https://better-auth.com) instance built by `@tc96/auth-config` inside an [Elysia](https://elysiajs.com) app. It serves Better Auth's handler on `/api/auth/*` and adds two macros: a route with `{ auth: true }` receives `user` and `session`, or answers 401 in Problem Details (RFC 9457) without running its handler; a route with `{ permission: { resource, action } }` (AUTHZ-01) also needs the role of the user in the session's active organization to grant that action, or answers 403 in Problem Details.
 
-It imports only `@tc96/auth-config` from the family, and only as a type (`Auth`): the instance comes in as an argument. One entry, `.`.
+It imports `@tc96/auth-config` (`Auth`) and `@tc96/auth-schemas/access` (`Permission`) from the family, and only as types: the instance comes in as an argument, and the roles and grants live in the contract. One entry, `.`.
 
-Dependencies: `elysia 1.4.30`, `better-auth 1.7.14` and `zod 4.6.7`, at the versions the whole repository pins, one hoisted copy each (the bundle imports `zod` at runtime for `unauthorizedProblemSchema`).
+Dependencies: `elysia 1.4.30`, `better-auth 1.7.14` and `zod 4.6.7`, at the versions the whole repository pins, one hoisted copy each (the bundle imports `zod` at runtime for `unauthorizedProblemSchema` and `forbiddenProblemSchema`).
 
 ## Usage
 
@@ -33,6 +33,8 @@ export const createApiApp = ({ auth }: { auth: Auth }) =>
 | `PROBLEM_CONTENT_TYPE` | `'application/problem+json'`. |
 | `unauthorizedProblem()` | `{ type: 'about:blank', title: 'Unauthorized', status: 401 }`, the body of the macro's 401. |
 | `unauthorizedProblemSchema` | Its zod 4 schema, for `response: { 401: unauthorizedProblemSchema }`, so the 401 is typed in the route, the OpenAPI document and the Eden client. Elysia 1.4 takes zod through Standard Schema. |
+| `forbiddenProblem(detail)` | `{ type: 'about:blank', title: 'Forbidden', status: 403, detail }`, the body of the `permission` macro's 403; `detail` is `'No active organization'` or `` `Missing permission ${resource}:${action}` ``. |
+| `forbiddenProblemSchema` | Its zod 4 schema, for `response: { 403: forbiddenProblemSchema }`. |
 
 Without a valid session cookie, a route with `{ auth: true }` answers:
 
@@ -43,10 +45,29 @@ content-type: application/problem+json
 {"type":"about:blank","title":"Unauthorized","status":401}
 ```
 
+A route asks for a permission instead of a bare session, with a resource and an action of `STATEMENTS` (`@tc96/auth-schemas/access`), typed:
+
+```ts
+.get('/users', () => ..., {
+  permission: { resource: 'user', action: 'list' },
+  response: { 200: ..., 401: unauthorizedProblemSchema, 403: forbiddenProblemSchema },
+})
+```
+
+With a session but without an active organization, or with a role that lacks the action, it answers:
+
+```http
+HTTP/1.1 403 Forbidden
+content-type: application/problem+json
+
+{"type":"about:blank","title":"Forbidden","status":403,"detail":"Missing permission user:list"}
+```
+
 ## Decisions
 
 - **The handler takes `/api/auth/*`, not `.mount`.** A `.mount(auth.handler)` without a path claims `/*`, and every route the app does not declare would get Better Auth's 404 instead of the app's own. A mount with a path strips that path, and Better Auth no longer finds its `basePath` (`/api/auth`). `.all('/api/auth/*', ({ request }) => auth.handler(request), { parse: 'none' })` keeps the full URL and leaves the body unread for Better Auth; `detail: { hide: true }` keeps it out of the app's OpenAPI document (Better Auth documents its own routes).
 - **A macro, not a global guard.** A route opts in with `{ auth: true }`, so public and private routes share a module. The macro's `transform` calls `auth.api.getSession({ headers })` once per request, after Elysia parses the body but before it validates the body, query and params: without a session it throws `status(401, unauthorizedProblem())`, so the caller gets the 401 (never a 422 that tells which input the route accepts) and Elysia skips the handler. Parsing comes first, so a body that is not valid JSON still answers 400. A `getSession` that throws (the session store is down) answers 500. Its `resolve` hands the same session to the handler as `{ user, session }`. It sets `content-type` itself, because a hook that answers skips the app's `onAfterHandle`.
+- **`permission` asks Better Auth, after the session.** Its `transform` reads the session as `auth` does (401 without one), answers 403 when `session.activeOrganizationId` is empty, and otherwise calls `auth.api.hasPermission({ headers, body: { permissions: { [resource]: [action] } }, asResponse: true })`: `{ success: false }`, or Better Auth's 401 for a user who is no longer a member of the active organization, is a 403; any other answer throws, so the app answers 500 and never runs the handler. A route with `permission` needs no `auth: true`. The check costs a second session read (`hasPermission` reads it again): the sdk does not import the database, and Better Auth already resolves the member and its role. The 403 names its cause in `detail`: the caller has proved its session, and learns only that it has no active organization or which permission the route asks for. The permission is checked against the role in the **active** organization (`users` is identity across tenants, AUTHZ-01).
 - **Idempotent by name.** The plugin is named `'better-auth'`, so `.use(authPlugin(auth))` in the app and in each module registers one handler and one macro. A module with a `prefix` would mount its own `/<prefix>/api/auth/*`: use the plugin in modules without a prefix, as the routes of the app do, or declare the prefix on the routes (the macro itself works under a prefix; `test/auth-plugin.test.ts` pins both). The plugin has no `seed`, so Elysia dedups it by name alone: a second `.use(authPlugin(otherAuth))` in the same app is ignored, so use one `Auth` per app.
 - **No `WWW-Authenticate` on the 401** (a waiver of HTTP-STATUS-10). The session is a cookie, and no IANA authentication scheme fits it; `Basic` or `Bearer` would be wrong, and `Basic` makes browsers open a login dialog. The 401 test asserts the header is absent, so the choice is pinned, not accidental.
 - **Ids are strings.** Better Auth answers every id as a string: `user.id` is `'1'` for the `users` row `1`, and `session.userId` too. A core function takes it back with `Number(user.id)`; see `@tc96/auth-config` for `session.activeOrganizationId`.
@@ -64,4 +85,5 @@ bun run typecheck
 The tests build on the test database of `@tc96/database` (`createTestDb()` of `@tc96/database/testing`: PGlite in memory built from the real migrations of `drizzle/`), and `createTestAuth(db)` in `test/test-auth.ts` (`createAuth` with fixed options, so no test reads an env file):
 
 - `test/auth-plugin.test.ts`: sign-up (200, an `HttpOnly` `better-auth.session_token` cookie, the `users` row `1`), sign-in (200) and the wrong password (Better Auth's 401); the plugin used in two modules mounts one handler; `GET /private` with `{ auth: true }` answers 200 with `user.id` as a string and the `session`, and 401 `application/problem+json` without a cookie or with a forged one, without `WWW-Authenticate` and without running the handler, typed for Eden; under a module `prefix` the handler is mounted again at `/<prefix>/api/auth/*` and the macro still answers 401; `GET /nope` answers the app's 404, not Better Auth's.
-- `test/entries.test.ts` pins the imports of the source and of the bundle (`elysia` and `zod` only), and the public export list (`authPlugin`, `PROBLEM_CONTENT_TYPE`, `unauthorizedProblem`, `unauthorizedProblemSchema`).
+- `test/permission.test.ts`: the `permission` macro over an organization whose roles come from `createAuth`: an owner and an admin get 200, with the user; a member gets 403 `Missing permission user:list`, a session without an active organization 403 `No active organization`, and no cookie or a forged one 401, none running the handler; 401 and 403 come before a 422; a user removed from the organization gets 403 on the session it still holds; a failing `hasPermission` answers 500; the 403 reaches Eden typed.
+- `test/entries.test.ts` pins the imports of the source and of the bundle (`elysia` and `zod` only, `@tc96/auth-config` and `@tc96/auth-schemas/access` as types), and the public export list (`authPlugin`, `forbiddenProblem`, `forbiddenProblemSchema`, `PROBLEM_CONTENT_TYPE`, `unauthorizedProblem`, `unauthorizedProblemSchema`).
