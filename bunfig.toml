@@ -46,7 +46,7 @@ files = ["apps/**"]
 rules = { "no-restricted-imports" = [
   "error",
   { patterns = [
-    { group = ["@tc96/boundaries", "@tc96/boundaries/**", "@tc96/template", "@tc96/template/**"], message = "nobody imports a runner (B8): tooling stays in the repo." },
+    { group = ["@tc96/boundaries", "@tc96/boundaries/**", "@tc96/e2e", "@tc96/e2e/**", "@tc96/template", "@tc96/template/**"], message = "nobody imports a runner (B8): tooling stays in the repo." },
   ] },
 ] }
 
@@ -55,7 +55,7 @@ files = ["packages/**"]
 rules = { "no-restricted-imports" = [
   "error",
   { patterns = [
-    { group = ["@tc96/boundaries", "@tc96/boundaries/**", "@tc96/template", "@tc96/template/**"], message = "nobody imports a runner (B8): tooling stays in the repo." },
+    { group = ["@tc96/boundaries", "@tc96/boundaries/**", "@tc96/e2e", "@tc96/e2e/**", "@tc96/template", "@tc96/template/**"], message = "nobody imports a runner (B8): tooling stays in the repo." },
   ] },
 ] }
 
@@ -64,7 +64,7 @@ files = ["apps/admin/**"]
 rules = { "no-restricted-imports" = [
   "error",
   { patterns = [
-    { group = ["@tc96/boundaries", "@tc96/boundaries/**", "@tc96/template", "@tc96/template/**"], message = "nobody imports a runner (B8): tooling stays in the repo." },
+    { group = ["@tc96/boundaries", "@tc96/boundaries/**", "@tc96/e2e", "@tc96/e2e/**", "@tc96/template", "@tc96/template/**"], message = "nobody imports a runner (B8): tooling stays in the repo." },
     { group = ["@tc96/auth-api", "@tc96/auth-api/**", "@tc96/auth-config", "@tc96/auth-config/**", "@tc96/auth-forms", "@tc96/auth-forms/**", "@tc96/auth-hooks", "@tc96/auth-hooks/**", "@tc96/auth-schemas", "@tc96/auth-schemas/**", "@tc96/database", "@tc96/database/**", "@tc96/observability", "@tc96/observability/**", "@tc96/package-checks", "@tc96/package-checks/**", "@tc96/test-kit", "@tc96/test-kit/**", "@tc96/utils", "@tc96/utils/**", "@tc96/web", "@tc96/web/**"], message = "@tc96/admin imports only the workspaces its package.json declares (B3)." },
     { group = ["@tc96/auth-api", "@tc96/auth-api/**", "@tc96/auth-config", "@tc96/auth-config/**", "@tc96/database", "@tc96/database/**"], message = "@tc96/admin never imports its tc96.forbidden packages (B11)." },
   ] },
@@ -75,7 +75,7 @@ files = ["apps/api/**"]
 rules = { "no-restricted-imports" = [
   "error",
   { patterns = [
-    { group = ["@tc96/boundaries", "@tc96/boundaries/**", "@tc96/template", "@tc96/template/**"], message = "nobody imports a runner (B8): tooling stays in the repo." },
+    { group = ["@tc96/boundaries", "@tc96/boundaries/**", "@tc96/e2e", "@tc96/e2e/**", "@tc96/template", "@tc96/template/**"], message = "nobody imports a runner (B8): tooling stays in the repo." },
     { group = ["@tc96/admin", "@tc96/admin/**", "@tc96/auth-actions", "@tc96/auth-actions/**", "@tc96/auth-forms", "@tc96/auth-forms/**", "@tc96/auth-hooks", "@tc96/auth-hooks/**", "@tc96/auth-schemas", "@tc96/auth-schemas/**", "@tc96/package-checks", "@tc96/package-checks/**", "@tc96/test-kit", "@tc96/test-kit/**", "@tc96/ui", "@tc96/ui/**", "@tc96/utils", "@tc96/utils/**", "@tc96/web", "@tc96/web/**"], message = "@tc96/api imports only the workspaces its package.json declares (B3)." },
     { group = ["@tc96/auth-actions", "@tc96/auth-actions/**", "@tc96/auth-forms", "@tc96/auth-forms/**", "@tc96/auth-hooks", "@tc96/auth-hooks/**", "@tc96/ui", "@tc96/ui/**"], message = "@tc96/api never imports its tc96.forbidden packages (B11)." },
   ] },
@@ -86,7 +86,7 @@ files = ["apps/web/**"]
 rules = { "no-restricted-imports" = [
   "error",
   { patterns = [
-    { group = ["@tc96/boundaries", "@tc96/boundaries/**", "@tc96/template", "@tc96/template/**"], message = "nobody imports a runner (B8): tooling stays in the repo." },
+    { group = ["@tc96/boundaries", "@tc96/boundaries/**", "@tc96/e2e", "@tc96/e2e/**", "@tc96/template", "@tc96/template/**"], message = "nobody imports a runner (B8): tooling stays in the repo." },
     { group = ["@tc96/admin", "@tc96/admin/**", "@tc96/api", "@tc96/api/**", "@tc96/auth-api", "@tc96/auth-api/**", "@tc96/auth-config", "@tc96/auth-config/**", "@tc96/auth-schemas", "@tc96/auth-schemas/**", "@tc96/config", "@tc96/config/**", "@tc96/database", "@tc96/database/**", "@tc96/env", "@tc96/env/**", "@tc96/observability", "@tc96/observability/**", "@tc96/package-checks", "@tc96/package-checks/**", "@tc96/test-kit", "@tc96/test-kit/**", "@tc96/users", "@tc96/users/**"], message = "@tc96/web imports only the workspaces its package.json declares (B3)." },
     { group = ["@tc96/auth-api", "@tc96/auth-api/**", "@tc96/auth-config", "@tc96/auth-config/**", "@tc96/database", "@tc96/database/**", "@tc96/observability", "@tc96/observability/**"], message = "@tc96/web never imports its tc96.forbidden packages (B11)." },
   ] },
@@ -97,7 +97,7 @@ files = ["packages/auth/actions/**"]
 rules = { "no-restricted-imports" = [
   "error",
   { patterns = [
-    { group = ["@tc96/boundaries", "@tc96/boundaries/**", "@tc96/template", "@tc96/template/**"], message = "nobody imports a runner (B8): tooling stays in the repo." },
+    { group = ["@tc96/boundaries", "@tc96/boundaries/**", "@tc96/e2e", "@tc96/e2e/**", "@tc96/template", "@tc96/template/**"], message = "nobody imports a runner (B8): tooling stays in the repo." },
     { group = ["@tc96/admin", "@tc96/admin/**", "@tc96/api", "@tc96/api/**", "@tc96/auth-api", "@tc96/auth-api/**", "@tc96/auth-config", "@tc96/auth-config/**", "@tc96/auth-forms", "@tc96/auth-forms/**", "@tc96/auth-hooks", "@tc96/auth-hooks/**", "@tc96/database", "@tc96/database/**", "@tc96/env", "@tc96/env/**", "@tc96/observability", "@tc96/observability/**", "@tc96/test-kit", "@tc96/test-kit/**", "@tc96/ui", "@tc96/ui/**", "@tc96/users", "@tc96/users/**", "@tc96/utils", "@tc96/utils/**", "@tc96/web", "@tc96/web/**"], message = "@tc96/auth-actions imports only the workspaces its package.json declares (B3)." },
   ] },
 ] }
@@ -107,7 +107,7 @@ files = ["packages/auth/api/**"]
 rules = { "no-restricted-imports" = [
   "error",
   { patterns = [
-    { group = ["@tc96/boundaries", "@tc96/boundaries/**", "@tc96/template", "@tc96/template/**"], message = "nobody imports a runner (B8): tooling stays in the repo." },
+    { group = ["@tc96/boundaries", "@tc96/boundaries/**", "@tc96/e2e", "@tc96/e2e/**", "@tc96/template", "@tc96/template/**"], message = "nobody imports a runner (B8): tooling stays in the repo." },
     { group = ["@tc96/admin", "@tc96/admin/**", "@tc96/api", "@tc96/api/**", "@tc96/auth-actions", "@tc96/auth-actions/**", "@tc96/auth-forms", "@tc96/auth-forms/**", "@tc96/auth-hooks", "@tc96/auth-hooks/**", "@tc96/auth-schemas", "@tc96/auth-schemas/**", "@tc96/env", "@tc96/env/**", "@tc96/observability", "@tc96/observability/**", "@tc96/test-kit", "@tc96/test-kit/**", "@tc96/ui", "@tc96/ui/**", "@tc96/users", "@tc96/users/**", "@tc96/utils", "@tc96/utils/**", "@tc96/web", "@tc96/web/**"], message = "@tc96/auth-api imports only the workspaces its package.json declares (B3)." },
   ] },
 ] }
@@ -117,7 +117,7 @@ files = ["packages/auth/config/**"]
 rules = { "no-restricted-imports" = [
   "error",
   { patterns = [
-    { group = ["@tc96/boundaries", "@tc96/boundaries/**", "@tc96/template", "@tc96/template/**"], message = "nobody imports a runner (B8): tooling stays in the repo." },
+    { group = ["@tc96/boundaries", "@tc96/boundaries/**", "@tc96/e2e", "@tc96/e2e/**", "@tc96/template", "@tc96/template/**"], message = "nobody imports a runner (B8): tooling stays in the repo." },
     { group = ["@tc96/admin", "@tc96/admin/**", "@tc96/api", "@tc96/api/**", "@tc96/auth-actions", "@tc96/auth-actions/**", "@tc96/auth-api", "@tc96/auth-api/**", "@tc96/auth-forms", "@tc96/auth-forms/**", "@tc96/auth-hooks", "@tc96/auth-hooks/**", "@tc96/auth-schemas", "@tc96/auth-schemas/**", "@tc96/env", "@tc96/env/**", "@tc96/observability", "@tc96/observability/**", "@tc96/test-kit", "@tc96/test-kit/**", "@tc96/ui", "@tc96/ui/**", "@tc96/users", "@tc96/users/**", "@tc96/utils", "@tc96/utils/**", "@tc96/web", "@tc96/web/**"], message = "@tc96/auth-config imports only the workspaces its package.json declares (B3)." },
   ] },
 ] }
@@ -127,7 +127,7 @@ files = ["packages/auth/forms/**"]
 rules = { "no-restricted-imports" = [
   "error",
   { patterns = [
-    { group = ["@tc96/boundaries", "@tc96/boundaries/**", "@tc96/template", "@tc96/template/**"], message = "nobody imports a runner (B8): tooling stays in the repo." },
+    { group = ["@tc96/boundaries", "@tc96/boundaries/**", "@tc96/e2e", "@tc96/e2e/**", "@tc96/template", "@tc96/template/**"], message = "nobody imports a runner (B8): tooling stays in the repo." },
     { group = ["@tc96/admin", "@tc96/admin/**", "@tc96/api", "@tc96/api/**", "@tc96/auth-api", "@tc96/auth-api/**", "@tc96/auth-config", "@tc96/auth-config/**", "@tc96/database", "@tc96/database/**", "@tc96/env", "@tc96/env/**", "@tc96/observability", "@tc96/observability/**", "@tc96/ui", "@tc96/ui/**", "@tc96/users", "@tc96/users/**", "@tc96/utils", "@tc96/utils/**", "@tc96/web", "@tc96/web/**"], message = "@tc96/auth-forms imports only the workspaces its package.json declares (B3)." },
     { group = ["@base-ui/react", "@base-ui/react/**", "@tc96/ui", "@tc96/ui/**", "lucide-react", "lucide-react/**"], message = "@tc96/auth-forms never imports its tc96.forbidden packages (B11)." },
   ] },
@@ -138,7 +138,7 @@ files = ["packages/auth/hooks/**"]
 rules = { "no-restricted-imports" = [
   "error",
   { patterns = [
-    { group = ["@tc96/boundaries", "@tc96/boundaries/**", "@tc96/template", "@tc96/template/**"], message = "nobody imports a runner (B8): tooling stays in the repo." },
+    { group = ["@tc96/boundaries", "@tc96/boundaries/**", "@tc96/e2e", "@tc96/e2e/**", "@tc96/template", "@tc96/template/**"], message = "nobody imports a runner (B8): tooling stays in the repo." },
     { group = ["@tc96/admin", "@tc96/admin/**", "@tc96/api", "@tc96/api/**", "@tc96/auth-api", "@tc96/auth-api/**", "@tc96/auth-config", "@tc96/auth-config/**", "@tc96/auth-forms", "@tc96/auth-forms/**", "@tc96/auth-schemas", "@tc96/auth-schemas/**", "@tc96/database", "@tc96/database/**", "@tc96/env", "@tc96/env/**", "@tc96/observability", "@tc96/observability/**", "@tc96/ui", "@tc96/ui/**", "@tc96/users", "@tc96/users/**", "@tc96/utils", "@tc96/utils/**", "@tc96/web", "@tc96/web/**"], message = "@tc96/auth-hooks imports only the workspaces its package.json declares (B3)." },
   ] },
 ] }
@@ -148,7 +148,7 @@ files = ["packages/auth/schemas/**"]
 rules = { "no-restricted-imports" = [
   "error",
   { patterns = [
-    { group = ["@tc96/boundaries", "@tc96/boundaries/**", "@tc96/template", "@tc96/template/**"], message = "nobody imports a runner (B8): tooling stays in the repo." },
+    { group = ["@tc96/boundaries", "@tc96/boundaries/**", "@tc96/e2e", "@tc96/e2e/**", "@tc96/template", "@tc96/template/**"], message = "nobody imports a runner (B8): tooling stays in the repo." },
     { group = ["@tc96/admin", "@tc96/admin/**", "@tc96/api", "@tc96/api/**", "@tc96/auth-actions", "@tc96/auth-actions/**", "@tc96/auth-api", "@tc96/auth-api/**", "@tc96/auth-config", "@tc96/auth-config/**", "@tc96/auth-forms", "@tc96/auth-forms/**", "@tc96/auth-hooks", "@tc96/auth-hooks/**", "@tc96/database", "@tc96/database/**", "@tc96/env", "@tc96/env/**", "@tc96/observability", "@tc96/observability/**", "@tc96/test-kit", "@tc96/test-kit/**", "@tc96/ui", "@tc96/ui/**", "@tc96/users", "@tc96/users/**", "@tc96/utils", "@tc96/utils/**", "@tc96/web", "@tc96/web/**"], message = "@tc96/auth-schemas imports only the workspaces its package.json declares (B3)." },
   ] },
 ] }
@@ -158,7 +158,7 @@ files = ["packages/config/**"]
 rules = { "no-restricted-imports" = [
   "error",
   { patterns = [
-    { group = ["@tc96/boundaries", "@tc96/boundaries/**", "@tc96/template", "@tc96/template/**"], message = "nobody imports a runner (B8): tooling stays in the repo." },
+    { group = ["@tc96/boundaries", "@tc96/boundaries/**", "@tc96/e2e", "@tc96/e2e/**", "@tc96/template", "@tc96/template/**"], message = "nobody imports a runner (B8): tooling stays in the repo." },
     { group = ["@tc96/admin", "@tc96/admin/**", "@tc96/api", "@tc96/api/**", "@tc96/auth-actions", "@tc96/auth-actions/**", "@tc96/auth-api", "@tc96/auth-api/**", "@tc96/auth-config", "@tc96/auth-config/**", "@tc96/auth-forms", "@tc96/auth-forms/**", "@tc96/auth-hooks", "@tc96/auth-hooks/**", "@tc96/auth-schemas", "@tc96/auth-schemas/**", "@tc96/database", "@tc96/database/**", "@tc96/env", "@tc96/env/**", "@tc96/observability", "@tc96/observability/**", "@tc96/package-checks", "@tc96/package-checks/**", "@tc96/test-kit", "@tc96/test-kit/**", "@tc96/ui", "@tc96/ui/**", "@tc96/users", "@tc96/users/**", "@tc96/utils", "@tc96/utils/**", "@tc96/web", "@tc96/web/**"], message = "@tc96/config imports only the workspaces its package.json declares (B3)." },
   ] },
 ] }
@@ -168,7 +168,7 @@ files = ["packages/core/users/**"]
 rules = { "no-restricted-imports" = [
   "error",
   { patterns = [
-    { group = ["@tc96/boundaries", "@tc96/boundaries/**", "@tc96/template", "@tc96/template/**"], message = "nobody imports a runner (B8): tooling stays in the repo." },
+    { group = ["@tc96/boundaries", "@tc96/boundaries/**", "@tc96/e2e", "@tc96/e2e/**", "@tc96/template", "@tc96/template/**"], message = "nobody imports a runner (B8): tooling stays in the repo." },
     { group = ["@tc96/admin", "@tc96/admin/**", "@tc96/api", "@tc96/api/**", "@tc96/auth-actions", "@tc96/auth-actions/**", "@tc96/auth-api", "@tc96/auth-api/**", "@tc96/auth-config", "@tc96/auth-config/**", "@tc96/auth-forms", "@tc96/auth-forms/**", "@tc96/auth-hooks", "@tc96/auth-hooks/**", "@tc96/auth-schemas", "@tc96/auth-schemas/**", "@tc96/env", "@tc96/env/**", "@tc96/observability", "@tc96/observability/**", "@tc96/package-checks", "@tc96/package-checks/**", "@tc96/test-kit", "@tc96/test-kit/**", "@tc96/ui", "@tc96/ui/**", "@tc96/utils", "@tc96/utils/**", "@tc96/web", "@tc96/web/**"], message = "@tc96/users imports only the workspaces its package.json declares (B3)." },
   ] },
 ] }
@@ -178,7 +178,7 @@ files = ["packages/infra/database/**"]
 rules = { "no-restricted-imports" = [
   "error",
   { patterns = [
-    { group = ["@tc96/boundaries", "@tc96/boundaries/**", "@tc96/template", "@tc96/template/**"], message = "nobody imports a runner (B8): tooling stays in the repo." },
+    { group = ["@tc96/boundaries", "@tc96/boundaries/**", "@tc96/e2e", "@tc96/e2e/**", "@tc96/template", "@tc96/template/**"], message = "nobody imports a runner (B8): tooling stays in the repo." },
     { group = ["@tc96/admin", "@tc96/admin/**", "@tc96/api", "@tc96/api/**", "@tc96/auth-actions", "@tc96/auth-actions/**", "@tc96/auth-api", "@tc96/auth-api/**", "@tc96/auth-config", "@tc96/auth-config/**", "@tc96/auth-forms", "@tc96/auth-forms/**", "@tc96/auth-hooks", "@tc96/auth-hooks/**", "@tc96/auth-schemas", "@tc96/auth-schemas/**", "@tc96/observability", "@tc96/observability/**", "@tc96/package-checks", "@tc96/package-checks/**", "@tc96/test-kit", "@tc96/test-kit/**", "@tc96/ui", "@tc96/ui/**", "@tc96/users", "@tc96/users/**", "@tc96/utils", "@tc96/utils/**", "@tc96/web", "@tc96/web/**"], message = "@tc96/database imports only the workspaces its package.json declares (B3)." },
   ] },
 ] }
@@ -188,7 +188,7 @@ files = ["packages/infra/env/**"]
 rules = { "no-restricted-imports" = [
   "error",
   { patterns = [
-    { group = ["@tc96/boundaries", "@tc96/boundaries/**", "@tc96/template", "@tc96/template/**"], message = "nobody imports a runner (B8): tooling stays in the repo." },
+    { group = ["@tc96/boundaries", "@tc96/boundaries/**", "@tc96/e2e", "@tc96/e2e/**", "@tc96/template", "@tc96/template/**"], message = "nobody imports a runner (B8): tooling stays in the repo." },
     { group = ["@tc96/admin", "@tc96/admin/**", "@tc96/api", "@tc96/api/**", "@tc96/auth-actions", "@tc96/auth-actions/**", "@tc96/auth-api", "@tc96/auth-api/**", "@tc96/auth-config", "@tc96/auth-config/**", "@tc96/auth-forms", "@tc96/auth-forms/**", "@tc96/auth-hooks", "@tc96/auth-hooks/**", "@tc96/auth-schemas", "@tc96/auth-schemas/**", "@tc96/database", "@tc96/database/**", "@tc96/observability", "@tc96/observability/**", "@tc96/package-checks", "@tc96/package-checks/**", "@tc96/test-kit", "@tc96/test-kit/**", "@tc96/ui", "@tc96/ui/**", "@tc96/users", "@tc96/users/**", "@tc96/utils", "@tc96/utils/**", "@tc96/web", "@tc96/web/**"], message = "@tc96/env imports only the workspaces its package.json declares (B3)." },
   ] },
 ] }
@@ -198,7 +198,7 @@ files = ["packages/infra/observability/**"]
 rules = { "no-restricted-imports" = [
   "error",
   { patterns = [
-    { group = ["@tc96/boundaries", "@tc96/boundaries/**", "@tc96/template", "@tc96/template/**"], message = "nobody imports a runner (B8): tooling stays in the repo." },
+    { group = ["@tc96/boundaries", "@tc96/boundaries/**", "@tc96/e2e", "@tc96/e2e/**", "@tc96/template", "@tc96/template/**"], message = "nobody imports a runner (B8): tooling stays in the repo." },
     { group = ["@tc96/admin", "@tc96/admin/**", "@tc96/api", "@tc96/api/**", "@tc96/auth-actions", "@tc96/auth-actions/**", "@tc96/auth-api", "@tc96/auth-api/**", "@tc96/auth-config", "@tc96/auth-config/**", "@tc96/auth-forms", "@tc96/auth-forms/**", "@tc96/auth-hooks", "@tc96/auth-hooks/**", "@tc96/auth-schemas", "@tc96/auth-schemas/**", "@tc96/database", "@tc96/database/**", "@tc96/package-checks", "@tc96/package-checks/**", "@tc96/test-kit", "@tc96/test-kit/**", "@tc96/ui", "@tc96/ui/**", "@tc96/users", "@tc96/users/**", "@tc96/utils", "@tc96/utils/**", "@tc96/web", "@tc96/web/**"], message = "@tc96/observability imports only the workspaces its package.json declares (B3)." },
   ] },
 ] }
@@ -208,8 +208,18 @@ files = ["packages/tooling/boundaries/**"]
 rules = { "no-restricted-imports" = [
   "error",
   { patterns = [
-    { group = ["@tc96/boundaries", "@tc96/boundaries/**", "@tc96/template", "@tc96/template/**"], message = "nobody imports a runner (B8): tooling stays in the repo." },
+    { group = ["@tc96/boundaries", "@tc96/boundaries/**", "@tc96/e2e", "@tc96/e2e/**", "@tc96/template", "@tc96/template/**"], message = "nobody imports a runner (B8): tooling stays in the repo." },
     { group = ["@tc96/admin", "@tc96/admin/**", "@tc96/api", "@tc96/api/**", "@tc96/auth-actions", "@tc96/auth-actions/**", "@tc96/auth-api", "@tc96/auth-api/**", "@tc96/auth-config", "@tc96/auth-config/**", "@tc96/auth-forms", "@tc96/auth-forms/**", "@tc96/auth-hooks", "@tc96/auth-hooks/**", "@tc96/auth-schemas", "@tc96/auth-schemas/**", "@tc96/database", "@tc96/database/**", "@tc96/env", "@tc96/env/**", "@tc96/observability", "@tc96/observability/**", "@tc96/test-kit", "@tc96/test-kit/**", "@tc96/ui", "@tc96/ui/**", "@tc96/users", "@tc96/users/**", "@tc96/utils", "@tc96/utils/**", "@tc96/web", "@tc96/web/**"], message = "@tc96/boundaries imports only the workspaces its package.json declares (B3)." },
+  ] },
+] }
+
+[[lint.overrides]]
+files = ["packages/tooling/e2e/**"]
+rules = { "no-restricted-imports" = [
+  "error",
+  { patterns = [
+    { group = ["@tc96/boundaries", "@tc96/boundaries/**", "@tc96/e2e", "@tc96/e2e/**", "@tc96/template", "@tc96/template/**"], message = "nobody imports a runner (B8): tooling stays in the repo." },
+    { group = ["@tc96/admin", "@tc96/admin/**", "@tc96/api", "@tc96/api/**", "@tc96/auth-actions", "@tc96/auth-actions/**", "@tc96/auth-api", "@tc96/auth-api/**", "@tc96/auth-config", "@tc96/auth-config/**", "@tc96/auth-forms", "@tc96/auth-forms/**", "@tc96/auth-hooks", "@tc96/auth-hooks/**", "@tc96/auth-schemas", "@tc96/auth-schemas/**", "@tc96/observability", "@tc96/observability/**", "@tc96/package-checks", "@tc96/package-checks/**", "@tc96/test-kit", "@tc96/test-kit/**", "@tc96/ui", "@tc96/ui/**", "@tc96/users", "@tc96/users/**", "@tc96/utils", "@tc96/utils/**", "@tc96/web", "@tc96/web/**"], message = "@tc96/e2e imports only the workspaces its package.json declares (B3)." },
   ] },
 ] }
 
@@ -218,7 +228,7 @@ files = ["packages/tooling/package-checks/**"]
 rules = { "no-restricted-imports" = [
   "error",
   { patterns = [
-    { group = ["@tc96/boundaries", "@tc96/boundaries/**", "@tc96/template", "@tc96/template/**"], message = "nobody imports a runner (B8): tooling stays in the repo." },
+    { group = ["@tc96/boundaries", "@tc96/boundaries/**", "@tc96/e2e", "@tc96/e2e/**", "@tc96/template", "@tc96/template/**"], message = "nobody imports a runner (B8): tooling stays in the repo." },
     { group = ["@tc96/admin", "@tc96/admin/**", "@tc96/api", "@tc96/api/**", "@tc96/auth-actions", "@tc96/auth-actions/**", "@tc96/auth-api", "@tc96/auth-api/**", "@tc96/auth-config", "@tc96/auth-config/**", "@tc96/auth-forms", "@tc96/auth-forms/**", "@tc96/auth-hooks", "@tc96/auth-hooks/**", "@tc96/auth-schemas", "@tc96/auth-schemas/**", "@tc96/database", "@tc96/database/**", "@tc96/env", "@tc96/env/**", "@tc96/observability", "@tc96/observability/**", "@tc96/test-kit", "@tc96/test-kit/**", "@tc96/ui", "@tc96/ui/**", "@tc96/users", "@tc96/users/**", "@tc96/utils", "@tc96/utils/**", "@tc96/web", "@tc96/web/**"], message = "@tc96/package-checks imports only the workspaces its package.json declares (B3)." },
   ] },
 ] }
@@ -228,7 +238,7 @@ files = ["packages/tooling/template/**"]
 rules = { "no-restricted-imports" = [
   "error",
   { patterns = [
-    { group = ["@tc96/boundaries", "@tc96/boundaries/**", "@tc96/template", "@tc96/template/**"], message = "nobody imports a runner (B8): tooling stays in the repo." },
+    { group = ["@tc96/boundaries", "@tc96/boundaries/**", "@tc96/e2e", "@tc96/e2e/**", "@tc96/template", "@tc96/template/**"], message = "nobody imports a runner (B8): tooling stays in the repo." },
     { group = ["@tc96/admin", "@tc96/admin/**", "@tc96/api", "@tc96/api/**", "@tc96/auth-actions", "@tc96/auth-actions/**", "@tc96/auth-api", "@tc96/auth-api/**", "@tc96/auth-config", "@tc96/auth-config/**", "@tc96/auth-forms", "@tc96/auth-forms/**", "@tc96/auth-hooks", "@tc96/auth-hooks/**", "@tc96/auth-schemas", "@tc96/auth-schemas/**", "@tc96/database", "@tc96/database/**", "@tc96/env", "@tc96/env/**", "@tc96/observability", "@tc96/observability/**", "@tc96/package-checks", "@tc96/package-checks/**", "@tc96/test-kit", "@tc96/test-kit/**", "@tc96/ui", "@tc96/ui/**", "@tc96/users", "@tc96/users/**", "@tc96/utils", "@tc96/utils/**", "@tc96/web", "@tc96/web/**"], message = "@tc96/template imports only the workspaces its package.json declares (B3)." },
   ] },
 ] }
@@ -238,7 +248,7 @@ files = ["packages/tooling/test-kit/**"]
 rules = { "no-restricted-imports" = [
   "error",
   { patterns = [
-    { group = ["@tc96/boundaries", "@tc96/boundaries/**", "@tc96/template", "@tc96/template/**"], message = "nobody imports a runner (B8): tooling stays in the repo." },
+    { group = ["@tc96/boundaries", "@tc96/boundaries/**", "@tc96/e2e", "@tc96/e2e/**", "@tc96/template", "@tc96/template/**"], message = "nobody imports a runner (B8): tooling stays in the repo." },
     { group = ["@tc96/admin", "@tc96/admin/**", "@tc96/api", "@tc96/api/**", "@tc96/auth-actions", "@tc96/auth-actions/**", "@tc96/auth-api", "@tc96/auth-api/**", "@tc96/auth-config", "@tc96/auth-config/**", "@tc96/auth-forms", "@tc96/auth-forms/**", "@tc96/auth-hooks", "@tc96/auth-hooks/**", "@tc96/auth-schemas", "@tc96/auth-schemas/**", "@tc96/database", "@tc96/database/**", "@tc96/env", "@tc96/env/**", "@tc96/observability", "@tc96/observability/**", "@tc96/package-checks", "@tc96/package-checks/**", "@tc96/ui", "@tc96/ui/**", "@tc96/users", "@tc96/users/**", "@tc96/utils", "@tc96/utils/**", "@tc96/web", "@tc96/web/**"], message = "@tc96/test-kit imports only the workspaces its package.json declares (B3)." },
   ] },
 ] }
@@ -248,7 +258,7 @@ files = ["packages/ui/**"]
 rules = { "no-restricted-imports" = [
   "error",
   { patterns = [
-    { group = ["@tc96/boundaries", "@tc96/boundaries/**", "@tc96/template", "@tc96/template/**"], message = "nobody imports a runner (B8): tooling stays in the repo." },
+    { group = ["@tc96/boundaries", "@tc96/boundaries/**", "@tc96/e2e", "@tc96/e2e/**", "@tc96/template", "@tc96/template/**"], message = "nobody imports a runner (B8): tooling stays in the repo." },
     { group = ["@tc96/admin", "@tc96/admin/**", "@tc96/api", "@tc96/api/**", "@tc96/auth-actions", "@tc96/auth-actions/**", "@tc96/auth-api", "@tc96/auth-api/**", "@tc96/auth-config", "@tc96/auth-config/**", "@tc96/auth-forms", "@tc96/auth-forms/**", "@tc96/auth-hooks", "@tc96/auth-hooks/**", "@tc96/auth-schemas", "@tc96/auth-schemas/**", "@tc96/database", "@tc96/database/**", "@tc96/env", "@tc96/env/**", "@tc96/observability", "@tc96/observability/**", "@tc96/package-checks", "@tc96/package-checks/**", "@tc96/test-kit", "@tc96/test-kit/**", "@tc96/users", "@tc96/users/**", "@tc96/web", "@tc96/web/**"], message = "@tc96/ui imports only the workspaces its package.json declares (B3)." },
   ] },
 ] }
@@ -258,7 +268,7 @@ files = ["packages/utils/**"]
 rules = { "no-restricted-imports" = [
   "error",
   { patterns = [
-    { group = ["@tc96/boundaries", "@tc96/boundaries/**", "@tc96/template", "@tc96/template/**"], message = "nobody imports a runner (B8): tooling stays in the repo." },
+    { group = ["@tc96/boundaries", "@tc96/boundaries/**", "@tc96/e2e", "@tc96/e2e/**", "@tc96/template", "@tc96/template/**"], message = "nobody imports a runner (B8): tooling stays in the repo." },
     { group = ["@tc96/admin", "@tc96/admin/**", "@tc96/api", "@tc96/api/**", "@tc96/auth-actions", "@tc96/auth-actions/**", "@tc96/auth-api", "@tc96/auth-api/**", "@tc96/auth-config", "@tc96/auth-config/**", "@tc96/auth-forms", "@tc96/auth-forms/**", "@tc96/auth-hooks", "@tc96/auth-hooks/**", "@tc96/auth-schemas", "@tc96/auth-schemas/**", "@tc96/database", "@tc96/database/**", "@tc96/env", "@tc96/env/**", "@tc96/observability", "@tc96/observability/**", "@tc96/package-checks", "@tc96/package-checks/**", "@tc96/test-kit", "@tc96/test-kit/**", "@tc96/ui", "@tc96/ui/**", "@tc96/users", "@tc96/users/**", "@tc96/web", "@tc96/web/**"], message = "@tc96/utils imports only the workspaces its package.json declares (B3)." },
   ] },
 ] }
