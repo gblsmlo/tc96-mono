@@ -1,6 +1,7 @@
 # 0008. O template usa o Bun como runtime e toolkit; o Vite+ sai, e o Vite fica só como bundler interno de framework
 
 - **Status:** Accepted (dono, na conversa de 2026-11-14)
+- **Estendida por:** ADR-0009 (sem `bun lint`, as regras de hooks são cobertas por testes sob `<StrictMode>` na família auth).
 - **Date:** 2026-11-14
 - **Origin:** `.specs/TEMPLATE.md`, seção 4, e a conversa do dono de 2026-11-14 ("altere vite por bun fmt test em tooling. foco é usar o bun como runtime & toolkit")
 - **Supersedes:** none. Estende a ADR-0004 (o tc96-core já usa o tooling nativo do Bun) ao template, sem substituí-la.

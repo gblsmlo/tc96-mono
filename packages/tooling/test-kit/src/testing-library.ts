@@ -5,8 +5,9 @@ import { afterEach } from 'bun:test'
 import { cleanup, configure } from '@testing-library/react'
 
 // Every `render` and `renderHook` wraps its tree in <StrictMode> (ADR-0009): React renders each component twice and
-// runs each effect setup, cleanup and setup again, so an impure render or an effect without a matching cleanup fails a
-// test, while there is no `bun lint` to check the rules of hooks. A single call opts out with `reactStrictMode: false`.
+// runs each effect setup, cleanup and setup again, so an impure render or an effect without a matching cleanup runs
+// twice and fails a test that asserts on its external effect, while there is no `bun lint` to check the rules of hooks.
+// A single call opts out with `reactStrictMode: false`.
 configure({ reactStrictMode: true })
 
 afterEach(() => {

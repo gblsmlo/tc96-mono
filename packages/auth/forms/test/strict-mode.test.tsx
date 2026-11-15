@@ -3,7 +3,7 @@ import { render, screen } from '@testing-library/react'
 
 // No linter checks the rules of hooks yet (ADR-0009): the preload @tc96/test-kit/testing-library wraps every render
 // in <StrictMode>, which calls each component twice per render, so a form that writes outside itself while it renders
-// fails its test. This file fails when that wrapper is gone from the preload or bunfig.toml.
+// fails a test that asserts on that write. This file fails when that wrapper is gone from the preload or bunfig.toml.
 function countRenders(counter: { calls: number }) {
   return function Counted() {
     counter.calls += 1

@@ -4,7 +4,8 @@ import { useEffect } from 'react'
 
 // No linter checks the rules of hooks yet (ADR-0009): the preload @tc96/test-kit/testing-library wraps every
 // renderHook in <StrictMode>, which runs each effect setup, cleanup and setup again on mount, so a hook whose effect
-// has no matching cleanup fails its test. This file fails when that wrapper is gone from the preload or bunfig.toml.
+// has no matching cleanup fails a test that counts its external calls. This file fails when that wrapper is gone from
+// the preload or bunfig.toml.
 function useEffectLog(log: string[]) {
   useEffect(() => {
     log.push('setup')
