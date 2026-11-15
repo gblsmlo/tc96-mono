@@ -31,16 +31,16 @@
     "@tc96/env": "workspace:*",
     "@tc96/observability": "workspace:*",
     "@tc96/users": "workspace:*",
-    "better-auth": "1.7.14",
-    "elysia": "1.4.30",
-    "zod": "4.6.7"
+    "better-auth": "catalog:",
+    "elysia": "catalog:",
+    "zod": "catalog:"
   },
   "devDependencies": {
-    "@electric-sql/pglite": "0.5.12",
-    "@elysia/eden": "1.4.10",
+    "@electric-sql/pglite": "catalog:",
+    "@elysia/eden": "catalog:",
     "@tc96/config": "workspace:*",
-    "@types/bun": "1.4.4",
-    "drizzle-orm": "0.45.4",
-    "typescript": "7.0.2"
+    "@types/bun": "catalog:",
+    "drizzle-orm": "catalog:",
+    "typescript": "catalog:"
   }
 }
