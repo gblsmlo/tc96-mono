@@ -1,5 +1,8 @@
 import { afterEach, describe, expect, spyOn, test } from 'bun:test'
 import { isEmailAvailable } from '../src/features/users/api/check-email-available'
+import { isForbidden } from '../src/features/users/api/forbidden'
+import { getUser } from '../src/features/users/api/get-user'
+import { listUsers } from '../src/features/users/api/list-users'
 import { updateUser } from '../src/features/users/api/update-user'
 import { inRequest, visitorRequest } from './start-request'
 
@@ -40,6 +43,64 @@ describe('isEmailAvailable', () => {
   test('compares case-insensitively', async () => {
     answering(page([{ id: 2, email: 'ADA@EXAMPLE.COM' }]))
     expect(await asVisitor(() => isEmailAvailable({ email: 'ada@example.com', excludeId: 1 }))).toBe(false)
+  })
+})
+
+// The api's 403 Problem Details (`forbiddenProblem` of @tc96/auth-api, AUTHZ-01).
+const forbidden = (detail: string) => () =>
+  Response.json({ type: 'about:blank', title: 'Forbidden', status: 403, detail }, { status: 403 })
+const failing = () =>
+  Response.json({ type: 'about:blank', title: 'Internal server error', status: 500 }, { status: 500 })
+
+describe('listUsers', () => {
+  test('returns the page', async () => {
+    answering(page([{ id: 1, email: 'ada@example.com' }]))
+    expect(await asVisitor(() => listUsers({ limit: 20, offset: 0 }))).toMatchObject({ total: 1 })
+  })
+
+  test('returns the forbidden state on a 403, without throwing, with its reason', async () => {
+    answering(forbidden('No active organization'))
+    expect(await asVisitor(() => listUsers({ limit: 20, offset: 0 }))).toEqual({
+      forbidden: true,
+      reason: 'no-organization',
+    })
+    answering(forbidden('Missing permission user:list'))
+    const refused = await asVisitor(() => listUsers({ limit: 20, offset: 0 }))
+    expect(refused).toEqual({ forbidden: true, reason: 'missing-permission' })
+    expect(isForbidden(refused)).toBe(true)
+  })
+
+  test('throws any other error', async () => {
+    answering(failing)
+    const failure = await asVisitor(() => listUsers({ limit: 20, offset: 0 })).catch(
+      (error: { status: number }) => error,
+    )
+    expect(failure).toMatchObject({ status: 500 })
+  })
+})
+
+describe('getUser', () => {
+  test('returns the user, null on a 404, and the forbidden state on a 403', async () => {
+    answering(() => Response.json({ id: 2, name: 'Ada', email: 'ada@example.com' }))
+    expect(await asVisitor(() => getUser(2))).toMatchObject({ id: 2 })
+    answering(() => Response.json({ type: 'about:blank', title: 'User not found', status: 404 }, { status: 404 }))
+    expect(await asVisitor(() => getUser(2))).toBeNull()
+    answering(forbidden('Missing permission user:read'))
+    expect(await asVisitor(() => getUser(2))).toEqual({ forbidden: true, reason: 'missing-permission' })
+  })
+
+  test('throws any other error', async () => {
+    answering(failing)
+    expect(await asVisitor(() => getUser(2)).catch((error: { status: number }) => error)).toMatchObject({ status: 500 })
+  })
+})
+
+describe('isForbidden', () => {
+  test('tells the forbidden state from a page or a user', () => {
+    expect(isForbidden({ forbidden: true, reason: 'no-organization' })).toBe(true)
+    expect(isForbidden({ items: [], total: 0, hasMore: false })).toBe(false)
+    expect(isForbidden({ id: 1, name: 'Ada', email: 'ada@example.com' })).toBe(false)
+    expect(isForbidden(null)).toBe(false)
   })
 })
 

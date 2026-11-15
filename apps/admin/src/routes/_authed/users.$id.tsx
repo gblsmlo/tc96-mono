@@ -1,5 +1,5 @@
 import { createFileRoute, notFound } from '@tanstack/react-router'
-import { getUserFn, UserEditForm } from '../../features/users'
+import { getUserFn, isForbidden, NoPermission, UserEditForm } from '../../features/users'
 
 export const Route = createFileRoute('/_authed/users/$id')({
   loader: async ({ params }) => {
@@ -13,5 +13,8 @@ export const Route = createFileRoute('/_authed/users/$id')({
 })
 
 function UserPage() {
-  return <UserEditForm user={Route.useLoaderData()} />
+  const user = Route.useLoaderData()
+  // A 403 of the api (no active organization, or a role without `user:read`) is a state, not an error.
+  if (isForbidden(user)) return <NoPermission reason={user.reason} />
+  return <UserEditForm user={user} />
 }
