@@ -27,7 +27,7 @@ checkEntries({
       values: ['zod'],
       // The roles, the statements and the grants (AUTHZ-01): a new export lands here on purpose. The types (`Role`,
       // `Resource`, `Action`, `Permission`, `Statements`, `RoleGrants`) are pinned by tsc.
-      publicApi: ['CREATOR_ROLE', 'ROLES', 'ROLE_GRANTS', 'STATEMENTS', 'roleCan', 'roleSchema'],
+      publicApi: ['CREATOR_ROLE', 'DEFAULT_ROLE', 'ROLES', 'ROLE_GRANTS', 'STATEMENTS', 'roleCan', 'roleSchema'],
       bundled: ['zod'],
       refuses: {
         code: fixture,

@@ -1,5 +1,14 @@
 import { describe, expect, test } from 'bun:test'
-import { CREATOR_ROLE, ROLE_GRANTS, ROLES, roleCan, roleSchema, STATEMENTS, type Resource } from '../src/access'
+import {
+  CREATOR_ROLE,
+  DEFAULT_ROLE,
+  ROLE_GRANTS,
+  ROLES,
+  roleCan,
+  roleSchema,
+  STATEMENTS,
+  type Resource,
+} from '../src/access'
 
 const USER_ACTIONS = ['list', 'read', 'create', 'update', 'delete'] as const
 
@@ -13,6 +22,12 @@ describe('ROLES and roleSchema', () => {
   test('the creator of an organization is its owner', () => {
     expect(CREATOR_ROLE).toBe('owner')
     expect(ROLES).toContain(CREATOR_ROLE)
+  })
+
+  test('a user the api adds to an organization is a member, the role that manages nothing', () => {
+    expect(DEFAULT_ROLE).toBe('member')
+    expect(ROLES).toContain(DEFAULT_ROLE)
+    expect(roleCan(DEFAULT_ROLE, 'user', 'list')).toBe(false)
   })
 })
 

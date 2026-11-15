@@ -2,13 +2,26 @@ import { describe, expect, test } from 'bun:test'
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 
-// The role vocabulary has one source, `src/access/` of this package (AUTHZ-01). A quoted role (`'owner'`, `"admin"`,
-// `'member'`) anywhere else in the repository's source fails here: import `ROLES`, `CREATOR_ROLE` or `ROLE_GRANTS`
-// from `@tc96/auth-schemas/access` instead, or add the file below with the reason it cannot.
+// The role vocabulary has one source, `src/access/` of this package (AUTHZ-01). A role written in code anywhere else
+// in the repository's source fails here: import `ROLES`, `CREATOR_ROLE`, `DEFAULT_ROLE` or `ROLE_GRANTS` from
+// `@tc96/auth-schemas/access` instead, or add the file below with the reason it cannot.
+//
+// "Written in code" is a string literal in single quotes, double quotes or backticks (`'owner'`, `"admin"`, a
+// template `member`), or an unquoted object key (`{ owner: … }`). Comments are stripped first: they name the roles
+// in prose and in Markdown code spans, and are not code.
 
 const ROOT = join(import.meta.dir, '..', '..', '..', '..')
 const OWNER = 'packages/auth/schemas/src/access/'
-const ROLE_LITERAL = /['"](owner|admin|member)['"]/
+const ROLE_LITERAL = /(['"`])(owner|admin|member)\1/
+const ROLE_KEY = /(?:^|[{,])\s*(owner|admin|member)\??\s*:(?!:)/
+const isRoleInCode = (line: string) => ROLE_LITERAL.test(line) || ROLE_KEY.test(line)
+
+/**
+ * The source without its comments, newlines kept so line numbers still match: block comments (JSDoc included), then
+ * line comments not preceded by `:` (a URL in a string, `http://`) or by a quote.
+ */
+const stripComments = (code: string) =>
+  code.replace(/\/\*[\s\S]*?\*\//g, (comment) => comment.replace(/[^\n]/g, ' ')).replace(/(^|[^:'"`\\])\/\/.*$/gm, '$1')
 const SOURCES = ['apps/*/src/**/*.{ts,tsx,js,jsx,mjs,cjs,astro}', 'packages/**/src/**/*.{ts,tsx,js,jsx,mjs,cjs,astro}']
 
 /**
@@ -18,8 +31,8 @@ const SOURCES = ['apps/*/src/**/*.{ts,tsx,js,jsx,mjs,cjs,astro}', 'packages/**/s
 const ALLOWED: Record<string, string> = {
   'packages/infra/database/src/schemas/auth.ts':
     "the default of `members.role`, Better Auth's own default; an infra package may not import a contract",
-  'packages/infra/database/src/seeds/': 'development data that writes members with a role; infra again',
   'packages/tooling/e2e/src/web-servers.ts': 'the Playwright server named after the admin app, not a role',
+  'packages/tooling/boundaries/src/boundaries.ts': 'a key `member` meaning a workspace of the monorepo, not a role',
 }
 
 const isAllowed = (path: string) =>
@@ -33,9 +46,9 @@ const scan = async () => {
     for (const path of new Bun.Glob(pattern).scanSync({ cwd: ROOT })) {
       if (path.includes('node_modules/') || isAllowed(path)) continue
       scanned += 1
-      const lines = (await Bun.file(join(ROOT, path)).text()).split('\n')
+      const lines = stripComments(await Bun.file(join(ROOT, path)).text()).split('\n')
       lines.forEach((line, index) => {
-        if (ROLE_LITERAL.test(line)) offenders.push(`${path}:${index + 1}: ${line.trim()}`)
+        if (isRoleInCode(line)) offenders.push(`${path}:${index + 1}: ${line.trim()}`)
       })
     }
   return { offenders, scanned }
@@ -49,15 +62,48 @@ describe('the role vocabulary has one source', () => {
     expect(scanned).toBeGreaterThan(100)
   })
 
-  test('the pattern catches a quoted role and nothing else', () => {
-    for (const line of [`role: 'admin'`, `creatorRole: "owner"`, `['member']`])
-      expect(ROLE_LITERAL.test(line)).toBe(true)
-    for (const line of [`role: ROLES[0]`, `'administrator'`, `<p>owner</p>`, '`admin`', `'@tc96/admin'`])
-      expect(ROLE_LITERAL.test(line)).toBe(false)
+  test('the patterns catch a role in a literal or as a key, and nothing else', () => {
+    const caught = [
+      `role: 'admin'`,
+      `creatorRole: "owner"`,
+      `['member']`,
+      'const role = `admin`',
+      `const grants = { owner: ['update'] }`,
+      `  admin: accessControl.newRole(grants),`,
+      `{ id: 1, member?: true }`,
+    ]
+    for (const line of caught) expect({ line, caught: isRoleInCode(line) }).toEqual({ line, caught: true })
+    const ignored = [
+      `role: ROLES[0]`,
+      `'administrator'`,
+      '`admin-panel`',
+      `<p>owner</p>`,
+      `'@tc96/admin'`,
+      `ROLE_GRANTS.owner`,
+      `const isOwner = (member: Member) => member.role`,
+      `cond ? owner : admin`,
+      `owner::method`,
+    ]
+    for (const line of ignored) expect({ line, caught: isRoleInCode(line) }).toEqual({ line, caught: false })
+  })
+
+  test('comments are stripped, lines and URLs kept', () => {
+    const code = [
+      `/**`,
+      ` * \`owner\` and \`admin\` hold it; \`member\` does not.`,
+      ` */`,
+      `const url = 'http://example.com' // the 'admin' app`,
+      `const role = 'member' /* inline */`,
+    ].join('\n')
+    const lines = stripComments(code).split('\n')
+    expect(lines).toHaveLength(5)
+    expect(lines.map(isRoleInCode)).toEqual([false, false, false, false, true])
+    expect(lines[3]).toContain(`'http://example.com'`)
   })
 
   test('the owner itself writes the roles, so the scan would see them', async () => {
-    expect(ROLE_LITERAL.test(await Bun.file(join(ROOT, OWNER, 'roles.ts')).text())).toBe(true)
+    expect(isRoleInCode(await Bun.file(join(ROOT, OWNER, 'roles.ts')).text())).toBe(true)
+    expect(isRoleInCode(await Bun.file(join(ROOT, OWNER, 'grants.ts')).text())).toBe(true)
   })
 
   test('every allowlist entry still exists, so a stale one is noticed', () => {

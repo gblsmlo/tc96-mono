@@ -13,3 +13,9 @@ export type Role = z.infer<typeof roleSchema>
 
 /** The role of whoever creates an organization: `createAuth`'s `creatorRole`. */
 export const CREATOR_ROLE = 'owner' satisfies Role
+
+/**
+ * The role of a user the api adds to an organization (`POST /users`): the least one, as Better Auth's own default for
+ * a new member or an invitation. Raising it is an owner's or an admin's explicit act, never the request's choice.
+ */
+export const DEFAULT_ROLE = 'member' satisfies Role
