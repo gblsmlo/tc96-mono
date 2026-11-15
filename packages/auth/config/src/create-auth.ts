@@ -1,8 +1,10 @@
+import { CREATOR_ROLE } from '@tc96/auth-schemas/access'
 import type * as databaseSchema from '@tc96/database/schemas'
 import { drizzleAdapter } from 'better-auth/adapters/drizzle'
-import { betterAuth } from 'better-auth/minimal'
+import { betterAuth, type BetterAuthOptions } from 'better-auth/minimal'
 import { organization, type OrganizationOptions } from 'better-auth/plugins/organization'
 import type { PgDatabase, PgQueryResultHKT } from 'drizzle-orm/pg-core'
+import { accessControl, accessRoles } from './access-control'
 
 /**
  * The seven tables Better Auth reads and writes, typed from `@tc96/database/schemas` by `import type` only (sdk may
@@ -25,8 +27,32 @@ export type AuthOptions = {
   trustedOrigins?: string[]
   /** Parent domain the session cookie is set on (`example.com`), so every subdomain shares it; host-only when unset. */
   cookieDomain?: string
-  /** Options of Better Auth's organization plugin, passed as they are. Default `{}`: the plugin is on, without teams. */
+  /**
+   * Options of Better Auth's organization plugin, spread over the family's defaults, so any key here wins: the access
+   * control of `@tc96/auth-schemas/access` (`ac`, `roles`), `creatorRole: 'owner'` and
+   * `allowUserToCreateOrganization: true`. The plugin is on, without teams.
+   */
   organization?: OrganizationOptions
+}
+
+type SessionCreateBefore = NonNullable<
+  NonNullable<NonNullable<NonNullable<BetterAuthOptions['databaseHooks']>['session']>['create']>['before']
+>
+
+/**
+ * Before a session row is written, points it at the user's oldest membership, unless it already has an active
+ * organization (or the user has none, or the hook runs outside a request). Read through Better Auth's adapter, so the
+ * consumer's tables stay an argument.
+ */
+const activateOldestOrganization: SessionCreateBefore = async (session, ctx) => {
+  if (session.activeOrganizationId || !ctx) return
+  const [membership] = await ctx.context.adapter.findMany<{ organizationId: string | number }>({
+    model: 'member',
+    where: [{ field: 'userId', value: session.userId }],
+    sortBy: { field: 'createdAt', direction: 'asc' },
+    limit: 1,
+  })
+  if (membership) return { data: { ...session, activeOrganizationId: membership.organizationId } }
 }
 
 /**
@@ -38,6 +64,11 @@ export type AuthOptions = {
  * Better Auth answers every id as a string (`session.user.id` is `'1'`); a core function takes it back with
  * `Number()`. `session.activeOrganizationId` is typed string but arrives as a number (the plugin declares no
  * `references` on it, so the adapter skips its id conversion): always go through `Number()`.
+ *
+ * Authorization (AUTHZ-01): the organization plugin answers from the roles and grants of `@tc96/auth-schemas/access`
+ * (`accessControl`, `accessRoles`); whoever creates an organization becomes its owner. A new session activates the
+ * user's oldest organization, so a member who signs in again is not left without an active one (`hasPermission`
+ * answers from the role in the active organization).
  *
  * `db` is any drizzle Postgres database (node-postgres, Bun SQL, PGlite) whatever its schema generic: the adapter
  * reads the tables from `options.schema`, not from the client.
@@ -53,7 +84,16 @@ export const createAuth = (db: PgDatabase<PgQueryResultHKT, any>, options: AuthO
       ...(options.cookieDomain && { crossSubDomainCookies: { enabled: true, domain: options.cookieDomain } }),
     },
     emailAndPassword: { enabled: true },
-    plugins: [organization(options.organization ?? {})],
+    databaseHooks: { session: { create: { before: activateOldestOrganization } } },
+    plugins: [
+      organization({
+        ac: accessControl,
+        roles: accessRoles,
+        creatorRole: CREATOR_ROLE,
+        allowUserToCreateOrganization: true,
+        ...options.organization,
+      }),
+    ],
   })
 
 export type Auth = ReturnType<typeof createAuth>
