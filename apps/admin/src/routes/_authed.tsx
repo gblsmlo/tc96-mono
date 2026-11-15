@@ -1,4 +1,5 @@
-import { createFileRoute, Link, Outlet } from '@tanstack/react-router'
+import { createFileRoute, type ErrorComponentProps, Link, Outlet, useRouter } from '@tanstack/react-router'
+import { Button } from '@tc96/ui/button'
 import { getSessionFn, requireSession, SignOutButton } from '../features/auth'
 
 /**
@@ -9,8 +10,28 @@ import { getSessionFn, requireSession, SignOutButton } from '../features/auth'
 export const Route = createFileRoute('/_authed')({
   beforeLoad: async ({ location }) => requireSession(await getSessionFn({ data: { returnTo: location.href } })),
   component: AuthedLayout,
-  errorComponent: () => <p role="alert">Não foi possível verificar a sessão. Tente de novo.</p>,
+  errorComponent: SessionError,
 })
+
+/** The api failed for a reason other than a missing session: no redirect, and a way to try again. */
+function SessionError({ reset }: ErrorComponentProps) {
+  const router = useRouter()
+  return (
+    <div role="alert">
+      <p>Não foi possível verificar a sessão.</p>
+      <Button
+        type="button"
+        variant="outline"
+        onClick={() => {
+          reset()
+          void router.invalidate()
+        }}
+      >
+        Tentar de novo
+      </Button>
+    </div>
+  )
+}
 
 function AuthedLayout() {
   const { user, signInUrl } = Route.useRouteContext()

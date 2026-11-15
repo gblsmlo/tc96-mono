@@ -5,18 +5,21 @@ import type { User } from '@tc96/users/contract'
 import { absoluteReturnTo, readSession, requireSession, sessionInput } from '../src/features/auth'
 
 // The guard of `_authed`: the session read on the server (`readSession`, with a fake fetch in place of the api) and
-// the pure decision on it (`requireSession`). API_URL and WEB_URL come from .env.test.
+// the pure decision on it (`requireSession`). API_URL, WEB_URL and ADMIN_URL come from .env.test.
 
+const ADMIN = 'http://admin.test:4000'
 const ada = { id: 1, name: 'Ada Lovelace', email: 'ada@example.com' } as User
-const returnTo = 'http://admin.test:4000/users?limit=20&offset=0'
-const signInUrl = `http://web.test:3000/sign-in?redirect=${encodeURIComponent(returnTo)}`
+const path = '/users?limit=20&offset=0'
+const signInUrlBackTo = (url: string) => `http://web.test:3000/sign-in?redirect=${encodeURIComponent(url)}`
+const signInUrl = signInUrlBackTo(`${ADMIN}${path}`)
 
 const answering = (response: Response) => mock<AuthFetch>(async () => response)
+const visitor = (headers: Record<string, string> = {}) => new Request(`${ADMIN}${path}`, { headers })
 
 describe('readSession', () => {
   test('200: the user, read from the api GET /me with the visitor cookie', async () => {
     const fetch = answering(Response.json(ada))
-    const session = await readSession({ returnTo, cookie: 'better-auth.session_token=abc' }, { fetch })
+    const session = await readSession(visitor({ cookie: 'better-auth.session_token=abc' }), path, { fetch })
 
     expect(session).toEqual({ user: ada, signInUrl })
     const [input, init] = fetch.mock.calls[0] ?? []
@@ -26,14 +29,26 @@ describe('readSession', () => {
 
   test('401: no user, and the sign-in URL comes back to the page asked for', async () => {
     const fetch = answering(Response.json({ title: 'Unauthorized', status: 401 }, { status: 401 }))
-    expect(await readSession({ returnTo, cookie: undefined }, { fetch })).toEqual({ user: null, signInUrl })
+    expect(await readSession(visitor(), path, { fetch })).toEqual({ user: null, signInUrl })
   })
 
   test('500: throws, for the error boundary, and never becomes a redirect', async () => {
     const fetch = answering(new Response('boom', { status: 500 }))
-    const failure = await readSession({ returnTo, cookie: 'c=1' }, { fetch }).catch((error: unknown) => error)
+    const failure = await readSession(visitor({ cookie: 'c=1' }), path, { fetch }).catch((error: unknown) => error)
     expect(failure).toBeInstanceOf(Error)
     expect(isRedirect(failure)).toBe(false)
+  })
+
+  test('comes back to ADMIN_URL whatever Host or X-Forwarded-* the request carries', async () => {
+    const spoofed: Record<string, string>[] = [
+      { host: 'evil.example' },
+      { 'x-forwarded-host': 'evil.example', 'x-forwarded-proto': 'http' },
+      { host: 'internal:4000', 'x-forwarded-host': 'evil.example', 'x-forwarded-proto': 'https' },
+    ]
+    for (const headers of spoofed) {
+      const fetch = answering(Response.json({ title: 'Unauthorized', status: 401 }, { status: 401 }))
+      expect((await readSession(visitor(headers), path, { fetch })).signInUrl).toBe(signInUrl)
+    }
   })
 })
 
@@ -56,16 +71,34 @@ describe('requireSession', () => {
 })
 
 describe('returnTo', () => {
-  test('is a path on the admin, made absolute on its origin', () => {
+  test('is a path on the admin, made absolute on ADMIN_URL', () => {
     expect(sessionInput.safeParse({ returnTo: 'https://evil.example/' }).success).toBe(false)
-    expect(sessionInput.safeParse({ returnTo: '/users?limit=20' }).success).toBe(true)
-    expect(absoluteReturnTo('/users?limit=20', 'http://admin.test:4000/_serverFn/abc')).toBe(
-      'http://admin.test:4000/users?limit=20',
-    )
+    expect(sessionInput.safeParse({ returnTo: path }).success).toBe(true)
+    expect(absoluteReturnTo(path, ADMIN)).toBe(`${ADMIN}${path}`)
+    expect(absoluteReturnTo('/users/1#top', `${ADMIN}/some/path`)).toBe(`${ADMIN}/users/1#top`)
   })
 
-  test('a path that resolves to another host falls back to the admin home', () => {
-    for (const path of ['//evil.example/x', '/\\evil.example/x', '/\t/evil.example/x'])
-      expect(absoluteReturnTo(path, 'http://admin.test:4000/')).toBe('http://admin.test:4000/')
+  test('a path another host could be read from falls back to the admin home', () => {
+    const paths = [
+      '//evil.example/x',
+      '/\\evil.example/x',
+      '/\t/evil.example/x',
+      '/\n/evil.example/x',
+      '/..//evil.example/x',
+      '/./..//evil.example',
+      '/%2F%2Fevil.example/x',
+      '/%2f/evil.example',
+      '/%5Cevil.example',
+      '/%E0%A4%A',
+      'evil.example',
+    ]
+    for (const returnTo of paths)
+      expect({ returnTo, url: absoluteReturnTo(returnTo, ADMIN) }).toEqual({ returnTo, url: `${ADMIN}/` })
+  })
+
+  test('a dot segment that stays on the admin is normalised, never left as //', () => {
+    const url = new URL(absoluteReturnTo('/users/../users/1', ADMIN))
+    expect(url.href).toBe(`${ADMIN}/users/1`)
+    expect(url.pathname.startsWith('//')).toBe(false)
   })
 })

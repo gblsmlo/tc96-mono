@@ -60,5 +60,7 @@ services:
       API_URL: http://api:3001
       # Where the guard sends a visitor without a session (the web's /sign-in).
       WEB_URL: http://localhost:3000
+      # The admin's public origin: the sign-in comes back here, whatever Host the request carried.
+      ADMIN_URL: http://localhost:4000
     ports: ["4000:4000"]
     depends_on: [api]
