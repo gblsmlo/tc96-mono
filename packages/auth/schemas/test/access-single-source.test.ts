@@ -9,6 +9,9 @@ import { join } from 'node:path'
 // "Written in code" is a string literal in single quotes, double quotes or backticks (`'owner'`, `"admin"`, a
 // template `member`), or an unquoted object key (`{ owner: … }`). Comments are stripped first: they name the roles
 // in prose and in Markdown code spans, and are not code.
+//
+// A guard, not a proof: a role built at runtime (`'own' + 'er'`, `['ad', 'min'].join('')`) passes, as does any
+// computed string. It catches the literal someone writes by habit; review catches the rest.
 
 const ROOT = join(import.meta.dir, '..', '..', '..', '..')
 const OWNER = 'packages/auth/schemas/src/access/'
@@ -17,11 +20,50 @@ const ROLE_KEY = /(?:^|[{,])\s*(owner|admin|member)\??\s*:(?!:)/
 const isRoleInCode = (line: string) => ROLE_LITERAL.test(line) || ROLE_KEY.test(line)
 
 /**
- * The source without its comments, newlines kept so line numbers still match: block comments (JSDoc included), then
- * line comments not preceded by `:` (a URL in a string, `http://`) or by a quote.
+ * The source without its comments, newlines kept so line numbers still match. A small scanner, not a regex: it walks
+ * the code and the string literals (single, double and template quotes, with their escapes), so a `/*` or a `//`
+ * inside a string (a glob, a URL) stays code. A single- or double-quoted string ends at its line, as in JavaScript.
+ * It does not parse regex literals: a quote inside one opens a string up to the end of that line at most.
  */
-const stripComments = (code: string) =>
-  code.replace(/\/\*[\s\S]*?\*\//g, (comment) => comment.replace(/[^\n]/g, ' ')).replace(/(^|[^:'"`\\])\/\/.*$/gm, '$1')
+const stripComments = (code: string) => {
+  let out = ''
+  let i = 0
+  while (i < code.length) {
+    const char = code[i] ?? ''
+    const next = code[i + 1]
+    if (char === '/' && next === '/') {
+      while (i < code.length && code[i] !== '\n') {
+        out += ' '
+        i += 1
+      }
+    } else if (char === '/' && next === '*') {
+      const end = code.indexOf('*/', i + 2)
+      const stop = end === -1 ? code.length : end + 2
+      out += code.slice(i, stop).replace(/[^\n]/g, ' ')
+      i = stop
+    } else if (char === "'" || char === '"' || char === '`') {
+      out += char
+      i += 1
+      while (i < code.length && code[i] !== char && (char === '`' || code[i] !== '\n')) {
+        if (code[i] === '\\') {
+          out += code.slice(i, i + 2)
+          i += 2
+        } else {
+          out += code[i]
+          i += 1
+        }
+      }
+      if (i < code.length && code[i] === char) {
+        out += char
+        i += 1
+      }
+    } else {
+      out += char
+      i += 1
+    }
+  }
+  return out
+}
 const SOURCES = ['apps/*/src/**/*.{ts,tsx,js,jsx,mjs,cjs,astro}', 'packages/**/src/**/*.{ts,tsx,js,jsx,mjs,cjs,astro}']
 
 /**
@@ -99,6 +141,22 @@ describe('the role vocabulary has one source', () => {
     expect(lines).toHaveLength(5)
     expect(lines.map(isRoleInCode)).toEqual([false, false, false, false, true])
     expect(lines[3]).toContain(`'http://example.com'`)
+  })
+
+  test('a comment marker inside a string stays code: the two misses of the review', () => {
+    // A `/*` in a glob once blanked every line up to the next `*/`, the role below included.
+    const glob = [`const sources = 'apps/*/src'`, `const role = 'admin'`, `/* a comment */`].join('\n')
+    expect(stripComments(glob).split('\n').map(isRoleInCode)).toEqual([false, true, false])
+    // A `//` in a string once cut the rest of its line, the role after it included.
+    const url = `const url = "a//b"; const role = 'owner'`
+    expect(isRoleInCode(stripComments(url))).toBe(true)
+    // An escaped quote does not close the string, and a template spans lines.
+    const escaped = [
+      `const s = 'it\\'s /* not a comment'`,
+      'const t = `line',
+      `/* still the template */ 'member'\``,
+    ].join('\n')
+    expect(stripComments(escaped)).toBe(escaped)
   })
 
   test('the owner itself writes the roles, so the scan would see them', async () => {
