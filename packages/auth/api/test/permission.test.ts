@@ -173,8 +173,7 @@ describe('authPlugin: the permission macro', () => {
     expect(calls.list).toBe(1)
   })
 
-  // The real session, and a hasPermission that answers `status`: what Better Auth does in a race the real database
-  // cannot set up in a test (the active organization deleted between the session read and the check).
+  // The real session, and a hasPermission that answers `status`: a failure the real database cannot produce on demand.
   const answering = (status: number) => {
     let handled = 0
     const fake = {
@@ -192,16 +191,7 @@ describe('authPlugin: the permission macro', () => {
     return { app, handled: () => handled }
   }
 
-  test("maps Better Auth's 400 (no active organization any more) to 403 no-organization", async () => {
-    const { app, handled } = answering(400)
-    const res = await get(app, await cookieOf(createApp(auth).app, admin))
-    expect(res.status).toBe(403)
-    expect(res.headers.get('content-type')).toStartWith(PROBLEM_CONTENT_TYPE)
-    expect(await res.json()).toEqual(forbiddenProblem({ reason: 'no-organization' }))
-    expect(handled()).toBe(0)
-  })
-
-  test('a permission check that fails otherwise answers 500, never the handler and never a 403', async () => {
+  test('a permission check that fails answers 500, never the handler and never a 403', async () => {
     const { app, handled } = answering(500)
     const res = await get(app, await cookieOf(createApp(auth).app, admin))
     expect(res.status).toBe(500)

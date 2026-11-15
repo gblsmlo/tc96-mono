@@ -34,7 +34,7 @@ Três fases, cada uma fechada com `bun run check` verde: a spec (PR 1), e o cód
 
 - [x] T6 [AC-5] Escrever `forbidden-problem.ts` e a macro `permission` em `authPlugin` — `packages/auth/api/src/forbidden-problem.ts`, `src/auth-plugin.ts`, `src/index.ts`, `package.json`, `test/entries.test.ts`, `test/permission.test.ts`, `README.md`
   - Depends on: T4
-  - Done when: 2xx com a permissão (e o `organizationId`), 403 com `reason` sem ela, sem organização ativa e no 400 do `hasPermission`, 401 sem sessão, e 401/403 antes de um 422.
+  - Done when: 2xx com a permissão (e o `organizationId`), 403 com `reason` sem ela e sem organização ativa, 401 sem sessão, e 401/403 antes de um 422.
 
 - [x] T7 [AC-6] Trocar a regra provisória das rotas de users pela macro, declarar o 403, e mudar o teste da #69 para `member` 403 e `admin` 2xx — `apps/api/src/modules/users/index.ts`, `apps/api/test/users.test.ts`, `apps/api/test/test-auth.ts`, `apps/api/README.md`
   - Depends on: T6
@@ -42,7 +42,7 @@ Três fases, cada uma fechada com `bun run check` verde: a spec (PR 1), e o cód
 
 - [x] T7b [AC-6] Restringir as rotas de users à organização ativa: `organizationId` no `resolve` da macro; `listUsers`, `getUserById`, `updateUser` e a contagem com `exists` em `members`; `createUser` com a linha de `members` (`DEFAULT_ROLE`) e `removeMember` no lugar de `deleteUser`, na transação do controller; 404 fora da organização, 409 para o último dono e para o próprio chamador — `packages/core/users/src/repository.ts`, `packages/core/users/test/*`, `packages/auth/api/src/auth-plugin.ts`, `apps/api/src/modules/users/index.ts`, `apps/api/src/modules/me/index.ts`, `apps/api/test/users.test.ts`, READMEs
   - Depends on: T7
-  - Done when: um usuário de outra organização responde 404 em ler, alterar e remover e fica fora da lista e do total; o último dono responde 409; a sonda da revisão é um teste de regressão.
+  - Done when: um usuário de outra organização responde 404 em ler, alterar e remover e fica fora da lista e do total; o último dono responde 409 em `removeMember`; a sonda da revisão é um teste de regressão.
 
 - [x] T7c [AC-6] Fechar os achados da re-revisão: a checagem da permissão nomeia a organização da sessão da macro (F1); só um dono tira ou altera um dono (F2); a trava de `removeMember` em ordem de `id` (F7); o teste do membro removido com o cookie antigo (F6); o scanner de comentários que respeita strings (F5) — `packages/auth/api/src/auth-plugin.ts`, `packages/core/users/src/repository.ts`, `apps/api/src/modules/users/index.ts`, `packages/auth/schemas/test/access-single-source.test.ts`, os testes
   - Depends on: T7b

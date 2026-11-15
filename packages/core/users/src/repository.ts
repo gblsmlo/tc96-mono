@@ -77,26 +77,6 @@ export async function getSessionUser(db: Database, id: number) {
 
 export type UpdateUserInput = OrganizationScope & OwnerRule & { id: number; patch: UpdateUserBody }
 
-/**
- * Changes a member's identity. The row is shared by every organization the user belongs to, so the change shows in
- * all of them (AUTHZ-01, gap L3b). `undefined` for a user who is not a member; `'owner-only'` when the target holds
- * `ownerRole` and the actor does not (only an owner changes an owner, as Better Auth's rule for removing one).
- */
-export async function updateUser(db: Database, { id, organizationId, actorId, ownerRole, patch }: UpdateUserInput) {
-  if (!(await ownerRuleAllows(db, { organizationId, actorId, ownerRole }, id))) return 'owner-only' as const
-  try {
-    const [user] = await db
-      .update(users)
-      .set(patch)
-      .where(and(eq(users.id, id), isMemberOf(db, organizationId)))
-      .returning(publicUserColumns)
-    return user
-  } catch (error) {
-    if (patch.email && isUniqueViolation(error)) return 'email-taken' as const
-    throw error
-  }
-}
-
 /** Who asks, and the role that marks an owner (the api passes `CREATOR_ROLE` of `@tc96/auth-schemas/access`). */
 export type OwnerRule = { actorId: number; ownerRole: string }
 
@@ -106,42 +86,68 @@ export type RemoveMemberInput = OrganizationScope & OwnerRule & { userId: number
 const holds = (memberRole: string, role: string) => memberRole.split(',').some((part) => part.trim() === role)
 
 /**
- * Whether the actor may act on the target, by Better Auth's own rule for `remove-member`: only an owner acts on an
- * owner. Reads both memberships in the organization.
+ * Locks (`for update`, in `id` order, so every caller locks in the same order) and reads the memberships of the
+ * organization: all of them, or those of `userIds`.
  */
-async function ownerRuleAllows(
-  db: Database,
-  { organizationId, actorId, ownerRole }: OrganizationScope & OwnerRule,
-  targetId: number,
-) {
-  const rows = await db
+const lockMemberships = (db: Database, organizationId: number, userIds?: number[]) =>
+  db
     .select({ userId: members.userId, role: members.role })
     .from(members)
-    .where(and(eq(members.organizationId, organizationId), inArray(members.userId, [actorId, targetId])))
-  const isOwner = (id: number) => rows.some((row) => row.userId === id && holds(row.role, ownerRole))
-  return !isOwner(targetId) || isOwner(actorId)
+    .where(
+      userIds
+        ? and(eq(members.organizationId, organizationId), inArray(members.userId, userIds))
+        : eq(members.organizationId, organizationId),
+    )
+    .orderBy(asc(members.id))
+    .for('update')
+
+/**
+ * Changes a member's identity. The row is shared by every organization the user belongs to, so the change shows in
+ * all of them (AUTHZ-01, gap L3b). `undefined` for a user who is not a member; `'actor-not-member'` when the actor is
+ * no longer a member (removed since its session was checked); `'owner-only'` when the target holds `ownerRole` and the
+ * actor does not (only an owner changes an owner, as Better Auth's rule for removing one).
+ *
+ * `db` should be a transaction: the actor's and the target's memberships are locked before the owner rule is checked,
+ * so the rule and the change see the same roles, as in `removeMember`. The update runs in a savepoint, so an email
+ * already in use answers `'email-taken'` without aborting the caller's transaction.
+ */
+export async function updateUser(db: Database, { id, organizationId, actorId, ownerRole, patch }: UpdateUserInput) {
+  const rows = await lockMemberships(db, organizationId, [actorId, id])
+  const isOwner = (userId: number) => rows.some((row) => row.userId === userId && holds(row.role, ownerRole))
+  if (!rows.some((row) => row.userId === actorId)) return 'actor-not-member' as const
+  if (isOwner(id) && !isOwner(actorId)) return 'owner-only' as const
+  try {
+    return await db.transaction(async (savepoint) => {
+      const [user] = await savepoint
+        .update(users)
+        .set(patch)
+        .where(and(eq(users.id, id), isMemberOf(savepoint, organizationId)))
+        .returning(publicUserColumns)
+      return user
+    })
+  } catch (error) {
+    if (patch.email && isUniqueViolation(error)) return 'email-taken' as const
+    throw error
+  }
 }
 
 /**
  * Removes the user from the organization: its `members` row only. The user, its accounts, its sessions and its other
- * memberships stay. `'not-member'` for a user who is not a member; `'owner-only'` when the target holds `ownerRole`
- * and the actor does not (Better Auth's rule for its own `remove-member`: only an owner removes an owner);
- * `'last-owner'` when the target is the only member holding `ownerRole`, so an organization never loses its last owner
- * through this function.
+ * memberships stay. `'not-member'` for a user who is not a member; `'actor-not-member'` when the actor is no longer a
+ * member (removed since its session was checked); `'owner-only'` when the target holds `ownerRole` and the actor does
+ * not (Better Auth's rule for its own `remove-member`: only an owner removes an owner); `'last-owner'` when the target
+ * is the only member holding `ownerRole`. The api never reaches that last answer (an admin gets `'owner-only'` first,
+ * and the api refuses removing oneself): it is kept for direct callers of `removeMember`.
  *
  * `db` must be a transaction: the organization's membership rows are locked (`for update`, in `id` order so two
  * removals lock in the same order) before the count, so two concurrent removals of its last two owners cannot both
  * pass. Better Auth's own `leave`, `remove-member` and `update-member-role` take no such lock (AUTHZ-01).
  */
 export async function removeMember(db: Database, { userId, organizationId, actorId, ownerRole }: RemoveMemberInput) {
-  const rows = await db
-    .select({ userId: members.userId, role: members.role })
-    .from(members)
-    .where(eq(members.organizationId, organizationId))
-    .orderBy(asc(members.id))
-    .for('update')
+  const rows = await lockMemberships(db, organizationId)
   const target = rows.filter((row) => row.userId === userId)
   if (target.length === 0) return 'not-member' as const
+  if (!rows.some((row) => row.userId === actorId)) return 'actor-not-member' as const
   const isOwner = target.some((row) => holds(row.role, ownerRole))
   const actorIsOwner = rows.some((row) => row.userId === actorId && holds(row.role, ownerRole))
   if (isOwner && !actorIsOwner) return 'owner-only' as const

@@ -51,21 +51,21 @@ export const authPlugin = (auth: Auth) => {
    * the body, taken from the same session object `resolve` hands to the handler: without it, Better Auth would read
    * the session again and check the role in whatever organization is active by then, so a concurrent
    * `set-active` could check the owner role of one organization while the handler runs scoped to another, where the
-   * user is a plain member. Two refusals of Better Auth are a 403 too: its 401 when the user is no longer a member of
-   * that organization (removed after the session was activated), and its 400 when it finds no organization. Any
-   * other failure throws, so the app answers 500 and never runs the handler.
+   * user is a plain member. Better Auth's 401 is a refusal too: the user is no longer a member of that organization
+   * (removed after the session was activated, or the organization deleted). Since the organization is always named,
+   * Better Auth's 400 (no active organization) cannot happen; like any other failure, it throws, so the app answers
+   * 500 and never runs the handler.
    */
-  const check = async (request: Request, organizationId: string, { resource, action }: Permission) => {
+  const isGranted = async (request: Request, organizationId: string, { resource, action }: Permission) => {
     const res = await auth.api.hasPermission({
       headers: request.headers,
       body: { organizationId, permissions: { [resource]: [action] } as Record<string, string[]> },
       asResponse: true,
     })
-    if (res.status === 400) return 'no-organization' as const
-    if (res.status === 401) return 'missing-permission' as const
+    if (res.status === 401) return false
     if (!res.ok) throw new Error(`authPlugin: hasPermission answered ${res.status}`)
     const { success } = (await res.json()) as { success: boolean }
-    return success === true ? ('granted' as const) : ('missing-permission' as const)
+    return success === true
   }
 
   const resolveSession = ({ request }: { request: Request }) => {
@@ -95,10 +95,11 @@ export const authPlugin = (auth: Auth) => {
           const session = await requireSession(context, context.request)
           if (!session.session.activeOrganizationId) throw forbid(context, { reason: 'no-organization' })
           // One read of the active organization for both the check and the scope (`resolveOrganization`).
-          const answer = await check(context.request, String(session.session.activeOrganizationId), permission)
-          if (answer === 'no-organization') throw forbid(context, { reason: answer })
-          if (answer === 'missing-permission')
-            throw forbid(context, { reason: answer, permission: `${permission.resource}:${permission.action}` })
+          if (!(await isGranted(context.request, String(session.session.activeOrganizationId), permission)))
+            throw forbid(context, {
+              reason: 'missing-permission',
+              permission: `${permission.resource}:${permission.action}`,
+            })
         },
         resolve: resolveOrganization,
       }),

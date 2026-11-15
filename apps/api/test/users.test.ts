@@ -349,6 +349,9 @@ describe('AUTHZ-01: a removed member keeps its cookie, not its access', () => {
     expect(answers.map(({ status }) => status)).toEqual([403, 403, 403, 403, 403])
     for (const { error } of answers) expect(error?.value).toMatchObject({ reason: 'missing-permission' })
     expect((await asStale.me.get()).status).toBe(200)
+    // Nothing changed: no user was created, and the operator kept its name.
+    expect(await db.$count(users)).toBe(2)
+    expect((await api().users({ id: 1 }).get()).data).toMatchObject({ name: operator.name })
   })
 })
 

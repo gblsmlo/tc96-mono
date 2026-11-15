@@ -36,7 +36,7 @@ describe('what a user shows', () => {
       updateUser: await updateUser(db, {
         id: created.id,
         organizationId,
-        actorId: 0,
+        actorId: created.id,
         ownerRole: 'owner',
         patch: { name: 'Ada King' },
       }),

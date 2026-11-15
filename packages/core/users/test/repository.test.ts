@@ -44,8 +44,9 @@ const join = (userId: number, organizationId: number, role = MEMBER) =>
 // The actor defaults to the target itself, an owner when the target is one: the owner rule has its own tests.
 const remove = (userId: number, organizationId = orgA, actorId = userId) =>
   db.transaction((tx) => removeMember(tx, { userId, organizationId, actorId, ownerRole: OWNER }))
-// An actor that is no member, so not an owner: it may change any member but an owner.
-const asNobody = { actorId: 0, ownerRole: OWNER }
+// The target acting on itself: a member, and not an owner unless the target is one. The owner rule and an actor that
+// is no longer a member have tests of their own.
+const asSelf = (actorId: number) => ({ actorId, ownerRole: OWNER })
 const membershipsOf = (userId: number) =>
   db.select({ organizationId: members.organizationId }).from(members).where(eq(members.userId, userId))
 
@@ -125,7 +126,7 @@ describe('updateUser', () => {
     const updated = await updateUser(db, {
       id: created.id,
       organizationId: orgA,
-      ...asNobody,
+      ...asSelf(created.id),
       patch: { name: 'Ada King' },
     })
     expect(updated).toMatchObject({ name: 'Ada King', email: ada.email })
@@ -136,12 +137,34 @@ describe('updateUser', () => {
   test("returns 'email-taken' for another user's email, and keeps your own", async () => {
     await create()
     const { id } = await create(grace)
-    expect(await updateUser(db, { id, organizationId: orgA, ...asNobody, patch: { email: ada.email } })).toBe(
+    expect(await updateUser(db, { id, organizationId: orgA, ...asSelf(id), patch: { email: ada.email } })).toBe(
       'email-taken',
     )
     expect(
-      await updateUser(db, { id, organizationId: orgA, ...asNobody, patch: { email: grace.email } }),
+      await updateUser(db, { id, organizationId: orgA, ...asSelf(id), patch: { email: grace.email } }),
     ).toMatchObject(grace)
+  })
+
+  test("answers 'email-taken' inside the caller's transaction without aborting it", async () => {
+    await create()
+    const { id } = await create(grace)
+    const after = await db.transaction(async (tx) => {
+      expect(await updateUser(tx, { id, organizationId: orgA, ...asSelf(id), patch: { email: ada.email } })).toBe(
+        'email-taken',
+      )
+      // The transaction is still usable: the failed update ran in a savepoint.
+      return updateUser(tx, { id, organizationId: orgA, ...asSelf(id), patch: { name: 'Grace H.' } })
+    })
+    expect(after).toMatchObject({ name: 'Grace H.' })
+  })
+
+  test("is 'actor-not-member' when the actor is no longer a member of the organization, and changes nothing", async () => {
+    const { id } = await create()
+    const gone = await create(grace, orgB, 'admin')
+    expect(await updateUser(db, { id, organizationId: orgA, ...asSelf(gone.id), patch: { name: 'Renamed' } })).toBe(
+      'actor-not-member',
+    )
+    expect(await getUserById(db, { id, organizationId: orgA })).toMatchObject({ name: ada.name })
   })
 
   test("is 'owner-only' when a non-owner changes an owner; an owner may, and anyone may change a non-owner", async () => {
@@ -162,12 +185,13 @@ describe('updateUser', () => {
   })
 
   test('returns undefined for an unknown id and for a user of another organization, which stays as it was', async () => {
+    const actor = await create({ name: 'Adam', email: 'adam@example.com' }, orgA, 'admin')
     expect(
-      await updateUser(db, { id: 999, organizationId: orgA, ...asNobody, patch: { name: 'Nobody' } }),
+      await updateUser(db, { id: 999, organizationId: orgA, ...asSelf(actor.id), patch: { name: 'Nobody' } }),
     ).toBeUndefined()
     const vera = await create({ name: 'Vera', email: 'vera@example.com' }, orgB)
     expect(
-      await updateUser(db, { id: vera.id, organizationId: orgA, ...asNobody, patch: { name: 'Mallory' } }),
+      await updateUser(db, { id: vera.id, organizationId: orgA, ...asSelf(actor.id), patch: { name: 'Mallory' } }),
     ).toBeUndefined()
     expect(await getUserById(db, { id: vera.id, organizationId: orgB })).toMatchObject({ name: 'Vera' })
   })
@@ -202,6 +226,14 @@ describe('removeMember', () => {
     const second = await create(ada, orgA, `${OWNER},admin`)
     expect(await remove(first.id)).toBe('removed')
     expect(await remove(second.id)).toBe('last-owner')
+  })
+
+  test("is 'actor-not-member' when the actor was removed in between, and removes nothing", async () => {
+    await create(grace, orgA, OWNER)
+    const { id } = await create(ada, orgA)
+    const gone = await create({ name: 'Adam', email: 'adam@example.com' }, orgB, 'admin')
+    expect(await remove(id, orgA, gone.id)).toBe('actor-not-member')
+    expect(await membershipsOf(id)).toEqual([{ organizationId: orgA }])
   })
 
   test("is 'owner-only' when a non-owner removes an owner, as Better Auth's remove-member; an owner may", async () => {
