@@ -40,7 +40,7 @@ Rótulos: **Fato** é o que foi lido no código em 2026-11-14; **Decidido** é o
 ## 4. Bun como runtime e toolkit (Decidido)
 
 - **Runtime:** Bun em tudo o que roda: api (`bun --watch`, `bun build --target bun`), testes, scripts e runners, seeds e migrations.
-- **Toolkit:** `bun fmt` (formato, configurado em `bunfig.toml [fmt]`), `bun test` (testes), `bun run --filter` (tarefas do monorepo), `bun build` (bundle da api), `bun install` (dependências, com versões exatas no `package.json` de cada pacote; o `catalog` da raiz guarda só o `vite`), `tsc --noEmit` por workspace (tipos; `bun run typecheck`).
+- **Toolkit:** `bun fmt` (formato, configurado em `bunfig.toml [fmt]`), `bun test` (testes), `bun run --filter` (tarefas do monorepo), `bun build` (bundle da api), `bun install` (dependências com versões exatas: a de terceiros declarada por dois ou mais workspaces, peers incluídos, vem do `catalog` da raiz como `catalog:`, e a de um workspace só fica no `package.json` dele; ADR-0010, provada pela B16 do `@tc96/boundaries`), `tsc --noEmit` por workspace (tipos; `bun run typecheck`).
 - **Lint:** as regras que importam viram testes (`@tc96/boundaries`, `checkEntries`), como na ADR-0004; o `bunfig.toml [lint]` gerado fica preparado para o `bun lint` estável.
 - **Vite+ sai** (`vite-plus`, `vp lint`, `vp check`, o alias do `vite` para `@voidzero-dev/vite-plus-core` no `catalog`, o `vite.config.ts` da raiz).
 - **Vite fica só como bundler interno de framework:** o admin (TanStack Start com nitro) e a web (Astro) dependem do Vite para dev e build. Eles usam o `vite` original (não o fork do Vite+), chamado pelo CLI do próprio framework ou por `vite`, e rodam sob o Bun. A api não usa Vite.
