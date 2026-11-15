@@ -1,0 +1,59 @@
+import {
+  type Account,
+  documentUrl,
+  expect,
+  landedOn,
+  newAccount,
+  reactHydrated,
+  test,
+  webSignInPage,
+} from '../../fixtures'
+
+// Journey 5 (#80): signing out of the admin ends the session, on the server too.
+test.use({ storageState: { cookies: [], origins: [] } })
+
+let account: Account
+
+test.beforeEach(async ({ page, signUpThroughApi }) => {
+  account = newAccount()
+  // Through `page.request`: the sign-up's session cookie lands in the browser context.
+  await signUpThroughApi(account, page.request)
+})
+
+test.afterEach(async ({ cleanupUser }) => {
+  await cleanupUser(account.email)
+})
+
+test(
+  '"Sair" ends the session, and the next admin route goes back to sign-in',
+  { tag: '@auth' },
+  async ({ page, playwright, env }) => {
+    await page.goto(`${env.adminUrl}/users`)
+    await expect(page.getByRole('banner')).toContainText(account.name)
+    // A second client holding the cookies the browser has now: it opens the session until the sign-out.
+    const replay = await playwright.request.newContext({
+      storageState: { cookies: await page.context().cookies(env.apiUrl), origins: [] },
+    })
+    expect((await replay.get(`${env.apiUrl}/me`)).status()).toBe(200)
+
+    const signOut = page.getByRole('button', { name: 'Sair' })
+    await reactHydrated(signOut)
+    await signOut.click()
+
+    // Out to the web's sign-in, which would come back to the page left.
+    await landedOn(page).toMatch(webSignInPage(env))
+    await expect(page.getByRole('button', { name: 'Entrar' })).toBeVisible()
+
+    // The browser's session is gone ...
+    expect((await page.request.get(`${env.apiUrl}/me`)).status()).toBe(401)
+    // ... and so is the server's: the cookies held before signing out no longer open it.
+    expect((await replay.get(`${env.apiUrl}/me`)).status()).toBe(401)
+    await replay.dispose()
+
+    await page.goto(`${env.adminUrl}/users`)
+    await landedOn(page).toMatch(webSignInPage(env))
+    expect(new URL(await documentUrl(page)).searchParams.get('redirect')?.startsWith(`${env.adminUrl}/users`)).toBe(
+      true,
+    )
+  },
+)
