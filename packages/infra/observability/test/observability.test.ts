@@ -93,3 +93,53 @@ describe('@tc96/observability package surface', () => {
     expect(createHttpContext(new Request('http://x/')).requestId).toBeString()
   })
 })
+
+describe('redactPath', () => {
+  test.each([
+    ['/api/auth/reset-password/AbC123xyz', '/api/auth/reset-password/[redacted]'],
+    ['/api/auth/reset-password/AbC123xyz/', '/api/auth/reset-password/[redacted]'],
+    ['/api/auth/Reset-Password/AbC', '/api/auth/Reset-Password/[redacted]'],
+    ['/api/auth/reset%2Dpassword/AbC', '/api/auth/reset-password/[redacted]'],
+    ['/api/auth/verify-email/tok', '/api/auth/verify-email/[redacted]'],
+    ['/api/auth/magic-link/tok', '/api/auth/magic-link/[redacted]'],
+    // Malformed variants: they 404, but a mangled or stolen token must not reach the traces either.
+    ['/api/auth/reset-password//AbC123xyz', '/api/auth/reset-password/[redacted]'],
+    ['/api/auth/reset-password%2FAbC123xyz', '/api/auth/reset-password/[redacted]'],
+    ['/api/auth/reset-password%252FAbC123xyz', '/api/auth/reset-password/[redacted]'],
+    ['/api/auth/reset-password;x=1/AbC123xyz', '/api/auth/reset-password/[redacted]'],
+    ['/api/auth/reset-password\\AbC123xyz', '/api/auth/reset-password/[redacted]'],
+    ['/api/auth/reset-password%ZZ/AbC123xyz', '/api/auth/reset-password/[redacted]'],
+  ])('redacts everything after a secret-bearing segment: %p', async (path, expected) => {
+    const { redactPath } = await import('../src/redact')
+    expect(redactPath(path)).toBe(expected)
+    expect(redactPath(path)).not.toContain('AbC')
+  })
+
+  test.each([
+    '/api/auth/reset-password',
+    '/api/auth/reset-password/',
+    '/api/auth/verify-email',
+    '/api/auth/request-password-reset',
+    '/api/auth/reset-passwords/x',
+    '/users/12',
+    '/',
+  ])('leaves %p as it is', async (path) => {
+    const { redactPath } = await import('../src/redact')
+    expect(redactPath(path)).toBe(path)
+  })
+
+  test('the http context and the request span carry the redacted path', async () => {
+    const { createHttpContext } = await import('../src/index')
+    const { initTracing, startRequestSpan, endRequestSpan } = await import('../src/otel')
+    const request = new Request('http://x/api/auth/reset-password/s3cr3t-token?callbackURL=%2F')
+    expect(createHttpContext(request).route).toBe('GET /api/auth/reset-password/[redacted]')
+
+    initTracing({ serviceName: 'redact-test' })
+    const started = startRequestSpan(request)
+    const span = started.span as unknown as { name: string; attributes: Record<string, unknown> }
+    expect(span.name).toBe('GET /api/auth/reset-password/[redacted]')
+    expect(span.attributes['url.path']).toBe('/api/auth/reset-password/[redacted]')
+    expect(JSON.stringify({ name: span.name, attributes: span.attributes })).not.toContain('s3cr3t')
+    endRequestSpan(started, 302)
+  })
+})

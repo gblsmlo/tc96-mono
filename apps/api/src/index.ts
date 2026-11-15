@@ -1,9 +1,7 @@
-import { createAuth } from '@tc96/auth-config'
-import { initTracing } from '@tc96/observability/runtime'
+import { initTracing, logEvent } from '@tc96/observability/runtime'
 import { createApiApp } from './app'
-import { authOptionsFrom } from './auth-options'
+import { composeAuth } from './auth-options'
 import { createDb } from '@tc96/database'
-import * as schema from '@tc96/database/schemas'
 import { env } from './env'
 
 /**
@@ -15,7 +13,10 @@ const tracing = initTracing({
   endpoint: env.OTEL_EXPORTER_OTLP_ENDPOINT,
 })
 const db = createDb(env.DATABASE_URL)
-const auth = createAuth(db, { schema, ...authOptionsFrom(env) })
+// The email senders (AUTH-03) come in here and only here: a real provider is the fourth argument of `composeAuth`
+// (see the README). Without one, the log mailer writes each link to the log outside production; in production, no
+// sender and a warning at boot.
+const auth = composeAuth(db, env, logEvent)
 const app = createApiApp({ db, auth, webUrl: env.WEB_URL }).listen(env.PORT)
 
 console.log(`api on http://${app.server?.hostname}:${app.server?.port}`)

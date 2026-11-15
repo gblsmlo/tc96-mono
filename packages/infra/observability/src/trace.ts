@@ -2,6 +2,7 @@ import { SpanStatusCode } from '@opentelemetry/api'
 import { createHttpContext, createObservabilityContext, type ObservabilityContext } from './context'
 import { logEvent } from './logger'
 import { toError, tracer } from './otel'
+import { redactPath } from './redact'
 
 type TraceOptions = {
   name: string
@@ -61,7 +62,7 @@ export const traceHttpRequest = <T>(request: Request, operation: (context: Obser
     {
       name: 'http.request',
       context: createHttpContext(request),
-      metadata: { method: request.method, path: new URL(request.url).pathname },
+      metadata: { method: request.method, path: redactPath(new URL(request.url).pathname) },
     },
     operation,
   )

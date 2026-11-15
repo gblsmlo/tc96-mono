@@ -33,7 +33,12 @@ export const auth = createAuth(db, {
 | `baseURL` | The api's own origin, where `/api/auth/*` is served. |
 | `trustedOrigins` | Origins allowed to call `/api/auth/*` with credentials (the web app). |
 | `cookieDomain` | Parent domain of the session cookie (`example.com`), so every subdomain shares it. Host-only when unset. |
-| `organization` | Options of Better Auth's organization plugin, spread over the family's defaults, so a key here wins: `ac: accessControl`, `roles: accessRoles`, `creatorRole: 'owner'` (`CREATOR_ROLE`) and `allowUserToCreateOrganization: true`. The plugin is on, without teams. |
+| `ipAddressHeaders` | The request headers that carry the client's IP, in order (`['x-real-ip']`): Better Auth's `advanced.ipAddress.ipAddressHeaders`, the key of its rate limit. Name only the header the trusted proxy in front of the api sets; never set it when the api is reached directly, since a client could forge it. Unset, Better Auth reads a single-valued `x-forwarded-for`, and without an IP every client shares one bucket per path in production. |
+| `rateLimitEnabled` | Turns Better Auth's rate limit on or off (`rateLimit.enabled`). Unset, Better Auth decides from `process.env.NODE_ENV` when it loads (on only in `production`), so a deployment that leaves `NODE_ENV` unset runs without it; the api passes its own decision (`composeAuth`). |
+| `sendVerificationEmail` | Sends the email verification link (AUTH-03). With it, sign-up sends the link, an unverified email cannot sign in (`requireEmailVerification`), and opening the link verifies and signs in. |
+| `sendResetPassword` | Sends the password reset link and token. With it, `request-password-reset` works and a reset revokes the user's sessions; without it, it answers 400 `RESET_PASSWORD_DISABLED`. |
+| `sendInvitationEmail` | Sends an organization invitation (the same as `organization.sendInvitationEmail`, which wins when both are set). |
+| `organization` | Options of Better Auth's organization plugin, spread over the family's defaults, so a key here wins: `ac: accessControl`, `roles: accessRoles`, `creatorRole: 'owner'` (`CREATOR_ROLE`), `allowUserToCreateOrganization: true`, `requireEmailVerificationOnInvitation: true` and the `sendInvitationEmail` above. The plugin is on, without teams. |
 
 `db` is any drizzle Postgres database (`PgDatabase<PgQueryResultHKT, any>`): node-postgres, Bun SQL or PGlite, whatever its schema generic, because the adapter reads the tables from `schema`, not from the client.
 
@@ -48,6 +53,33 @@ With `baseURL` on `http` and no `cookieDomain`, the session cookie is `better-au
 - Any signed-in user may create an organization (`allowUserToCreateOrganization: true`) and becomes its `owner` (`creatorRole`), with it active on that session.
 - A new session activates one of the user's organizations (`databaseHooks.session.create.before`, read through Better Auth's adapter), when the user has one and the session comes without `activeOrganizationId`: otherwise each sign-in would start without an active organization, and the permission, which is checked against the role in the active organization, would answer 403 to an owner. It picks the oldest membership whose role manages something (grants more than `ac:read`: today `owner` and `admin`), else the oldest one; oldest is `createdAt`, then `id`, so the choice is deterministic. Preferring a managing role keeps an admin who is a plain member elsewhere from landing, at each sign-in, where every route answers 403, while the admin has no organization switcher (AUTHZ-01 gap L1). A member of several organizations who manages none still lands on the oldest one.
 - A user who just signed up belongs to no organization, so a route that asks for a permission answers 403 until the user creates one or is added to one.
+
+## Email (AUTH-03)
+
+The three senders are plain functions the app injects, as it injects `db` and `schema`: the family imports no mail provider and sends nothing by itself. Each receives what Better Auth hands it:
+
+| Sender | Receives | Called by |
+| --- | --- | --- |
+| `sendVerificationEmail` | `{ user, url, token }`: `url` opens `GET /api/auth/verify-email?token=…&callbackURL=…` | `sign-up/email` and `send-verification-email` |
+| `sendResetPassword` | `{ user, url, token }`: `url` opens `GET /api/auth/reset-password/:token`; `token` goes to `POST /api/auth/reset-password` with the new password | `request-password-reset`, only for an email that exists (the answer is the same either way) |
+| `sendInvitationEmail` | `{ id, email, role, organization, invitation, inviter }`: Better Auth builds no URL, so the sender links to the app's own accept page | `organization/invite-member` |
+
+```ts
+// apps/api/src/index.ts: the only place that knows the provider
+const auth = createAuth(db, {
+  schema,
+  ...authOptionsFrom(env),
+  sendVerificationEmail: async ({ user, url }) => provider.send(user.email, 'Confirme seu e-mail', url),
+  sendResetPassword: async ({ user, url }) => provider.send(user.email, 'Redefina sua senha', url),
+  sendInvitationEmail: async ({ email, id }) => provider.send(email, 'Você foi convidado', `${env.ADMIN_URL}/invitations/${id}`),
+})
+```
+
+- **With `sendVerificationEmail`:** `emailVerification` sends on sign-up (`sendOnSignUp`) and signs in when the link is opened (`autoSignInAfterVerification`), and `emailAndPassword.requireEmailVerification` is on: sign-up opens no session, and sign-in answers 403 `EMAIL_NOT_VERIFIED` until the link is opened.
+- **With `sendResetPassword`:** `emailAndPassword.sendResetPassword`, with `revokeSessionsOnPasswordReset`: whoever resets a password because it leaked also ends the sessions opened with it. A token works once and for one hour.
+- **Invitations always need a verified email** (`requireEmailVerificationOnInvitation: true`, explicit): the ids are serial, so knowing one proves nothing, and only a verified address proves the recipient owns it. Listing, accepting or rejecting an invitation with an unverified email answers 403.
+- **Without senders**, `createAuth` behaves as before AUTH-03: sign-up signs in at once, unverified; `request-password-reset` answers 400; an invitation can be created, but **nobody can accept it**, because nobody can verify an email. Invitations stay unusable until the app injects `sendVerificationEmail` (and, to reach the recipient, `sendInvitationEmail`).
+- **Never mark `emailVerified` by hand** on a path a visitor reaches (a sign-up that provisions the user verified, an invitation shortcut): it defeats both checks above, and anyone could claim the invitations of an address they do not own. `apps/api/test/no-verified-bypass.test.ts` scans every `src/**` of the repository for it; the seeds are the only allowlisted path.
 
 ## `authEnv`
 
@@ -89,6 +121,8 @@ bun run typecheck
 The tests build on the test database of `@tc96/database`: `createTestDb()` of `@tc96/database/testing`, PGlite in memory built from the real migrations of `drizzle/`, with the schema of `@tc96/database/schemas`:
 
 - `test/auth.test.ts`: sign-up into `users` and `accounts` with a hash, sign-in with a cookie and `getSession`, the wrong password (401) and no cookie (`null`), the organization with integer ids, and the two session cookies (host-only on `http`, `__Secure-` with `Domain=` on `https`).
+- `test/email.test.ts`, with a fake sender: sign-up hands a verification link to it, sign-in answers 403 before the link is opened and 200 after, and a tampered link verifies nothing; a reset request hands a token to it, the new password signs in, the old one fails, the old session ends and the token is refused the second time, and an unknown email gets the same answer with nothing sent; creating an invitation hands it to the sender, an unverified recipient (a session opened before the app had a verification sender) gets 403 on list and accept, and once verified accepts and becomes a member with the invited role; `organization.sendInvitationEmail` wins over the top-level one; without senders, sign-up signs in unverified, a reset answers 400 and an invitation can never be accepted.
+- `test/rate-limit.test.ts` runs `test/rate-limit-process.ts` with `NODE_ENV=production` (Better Auth's rate limit is on only there): with `ipAddressHeaders: ['x-real-ip']`, a fourth password reset from one IP answers 429 and another IP still gets 200; without it, the other IP gets 429 too, from the shared bucket.
 - `test/env.test.ts`: `authEnv` accepts a valid set and refuses a short secret and an invalid URL, naming the key; `authClientEnv` is no longer exported here.
 - `test/access.test.ts`: `accessControl` holds Better Auth's default statements plus `user`, and each of `accessRoles` exactly `ROLE_GRANTS`; any user creates an organization and becomes its owner; a member's invitation is refused (403) and an admin's accepted; `hasPermission` answers `user:update` for owner and admin only; a new session activates the user's oldest organization, prefers a newer one where the role manages something, and stays without one for a user who has none; `pickActiveMembership` breaks a `createdAt` tie by `id`; a key of `options.organization` (`allowUserToCreateOrganization: false`) wins over the defaults.
 - `test/entries.test.ts` pins the imports of the source and of the bundle, and the public export list (`accessControl`, `accessRoles`, `authEnv`, `createAuth`).

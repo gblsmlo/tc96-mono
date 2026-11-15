@@ -11,6 +11,7 @@ import {
   trace,
 } from '@opentelemetry/api'
 import { W3CTraceContextPropagator } from '@opentelemetry/core'
+import { redactPath } from './redact'
 import { OTLPTraceExporter } from '@opentelemetry/exporter-trace-otlp-http'
 import { resourceFromAttributes } from '@opentelemetry/resources'
 import { BatchSpanProcessor, TracerProvider } from '@opentelemetry/sdk-trace'
@@ -103,13 +104,14 @@ export type RequestSpan = { span: Span; context: Context }
  * makes it the active span for the rest of the request. Pair it with `endRequestSpan`.
  */
 export const startRequestSpan = (request: Request): RequestSpan => {
-  const url = new URL(request.url)
+  // Never the raw path: a reset link carries its token in it (`redactPath`).
+  const path = redactPath(new URL(request.url).pathname)
   const parent = propagation.extract(ROOT_CONTEXT, Object.fromEntries(request.headers))
   const span = tracer().startSpan(
-    `${request.method} ${url.pathname}`,
+    `${request.method} ${path}`,
     {
       kind: SpanKind.SERVER,
-      attributes: { 'http.request.method': request.method, 'url.path': url.pathname },
+      attributes: { 'http.request.method': request.method, 'url.path': path },
     },
     parent,
   )

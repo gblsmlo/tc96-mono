@@ -5,6 +5,7 @@ import { join } from 'node:path'
 import { E2eDatabaseRefusal } from './database-guard'
 import { clusterUrlOf, migrateDatabase, openE2eDatabase, recreateDatabase } from './e2e-database'
 import { childProcessEnv, readE2eEnv } from './env'
+import { resetMailbox } from './mailbox'
 
 const REPOSITORY_ROOT = join(import.meta.dirname, '..', '..', '..', '..')
 
@@ -43,6 +44,8 @@ export default async function globalSetup() {
   const name = env.databaseName
   await withClient(clusterUrlOf(env.E2E_OWNER_URL), (cluster) => recreateDatabase(cluster, name))
   await withClient(env.E2E_OWNER_URL, (owner) => migrateDatabase(owner, name, () => runDbMigrate(env.E2E_OWNER_URL)))
+  // The api's mail outbox starts empty with the database: no link of a previous run is read for a new account.
+  resetMailbox()
 
   // The api's role must reach the tables: `tc96_api` comes from the compose's init-roles.sql, the grants to
   // `tc96_app` from the migration 0003_app_role.

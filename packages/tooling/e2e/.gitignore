@@ -1,4 +1,5 @@
-# The saved session (setup project), and the traces, screenshots and report of a run.
+# The saved session (setup project), the api's mail outbox, and the traces, screenshots and report of a run.
 .auth/
+.mail/
 test-results/
 playwright-report/
