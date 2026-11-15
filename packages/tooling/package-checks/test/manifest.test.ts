@@ -64,6 +64,7 @@ describe('the tc96 manifests of the repository', () => {
       'packages/infra/env': { family: null, kind: 'infra' },
       'packages/infra/observability': { family: null, kind: 'infra' },
       'packages/tooling/boundaries': { family: null, kind: 'runner' },
+      'packages/tooling/e2e': { family: null, kind: 'runner' },
       'packages/tooling/package-checks': { family: null, kind: 'kit' },
       'packages/tooling/template': { family: null, kind: 'runner' },
       'packages/tooling/test-kit': { family: null, kind: 'kit' },

@@ -1,0 +1,65 @@
+name: e2e
+
+# The browser suite (packages/tooling/e2e), on demand only: never part of `bun run check`. Run it from the Actions tab
+# (workflow_dispatch) or by adding the `e2e` label to a pull request; each later push to that pull request runs it again.
+on:
+  workflow_dispatch:
+  pull_request:
+    types: [labeled, opened, reopened, synchronize]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  e2e:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'e2e')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      db:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: tc96
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres -d tc96"
+          --health-interval 2s
+          --health-retries 15
+    env:
+      E2E_DATABASE_URL: postgres://tc96_api:tc96_api@localhost:5432/tc96_e2e
+      E2E_OWNER_URL: postgres://postgres:postgres@localhost:5432/tc96_e2e
+      E2E_BETTER_AUTH_SECRET: e2e-only-secret-not-for-any-real-environment
+    steps:
+      - uses: actions/checkout@v7
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+      - uses: actions/cache@v6
+        with:
+          path: ~/.bun/install/cache
+          key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
+          restore-keys: bun-${{ runner.os }}-
+      - run: bun install --frozen-lockfile
+      - run: bun run test:e2e:install
+      # A service container cannot mount the checkout, so the roles the compose's init script creates come from here.
+      - run: psql -v ON_ERROR_STOP=1 -f packages/infra/database/docker/init-roles.sql
+        env:
+          PGHOST: localhost
+          PGUSER: postgres
+          PGPASSWORD: postgres
+          PGDATABASE: postgres
+      - run: bun run test:e2e
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: playwright-report
+          path: |
+            packages/tooling/e2e/playwright-report
+            packages/tooling/e2e/test-results
+          retention-days: 14
