@@ -66,7 +66,7 @@ test(
 // `waitForURL`, which fails on the aborted navigation), but the admin serves the page twice and the api reads the
 // session twice. Drop the `fixme` when the web navigates once.
 test.fixme(
-  'a successful sign-in navigates to the admin once (bug #TBD: double navigation after sign-in)',
+  'a successful sign-in navigates to the admin once (bug #93: double navigation after sign-in)',
   { tag: '@auth' },
   async ({ page, env }) => {
     await page.goto('/sign-in')

@@ -48,7 +48,7 @@ test(
 // The same defect as the `fixme` of sign-in.e2e.ts: the sign-up's `onSuccess` and `useRedirectSignedIn` both navigate,
 // and the second aborts the first. Drop the `fixme` when the web navigates once.
 test.fixme(
-  'a successful sign-up navigates to the admin once (bug #TBD: double navigation after sign-in)',
+  'a successful sign-up navigates to the admin once (bug #93: double navigation after sign-in)',
   { tag: '@auth' },
   async ({ page, env }) => {
     await page.goto('/sign-up')
