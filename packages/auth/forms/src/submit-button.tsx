@@ -1,8 +1,8 @@
-import type { SignInFormApi, SignUpFormApi } from '@tc96/auth-hooks'
+import type { RequestPasswordResetFormApi, ResetPasswordFormApi, SignInFormApi, SignUpFormApi } from '@tc96/auth-hooks'
 import { useAuthFormsUi } from './auth-forms-provider'
 
 type SubmitButtonProps = {
-  form: SignInFormApi | SignUpFormApi
+  form: SignInFormApi | SignUpFormApi | RequestPasswordResetFormApi | ResetPasswordFormApi
   label: string
 }
 

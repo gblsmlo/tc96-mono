@@ -10,35 +10,59 @@ import { SubmitButton } from './submit-button'
 export type SignUpFormProps = {
   /** The Better Auth client (`createAuthClient` of `@tc96/auth-hooks`). */
   client: AuthClient
-  /** After creating the account: the consumer decides where to go. */
+  /** After creating the account with a session: the consumer decides where to go. */
   onSuccess: () => void
+  /**
+   * After creating an account that waits for its email to be verified (no session yet), once the form has notified
+   * `authFeedback.signUp.verificationRequired`: the consumer shows a "check your email" screen. `onSuccess` never runs
+   * on that submit, so the page does not go where a session is needed.
+   */
+  onVerificationRequired?: () => void
+  /** Where the verification link lands once the email is verified (Better Auth's `callbackURL`). */
+  callbackURL?: string
   /** After a failure, once the form has notified it. */
   onError?: (result: AuthFailure) => void
   /** Texts over the pt-BR defaults (`defaultAuthFormLabels`). */
   labels?: Partial<AuthFormLabels>
   /**
    * Whether success notifies `authFeedback.signUp.success` (default `true`). Pass `false` when `onSuccess` navigates
-   * away (`redirectTo`): the page unloads in the same tick and nobody sees the toast. The failure toast stays.
+   * away (`redirectTo`): the page unloads in the same tick and nobody sees the toast. The failure toast stays, and so
+   * does the verification toast: that branch never calls `onSuccess`, so the page stays to show it.
    */
   notifySuccess?: boolean
 }
 
 /**
  * The sign-up form: name, email and password, with the consumer's UI from `AuthFormsProvider` (it throws outside
- * one). On success it notifies `authFeedback.signUp.success` (unless `notifySuccess` is `false`) and calls
- * `onSuccess`; on failure it notifies `authFeedback.signUp.failure(message)` and calls `onError`, and an email already
- * registered also shows on the `email` field. Without `ui.notify`, no toast.
+ * one). Each submit ends in exactly one branch: with a session, it notifies `authFeedback.signUp.success` (unless
+ * `notifySuccess` is `false`) and calls `onSuccess`; without one (the email must be verified first), it notifies
+ * `authFeedback.signUp.verificationRequired` and calls `onVerificationRequired`, never `onSuccess`; on failure it
+ * notifies `authFeedback.signUp.failure(message)` and calls `onError`, and an email already registered also shows on
+ * the `email` field. Without `ui.notify`, no toast.
  */
-export function SignUpForm({ client, onSuccess, onError, labels, notifySuccess = true }: SignUpFormProps) {
+export function SignUpForm({
+  client,
+  onSuccess,
+  onVerificationRequired,
+  callbackURL,
+  onError,
+  labels,
+  notifySuccess = true,
+}: SignUpFormProps) {
   const ui = useAuthFormsUi()
   const { Form, Field, FieldLabel, FieldError, Input } = ui
   const PasswordInput = ui.PasswordInput
   const text = mergeAuthFormLabels(labels)
   const form = useSignUpForm({
     client,
+    callbackURL,
     onSuccess: () => {
       if (notifySuccess) ui.notify?.(authFeedback.signUp.success)
       onSuccess()
+    },
+    onVerificationRequired: () => {
+      ui.notify?.(authFeedback.signUp.verificationRequired)
+      onVerificationRequired?.()
     },
     onError: (result) => {
       ui.notify?.(authFeedback.signUp.failure(result.message))

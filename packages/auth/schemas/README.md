@@ -1,10 +1,10 @@
 # @tc96/auth-schemas
 
-The contract of the auth family (kind `contract`, ADR-0003): the validation rules of sign-in and sign-up, the env shape a client app exposes, and the roles and permissions (AUTHZ-01), on `zod` only, with no dependency on any other `@tc96/auth-*` package. Both sides of the api import it: `forms` and `actions` on the client. A source workspace of this repository (no build). The auth tables are not here: they are plain drizzle tables of `@tc96/database` (`src/schemas/auth.ts`, phase 2 of TPL-01).
+The contract of the auth family (kind `contract`, ADR-0003): the validation rules of sign-in, sign-up and the password reset, the env shape a client app exposes, and the roles and permissions (AUTHZ-01), on `zod` only, with no dependency on any other `@tc96/auth-*` package. Both sides of the api import it: `forms` and `actions` on the client. A source workspace of this repository (no build). The auth tables are not here: they are plain drizzle tables of `@tc96/database` (`src/schemas/auth.ts`, phase 2 of TPL-01).
 
 Three entries, chosen explicitly (there is no `.` entry), all isomorphic:
 
-- `@tc96/auth-schemas/validators`: the zod schemas and field validators of sign-in and sign-up.
+- `@tc96/auth-schemas/validators`: the zod schemas and field validators of sign-in and sign-up, and the bodies of the password reset.
 - `@tc96/auth-schemas/access`: the roles (`ROLES`, `roleSchema`, `CREATOR_ROLE`), the resources and their actions (`STATEMENTS`), and what each role may do (`ROLE_GRANTS`, `roleCan`). `@tc96/auth-config` builds Better Auth's access control from it.
 - `@tc96/auth-schemas/env`: `authClientEnv`, the zod shape of the env a client app exposes to the browser (`PUBLIC_API_URL`, `PUBLIC_ADMIN_URL`, each an `http:` or `https:` URL), moved here from `@tc96/auth-config` (T49 of CORE-04). The web validates it once in `apps/web/src/env.ts` (`createEnv(authClientEnv, …)`).
 
@@ -22,6 +22,8 @@ Zod 4 schemas with the pt-BR messages of the tc96-mono web app, and Better Auth'
 | `passwordSchema` | 8 to 128 characters (sign-up) | `A senha precisa ter ao menos 8 caracteres.` / `A senha pode ter no máximo 128 caracteres.` |
 
 `signInInput` (`email`, `password`) and `signUpInput` (`name`, `email`, `password`) validate a whole body (a route, a test), with the types `SignInInput` and `SignUpInput`. `validateEmail`, `validateName`, `validateRequiredPassword` and `validatePassword` validate one field, for a form that validates field by field (TanStack Form): each returns the first message of its schema, or `undefined`.
+
+The password reset (`src/validators/password-reset.ts`, AUTH-04): `resetTokenSchema` (the token of a reset link, not empty: `Este link é inválido ou expirou. Peça um novo.`) and its field validator `validateResetToken`, which `ResetPasswordForm` of `@tc96/auth-forms` runs on its `token` prop before calling the api. The reset email is `emailSchema` and the new password `passwordSchema`, through `validateEmail` and `validatePassword`. The types `RequestPasswordResetInput` (`email`) and `ResetPasswordInput` (`token`, `password`), which `requestPasswordReset` and `resetPassword` of `@tc96/auth-actions` take, come from `SignUpInput` and `resetTokenSchema`.
 
 ```ts
 import { signUpInput, validatePassword } from '@tc96/auth-schemas/validators'
@@ -62,7 +64,7 @@ bun test              # the validators, the env shape, entry purity and the bund
 bun run typecheck
 ```
 
-- `test/validators.test.ts`: each validator's messages and limits, and the parsed (trimmed) values.
+- `test/validators.test.ts`: each validator's messages and limits, and the parsed (trimmed) values; `test/password-reset.test.ts`: the reset token.
 - `test/env.test.ts`: `authClientEnv` accepts the two http(s) URLs and refuses anything else (another scheme included, such as `foo:bar`, whose origin is `"null"`), naming the key.
 - `test/access.test.ts`: the roles and `roleSchema`, `CREATOR_ROLE`, every grant inside `STATEMENTS`, and `roleCan` on the matrix.
 - `test/access-single-source.test.ts`: no role in code (a literal in any quote, or a key) in `src/**` outside `src/access/`, comments stripped, but the allowlist, each entry with its reason and still present; the patterns and the comment stripping pin their own examples.

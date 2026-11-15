@@ -17,6 +17,8 @@ describe('createAuthClient', () => {
     expect(typeof client.signIn.email).toBe('function')
     expect(typeof client.signUp.email).toBe('function')
     expect(typeof client.signOut).toBe('function')
+    expect(typeof client.requestPasswordReset).toBe('function')
+    expect(typeof client.resetPassword).toBe('function')
     expect(typeof client.useSession).toBe('function')
   })
 })
