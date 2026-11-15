@@ -1,7 +1,7 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, type Mock, mock, spyOn, test } from 'bun:test'
 import * as authForms from '@tc96/auth-forms'
 import { createAuthClient } from '@tc96/auth-hooks'
-import { act, render, screen, waitFor } from '@testing-library/react'
+import { act, render, screen } from '@testing-library/react'
 import type { ComponentProps, ComponentType } from 'react'
 import { hydrateRoot, type Root } from 'react-dom/client'
 import { renderToString } from 'react-dom/server'
@@ -48,6 +48,14 @@ const STATUS = 'Verificando sua sessão…'
 // The redirect of useRedirectSignedIn waits one task (a cancellable timer, ADR-0009): a test lets it run before it
 // counts the calls.
 const nextTask = () => new Promise((resolve) => setTimeout(resolve, 0))
+/** Lets tasks run until `done()` holds, for up to 5 s: called inside `act`, so what they update stays inside it. */
+const until = async (done: () => boolean, timeout = 5_000) => {
+  const deadline = Date.now() + timeout
+  while (!done()) {
+    if (Date.now() > deadline) throw new Error('until: the condition did not hold in time')
+    await nextTask()
+  }
+}
 const visit = (path: string) => window.history.replaceState(null, '', path)
 const withRedirect = (path: string, redirect: string) => `${path}?${new URLSearchParams({ redirect })}`
 
@@ -213,12 +221,19 @@ describe.each(pages)('$name: the build HTML and its hydration', ({ Page, path })
   })
 
   test('holds no form, hydrates without a mismatch, then sends the signed-in visitor to ?redirect=', async () => {
+    // The api's answer waits for the test: it is released inside `act`, so every state update it causes (the session,
+    // then the redirect one task later) runs inside `act`, whatever the speed of the machine.
     const answered: string[] = []
+    let answer: () => void = () => {}
+    const released = new Promise<void>((resolve) => {
+      answer = resolve
+    })
     const client = createAuthClient({
       baseURL: env.PUBLIC_API_URL,
       fetchOptions: {
         customFetchImpl: async (input, init) => {
           answered.push(new Request(input, init).url)
+          await released
           return Response.json(SIGNED_IN_ANSWER)
         },
       },
@@ -231,6 +246,7 @@ describe.each(pages)('$name: the build HTML and its hydration', ({ Page, path })
     expect(html).not.toContain('<form')
     expect(html).not.toContain('<input')
 
+    // Recorded for the whole test, not filtered: a hydration mismatch, and any update outside `act`, fail it.
     const errors = spyOn(console, 'error')
     const recoverable = mock((_error: unknown) => {})
     try {
@@ -240,17 +256,28 @@ describe.each(pages)('$name: the build HTML and its hydration', ({ Page, path })
       container = host
       await act(async () => {
         root = hydrateRoot(host, <Page />, { onRecoverableError: recoverable })
+        // The session store starts its fetch a few microtasks after mounting: let it reach the held answer here.
+        await until(() => answered.length > 0)
       })
 
       expect(recoverable).not.toHaveBeenCalled()
+      expect(errors).not.toHaveBeenCalled()
+      expect(host.querySelector('[role="status"]')?.textContent).toBe(STATUS)
+      expect(assign).not.toHaveBeenCalled()
+
+      await act(async () => {
+        answer()
+        await until(() => assign.mock.calls.length > 0)
+      })
+
       expect(errors).not.toHaveBeenCalled()
     } finally {
       errors.mockRestore()
     }
 
-    await waitFor(() => expect(assign).toHaveBeenCalledWith(USERS))
     expect(answered.some((url) => url.endsWith('/api/auth/get-session'))).toBe(true)
     expect(assign).toHaveBeenCalledTimes(1)
+    expect(assign).toHaveBeenCalledWith(USERS)
     expect(formProps).toHaveLength(0)
     expect(container?.querySelector('form')).toBeNull()
   })
