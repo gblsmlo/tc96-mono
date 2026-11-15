@@ -12,9 +12,13 @@ export type SignedInSession = { data: unknown; isPending: boolean }
 export function useRedirectSignedIn(client: SessionClient<SignedInSession>, url: string): boolean {
   const { data, isPending } = useSession(client)
   const signedIn = Boolean(data)
-  // Navigation is the external system: it runs once the session is known to exist, never during render.
+  // Navigation is the external system: it runs once the session is known to exist, never during render. It waits one
+  // task and the cleanup cancels it, so a remount (StrictMode runs setup, cleanup, setup) or a new url before it runs
+  // navigates once (ADR-0009).
   useEffect(() => {
-    if (signedIn) redirectTo(url)
+    if (!signedIn) return
+    const timer = setTimeout(() => redirectTo(url), 0)
+    return () => clearTimeout(timer)
   }, [signedIn, url])
   return isPending || signedIn
 }
