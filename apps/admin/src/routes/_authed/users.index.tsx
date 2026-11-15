@@ -1,8 +1,8 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { listUsersQuery } from '@tc96/users/contract'
-import { listUsersFn, UsersList } from '../features/users'
+import { listUsersFn, UsersList } from '../../features/users'
 
-export const Route = createFileRoute('/users/')({
+export const Route = createFileRoute('/_authed/users/')({
   validateSearch: listUsersQuery,
   loaderDeps: ({ search }) => search,
   loader: ({ deps }) => listUsersFn({ data: deps }),

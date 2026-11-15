@@ -82,11 +82,13 @@ packages/
 ## O caminho de um pedido
 
 ```
- navegador ─► apps/admin  routes/users.index.tsx          validateSearch: listUsersQuery
+ navegador ─► apps/admin  routes/_authed/users.index.tsx  validateSearch: listUsersQuery
+                          │ _authed: beforeLoad → GET /me do api   ✗ sem sessão → /sign-in da web
                           │ loader → server function (valida de novo)
-                          │ treaty<App do api>(API_URL).users.get({ query })
+                          │ treaty<App do api>(API_URL, cookie do visitante).users.get({ query })
                           ▼ HTTP
-              apps/api  modules/users                     valida (listUsersQuery)   ✗ 422
+              apps/api  modules/users                     auth: true                ✗ 401
+                          │                               valida (listUsersQuery)   ✗ 422
                           │ listUsers(db, query)
                           ▼
               packages/core/users  repository             select só das colunas de userResponse

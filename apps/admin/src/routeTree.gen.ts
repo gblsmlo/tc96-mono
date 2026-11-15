@@ -9,86 +9,134 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as IndexRouteImport } from './routes/index'
-import { Route as UsersIndexRouteImport } from './routes/users.index'
-import { Route as UsersIdRouteImport } from './routes/users.$id'
+import { Route as AuthedRouteImport } from './routes/_authed'
+import { Route as AuthedIndexRouteImport } from './routes/_authed/index'
+import { Route as AuthedUsersIndexRouteImport } from './routes/_authed/users.index'
+import { Route as AuthedUsersIdRouteImport } from './routes/_authed/users.$id'
+import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 
-const IndexRoute = IndexRouteImport.update({
+const AuthedRoute = AuthedRouteImport.update({
+  id: '/_authed',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthedIndexRoute = AuthedIndexRouteImport.update({
   id: '/',
   path: '/',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => AuthedRoute,
 } as any)
-const UsersIndexRoute = UsersIndexRouteImport.update({
+const AuthedUsersIndexRoute = AuthedUsersIndexRouteImport.update({
   id: '/users/',
   path: '/users/',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => AuthedRoute,
 } as any)
-const UsersIdRoute = UsersIdRouteImport.update({
+const AuthedUsersIdRoute = AuthedUsersIdRouteImport.update({
   id: '/users/$id',
   path: '/users/$id',
+  getParentRoute: () => AuthedRoute,
+} as any)
+const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
+  id: '/api/auth/$',
+  path: '/api/auth/$',
   getParentRoute: () => rootRouteImport,
 } as any)
 
 export interface FileRoutesByFullPath {
-  '/': typeof IndexRoute
-  '/users/$id': typeof UsersIdRoute
-  '/users/': typeof UsersIndexRoute
+  '/': typeof AuthedIndexRoute
+  '/users/$id': typeof AuthedUsersIdRoute
+  '/api/auth/$': typeof ApiAuthSplatRoute
+  '/users/': typeof AuthedUsersIndexRoute
 }
 export interface FileRoutesByTo {
-  '/': typeof IndexRoute
-  '/users/$id': typeof UsersIdRoute
-  '/users': typeof UsersIndexRoute
+  '/': typeof AuthedIndexRoute
+  '/users/$id': typeof AuthedUsersIdRoute
+  '/api/auth/$': typeof ApiAuthSplatRoute
+  '/users': typeof AuthedUsersIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
-  '/': typeof IndexRoute
-  '/users/$id': typeof UsersIdRoute
-  '/users/': typeof UsersIndexRoute
+  '/_authed': typeof AuthedRouteWithChildren
+  '/_authed/': typeof AuthedIndexRoute
+  '/_authed/users/$id': typeof AuthedUsersIdRoute
+  '/api/auth/$': typeof ApiAuthSplatRoute
+  '/_authed/users/': typeof AuthedUsersIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/users/$id' | '/users/'
+  fullPaths: '/' | '/users/$id' | '/api/auth/$' | '/users/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/users/$id' | '/users'
-  id: '__root__' | '/' | '/users/$id' | '/users/'
+  to: '/' | '/users/$id' | '/api/auth/$' | '/users'
+  id:
+    | '__root__'
+    | '/_authed'
+    | '/_authed/'
+    | '/_authed/users/$id'
+    | '/api/auth/$'
+    | '/_authed/users/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
-  IndexRoute: typeof IndexRoute
-  UsersIdRoute: typeof UsersIdRoute
-  UsersIndexRoute: typeof UsersIndexRoute
+  AuthedRoute: typeof AuthedRouteWithChildren
+  ApiAuthSplatRoute: typeof ApiAuthSplatRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/': {
-      id: '/'
+    '/_authed': {
+      id: '/_authed'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof AuthedRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_authed/': {
+      id: '/_authed/'
       path: '/'
       fullPath: '/'
-      preLoaderRoute: typeof IndexRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof AuthedIndexRouteImport
+      parentRoute: typeof AuthedRoute
     }
-    '/users/': {
-      id: '/users/'
+    '/_authed/users/': {
+      id: '/_authed/users/'
       path: '/users'
       fullPath: '/users/'
-      preLoaderRoute: typeof UsersIndexRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof AuthedUsersIndexRouteImport
+      parentRoute: typeof AuthedRoute
     }
-    '/users/$id': {
-      id: '/users/$id'
+    '/_authed/users/$id': {
+      id: '/_authed/users/$id'
       path: '/users/$id'
       fullPath: '/users/$id'
-      preLoaderRoute: typeof UsersIdRouteImport
+      preLoaderRoute: typeof AuthedUsersIdRouteImport
+      parentRoute: typeof AuthedRoute
+    }
+    '/api/auth/$': {
+      id: '/api/auth/$'
+      path: '/api/auth/$'
+      fullPath: '/api/auth/$'
+      preLoaderRoute: typeof ApiAuthSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
   }
 }
 
+interface AuthedRouteChildren {
+  AuthedIndexRoute: typeof AuthedIndexRoute
+  AuthedUsersIdRoute: typeof AuthedUsersIdRoute
+  AuthedUsersIndexRoute: typeof AuthedUsersIndexRoute
+}
+
+const AuthedRouteChildren: AuthedRouteChildren = {
+  AuthedIndexRoute: AuthedIndexRoute,
+  AuthedUsersIdRoute: AuthedUsersIdRoute,
+  AuthedUsersIndexRoute: AuthedUsersIndexRoute,
+}
+
+const AuthedRouteWithChildren =
+  AuthedRoute._addFileChildren(AuthedRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
-  IndexRoute: IndexRoute,
-  UsersIdRoute: UsersIdRoute,
-  UsersIndexRoute: UsersIndexRoute,
+  AuthedRoute: AuthedRouteWithChildren,
+  ApiAuthSplatRoute: ApiAuthSplatRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
