@@ -6,11 +6,11 @@ status: Draft
 
 # AUTHZ-01 · Tarefas: papéis e permissões na família auth
 
-Duas fases, fechadas cada uma com `bun run check` verde: a spec (PR 1) e o código (PR 2, empilhado sobre o PR 1, com `Closes #70`).
+Três fases, fechadas cada uma com `bun run check` verde: a spec (PR 1) e o código (PR 2, empilhado sobre o PR 1, com `Closes #70`).
 
 ### Fase 1 · A spec
 
-- [x] T1 Escrever `spec.md` e `tasks.md` desta feature — `.specs/features/AUTHZ-01-access/`
+- [ ] T1 Escrever `spec.md` e `tasks.md` desta feature — `.specs/features/AUTHZ-01-access/`
   - Depends on: none
   - Done when: o dono aceita o PR 1.
 
@@ -28,29 +28,33 @@ Duas fases, fechadas cada uma com `bun run check` verde: a spec (PR 1) e o códi
   - Depends on: T2
   - Done when: um `member` não cria convite e um `admin` cria; os papéis montados batem com `ROLE_GRANTS`; `STATEMENTS` contém os `defaultStatements` do Better Auth.
 
-- [x] T5 [AC-4] Ativar a organização mais antiga do usuário numa sessão nova (`databaseHooks.session.create.before`) — `packages/auth/config/src/create-auth.ts`, `test/access.test.ts`
+- [x] T5 [AC-4] Ativar uma organização do usuário numa sessão nova (`databaseHooks.session.create.before`): a mais antiga em que o papel gerencia algo, senão a mais antiga, por `createdAt` e `id` — `packages/auth/config/src/active-organization.ts`, `src/create-auth.ts`, `test/access.test.ts`
   - Depends on: T4
-  - Done when: um login de quem tem organização traz `activeOrganizationId`; o de quem não tem, não.
+  - Done when: um login de quem tem organização traz `activeOrganizationId`, o de quem não tem, não; o teste com duas organizações e o desempate por `id` passam.
 
 - [x] T6 [AC-5] Escrever `forbidden-problem.ts` e a macro `permission` em `authPlugin` — `packages/auth/api/src/forbidden-problem.ts`, `src/auth-plugin.ts`, `src/index.ts`, `package.json`, `test/entries.test.ts`, `test/permission.test.ts`, `README.md`
   - Depends on: T4
-  - Done when: 2xx com a permissão, 403 sem ela e sem organização ativa, 401 sem sessão, e 401/403 antes de um 422.
+  - Done when: 2xx com a permissão (e o `organizationId`), 403 com `reason` sem ela, sem organização ativa e no 400 do `hasPermission`, 401 sem sessão, e 401/403 antes de um 422.
 
 - [x] T7 [AC-6] Trocar a regra provisória das rotas de users pela macro, declarar o 403, e mudar o teste da #69 para `member` 403 e `admin` 2xx — `apps/api/src/modules/users/index.ts`, `apps/api/test/users.test.ts`, `apps/api/test/test-auth.ts`, `apps/api/README.md`
   - Depends on: T6
   - Done when: `apps/api/test/users.test.ts` e `test/route-inventory.test.ts` passam.
 
+- [x] T7b [AC-6] Restringir as rotas de users à organização ativa: `organizationId` no `resolve` da macro; `listUsers`, `getUserById`, `updateUser` e a contagem com `exists` em `members`; `createUser` com a linha de `members` (`DEFAULT_ROLE`) e `removeMember` no lugar de `deleteUser`, na transação do controller; 404 fora da organização, 409 para o último dono e para o próprio chamador — `packages/core/users/src/repository.ts`, `packages/core/users/test/*`, `packages/auth/api/src/auth-plugin.ts`, `apps/api/src/modules/users/index.ts`, `apps/api/src/modules/me/index.ts`, `apps/api/test/users.test.ts`, READMEs
+  - Depends on: T7
+  - Done when: um usuário de outra organização responde 404 em ler, alterar e remover e fica fora da lista e do total; o último dono responde 409; a sonda da revisão é um teste de regressão.
+
 ### Fase 3 · As consequências
 
-- [x] T8 [P] [AC-7] Mostrar o estado de 403 no admin em `/users` e `/users/$id` — `apps/admin/src/features/users/api/*.ts`, `components/no-permission.tsx`, `src/routes/_authed/users.index.tsx`, `users.$id.tsx`, `apps/admin/test/users.test.ts`, `apps/admin/README.md`
-  - Depends on: T7
-  - Done when: um 403 da api vira o estado "sem permissão", sem lançar, e qualquer outro erro ainda lança.
+- [x] T8 [P] [AC-7] Mostrar o estado de 403 no admin em `/users` e `/users/$id`, pelo `reason`; tratar 403 e 404 no salvamento, com retorno visível sempre; não lançar da checagem de e-mail num 403 — `apps/admin/src/features/users/api/*.ts`, `components/no-permission.tsx`, `components/user-edit-form.tsx`, `src/routes/_authed/users.index.tsx`, `users.$id.tsx`, `apps/admin/test/users.test.ts`, `apps/admin/test/no-permission.test.tsx`, `apps/admin/README.md`
+  - Depends on: T7b
+  - Done when: um 403 da api vira o estado "sem permissão", sem lançar, com um corpo inesperado ou `null` como `unknown`; qualquer outro erro ainda lança; `NoPermission` renderiza os dois motivos.
 
 - [ ] T9 [P] Ajustar o setup e2e e as jornadas da #80 que veem a lista de usuários: o usuário do teste cria uma organização pela api e vira `owner` — `packages/tooling/e2e/src/**`
   - Depends on: T7 e o merge da #80
-  - Done when: `bun run test:e2e -- --grep @auth` passa.
-  - Feito: a fixture `createOrganization` e o setup (o usuário da sessão é dono de uma organização, e o setup confere a lista no admin); `bun run test:e2e` passa. Falta: as jornadas da #80, quando ela for mergeada.
+  - Done when: `bun run test:e2e -- --grep @auth` passa; `cleanupUser` também apaga as organizações `e2e-*` sem membro.
+  - Feito: a fixture `createOrganization`, o `cleanupUser` e o setup (o usuário da sessão é dono de uma organização, e o setup confere a lista no admin); `bun run test:e2e` passa. Falta: as jornadas da #80, quando ela for mergeada.
 
 - [x] T10 [AC-8] Rodar `bun fmt` e `bun run check` — raiz
-  - Depends on: T2–T9
+  - Depends on: T2–T9, T7b
   - Done when: `format:check`, `typecheck`, `test` e `test:tooling` terminam com código zero.
