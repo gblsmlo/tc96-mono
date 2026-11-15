@@ -7,6 +7,7 @@ import {
   hydrated,
   landedOn,
   newAccount,
+  recordNavigations,
   test,
   webSignInPage,
 } from '../../fixtures'
@@ -44,7 +45,8 @@ test(
     await landedOn(page).toMatch(webSignInPage(env))
     expect(new URL(await documentUrl(page)).searchParams.get('redirect')).toBe(asked)
     await expect(page.getByRole('heading', { level: 1, name: 'Entrar' })).toBeVisible()
-    // Once hydrated, the link to the other auth page carries the same redirect.
+    // Once hydrated, the link to the other auth page carries the same redirect: only the page's effect writes that
+    // `href` (the server renders `/sign-up`), so this assertion waits for it.
     await hydrated(page)
     await expect(page.getByRole('link', { name: 'Crie uma' })).toHaveAttribute(
       'href',
@@ -60,23 +62,31 @@ test(
 
 for (const redirect of ['//evil.example', 'https://evil.example']) {
   test(`?redirect=${redirect} lands on the admin's home`, { tag: '@auth' }, async ({ page, env }) => {
-    // Any navigation away from the three apps fails the test, instead of waiting for a DNS error.
-    const leftTheApps: string[] = []
-    page.on('framenavigated', (frame) => {
-      if (frame !== page.mainFrame() || frame.url() === 'about:blank') return
-      if (![env.webUrl, env.adminUrl].includes(new URL(frame.url()).origin)) leftTheApps.push(frame.url())
-    })
+    // Every navigation request of the main frame, redirect hops and aborted ones included: a navigation to another
+    // origin that starts and is then aborted by a second one (as #93's double navigation does) never commits, so
+    // `framenavigated` would miss it, but its request is still issued and recorded here. Any such request is also
+    // aborted before it leaves the machine, so the test fails on the assertion below instead of on a DNS error.
+    const navigations = recordNavigations(page)
+    const appOrigins = [env.webUrl, env.apiUrl, env.adminUrl]
+    const isForeign = (url: string) => !appOrigins.includes(new URL(url).origin)
+    await page
+      .context()
+      .route('**/*', (route) =>
+        route.request().isNavigationRequest() && isForeign(route.request().url()) ? route.abort() : route.fallback(),
+      )
 
     await page.goto(`/sign-in?${new URLSearchParams({ redirect })}`)
-    // The refused value is not carried to the other auth page either (the guarded test above shows one that is).
     await hydrated(page)
     await expect(page.getByRole('textbox', { name: 'Email' })).toBeVisible()
+    // A smoke check only: the server-rendered `href` is already `/sign-up`, so this cannot tell a refused value from an
+    // effect that has not run yet. The rule (a refused `?redirect=` is not carried) is pinned by
+    // apps/web/test/auth-redirect.test.ts; the guarded test above shows the effect carrying an accepted one.
     await expect(page.getByRole('link', { name: 'Crie uma' })).toHaveAttribute('href', '/sign-up')
     await signInOnTheWeb(page, account)
 
     // The admin's home (`/`) sends a signed-in visitor to its users list.
     await landedOn(page).toMatch(adminUsersPage(env))
     await expect(page.getByRole('heading', { level: 1, name: 'Usuários' })).toBeVisible()
-    expect(leftTheApps).toEqual([])
+    expect(navigations.requested.filter(isForeign), 'a navigation targeted another origin').toEqual([])
   })
 }

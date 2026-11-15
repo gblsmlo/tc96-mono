@@ -21,10 +21,15 @@ export const hydrated = (page: Page) => expect(page.locator('astro-island[ssr]')
  */
 export const reactHydrated = (element: Locator) =>
   expect
-    .poll(() => element.evaluate((node) => Object.keys(node).some((key) => key.startsWith('__reactProps$'))), {
-      message: 'React never hydrated the element',
-      timeout: 15_000,
-    })
+    .poll(
+      // Each attempt waits at most 1 s for the element, so a detached or missing one fails the attempt instead of
+      // hanging it (a locator's own wait has no limit here: `actionTimeout` is 0).
+      () =>
+        element.evaluate((node) => Object.keys(node).some((key) => key.startsWith('__reactProps$')), undefined, {
+          timeout: 1_000,
+        }),
+      { message: 'React never hydrated the element', timeout: 15_000 },
+    )
     .toBe(true)
 
 /** The URL of the document the page shows, read from the document itself; `''` while none answers (mid-navigation). */
@@ -89,8 +94,6 @@ type TestFixtures = {
    * pass `page.request` to sign the page's browser context in).
    */
   signUpThroughApi: (account: Account, request?: APIRequestContext) => Promise<void>
-  /** Signs `account` in through the api: the session cookie lands in `request` (`page.request`: the browser's). */
-  signInThroughApi: (account: Account, request: APIRequestContext) => Promise<void>
   /** Deletes the user with that email, if any (sessions, accounts and memberships go with it, by cascade). */
   cleanupUser: (email: string) => Promise<void>
   /**
@@ -139,15 +142,6 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
       expect(await findUser(account.email), `the api on ${env.apiUrl} did not write to ${env.databaseName}`).toEqual(
         expect.objectContaining({ email: account.email }),
       )
-    })
-  },
-  signInThroughApi: async ({ env }, use) => {
-    await use(async ({ email, password }, via) => {
-      const signIn = await via.post(`${env.apiUrl}/api/auth/sign-in/email`, {
-        data: { email, password },
-        headers: fromWeb(env),
-      })
-      expect(signIn.status(), await signIn.text()).toBe(200)
     })
   },
 })

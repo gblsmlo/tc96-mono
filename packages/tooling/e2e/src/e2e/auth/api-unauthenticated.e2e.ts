@@ -14,8 +14,10 @@ test.afterEach(async () => {
   await api.dispose()
 })
 
-// Every route that `{ auth: true }` guards (apps/api: the users module and /me). A body that would fail validation
-// still gets the 401: the session is checked first.
+// A sample of the guarded routes, one per method and path of the users module plus /me, as a browser-level check.
+// The complete list is not kept here: apps/api/test/route-inventory.test.ts derives every route from the app and
+// fails for one that does not require a session. A body that would fail validation still gets the 401: the session
+// is checked first.
 const guarded = [
   { method: 'GET', path: '/users' },
   { method: 'GET', path: '/users?limit=1&offset=0' },

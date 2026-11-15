@@ -10,15 +10,16 @@ src/
   e2e-database.ts         os passos destrutivos, cada um atrás da guarda: recreate, migrate, openE2eDatabase
   global-setup.ts         apaga e recria o banco e2e, roda o db:migrate nele
   web-servers.ts          api, web e admin nas portas e2e, cada um com o próprio env
-  fixtures.ts             test com env, db (createDb, sem processo filho), cleanupUser, findUser, signUpThroughApi e
-                          signInThroughApi; uniqueEmail, newAccount, hydrated (ilhas Astro), reactHydrated (admin)
+  fixtures.ts             test com env, db (createDb, sem processo filho), cleanupUser, findUser e signUpThroughApi;
+                          uniqueEmail, newAccount, hydrated (ilhas Astro), reactHydrated (admin), recordNavigations,
+                          documentUrl e landedOn
   session-user.ts         o usuário da sessão salva e o caminho de .auth/user.json
   e2e/                    os specs, *.e2e.ts
     auth.setup.e2e.ts     projeto setup: cria a conta pela api, entra pela web, salva .auth/user.json
     auth.teardown.e2e.ts  teardown do setup: remove o usuário da sessão
     smoke/                @smoke: a fiação de ponta a ponta
     auth/                 @auth: as jornadas de auth da #80, um arquivo por jornada; em fixme, a 7 (convite, até a
-                          #71) e a navegação única depois de entrar ou criar conta (até o bug da navegação dupla)
+                          #71) e a navegação única depois de entrar ou criar conta (até a #93, a navegação dupla)
 test/
   env.test.ts             o env recusa o DATABASE_URL de packages/infra/database/.env.example, ?database=/?dbname=,
                           nome com mais de 63 caracteres, URL que os dois drivers leem diferente, PGDATABASE e PGOPTIONS
@@ -87,7 +88,8 @@ A web roda `bun --bun astro dev --port 3200 --ignore-lock` em `apps/web` com `PU
 - **Sessão:** o projeto `setup` cria a conta pela api, confere com `findUser` que ela está no banco e2e, entra pelo formulário da web (espera a hidratação da ilha, `hydrated(page)`), confere `GET /me` com o cookie e salva `.auth/user.json`; o projeto `chromium` parte dessa sessão. Um spec que precisa de visitante sem sessão usa `test.use({ storageState: { cookies: [], origins: [] } })`, como o smoke. Um `playwright.request.newContext()` criado dentro de um teste herda as opções `use` do projeto, a sessão salva inclusive: passe `storageState: { cookies: [], origins: [] }` para ter um cliente sem cookie (como o `auth/api-unauthenticated.e2e.ts`).
 - **Dados:** um e-mail por teste (`uniqueEmail()`, ou `newAccount()` com nome, e-mail e senha), e o spec remove o que criou com `cleanupUser(email)` no `afterEach`, que roda `createDb` no próprio worker (sob Bun, sem processo filho). Uma conta que o teste não cria pela tela vem do `signUpThroughApi` (pelo `page.request`, o cookie da sessão cai no navegador). SQL cru fica fora dos specs.
 - **Hidratação:** a web espera as ilhas Astro (`hydrated(page)`); o admin renderiza no servidor e não tem marcador, então o `reactHydrated(locator)` espera o React ligar o elemento que o teste vai clicar (um clique antes disso cai num botão sem handler).
-- **Chegada:** depois de um clique que troca de app, `await landedOn(page).toMatch(adminUsersPage(env))` (ou `webSignInPage(env)`, ou `.toBe(url)`), que lê a URL do próprio documento (`documentUrl`) por até 15 s, o tempo de um servidor de dev compilar a página na primeira request. Nunca `page.waitForURL` nem `toHaveURL`: hoje a web navega duas vezes depois de entrar ou criar conta, a segunda aborta a primeira (`net::ERR_ABORTED`), o `waitForURL` falha nisso, e o `page.url()` do Playwright já ficou na página deixada com o admin na tela (uma vez em umas 30 chegadas).
+- **Chegada:** depois de um clique que troca de app, `await landedOn(page).toMatch(adminUsersPage(env))` (ou `webSignInPage(env)`, ou `.toBe(url)`), que lê a URL do próprio documento (`documentUrl`) por até 15 s, o tempo de um servidor de dev compilar a página na primeira request. Nunca `page.waitForURL` nem `toHaveURL`: hoje a web navega duas vezes depois de entrar ou criar conta, a segunda aborta a primeira (`net::ERR_ABORTED`), o `waitForURL` falha nisso, e o `page.url()` do Playwright já ficou na página deixada com o admin na tela (uma vez em umas 30 chegadas). Quando a #93 for corrigida (a web navegando uma vez só, com os dois `fixme` dela ligados e verdes), esta regra pode ser revista e o `toHaveURL` voltar.
+- **Redirecionamento aberto:** para provar que nenhuma navegação sai dos três apps, registre os pedidos de navegação (`recordNavigations(page).requested`, que inclui os abortados), não o `framenavigated`: uma navegação para outro host que começa e é abortada por outra nunca faz commit. O `auth/admin-guard.e2e.ts` também aborta, por `context.route`, qualquer navegação para fora, para o teste falhar na asserção e não num erro de DNS.
 - **Falhas:** trace (`retain-on-failure`) e screenshot (`only-on-failure`) em `test-results/`, relatório HTML em `playwright-report/`; os dois, e `.auth/`, estão no `.gitignore` do workspace. Um worker só: os specs dividem um banco e uma sessão.
 - **Nomes:** `*.e2e.ts` em `src/e2e/**`. O `bun test` coleta `*.test.*` e `*.spec.*`, então um `*.spec.ts` cairia no `bun run test:tooling`; o `test/collect.test.ts` prova que nenhum `*.e2e.ts` é coletado. Em `src/`, o `@tc96/boundaries` confere os imports dos specs como os de qualquer runner.
 

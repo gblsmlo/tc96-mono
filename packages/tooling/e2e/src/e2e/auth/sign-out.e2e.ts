@@ -34,21 +34,24 @@ test(
     const replay = await playwright.request.newContext({
       storageState: { cookies: await page.context().cookies(env.apiUrl), origins: [] },
     })
-    expect((await replay.get(`${env.apiUrl}/me`)).status()).toBe(200)
+    try {
+      expect((await replay.get(`${env.apiUrl}/me`)).status()).toBe(200)
 
-    const signOut = page.getByRole('button', { name: 'Sair' })
-    await reactHydrated(signOut)
-    await signOut.click()
+      const signOut = page.getByRole('button', { name: 'Sair' })
+      await reactHydrated(signOut)
+      await signOut.click()
 
-    // Out to the web's sign-in, which would come back to the page left.
-    await landedOn(page).toMatch(webSignInPage(env))
-    await expect(page.getByRole('button', { name: 'Entrar' })).toBeVisible()
+      // Out to the web's sign-in, which would come back to the page left.
+      await landedOn(page).toMatch(webSignInPage(env))
+      await expect(page.getByRole('button', { name: 'Entrar' })).toBeVisible()
 
-    // The browser's session is gone ...
-    expect((await page.request.get(`${env.apiUrl}/me`)).status()).toBe(401)
-    // ... and so is the server's: the cookies held before signing out no longer open it.
-    expect((await replay.get(`${env.apiUrl}/me`)).status()).toBe(401)
-    await replay.dispose()
+      // The browser's session is gone ...
+      expect((await page.request.get(`${env.apiUrl}/me`)).status()).toBe(401)
+      // ... and so is the server's: the cookies held before signing out no longer open it.
+      expect((await replay.get(`${env.apiUrl}/me`)).status()).toBe(401)
+    } finally {
+      await replay.dispose()
+    }
 
     await page.goto(`${env.adminUrl}/users`)
     await landedOn(page).toMatch(webSignInPage(env))
