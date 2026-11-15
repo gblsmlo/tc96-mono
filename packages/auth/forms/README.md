@@ -35,7 +35,7 @@ type AuthFormsUi = {
 - The submit is `<div className="grid"><Button loading={isSubmitting} type="submit">{label}</Button></div>`.
 - `notify` receives an `AuthFeedbackToast` (`{ title, description, type: 'error' | 'success' }`), the shape of COSS `toastManager.add`.
 
-The forms ship those Tailwind classes (`flex`, `flex-col`, `gap-5`, `grid`) in their source, and Tailwind does not scan `node_modules`, where the app sees this package as a workspace symlink. The consumer's entry stylesheet names the source folder with an `@source` relative to itself, as the tc96 web does in `apps/web/src/styles/globals.css`:
+The forms ship those Tailwind classes (`flex`, `flex-col`, `gap-5`, `grid`) in their source, and Tailwind's automatic detection scans only the consuming app's own folder (the Vite root, `apps/<app>`), which `packages/auth/forms/src` lies outside. The consumer's entry stylesheet names the source folder with an `@source` relative to itself, as the tc96 web does in `apps/web/src/styles/globals.css` (from `apps/<app>/src/styles/`; adjust the depth for a stylesheet elsewhere):
 
 ```css
 @source "../../../../packages/auth/forms/src";

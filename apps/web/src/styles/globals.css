@@ -2,6 +2,5 @@
 @import '@tc96/ui/styles/globals.css';
 
 @source "../**/*.{ts,tsx,astro}";
-/* Tailwind does not scan node_modules, where @tc96/auth-forms is a workspace symlink: name its source here, or the
-   classes only the auth forms use (their layout) never reach the CSS. test/tailwind-sources.test.ts pins this path. */
+/* The auth forms lie outside the web's scan base (apps/web); test/tailwind-sources.test.ts pins this path. */
 @source "../../../../packages/auth/forms/src";

@@ -21,13 +21,24 @@ const authFormFiles = readdirSync(authForms, { recursive: true, encoding: 'utf8'
 // would itself put the class in the CSS.
 const layoutClasses = [['gap', '5'], ['flex', 'col'], ['grid']].map((parts) => parts.join('-'))
 
-const declaredSources = (css: string) =>
-  [...css.matchAll(/^@source\s+["']([^"']+)["']\s*;/gm)].map(([, path]) => resolve(dirname(entry), path ?? ''))
+// Each `@source` line of a stylesheet (`@source not` left out) with the folder it names, resolved from the entry: CRLF,
+// a trailing slash or a trailing glob (`/*`, `/**/*.tsx`) do not change the folder.
+const sourceLines = (css: string) =>
+  css.split(/\r?\n/).flatMap((line) => {
+    const path = /^\s*@source\s+(["'])(.+?)\1\s*;?\s*$/.exec(line)?.[2]
+    if (path === undefined) return []
+    const segments = path.split('/')
+    while (segments.length > 1 && /[*{}[\]]/.test(segments.at(-1) ?? '')) segments.pop()
+    return [{ line, folder: resolve(dirname(entry), segments.join('/')) }]
+  })
+
+const declaredSources = (css: string) => sourceLines(css).map(({ folder }) => folder)
 
 // The web's entry stylesheet through the Tailwind compiler, with the sources @tailwindcss/vite scans for it: the
 // automatic detection from the project root (the web), plus every `@source` it reaches (its own and @tc96/ui's).
 const compileEntry = async (css = stylesheet) => {
   const compiler = await compile(css, { base: dirname(entry), onDependency: () => {} })
+  // Mirrors the source detection of @tailwindcss/vite 4.3.3; recheck it on a Tailwind bump.
   const root = compiler.root
   const detected = root === 'none' ? [] : root === null ? [{ base: web, pattern: '**/*' }] : [root]
   const scanner = new Scanner({
@@ -52,9 +63,14 @@ describe('the Tailwind sources of the web', () => {
     expect(scanner.files.filter((file) => file.startsWith(`${authForms}/`)).sort()).toEqual(authFormFiles)
   })
 
-  test('without that @source, no file of the auth forms reaches the scanner (Tailwind skips node_modules)', async () => {
-    const without = stylesheet.replace(/^@source\s+["'][^"']*packages\/auth\/forms\/src["']\s*;\n/m, '')
-    expect(without).not.toBe(stylesheet)
+  test("the auth forms lie outside the web's base, so no auth-forms file reaches the scanner without the @source", async () => {
+    // The line is found by the folder it names, not by its text, so a change in its formatting does not break the test.
+    const registering = sourceLines(stylesheet).filter(({ folder }) => folder === authForms)
+    expect(registering.length).toBe(1)
+    const without = stylesheet
+      .split(/\r?\n/)
+      .filter((line) => !registering.some((source) => source.line === line))
+      .join('\n')
     const { scanner } = await compileEntry(without)
     scanner.scan()
     expect(scanner.files.filter((file) => file.startsWith(`${authForms}/`))).toEqual([])
