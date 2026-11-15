@@ -42,3 +42,20 @@ As partes B (cliente da família) e C (web) da issue #71 têm as próprias taref
 - [x] T8 [AC-8] Rodar `bun run check` — raiz
   - Depends on: T2, T4, T5, T7
   - Done when: `format:check`, `typecheck`, `test` e `test:tooling` terminam com código zero.
+
+### Fase 4 · Revisão do PR #95
+
+- [x] T9 [AC-9] Redigir o token do caminho do link de reset no span e no log de requisição — `packages/infra/observability/src/redact.ts`, `otel.ts`, `context.ts`, `trace.ts`, `test/observability.test.ts`, `apps/api/test/compose-auth.test.ts`
+  - Depends on: none
+
+- [x] T10 [AC-10] Aceitar `ipAddressHeaders` no `createAuth`, ler `AUTH_IP_ADDRESS_HEADERS` na api e avisar no boot de produção sem ela — `packages/auth/config/src/create-auth.ts`, `test/rate-limit.test.ts`, `test/rate-limit-process.ts`, `apps/api/src/auth-options.ts`, READMEs
+  - Depends on: none
+
+- [x] T11 [AC-5] Fortalecer a varredura de `emailVerified` (`!!x`, `Boolean(…)`, abreviada, multilinha, padrão da coluna, migrations) e dizer no comentário o que ela não pega — `apps/api/test/no-verified-bypass.test.ts`
+  - Depends on: none
+
+- [x] T12 [AC-11] Extrair a composição do `src/index.ts` para `composeAuth`, testada, com o aviso de `MAIL_OUTBOX_FILE` em produção — `apps/api/src/auth-options.ts`, `src/index.ts`, `test/compose-auth.test.ts`
+  - Depends on: T10
+
+- [ ] T13 Depois do merge do PR da L3b (`fix/users-patch-no-email`): mesclar `origin/main`, transformar a sonda da revisão num teste de regressão (o `PATCH` com e-mail responde 422) e atualizar a G3 e o "Blocked by" do PR — `apps/api/test`, este spec
+  - Depends on: o PR da L3b em main
