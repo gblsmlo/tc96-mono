@@ -1,4 +1,4 @@
-import type { Auth } from '@tc96/auth-config'
+import type { Auth, AuthSession } from '@tc96/auth-config'
 import { Elysia } from 'elysia'
 import { PROBLEM_CONTENT_TYPE, unauthorizedProblem } from './unauthorized-problem'
 
@@ -15,19 +15,29 @@ import { PROBLEM_CONTENT_TYPE, unauthorizedProblem } from './unauthorized-proble
  *
  * Better Auth answers every id as a string: `user.id` is `'1'` for the `users` row `1`; take it back with `Number()`.
  */
-export const authPlugin = (auth: Auth) =>
-  new Elysia({ name: 'better-auth' })
+export const authPlugin = (auth: Auth) => {
+  // The session read in `transform`, handed to `resolve` of the same request: one `getSession` per request.
+  const sessions = new WeakMap<Request, AuthSession>()
+  return new Elysia({ name: 'better-auth' })
     .all('/api/auth/*', ({ request }) => auth.handler(request), { parse: 'none', detail: { hide: true } })
     .macro({
       auth: {
-        async resolve({ set, status, request: { headers } }) {
-          const session = await auth.api.getSession({ headers })
-          // A resolve that answers skips the app's onAfterHandle, so it sets the content type itself.
+        // `transform` runs before validation, so a caller without a session gets the 401 and never learns which body,
+        // query or params the route would accept (a 422 would). A hook that answers skips the app's onAfterHandle, so
+        // it sets the content type itself.
+        async transform({ set, status, request }) {
+          const session = await auth.api.getSession({ headers: request.headers })
           if (!session) {
             set.headers['content-type'] = PROBLEM_CONTENT_TYPE
-            return status(401, unauthorizedProblem())
+            throw status(401, unauthorizedProblem())
           }
+          sessions.set(request, session)
+        },
+        resolve({ request }) {
+          const session = sessions.get(request)
+          if (!session) throw new Error('authPlugin: no session was read for this request')
           return { user: session.user, session: session.session }
         },
       },
     })
+}
