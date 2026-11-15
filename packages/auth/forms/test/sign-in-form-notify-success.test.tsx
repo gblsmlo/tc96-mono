@@ -46,7 +46,6 @@ describe('SignInForm: notifySuccess', () => {
     const { notify, onSuccess } = await signIn({ notifySuccess: false })
 
     await waitFor(() => expect(onSuccess).toHaveBeenCalledTimes(1))
-    expect(notify).not.toHaveBeenCalledWith(authFeedback.signIn.success)
     expect(notify).not.toHaveBeenCalled()
   })
 
