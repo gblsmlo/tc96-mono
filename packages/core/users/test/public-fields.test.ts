@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
-import { createUser, getUserById, listUsers, updateUser, userPage, userResponse } from '../src'
+import { organizations } from '@tc96/database/schemas'
+import { createUser, getSessionUser, getUserById, listUsers, updateUser, userPage, userResponse } from '../src'
 import { createTestDb } from '@tc96/database/testing'
 
 // What leaves the package is decided by userResponse, never by the row (DRZ-ZOD-03, OWASP
@@ -21,13 +22,18 @@ describe('what a user shows', () => {
   })
 
   test('every function that returns a user returns only the public fields', async () => {
-    const created = await createUser(db, { name: 'Ada Lovelace', email: 'ada@example.com' })
+    const [organization] = await db.insert(organizations).values({ name: 'A', slug: 'a' }).returning()
+    const organizationId = organization?.id ?? 0
+    const created = await db.transaction((tx) =>
+      createUser(tx, { user: { name: 'Ada Lovelace', email: 'ada@example.com' }, organizationId, role: 'member' }),
+    )
     if (!created) throw new Error('setup: create')
     const answers = {
       createUser: created,
-      getUserById: await getUserById(db, created.id),
-      listUsers: (await listUsers(db, { limit: 1, offset: 0 })).items[0],
-      updateUser: await updateUser(db, { id: created.id, patch: { name: 'Ada King' } }),
+      getUserById: await getUserById(db, { id: created.id, organizationId }),
+      getSessionUser: await getSessionUser(db, created.id),
+      listUsers: (await listUsers(db, { organizationId, limit: 1, offset: 0 })).items[0],
+      updateUser: await updateUser(db, { id: created.id, organizationId, patch: { name: 'Ada King' } }),
     }
     for (const [name, user] of Object.entries(answers)) {
       expect(Object.keys(user ?? {}).sort(), name).toEqual(fields)

@@ -8,11 +8,12 @@ Usuários: o contrato, as regras de negócio e o acesso a dados. A tabela e os s
 src/
   contract.ts     os schemas de cada porta (createUserBody, updateUserBody, userResponse, listUsersQuery, userPage)
                   e o tipo inferido de cada um (User, CreateUserBody, UpdateUserBody, ListUsersQuery, UserPage)
-  repository.ts   createUser, listUsers, getUserById, updateUser, deleteUser
+  repository.ts   createUser, listUsers, getUserById, getSessionUser, updateUser, removeMember
   index.ts
 test/
   contract.test.ts       os schemas sozinhos
-  repository.test.ts     as funções sobre um Postgres em memória (createTestDb do @tc96/database, com as migrations)
+  repository.test.ts     as funções sobre um Postgres em memória (createTestDb do @tc96/database, com as migrations),
+                         o escopo da organização incluído
   public-fields.test.ts  a lista de campos públicos, e nenhuma função devolve campo fora do userResponse
   seed.test.ts           o seed do @tc96/database só grava usuários que passam no createUserBody
 ```
@@ -35,21 +36,31 @@ users ──► userSelectSchema / userInsertSchema / userUpdateSchema      @tc9
 - **Regras do objeto inteiro ficam no contrato, depois do `.pick()`**, como o "pelo menos um campo" do update. No Zod 4, `.pick()` não funciona num schema que já passou por `.refine()`.
 - **O contrato é o que mais de uma porta usa.** Um schema que só uma porta precisa, como o parâmetro de rota do api, mora nela.
 
+## O escopo da organização (AUTHZ-01)
+
+`users` é identidade entre tenants: uma linha por pessoa, que pode ser membro de várias organizações. Toda função que o operador de uma organização alcança recebe o `organizationId` da sessão (o `resolve` da macro `permission` do `@tc96/auth-api`) e só enxerga quem é membro dela, por um `exists` correlacionado em `members` (a tabela vem do `@tc96/database/schemas`; um domínio pode importar infra). Um usuário de outra organização volta `undefined`, igual a um que não existe, então o api responde 404 e a existência não vaza.
+
+- **Quem abre a transação é o app.** `createUser` (o usuário e a linha de `members`) e `removeMember` (trava as linhas de `members` da organização com `for update` antes de contar os donos) escrevem ou leem e escrevem mais de uma vez: recebem a transação como `db`. O pacote nunca abre uma.
+- **O pacote não conhece o vocabulário de papéis.** O papel do novo membro e o papel de dono chegam como argumento: o api passa `DEFAULT_ROLE` e `CREATOR_ROLE` do `@tc96/auth-schemas/access` (o domínio `users` não importa outra família).
+- **Remover é tirar da organização.** `removeMember` apaga só a linha de `members`; o usuário, as contas, as sessões e as outras participações ficam.
+- **Alterar muda a identidade em todo lugar.** `updateUser` só alcança um membro, mas a linha é compartilhada: um nome novo aparece em todas as organizações do usuário (lacuna L3b da AUTHZ-01).
+
 ## O que cada função devolve
 
 Uma falha esperada volta como valor, nunca como exceção:
 
 | Função | Sucesso | Falhas |
 | --- | --- | --- |
-| `createUser(db, input)` | o usuário | `undefined`: e-mail em uso |
-| `listUsers(db, { limit, offset })` | `{ items, total, hasMore }` | nenhuma |
-| `getUserById(db, id)` | o usuário | `undefined` |
-| `updateUser(db, { id, patch })` | o usuário | `'email-taken'` · `undefined` |
-| `deleteUser(db, id)` | `true` | `false` |
+| `createUser(tx, { user, organizationId, role })` | o usuário, já membro | `undefined`: e-mail em uso, em qualquer organização |
+| `listUsers(db, { organizationId, limit, offset })` | `{ items, total, hasMore }` dos membros | nenhuma |
+| `getUserById(db, { id, organizationId })` | o membro | `undefined`: não existe ou não é membro |
+| `getSessionUser(db, id)` | o próprio usuário da sessão, sem escopo (`GET /me`) | `undefined` |
+| `updateUser(db, { id, organizationId, patch })` | o membro | `'email-taken'` · `undefined` |
+| `removeMember(tx, { userId, organizationId, ownerRole })` | `'removed'` | `'not-member'` · `'last-owner'` |
 
 "O usuário" é sempre o público: as queries leem só as colunas que são chaves do `userResponse`. Hoje ele é a linha inteira; uma coluna que não pode sair entra com `.omit()` nele, e o `public-fields.test.ts` falha até alguém decidir sobre cada coluna nova. Uma função que um dia precise de uma coluna escondida (o hash de senha num login) seleciona essa coluna pelo nome e não a devolve junto com o usuário.
 
 ```bash
-bun test            # 16 testes
+bun test            # 22 testes
 bun run typecheck
 ```
