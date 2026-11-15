@@ -32,7 +32,7 @@ describe('requestPasswordReset', () => {
 
     expect(await requestPasswordReset(client, { email: 'ana@example.com' }, { redirectTo: RESET_PAGE })).toStrictEqual({
       ok: false,
-      message: 'Muitas tentativas seguidas. Aguarde um minuto e tente de novo.',
+      message: 'Muitas tentativas seguidas. Aguarde alguns instantes e tente de novo.',
     })
   })
 

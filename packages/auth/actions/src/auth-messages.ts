@@ -1,8 +1,8 @@
 import type { AuthErrorLike } from './auth-client'
 
 /**
- * The Better Auth error codes the email flows can hit (its base `emailAndPassword` routes, the password reset and the
- * email verification), in pt-BR.
+ * The Better Auth error codes the email flows can hit (its base `emailAndPassword` routes, the password reset, the
+ * email verification and the origin checks of the URLs they carry), in pt-BR.
  */
 export const AUTH_ERROR_MESSAGES: Readonly<Record<string, string>> = {
   INVALID_EMAIL: 'Informe um e-mail válido.',
@@ -16,6 +16,11 @@ export const AUTH_ERROR_MESSAGES: Readonly<Record<string, string>> = {
   TOKEN_EXPIRED: 'Este link é inválido ou expirou. Peça um novo.',
   RESET_PASSWORD_DISABLED: 'A redefinição de senha não está disponível no momento.',
   USER_NOT_FOUND: 'Não encontramos essa conta.',
+  // The api refused the page's origin or a URL it sent (`callbackURL`, `redirectTo`): a deploy whose URLs do not
+  // match, which the visitor cannot fix.
+  INVALID_ORIGIN: 'Esta página não está autorizada a acessar sua conta. Fale com o suporte.',
+  INVALID_CALLBACK_URL: 'O endereço de retorno não é permitido. Fale com o suporte.',
+  INVALID_REDIRECT_URL: 'O endereço de retorno não é permitido. Fale com o suporte.',
 }
 
 /** The code of a sign-up whose email is already registered: the one error shown on a field (`email`). */
@@ -24,9 +29,18 @@ export const EMAIL_TAKEN_CODE = 'USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL'
 /** The code of a reset link that is unknown, expired or already used (`resetPassword`). */
 export const INVALID_TOKEN_CODE = 'INVALID_TOKEN'
 
-/** Better Auth's rate limiter answers 429 with an English message and no code. */
+/**
+ * The message of a client call that never reached the api (`fetch` failed: no network, the api down, CORS refused),
+ * which every client action resolves to instead of throwing.
+ */
+export const NETWORK_ERROR_MESSAGE = 'Sem conexão com o servidor. Tente de novo.'
+
+/**
+ * Better Auth's rate limiter answers 429 with an English message and no code. Its windows go from 10 s (sign-in,
+ * sign-up) to 60 s (reset request), so the text names no duration.
+ */
 const TOO_MANY_REQUESTS = 429
-const TOO_MANY_REQUESTS_MESSAGE = 'Muitas tentativas seguidas. Aguarde um minuto e tente de novo.'
+const TOO_MANY_REQUESTS_MESSAGE = 'Muitas tentativas seguidas. Aguarde alguns instantes e tente de novo.'
 
 /**
  * The message to show for `error`: the pt-BR text of a known code, else the rate limiter's (status 429), else the

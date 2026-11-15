@@ -126,6 +126,35 @@ describe('ResetPasswordForm: submit', () => {
     expect(fieldOf('password').hasAttribute('data-invalid')).toBe(false)
   })
 
+  test('an empty token fails as INVALID_TOKEN in pt-BR without calling the api', async () => {
+    const { client, onError, onSuccess, ui } = renderReset({ token: '' })
+
+    await fill('12345678')
+
+    await waitFor(() => expect(onError).toHaveBeenCalledTimes(1))
+    expect(onError).toHaveBeenCalledWith({ ok: false, code: 'INVALID_TOKEN', message: INVALID_LINK })
+    expect(ui.notify).toHaveBeenCalledWith(authFeedback.resetPassword.failure(INVALID_LINK))
+    expect(client.resetPassword).not.toHaveBeenCalled()
+    expect(onSuccess).not.toHaveBeenCalled()
+  })
+
+  test('no connection notifies the network failure, calls onError and stops loading', async () => {
+    const client = fakeAuthClient()
+    client.resetPassword.mockImplementation(() => Promise.reject(new TypeError('fetch failed')))
+    const { onError, onSuccess, ui } = renderReset({ client })
+    const button = screen.getByRole('button', { name: 'Redefinir senha' })
+
+    await fill('12345678')
+
+    await waitFor(() => expect(onError).toHaveBeenCalledTimes(1))
+    expect(onError).toHaveBeenCalledWith({ ok: false, message: 'Sem conexão com o servidor. Tente de novo.' })
+    expect(ui.notify).toHaveBeenCalledWith(
+      authFeedback.resetPassword.failure('Sem conexão com o servidor. Tente de novo.'),
+    )
+    expect(onSuccess).not.toHaveBeenCalled()
+    await waitFor(() => expect(button.hasAttribute('data-loading')).toBe(false))
+  })
+
   test('a password the server refuses notifies its pt-BR message', async () => {
     const { onError, ui } = renderReset({ client: fakeAuthClient({ error: { code: 'PASSWORD_TOO_LONG' } }) })
 

@@ -117,7 +117,7 @@ return checkEmail ? (
 )
 ```
 
-Each submit ends in exactly one of `onSuccess`, `onVerificationRequired` and `onError`. When the api answers the sign-up without a session (`verificationRequired`, see `@tc96/auth-actions`), the form notifies `authFeedback.signUp.verificationRequired` and calls `onVerificationRequired`, and never `onSuccess`, even when `onVerificationRequired` is not given: the page must not go where a session is needed. The verification toast does not follow `notifySuccess`, since that branch does not navigate.
+Each submit ends in exactly one of `onSuccess`, `onVerificationRequired` and `onError`, offline too: a call that never reaches the api is a failure (`Sem conexão com o servidor. Tente de novo.`), and so is a success body that carries neither a session token nor `token: null`. When the api answers the sign-up without a session (`verificationRequired`, see `@tc96/auth-actions`), the form notifies `authFeedback.signUp.verificationRequired` and calls `onVerificationRequired`, and never `onSuccess`, even when `onVerificationRequired` is not given: the page must not go where a session is needed. The verification toast does not follow `notifySuccess`, since that branch does not navigate.
 
 The password reset takes two pages. The first asks for the link; `redirectTo` is the absolute URL of the second, on an origin the api trusts:
 
@@ -131,7 +131,7 @@ The password reset takes two pages. The first asks for the link; `redirectTo` is
 </AuthFormsProvider>
 ```
 
-The link in the email goes to the api, which sends the visitor to `redirectTo` with `?token=` (or `?error=INVALID_TOKEN` when the link is unknown or expired, a case the page shows instead of the form). The second page passes that token:
+The link in the email goes to the api, which sends the visitor to `redirectTo` with `?token=` (or `?error=INVALID_TOKEN` when the link is unknown or expired, a case the page shows instead of the form). The second page passes that token; an empty `token` fails the submit as `INVALID_TOKEN` (`validateResetToken` of `@tc96/auth-schemas/validators`) without calling the api:
 
 ```tsx
 <AuthFormsProvider ui={authFormsUi}>

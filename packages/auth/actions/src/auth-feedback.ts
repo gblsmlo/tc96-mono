@@ -19,9 +19,11 @@ export const authFeedback = {
   signUp: {
     failure: failure('Falha ao criar conta'),
     success: success('Conta criada', 'Sua conta foi criada com sucesso.'),
+    // Neutral on purpose: under `requireEmailVerification` an email already registered gets the same answer, and Better
+    // Auth sends it nothing unless the server wires `onExistingUserSignUp`.
     verificationRequired: success(
       'Confirme seu e-mail',
-      'Enviamos um link de confirmação para o seu e-mail. Abra-o para ativar a conta.',
+      'Se este e-mail puder ser usado, enviamos um link para confirmá-lo. Confira sua caixa de entrada.',
     ),
   },
   requestPasswordReset: {

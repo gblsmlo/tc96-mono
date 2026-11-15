@@ -1,5 +1,11 @@
 import { describe, expect, test } from 'bun:test'
-import { AUTH_ERROR_MESSAGES, authErrorMessage, EMAIL_TAKEN_CODE, INVALID_TOKEN_CODE } from '../src/auth-messages'
+import {
+  AUTH_ERROR_MESSAGES,
+  authErrorMessage,
+  EMAIL_TAKEN_CODE,
+  INVALID_TOKEN_CODE,
+  NETWORK_ERROR_MESSAGE,
+} from '../src/auth-messages'
 
 // Moved from tc96-mono apps/web/test/auth-feedback.test.ts (the authErrorMessage cases), unchanged.
 describe('authErrorMessage', () => {
@@ -37,7 +43,7 @@ describe('authErrorMessage', () => {
 })
 
 describe('authErrorMessage: the rate limiter', () => {
-  const TOO_MANY = 'Muitas tentativas seguidas. Aguarde um minuto e tente de novo.'
+  const TOO_MANY = 'Muitas tentativas seguidas. Aguarde alguns instantes e tente de novo.'
 
   test('a 429 without a known code is the pt-BR rate-limit message, over the server message', () => {
     expect(authErrorMessage({ status: 429, message: 'Too many requests. Please try again later.' }, 'fallback')).toBe(
@@ -56,7 +62,7 @@ describe('authErrorMessage: the rate limiter', () => {
 })
 
 describe('AUTH_ERROR_MESSAGES', () => {
-  test('maps the eleven codes of the email, reset and verification flows to their pt-BR texts', () => {
+  test('maps the fourteen codes of the email, reset, verification and origin checks to their pt-BR texts', () => {
     expect(AUTH_ERROR_MESSAGES).toEqual({
       INVALID_EMAIL: 'Informe um e-mail válido.',
       INVALID_PASSWORD: 'Informe sua senha.',
@@ -69,8 +75,12 @@ describe('AUTH_ERROR_MESSAGES', () => {
       TOKEN_EXPIRED: 'Este link é inválido ou expirou. Peça um novo.',
       RESET_PASSWORD_DISABLED: 'A redefinição de senha não está disponível no momento.',
       USER_NOT_FOUND: 'Não encontramos essa conta.',
+      INVALID_ORIGIN: 'Esta página não está autorizada a acessar sua conta. Fale com o suporte.',
+      INVALID_CALLBACK_URL: 'O endereço de retorno não é permitido. Fale com o suporte.',
+      INVALID_REDIRECT_URL: 'O endereço de retorno não é permitido. Fale com o suporte.',
     })
     expect(EMAIL_TAKEN_CODE).toBe('USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL')
     expect(INVALID_TOKEN_CODE).toBe('INVALID_TOKEN')
+    expect(NETWORK_ERROR_MESSAGE).toBe('Sem conexão com o servidor. Tente de novo.')
   })
 })

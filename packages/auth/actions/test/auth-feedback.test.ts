@@ -35,7 +35,7 @@ describe('authFeedback', () => {
 
   test('sign-up has a fixed toast for an account that waits for its email to be verified', () => {
     expect(authFeedback.signUp.verificationRequired).toEqual({
-      description: 'Enviamos um link de confirmação para o seu e-mail. Abra-o para ativar a conta.',
+      description: 'Se este e-mail puder ser usado, enviamos um link para confirmá-lo. Confira sua caixa de entrada.',
       title: 'Confirme seu e-mail',
       type: 'success',
     })

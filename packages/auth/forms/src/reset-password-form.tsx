@@ -1,6 +1,6 @@
-import { type AuthClient, authFeedback } from '@tc96/auth-actions'
+import { type AuthClient, authFeedback, INVALID_TOKEN_CODE } from '@tc96/auth-actions'
 import { type AuthFailure, useResetPasswordForm } from '@tc96/auth-hooks'
-import { validatePassword } from '@tc96/auth-schemas/validators'
+import { validatePassword, validateResetToken } from '@tc96/auth-schemas/validators'
 import { type ChangeEvent, useId } from 'react'
 import type { AuthFormLabels } from './auth-form-labels'
 import { useAuthFormsUi } from './auth-forms-provider'
@@ -12,7 +12,8 @@ export type ResetPasswordFormProps = {
   client: AuthClient
   /**
    * The token of the reset link: the page reads it from its URL (`?token=`) and passes it here. A page that got
-   * `?error=INVALID_TOKEN` (or no token) shows that instead of this form.
+   * `?error=INVALID_TOKEN` (or no token) shows that instead of this form; an empty token still fails the submit with
+   * `INVALID_TOKEN` (`validateResetToken`), without calling the api.
    */
   token: string
   /** After the new password is set (no session is opened): the consumer sends the visitor to sign in. */
@@ -34,9 +35,9 @@ export type ResetPasswordFormProps = {
 /**
  * The form that sets a new password with the token of a reset link: the new password, with the consumer's UI from
  * `AuthFormsProvider` (it throws outside one). On success it notifies `authFeedback.resetPassword.success` (unless
- * `notifySuccess` is `false`) and calls `onSuccess`; on failure (an expired or used link, say) it notifies
- * `authFeedback.resetPassword.failure(message)` and calls `onError`. The input points its `aria-describedby` at the
- * field's error. Without `ui.notify`, no toast.
+ * `notifySuccess` is `false`) and calls `onSuccess`; on failure (an expired or used link, an empty `token`, no
+ * connection) it notifies `authFeedback.resetPassword.failure(message)` and calls `onError`. The input points its
+ * `aria-describedby` at the field's error. Without `ui.notify`, no toast.
  */
 export function ResetPasswordForm({
   client,
@@ -51,6 +52,10 @@ export function ResetPasswordForm({
   const PasswordInput = ui.PasswordInput
   const text = mergeAuthFormLabels(labels)
   const passwordErrorId = `${useId()}-password-error`
+  const fail = (result: AuthFailure) => {
+    ui.notify?.(authFeedback.resetPassword.failure(result.message))
+    onError?.(result)
+  }
   const form = useResetPasswordForm({
     client,
     token,
@@ -58,10 +63,7 @@ export function ResetPasswordForm({
       if (notifySuccess) ui.notify?.(authFeedback.resetPassword.success)
       onSuccess()
     },
-    onError: (result) => {
-      ui.notify?.(authFeedback.resetPassword.failure(result.message))
-      onError?.(result)
-    },
+    onError: fail,
   })
 
   return (
@@ -71,6 +73,9 @@ export function ResetPasswordForm({
       onSubmit={(event) => {
         event.preventDefault()
         event.stopPropagation()
+        // A link without a token can never succeed: fail as the api would (`INVALID_TOKEN`), without calling it.
+        const tokenError = validateResetToken(token)
+        if (tokenError) return fail({ ok: false, code: INVALID_TOKEN_CODE, message: tokenError })
         void form.handleSubmit()
       }}
     >

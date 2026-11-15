@@ -60,7 +60,9 @@ describe('useRequestPasswordResetForm', () => {
     const { calls, errors } = await submit(fakeAuthClient({ error: { message: 'Too many requests', status: 429 } }))
 
     expect(calls).toEqual(['onError'])
-    expect(errors).toEqual([{ ok: false, message: 'Muitas tentativas seguidas. Aguarde um minuto e tente de novo.' }])
+    expect(errors).toEqual([
+      { ok: false, message: 'Muitas tentativas seguidas. Aguarde alguns instantes e tente de novo.' },
+    ])
   })
 
   test('a server without a reset sender calls onError with its pt-BR message', async () => {

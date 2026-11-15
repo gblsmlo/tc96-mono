@@ -4,6 +4,7 @@ import type { AuthClient, AuthResult, SignUpResult } from '../src/auth-client'
 import { requestPasswordReset } from '../src/request-password-reset'
 import { resetPassword } from '../src/reset-password'
 import { signInWithEmail } from '../src/sign-in-with-email'
+import { signOut } from '../src/sign-out'
 import { signUpWithEmail } from '../src/sign-up-with-email'
 
 const API = 'http://api.internal:3001'
@@ -147,7 +148,7 @@ describe('AuthClient', () => {
 
     expect(
       await requestPasswordReset(client, { email: 'ana@example.com' }, { redirectTo: 'http://localhost:3000/r' }),
-    ).toStrictEqual({ ok: false, message: 'Muitas tentativas seguidas. Aguarde um minuto e tente de novo.' })
+    ).toStrictEqual({ ok: false, message: 'Muitas tentativas seguidas. Aguarde alguns instantes e tente de novo.' })
   })
 
   test('resetPassword calls POST /reset-password, and a used token resolves with INVALID_TOKEN in pt-BR', async () => {
@@ -167,5 +168,58 @@ describe('AuthClient', () => {
     })
     expect(requests[0]?.url).toBe(`${API}/api/auth/reset-password`)
     expect(await requests[0]?.json()).toEqual({ newPassword: '12345678', token: 'used-token' })
+  })
+})
+
+describe('the actions on a real Better Auth client whose fetch fails', () => {
+  // better-fetch rejects when `fetch` itself rejects (no network, the api down, CORS refused): every action resolves to
+  // the network message instead, so a form always reaches one of its callbacks.
+  const NETWORK = { ok: false as const, message: 'Sem conexão com o servidor. Tente de novo.' }
+  const offline = () =>
+    createAuthClient({
+      baseURL: API,
+      fetchOptions: {
+        customFetchImpl: async () => {
+          throw new TypeError('fetch failed')
+        },
+      },
+    })
+
+  test('signInWithEmail resolves to the network message', async () => {
+    expect(await signInWithEmail(offline(), { email: 'ana@example.com', password: '12345678' })).toStrictEqual(NETWORK)
+  })
+
+  test('signUpWithEmail resolves to the network message', async () => {
+    expect(
+      await signUpWithEmail(offline(), { name: 'Ana', email: 'ana@example.com', password: '12345678' }),
+    ).toStrictEqual(NETWORK)
+  })
+
+  test('requestPasswordReset resolves to the network message', async () => {
+    expect(
+      await requestPasswordReset(offline(), { email: 'ana@example.com' }, { redirectTo: 'http://localhost:3000/r' }),
+    ).toStrictEqual(NETWORK)
+  })
+
+  test('resetPassword resolves to the network message', async () => {
+    expect(await resetPassword(offline(), { token: 't', password: '12345678' })).toStrictEqual(NETWORK)
+  })
+
+  test('signOut resolves to the network message', async () => {
+    expect(await signOut(offline())).toStrictEqual(NETWORK)
+  })
+})
+
+describe('signUpWithEmail on a real Better Auth client: a malformed success fails closed', () => {
+  test.each([
+    ['an empty body', () => new Response('', { status: 200 })],
+    ['a null body', () => Response.json(null)],
+    ['a body without a token', () => Response.json({ user: { id: '1' } })],
+  ])('%s resolves to ok: false with the fallback, never a session', async (_name, answer) => {
+    const client = betterAuthClient(answer)
+
+    expect(
+      await signUpWithEmail(client, { name: 'Ana', email: 'ana@example.com', password: '12345678' }),
+    ).toStrictEqual({ ok: false, message: 'Não foi possível criar a conta.' })
   })
 })

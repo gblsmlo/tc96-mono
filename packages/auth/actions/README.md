@@ -6,7 +6,7 @@ It imports only `@tc96/auth-schemas/validators` from the family, and only as a t
 
 | Entry | Platform | Exports |
 | --- | --- | --- |
-| `@tc96/auth-actions` | browser (`src/index.ts`) | `signInWithEmail`, `signUpWithEmail`, `requestPasswordReset`, `resetPassword`, `signOut`, `signOutThroughProxy`, `redirectTo`, `loginUrl`, `safeRedirect`, `AUTH_ERROR_MESSAGES`, `EMAIL_TAKEN_CODE`, `INVALID_TOKEN_CODE`, `authErrorMessage`, `authFeedback` |
+| `@tc96/auth-actions` | browser (`src/index.ts`) | `signInWithEmail`, `signUpWithEmail`, `requestPasswordReset`, `resetPassword`, `signOut`, `signOutThroughProxy`, `redirectTo`, `loginUrl`, `safeRedirect`, `AUTH_ERROR_MESSAGES`, `EMAIL_TAKEN_CODE`, `INVALID_TOKEN_CODE`, `NETWORK_ERROR_MESSAGE`, `authErrorMessage`, `authFeedback` |
 | `@tc96/auth-actions/server` | server (`src/server.ts`) | `proxyAuthRequest`, `fetchSessionUser`, `loginUrl`, `safeRedirect` |
 
 `loginUrl` and `safeRedirect` are in both, from one source each: each bundle carries its own copy, so the two are equal in behavior but not the same function object.
@@ -23,13 +23,13 @@ import { createAuthClient } from 'better-auth/react'
 export const authClient = createAuthClient({ baseURL: import.meta.env.PUBLIC_API_URL })
 ```
 
-A client action never throws for a credential error. It resolves to an `AuthResult`:
+A client action never throws, for a credential error or for a network failure. It resolves to an `AuthResult`:
 
 ```ts
 type AuthResult = { ok: true } | { ok: false; code?: string; message: string; field?: 'email' }
 ```
 
-`message` is ready to show (the pt-BR text of Better Auth's `code`, else the rate limiter's text when the status is 429, else the server's message, else the action's fallback), `code` is Better Auth's, and `field: 'email'` marks the one error that belongs to a field: an email already registered. A network failure of the client is not a credential error and is not caught.
+`message` is ready to show (the pt-BR text of Better Auth's `code`, else the rate limiter's text when the status is 429, else the server's message, else the action's fallback), `code` is Better Auth's, and `field: 'email'` marks the one error that belongs to a field: an email already registered. A call that never reaches the api (better-fetch rejects when `fetch` fails: no network, the api down, CORS refused) resolves to `{ ok: false, message: NETWORK_ERROR_MESSAGE }` (`Sem conexão com o servidor. Tente de novo.`), with no code; so a form always ends a submit in one of its callbacks, offline too.
 
 ## The sign-up contract: `verificationRequired`
 
@@ -39,7 +39,16 @@ type AuthResult = { ok: true } | { ok: false; code?: string; message: string; fi
 type SignUpResult = { ok: true; verificationRequired: boolean } | { ok: false; code?: string; message: string; field?: 'email' }
 ```
 
-It is read from Better Auth's answer, not from an option the client cannot know: `POST /sign-up/email` (Better Auth 1.7.14, `api/routes/sign-up.ts`) answers `{ token, user }` with the new session's token, or `{ token: null, user }` when it opened no session. With the api's `emailAndPassword.requireEmailVerification: true` (set by `createAuth` when the app injects `sendVerificationEmail`, AUTH-03) that is every sign-up, so `verificationRequired` is `data.token === null`; any other answer (a token, or a double with no `data`) is `false`. Two consequences:
+It is read from Better Auth's answer, not from an option the client cannot know: `POST /sign-up/email` (Better Auth 1.7.14, `api/routes/sign-up.ts`) answers `{ token, user }` with the new session's token, or `{ token: null, user }` when it opened no session. With the api's `emailAndPassword.requireEmailVerification: true` (set by `createAuth` when the app injects `sendVerificationEmail`, AUTH-03) that is every sign-up. So, on a success answer:
+
+| `data` | Result |
+| --- | --- |
+| `{ token: '<string>' }` | `{ ok: true, verificationRequired: false }`: a session |
+| `{ token: null }` | `{ ok: true, verificationRequired: true }`: no session, the email must be verified |
+| `null`, `{}`, an empty body, a token of another type | `{ ok: false, message: 'Não foi possível criar a conta.' }`: fails closed, never a session |
+| absent (a test double that answers only `{ error: null }`) | `{ ok: true, verificationRequired: false }`, as before this contract |
+
+Two consequences:
 
 - With `verificationRequired: true` there is no session cookie: the consumer must not go where a session is needed (the admin would send the visitor back to sign in). It shows "check your email" instead; the forms call `onVerificationRequired`, never `onSuccess`.
 - Under `requireEmailVerification`, Better Auth answers an email already registered with the same `token: null` (and a synthetic user) instead of `USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL`, so the answer does not tell whether the email has an account. `field: 'email'` only comes back without that option.
@@ -57,7 +66,9 @@ It is read from Better Auth's answer, not from an option the client cannot know:
 | `signOut(client)` | `const result = await signOut(authClient)`: fallback `Não foi possível sair.` |
 | `redirectTo(url)` | `redirectTo(env.PUBLIC_ADMIN_URL)`: `window.location.assign(url)`, the only function here that touches `window` |
 
-The reset sender and the verification sender are the api's (AUTH-03): without `sendResetPassword`, `requestPasswordReset` resolves `code: 'RESET_PASSWORD_DISABLED'`. Better Auth rate-limits `/request-password-reset` to 3 calls a minute and `/sign-in`, `/sign-up` to 3 every 10 seconds by default (when its rate limiter is on, as in production); the 429 has no code and resolves with `Muitas tentativas seguidas. Aguarde um minuto e tente de novo.`
+The reset sender and the verification sender are the api's (AUTH-03): without `sendResetPassword`, `requestPasswordReset` resolves `code: 'RESET_PASSWORD_DISABLED'`. Better Auth rate-limits `/request-password-reset` to 3 calls a minute and `/sign-in`, `/sign-up` to 3 every 10 seconds by default (when its rate limiter is on, as in production); the 429 has no code and resolves with `Muitas tentativas seguidas. Aguarde alguns instantes e tente de novo.` (no duration: the windows differ).
+
+Better Auth checks the origin of every call and the URLs it carries (`callbackURL` of the sign-up, `redirectTo` of the reset request) against its trusted origins: a page on an untrusted origin is `INVALID_ORIGIN`, an untrusted URL `INVALID_CALLBACK_URL` or `INVALID_REDIRECT_URL`, each with a pt-BR message that sends the visitor to support, since only the deploy can fix it (the api's `WEB_URL` and `ADMIN_URL` must match the web's `PUBLIC_*` URLs).
 
 ## The redirect rule
 
@@ -79,11 +90,12 @@ It answers `value` made absolute on `appUrl`'s origin, still encoded as it was a
 
 | Export | Usage |
 | --- | --- |
-| `AUTH_ERROR_MESSAGES` | The pt-BR text of the eleven codes of the email, reset and verification flows: `INVALID_EMAIL`, `INVALID_PASSWORD`, `PASSWORD_TOO_SHORT`, `PASSWORD_TOO_LONG`, `USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL` (`Este e-mail já está cadastrado. Tente entrar.`), `INVALID_EMAIL_OR_PASSWORD` (`E-mail ou senha incorretos.`), `EMAIL_NOT_VERIFIED` (`Confirme seu e-mail antes de entrar. Abra o link que enviamos para você.`), `INVALID_TOKEN` and `TOKEN_EXPIRED` (both `Este link é inválido ou expirou. Peça um novo.`), `RESET_PASSWORD_DISABLED` (`A redefinição de senha não está disponível no momento.`) and `USER_NOT_FOUND` (`Não encontramos essa conta.`) |
+| `AUTH_ERROR_MESSAGES` | The pt-BR text of the fourteen codes of the email, reset and verification flows and of the origin checks: `INVALID_EMAIL`, `INVALID_PASSWORD`, `PASSWORD_TOO_SHORT`, `PASSWORD_TOO_LONG`, `USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL` (`Este e-mail já está cadastrado. Tente entrar.`), `INVALID_EMAIL_OR_PASSWORD` (`E-mail ou senha incorretos.`), `EMAIL_NOT_VERIFIED` (`Confirme seu e-mail antes de entrar. Abra o link que enviamos para você.`), `INVALID_TOKEN` and `TOKEN_EXPIRED` (both `Este link é inválido ou expirou. Peça um novo.`), `RESET_PASSWORD_DISABLED` (`A redefinição de senha não está disponível no momento.`) `USER_NOT_FOUND` (`Não encontramos essa conta.`), `INVALID_ORIGIN` (`Esta página não está autorizada a acessar sua conta. Fale com o suporte.`), and `INVALID_CALLBACK_URL` and `INVALID_REDIRECT_URL` (both `O endereço de retorno não é permitido. Fale com o suporte.`) |
 | `EMAIL_TAKEN_CODE` | `'USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL'` |
 | `INVALID_TOKEN_CODE` | `'INVALID_TOKEN'`: a reset link unknown, expired or already used (`resetPassword`), and the `?error=` Better Auth adds to the reset page's URL for such a link |
-| `authErrorMessage(error, fallback)` | `authErrorMessage(error, 'Não foi possível autenticar.')`: the text of a known code, else `Muitas tentativas seguidas. Aguarde um minuto e tente de novo.` when `error.status` is 429 (Better Auth's rate limiter sends no code), else `error.message`, else `fallback`. A page that reads `?error=INVALID_TOKEN` shows `authErrorMessage({ code }, fallback)` |
-| `authFeedback` | `toastManager.add(result.ok ? authFeedback.signIn.success : authFeedback.signIn.failure(result.message))`, each an `AuthFeedbackToast` (`{ title, description, type: 'error' \| 'success' }`): `signIn` (`Falha ao entrar`, `Bem-vindo de volta`); `signUp` (`Falha ao criar conta`, `Conta criada`, and `verificationRequired`: `Confirme seu e-mail`); `requestPasswordReset` (`Falha ao enviar o link`, `Confira seu e-mail`, whose text does not tell whether the account exists); `resetPassword` (`Falha ao redefinir a senha`, `Senha redefinida`) |
+| `NETWORK_ERROR_MESSAGE` | `'Sem conexão com o servidor. Tente de novo.'`: what every client action resolves to when the client call rejects (`fetch` failed) |
+| `authErrorMessage(error, fallback)` | `authErrorMessage(error, 'Não foi possível autenticar.')`: the text of a known code, else `Muitas tentativas seguidas. Aguarde alguns instantes e tente de novo.` when `error.status` is 429 (Better Auth's rate limiter sends no code), else `error.message`, else `fallback`. A page that reads `?error=INVALID_TOKEN` shows `authErrorMessage({ code }, fallback)` |
+| `authFeedback` | `toastManager.add(result.ok ? authFeedback.signIn.success : authFeedback.signIn.failure(result.message))`, each an `AuthFeedbackToast` (`{ title, description, type: 'error' \| 'success' }`): `signIn` (`Falha ao entrar`, `Bem-vindo de volta`); `signUp` (`Falha ao criar conta`, `Conta criada`, and `verificationRequired`: `Confirme seu e-mail`, whose text does not say a link was sent, since an email already registered gets the same answer and, unless the api wires `onExistingUserSignUp`, no email); `requestPasswordReset` (`Falha ao enviar o link`, `Confira seu e-mail`, whose text does not tell whether the account exists); `resetPassword` (`Falha ao redefinir a senha`, `Senha redefinida`) |
 
 ## Server handlers
 
@@ -107,6 +119,6 @@ bun test              # the actions, the handlers, entry purity and the bundle
 bun run typecheck     # includes the type-level proof that Better Auth's client satisfies AuthClient
 ```
 
-- One test file per source file (`test/<file>.test.ts`); `test/auth-client.test.ts` also runs the actions on a real `createAuthClient` from `better-auth/client`, its HTTP answered by `customFetchImpl`: the two sign-up answers (`token` and `token: null`), the reset calls' paths and bodies, a 429 and an `INVALID_TOKEN`.
-- `test/entries.test.ts` pins, for each entry, the imports of its source (relative files, plus `better-auth` and `@tc96/auth-schemas/validators` as types only), its platform, that its bundle (built for the platform's target) imports no package, and its public export list (fourteen values in `.`, four in `./server`).
+- One test file per source file (`test/<file>.test.ts`); `test/auth-client.test.ts` also runs the actions on a real `createAuthClient` from `better-auth/client`, its HTTP answered by `customFetchImpl`: the two sign-up answers (`token` and `token: null`) and the malformed ones (an empty or `null` body, no token), the reset calls' paths and bodies, a 429, an `INVALID_TOKEN`, and every action on a client whose `customFetchImpl` throws.
+- `test/entries.test.ts` pins, for each entry, the imports of its source (relative files, plus `better-auth` and `@tc96/auth-schemas/validators` as types only), its platform, that its bundle (built for the platform's target) imports no package, and its public export list (fifteen values in `.`, four in `./server`).
 - `test/both-entries.test.ts` builds both entries and proves the two copies of `loginUrl` and of `safeRedirect` answer the same.

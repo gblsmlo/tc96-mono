@@ -11,7 +11,7 @@ import { fakeAuthClient, fakeUi, fieldOf, useFieldId } from './fake-auth-forms-u
 
 const RESET_PAGE = 'http://localhost:3000/reset-password'
 const RATE_LIMITED = { error: { message: 'Too many requests. Please try again later.', status: 429 } }
-const TOO_MANY = 'Muitas tentativas seguidas. Aguarde um minuto e tente de novo.'
+const TOO_MANY = 'Muitas tentativas seguidas. Aguarde alguns instantes e tente de novo.'
 
 const renderRequest = ({
   ui = fakeUi(),
@@ -130,6 +130,34 @@ describe('RequestPasswordResetForm: submit', () => {
     expect(ui.notify).toHaveBeenCalledTimes(1)
     expect(ui.notify).toHaveBeenCalledWith(authFeedback.requestPasswordReset.failure(TOO_MANY))
     expect(onSuccess).not.toHaveBeenCalled()
+  })
+
+  test('no connection notifies the network failure and calls onError, never onSuccess', async () => {
+    const client = fakeAuthClient()
+    client.requestPasswordReset.mockImplementation(() => Promise.reject(new TypeError('fetch failed')))
+    const { onError, onSuccess, ui } = renderRequest({ client })
+
+    await fill('ana@example.com')
+
+    await waitFor(() => expect(onError).toHaveBeenCalledTimes(1))
+    expect(onError).toHaveBeenCalledWith({ ok: false, message: 'Sem conexão com o servidor. Tente de novo.' })
+    expect(ui.notify).toHaveBeenCalledWith(
+      authFeedback.requestPasswordReset.failure('Sem conexão com o servidor. Tente de novo.'),
+    )
+    expect(onSuccess).not.toHaveBeenCalled()
+  })
+
+  test('an untrusted redirectTo notifies its pt-BR message', async () => {
+    const { onError, ui } = renderRequest({
+      client: fakeAuthClient({ error: { code: 'INVALID_REDIRECT_URL', message: 'Invalid redirectURL' } }),
+    })
+
+    await fill('ana@example.com')
+
+    await waitFor(() => expect(onError).toHaveBeenCalledTimes(1))
+    expect(ui.notify).toHaveBeenCalledWith(
+      authFeedback.requestPasswordReset.failure('O endereço de retorno não é permitido. Fale com o suporte.'),
+    )
   })
 
   test('a server without a reset sender notifies its pt-BR message', async () => {

@@ -66,9 +66,7 @@ checkEntries({
         'emailSchema',
         'nameSchema',
         'passwordSchema',
-        'requestPasswordResetInput',
         'requiredPasswordSchema',
-        'resetPasswordInput',
         'resetTokenSchema',
         'signInInput',
         'signUpInput',
@@ -76,6 +74,7 @@ checkEntries({
         'validateName',
         'validatePassword',
         'validateRequiredPassword',
+        'validateResetToken',
       ],
       bundled: ['zod'],
       refuses: {

@@ -70,7 +70,7 @@ function SignIn() {
 | `useRequestPasswordResetForm({ client, redirectTo, onSuccess, onError })` | `{ email: '' }` | `requestPasswordReset(client, value, { redirectTo })`, then `onSuccess()` (the same whether the account exists or not) or `onError(result)`; `redirectTo` is the absolute URL of the page that sets the new password |
 | `useResetPasswordForm({ client, token, onSuccess, onError })` | `{ password: '' }` | `resetPassword(client, { token, password })`, then `onSuccess()` (no session is opened) or `onError(result)`, with `code: 'INVALID_TOKEN'` for a link unknown, expired or already used; the page reads `token` from its URL and passes it, and a new `token` reaches the next submit |
 
-A credential error never throws: it reaches `onError`. On sign-up, exactly one of `onSuccess`, `onVerificationRequired` and `onError` runs per submit: when verification is required `onSuccess` never runs, even without an `onVerificationRequired`, so a page whose `onSuccess` navigates to the admin does not go there without a session.
+A credential error never throws: it reaches `onError`, and so does a call that never reached the api (`message: 'Sem conexão com o servidor. Tente de novo.'`, the actions resolve it). On sign-up, a success body with no session token and no `token: null` fails closed and reaches `onError` too. On sign-up, exactly one of `onSuccess`, `onVerificationRequired` and `onError` runs per submit: when verification is required `onSuccess` never runs, even without an `onVerificationRequired`, so a page whose `onSuccess` navigates to the admin does not go there without a session.
 
 The validators of the new forms: `validateEmail` for `useRequestPasswordResetForm`, `validatePassword` for `useResetPasswordForm`.
 

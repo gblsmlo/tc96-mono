@@ -21,6 +21,7 @@ checkEntries({
         'AUTH_ERROR_MESSAGES',
         'EMAIL_TAKEN_CODE',
         'INVALID_TOKEN_CODE',
+        'NETWORK_ERROR_MESSAGE',
         'authErrorMessage',
         'authFeedback',
         'loginUrl',

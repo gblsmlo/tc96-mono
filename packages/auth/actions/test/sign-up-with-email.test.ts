@@ -30,14 +30,35 @@ describe('signUpWithEmail', () => {
     expect(await signUpWithEmail(client, input)).toStrictEqual({ ok: true, verificationRequired: true })
   })
 
-  test('only token: null requires verification: no data or no token key is a session as before', async () => {
-    expect(await signUpWithEmail(fakeAuthClient(undefined, { data: null, error: null }), input)).toStrictEqual({
+  test('a response with no data at all (a test double) is a session, as before', async () => {
+    expect(await signUpWithEmail(fakeAuthClient(undefined, { error: null }), input)).toStrictEqual({
       ok: true,
       verificationRequired: false,
     })
-    expect(await signUpWithEmail(fakeAuthClient(undefined, { data: {}, error: null }), input)).toStrictEqual({
-      ok: true,
-      verificationRequired: false,
+  })
+
+  test('a success body without a string or null token fails closed with the fallback, never ok', async () => {
+    const malformed = [
+      { data: null, error: null },
+      { data: {}, error: null },
+      { data: { token: undefined }, error: null },
+      { data: { token: 42 as unknown as string }, error: null },
+    ]
+    for (const response of malformed) {
+      expect(await signUpWithEmail(fakeAuthClient(undefined, response), input)).toStrictEqual({
+        ok: false,
+        message: 'Não foi possível criar a conta.',
+      })
+    }
+  })
+
+  test('a client call that rejects (fetch failed) resolves to the network message, without throwing', async () => {
+    const client = fakeAuthClient()
+    client.signUp.email.mockImplementation(() => Promise.reject(new TypeError('fetch failed')))
+
+    expect(await signUpWithEmail(client, input)).toStrictEqual({
+      ok: false,
+      message: 'Sem conexão com o servidor. Tente de novo.',
     })
   })
 

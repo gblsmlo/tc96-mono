@@ -110,6 +110,28 @@ describe('SignUpForm: email verification', () => {
     expect(onSuccess).not.toHaveBeenCalled()
   })
 
+  test('no connection calls only onError, with the network failure toast', async () => {
+    const client = fakeAuthClient()
+    client.signUp.email.mockImplementation(() => Promise.reject(new TypeError('fetch failed')))
+    const { notify, onError, onSuccess, onVerificationRequired } = await signUp({ client })
+
+    await waitFor(() => expect(onError).toHaveBeenCalledTimes(1))
+    expect(notify).toHaveBeenCalledWith(authFeedback.signUp.failure('Sem conexão com o servidor. Tente de novo.'))
+    expect(onVerificationRequired).not.toHaveBeenCalled()
+    expect(onSuccess).not.toHaveBeenCalled()
+  })
+
+  test('a success body with no token fails closed: only onError, never onSuccess', async () => {
+    const { onError, onSuccess, onVerificationRequired } = await signUp({
+      client: fakeAuthClient(undefined, { data: null, error: null }),
+    })
+
+    await waitFor(() => expect(onError).toHaveBeenCalledTimes(1))
+    expect(onError).toHaveBeenCalledWith({ ok: false, message: 'Não foi possível criar a conta.' })
+    expect(onVerificationRequired).not.toHaveBeenCalled()
+    expect(onSuccess).not.toHaveBeenCalled()
+  })
+
   test('passes callbackURL to the client', async () => {
     const { client, onSuccess } = await signUp({ callbackURL: 'http://localhost:4000/' })
 

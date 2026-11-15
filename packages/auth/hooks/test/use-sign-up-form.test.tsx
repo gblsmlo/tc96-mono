@@ -112,6 +112,22 @@ describe('useSignUpForm', () => {
     expect(calls).toEqual([])
   })
 
+  test('no connection (the client call rejects) calls only onError, with the network message', async () => {
+    const client = fakeAuthClient()
+    client.signUp.email.mockImplementation(() => Promise.reject(new TypeError('fetch failed')))
+    const { calls, errors } = await submit(client)
+
+    expect(calls).toEqual(['onError'])
+    expect(errors).toEqual([{ ok: false, message: 'Sem conexão com o servidor. Tente de novo.' }])
+  })
+
+  test('a malformed success body (no token) calls only onError, never onSuccess', async () => {
+    const { calls, errors } = await submit(fakeAuthClient(undefined, undefined, { data: null, error: null }))
+
+    expect(calls).toEqual(['onError'])
+    expect(errors).toEqual([{ ok: false, message: 'Não foi possível criar a conta.' }])
+  })
+
   test('passes callbackURL to the action', async () => {
     const client = fakeAuthClient()
     await submit(client, { callbackURL: 'http://localhost:4000/' })

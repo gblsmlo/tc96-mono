@@ -23,7 +23,7 @@ Zod 4 schemas with the pt-BR messages of the tc96-mono web app, and Better Auth'
 
 `signInInput` (`email`, `password`) and `signUpInput` (`name`, `email`, `password`) validate a whole body (a route, a test), with the types `SignInInput` and `SignUpInput`. `validateEmail`, `validateName`, `validateRequiredPassword` and `validatePassword` validate one field, for a form that validates field by field (TanStack Form): each returns the first message of its schema, or `undefined`.
 
-The password reset (`src/validators/password-reset.ts`, AUTH-04): `requestPasswordResetInput` (`email`, with `emailSchema`) and `resetPasswordInput` (`token`, with `resetTokenSchema`: not empty, `Este link é inválido ou expirou. Peça um novo.`; `password`, with `passwordSchema`), with the types `RequestPasswordResetInput` and `ResetPasswordInput` that `requestPasswordReset` and `resetPassword` of `@tc96/auth-actions` take.
+The password reset (`src/validators/password-reset.ts`, AUTH-04): `resetTokenSchema` (the token of a reset link, not empty: `Este link é inválido ou expirou. Peça um novo.`) and its field validator `validateResetToken`, which `ResetPasswordForm` of `@tc96/auth-forms` runs on its `token` prop before calling the api. The reset email is `emailSchema` and the new password `passwordSchema`, through `validateEmail` and `validatePassword`. The types `RequestPasswordResetInput` (`email`) and `ResetPasswordInput` (`token`, `password`), which `requestPasswordReset` and `resetPassword` of `@tc96/auth-actions` take, come from `SignUpInput` and `resetTokenSchema`.
 
 ```ts
 import { signUpInput, validatePassword } from '@tc96/auth-schemas/validators'
@@ -64,7 +64,7 @@ bun test              # the validators, the env shape, entry purity and the bund
 bun run typecheck
 ```
 
-- `test/validators.test.ts`: each validator's messages and limits, and the parsed (trimmed) values; `test/password-reset.test.ts`: the two reset bodies.
+- `test/validators.test.ts`: each validator's messages and limits, and the parsed (trimmed) values; `test/password-reset.test.ts`: the reset token.
 - `test/env.test.ts`: `authClientEnv` accepts the two http(s) URLs and refuses anything else (another scheme included, such as `foo:bar`, whose origin is `"null"`), naming the key.
 - `test/access.test.ts`: the roles and `roleSchema`, `CREATOR_ROLE`, every grant inside `STATEMENTS`, and `roleCan` on the matrix.
 - `test/access-single-source.test.ts`: no role in code (a literal in any quote, or a key) in `src/**` outside `src/access/`, comments stripped, but the allowlist, each entry with its reason and still present; the patterns and the comment stripping pin their own examples.
