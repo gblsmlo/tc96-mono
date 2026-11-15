@@ -1,7 +1,7 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, type Mock, mock, spyOn, test } from 'bun:test'
 import * as authForms from '@tc96/auth-forms'
 import { createAuthClient } from '@tc96/auth-hooks'
-import { act, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import type { ComponentProps, ComponentType } from 'react'
 import { hydrateRoot, type Root } from 'react-dom/client'
 import { renderToString } from 'react-dom/server'
@@ -19,7 +19,16 @@ const SIGNED_IN: SignedInSession = { data: { user: { id: '1' }, session: { id: '
 let session = PENDING
 // The fake session by default; the hydration tests swap in the `useSession` of a real Better Auth client.
 let useSessionOf: () => SignedInSession = () => session
-const authClient = { useSession: mock(() => useSessionOf()) }
+type ClientAnswer = { data?: unknown; error?: { code?: string; message?: string; status?: number } | null }
+const SIGNED_UP: ClientAnswer = { data: { token: 'session-token' }, error: null }
+// Better Auth's answer to a sign-up under `requireEmailVerification`: the user exists, no session was opened.
+const SIGNED_UP_UNVERIFIED: ClientAnswer = { data: { token: null }, error: null }
+const authClient = {
+  useSession: mock(() => useSessionOf()),
+  // Called only by the tests that submit a form: what the api answers, set per test.
+  signIn: { email: mock(async (_input: unknown): Promise<ClientAnswer> => ({ data: null, error: null })) },
+  signUp: { email: mock(async (_input: unknown): Promise<ClientAnswer> => SIGNED_UP) },
+}
 
 type FormProps = ComponentProps<typeof authForms.SignInForm> | ComponentProps<typeof authForms.SignUpForm>
 const formProps: FormProps[] = []
@@ -86,6 +95,10 @@ afterAll(() => {
 
 beforeEach(() => {
   assign = spyOn(window.location, 'assign').mockImplementation(() => {})
+  authClient.signIn.email.mockReset()
+  authClient.signIn.email.mockImplementation(async () => ({ data: null, error: null }))
+  authClient.signUp.email.mockReset()
+  authClient.signUp.email.mockImplementation(async () => SIGNED_UP)
   formProps.length = 0
   session = PENDING
   useSessionOf = () => session
@@ -202,6 +215,158 @@ describe.each(pages)('$name', ({ Page, path, link, other }) => {
       expect(assign).toHaveBeenCalledWith(HOME)
     },
   )
+})
+
+const typeInto = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } })
+const submit = (button: string) => {
+  const form = screen.getByRole('button', { name: button }).closest('form')
+  if (!form) throw new Error(`no form around the button ${button}`)
+  fireEvent.submit(form)
+}
+/** Lets tasks run inside `act` until `done()` holds. */
+const settle = (done: () => boolean) => act(() => until(done))
+const here = () => `${window.location.pathname}${window.location.search}`
+
+describe('SignInPage: password reset and email verification', () => {
+  test('links to /forgot-password, carrying a valid ?redirect=', async () => {
+    session = SIGNED_OUT
+    visit('/sign-in')
+    const { unmount } = render(<SignInPage />)
+    await nextTask()
+    expect(screen.getByRole('link', { name: 'Esqueceu a senha?' }).getAttribute('href')).toBe('/forgot-password')
+    unmount()
+
+    visit(withRedirect('/sign-in', USERS))
+    render(<SignInPage />)
+    await nextTask()
+    expect(screen.getByRole('link', { name: 'Esqueceu a senha?' }).getAttribute('href')).toBe(
+      withRedirect('/forgot-password', USERS),
+    )
+  })
+
+  test('?reset=done: says the password changed, then drops the flag from the address bar and keeps ?redirect=', async () => {
+    session = SIGNED_OUT
+    visit(`${withRedirect('/sign-in', USERS)}&reset=done`)
+    render(<SignInPage />)
+    await act(nextTask)
+
+    expect(screen.getByText('Senha redefinida')).toBeDefined()
+    expect(screen.getByText('Sua senha foi alterada. Entre com a nova senha.')).toBeDefined()
+    expect(here()).toBe(withRedirect('/sign-in', USERS))
+    expect(screen.getAllByRole('textbox').length).toBeGreaterThan(0)
+    formProps.at(-1)?.onSuccess?.()
+    expect(assign).toHaveBeenCalledWith(USERS)
+  })
+
+  test('without ?reset=done, says nothing about a reset', async () => {
+    session = SIGNED_OUT
+    visit('/sign-in')
+    render(<SignInPage />)
+    await act(nextTask)
+    expect(screen.queryByText('Senha redefinida')).toBeNull()
+  })
+
+  test('an email not verified yet (EMAIL_NOT_VERIFIED): the failure toast tells the visitor to open the emailed link, and the page stays', async () => {
+    authClient.signIn.email.mockImplementation(async () => ({
+      error: { code: 'EMAIL_NOT_VERIFIED', message: 'Email not verified', status: 403 },
+    }))
+    session = SIGNED_OUT
+    visit('/sign-in')
+    render(<SignInPage />)
+    await act(nextTask)
+    typeInto('Email', 'ana@example.com')
+    typeInto('Senha', 'a-password-1')
+    submit('Entrar')
+    await settle(() => screen.queryByText(/Confirme seu e-mail antes de entrar/) !== null)
+
+    expect(authClient.signIn.email).toHaveBeenCalledTimes(1)
+    expect(screen.getByText('Falha ao entrar')).toBeDefined()
+    expect(screen.getByText('Confirme seu e-mail antes de entrar. Abra o link que enviamos para você.')).toBeDefined()
+    expect(screen.getByRole('button', { name: 'Entrar' })).toBeDefined()
+    await act(nextTask)
+    expect(assign).not.toHaveBeenCalled()
+  })
+})
+
+describe('SignUpPage: email verification', () => {
+  const signUpProps = () => formProps.at(-1) as ComponentProps<typeof authForms.SignUpForm> | undefined
+  const VERIFY = 'Se este e-mail puder ser usado, enviamos um link para confirmá-lo. Confira sua caixa de entrada.'
+
+  test('the verification link lands where the session would go: the admin home, or the valid ?redirect=', async () => {
+    session = SIGNED_OUT
+    visit('/sign-up')
+    const { unmount } = render(<SignUpPage />)
+    await nextTask()
+    expect(signUpProps()?.callbackURL).toBe(HOME)
+    unmount()
+
+    visit(withRedirect('/sign-up', USERS))
+    render(<SignUpPage />)
+    await nextTask()
+    expect(signUpProps()?.callbackURL).toBe(USERS)
+
+    visit(withRedirect('/sign-up', '//evil.example'))
+    render(<SignUpPage />)
+    await nextTask()
+    expect(signUpProps()?.callbackURL).toBe(HOME)
+  })
+
+  test('verification required: the "confira seu e-mail" screen takes the focus and links back to sign in; nothing navigates', async () => {
+    authClient.signUp.email.mockImplementation(async () => SIGNED_UP_UNVERIFIED)
+    session = SIGNED_OUT
+    visit(withRedirect('/sign-up', USERS))
+    render(<SignUpPage />)
+    await act(nextTask)
+    typeInto('Nome', 'Ana')
+    typeInto('Email', 'ana@example.com')
+    typeInto('Senha', 'a-password-1')
+    submit('Criar conta')
+    await settle(() => screen.queryByRole('link', { name: 'Voltar para entrar' }) !== null)
+
+    expect(authClient.signUp.email).toHaveBeenCalledTimes(1)
+    expect(authClient.signUp.email.mock.calls[0]?.[0]).toMatchObject({ email: 'ana@example.com', callbackURL: USERS })
+    const status = screen.getByRole('status')
+    expect(status.textContent).toContain('Confira seu e-mail')
+    expect(status.textContent).toContain(VERIFY)
+    expect(document.activeElement).toBe(status)
+    expect(screen.queryByRole('button', { name: 'Criar conta' })).toBeNull()
+    expect(screen.getByRole('link', { name: 'Voltar para entrar' }).getAttribute('href')).toBe(
+      withRedirect('/sign-in', USERS),
+    )
+    // The footer's link to sign in left with the form: one way back.
+    expect(screen.queryByRole('link', { name: 'Entrar' })).toBeNull()
+    // `onSuccess` never runs in this branch: nothing navigates, not even one task later.
+    await act(nextTask)
+    expect(assign).not.toHaveBeenCalled()
+  })
+
+  test('a session opened on sign-up (no verification on the server): onSuccess goes to the target, as before', async () => {
+    session = SIGNED_OUT
+    visit('/sign-up')
+    render(<SignUpPage />)
+    await act(nextTask)
+    typeInto('Nome', 'Ana')
+    typeInto('Email', 'ana@example.com')
+    typeInto('Senha', 'a-password-1')
+    submit('Criar conta')
+    await settle(() => assign.mock.calls.length > 0)
+
+    expect(assign).toHaveBeenCalledWith(HOME)
+    expect(screen.queryByRole('link', { name: 'Voltar para entrar' })).toBeNull()
+  })
+
+  test('onVerificationRequired alone shows the screen and never navigates', async () => {
+    session = SIGNED_OUT
+    visit('/sign-up')
+    render(<SignUpPage />)
+    await act(nextTask)
+    act(() => signUpProps()?.onVerificationRequired?.())
+    await act(nextTask)
+
+    expect(screen.getByRole('status').textContent).toContain(VERIFY)
+    expect(screen.getByRole('link', { name: 'Voltar para entrar' }).getAttribute('href')).toBe('/sign-in')
+    expect(assign).not.toHaveBeenCalled()
+  })
 })
 
 // The build renders each page to HTML (no session, `client:load` on a static site) and the browser hydrates it. With

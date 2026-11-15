@@ -5,15 +5,18 @@ import '../styles/globals.css'
 
 interface Props {
   title: string
+  /** The page's referrer policy, when it must be stricter than the browser's default (a token in the URL). */
+  referrer?: 'no-referrer'
 }
 
-const { title } = Astro.props
+const { title, referrer } = Astro.props
 ---
 
 <html lang="pt-BR">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    {referrer ? <meta name="referrer" content={referrer} /> : null}
     <title>{title} · tc96</title>
   </head>
   <body class="bg-background text-foreground">
