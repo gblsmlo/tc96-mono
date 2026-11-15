@@ -1,6 +1,6 @@
 import type { Database } from '@tc96/database'
 import { members, users } from '@tc96/database/schemas'
-import { and, asc, eq, exists, getTableColumns, sql } from 'drizzle-orm'
+import { and, asc, eq, exists, getTableColumns, inArray, sql } from 'drizzle-orm'
 import { type CreateUserBody, type ListUsersQuery, type UpdateUserBody, userResponse } from './contract'
 
 // Every function takes `(db, input)` and returns an expected outcome as a value (`undefined`,
@@ -75,13 +75,15 @@ export async function getSessionUser(db: Database, id: number) {
   return user
 }
 
-export type UpdateUserInput = OrganizationScope & { id: number; patch: UpdateUserBody }
+export type UpdateUserInput = OrganizationScope & OwnerRule & { id: number; patch: UpdateUserBody }
 
 /**
  * Changes a member's identity. The row is shared by every organization the user belongs to, so the change shows in
- * all of them (AUTHZ-01, gap L3b). `undefined` for a user who is not a member.
+ * all of them (AUTHZ-01, gap L3b). `undefined` for a user who is not a member; `'owner-only'` when the target holds
+ * `ownerRole` and the actor does not (only an owner changes an owner, as Better Auth's rule for removing one).
  */
-export async function updateUser(db: Database, { id, organizationId, patch }: UpdateUserInput) {
+export async function updateUser(db: Database, { id, organizationId, actorId, ownerRole, patch }: UpdateUserInput) {
+  if (!(await ownerRuleAllows(db, { organizationId, actorId, ownerRole }, id))) return 'owner-only' as const
   try {
     const [user] = await db
       .update(users)
@@ -95,28 +97,54 @@ export async function updateUser(db: Database, { id, organizationId, patch }: Up
   }
 }
 
-export type RemoveMemberInput = OrganizationScope & { userId: number; ownerRole: string }
+/** Who asks, and the role that marks an owner (the api passes `CREATOR_ROLE` of `@tc96/auth-schemas/access`). */
+export type OwnerRule = { actorId: number; ownerRole: string }
+
+export type RemoveMemberInput = OrganizationScope & OwnerRule & { userId: number }
 
 /** Whether a membership's role, which Better Auth may write comma-separated (`owner,admin`), includes `role`. */
 const holds = (memberRole: string, role: string) => memberRole.split(',').some((part) => part.trim() === role)
 
 /**
- * Removes the user from the organization: its `members` row only. The user, its accounts, its sessions and its other
- * memberships stay. `'not-member'` for a user who is not a member; `'last-owner'` when it is the only member holding
- * `ownerRole` (the api passes `CREATOR_ROLE`), so an organization never loses its last owner.
- *
- * `db` must be a transaction: the organization's membership rows are locked (`for update`) before the count, so two
- * concurrent removals of its last two owners cannot both pass.
+ * Whether the actor may act on the target, by Better Auth's own rule for `remove-member`: only an owner acts on an
+ * owner. Reads both memberships in the organization.
  */
-export async function removeMember(db: Database, { userId, organizationId, ownerRole }: RemoveMemberInput) {
+async function ownerRuleAllows(
+  db: Database,
+  { organizationId, actorId, ownerRole }: OrganizationScope & OwnerRule,
+  targetId: number,
+) {
+  const rows = await db
+    .select({ userId: members.userId, role: members.role })
+    .from(members)
+    .where(and(eq(members.organizationId, organizationId), inArray(members.userId, [actorId, targetId])))
+  const isOwner = (id: number) => rows.some((row) => row.userId === id && holds(row.role, ownerRole))
+  return !isOwner(targetId) || isOwner(actorId)
+}
+
+/**
+ * Removes the user from the organization: its `members` row only. The user, its accounts, its sessions and its other
+ * memberships stay. `'not-member'` for a user who is not a member; `'owner-only'` when the target holds `ownerRole`
+ * and the actor does not (Better Auth's rule for its own `remove-member`: only an owner removes an owner);
+ * `'last-owner'` when the target is the only member holding `ownerRole`, so an organization never loses its last owner
+ * through this function.
+ *
+ * `db` must be a transaction: the organization's membership rows are locked (`for update`, in `id` order so two
+ * removals lock in the same order) before the count, so two concurrent removals of its last two owners cannot both
+ * pass. Better Auth's own `leave`, `remove-member` and `update-member-role` take no such lock (AUTHZ-01).
+ */
+export async function removeMember(db: Database, { userId, organizationId, actorId, ownerRole }: RemoveMemberInput) {
   const rows = await db
     .select({ userId: members.userId, role: members.role })
     .from(members)
     .where(eq(members.organizationId, organizationId))
+    .orderBy(asc(members.id))
     .for('update')
   const target = rows.filter((row) => row.userId === userId)
   if (target.length === 0) return 'not-member' as const
   const isOwner = target.some((row) => holds(row.role, ownerRole))
+  const actorIsOwner = rows.some((row) => row.userId === actorId && holds(row.role, ownerRole))
+  if (isOwner && !actorIsOwner) return 'owner-only' as const
   const otherOwners = rows.filter((row) => row.userId !== userId && holds(row.role, ownerRole))
   if (isOwner && otherOwners.length === 0) return 'last-owner' as const
   await db.delete(members).where(and(eq(members.userId, userId), eq(members.organizationId, organizationId)))

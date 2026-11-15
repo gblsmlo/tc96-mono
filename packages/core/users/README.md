@@ -42,7 +42,8 @@ users ──► userSelectSchema / userInsertSchema / userUpdateSchema      @tc9
 
 - **Quem abre a transação é o app.** `createUser` (o usuário e a linha de `members`) e `removeMember` (trava as linhas de `members` da organização com `for update` antes de contar os donos) escrevem ou leem e escrevem mais de uma vez: recebem a transação como `db`. O pacote nunca abre uma.
 - **O pacote não conhece o vocabulário de papéis.** O papel do novo membro e o papel de dono chegam como argumento: o api passa `DEFAULT_ROLE` e `CREATOR_ROLE` do `@tc96/auth-schemas/access` (o domínio `users` não importa outra família).
-- **Remover é tirar da organização.** `removeMember` apaga só a linha de `members`; o usuário, as contas, as sessões e as outras participações ficam.
+- **Remover é tirar da organização.** `removeMember` apaga só a linha de `members`; o usuário, as contas, as sessões e as outras participações ficam. Ele trava as linhas de `members` da organização em ordem de `id` antes de contar os donos.
+- **Só um dono mexe num dono.** `removeMember` e `updateUser` devolvem `'owner-only'` quando o alvo tem `ownerRole` e quem pede (`actorId`) não tem, a regra do `remove-member` do próprio Better Auth.
 - **Alterar muda a identidade em todo lugar.** `updateUser` só alcança um membro, mas a linha é compartilhada: um nome novo aparece em todas as organizações do usuário (lacuna L3b da AUTHZ-01).
 
 ## O que cada função devolve
@@ -55,8 +56,8 @@ Uma falha esperada volta como valor, nunca como exceção:
 | `listUsers(db, { organizationId, limit, offset })` | `{ items, total, hasMore }` dos membros | nenhuma |
 | `getUserById(db, { id, organizationId })` | o membro | `undefined`: não existe ou não é membro |
 | `getSessionUser(db, id)` | o próprio usuário da sessão, sem escopo (`GET /me`) | `undefined` |
-| `updateUser(db, { id, organizationId, patch })` | o membro | `'email-taken'` · `undefined` |
-| `removeMember(tx, { userId, organizationId, ownerRole })` | `'removed'` | `'not-member'` · `'last-owner'` |
+| `updateUser(db, { id, organizationId, actorId, ownerRole, patch })` | o membro | `'email-taken'` · `'owner-only'` · `undefined` |
+| `removeMember(tx, { userId, organizationId, actorId, ownerRole })` | `'removed'` | `'not-member'` · `'owner-only'` · `'last-owner'` |
 
 "O usuário" é sempre o público: as queries leem só as colunas que são chaves do `userResponse`. Hoje ele é a linha inteira; uma coluna que não pode sair entra com `.omit()` nele, e o `public-fields.test.ts` falha até alguém decidir sobre cada coluna nova. Uma função que um dia precise de uma coluna escondida (o hash de senha num login) seleciona essa coluna pelo nome e não a devolve junto com o usuário.
 

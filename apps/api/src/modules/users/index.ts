@@ -1,4 +1,4 @@
-import { authPlugin, forbiddenProblemSchema } from '@tc96/auth-api'
+import { authPlugin, forbiddenProblem, forbiddenProblemSchema } from '@tc96/auth-api'
 import type { Auth } from '@tc96/auth-config'
 import { CREATOR_ROLE, DEFAULT_ROLE } from '@tc96/auth-schemas/access'
 import { Elysia } from 'elysia'
@@ -14,6 +14,10 @@ const lastOwner = (id: number) =>
   problem(409, 'Last owner', {
     detail: `User ${id} is the only owner of the organization; make another member owner first`,
   })
+// Better Auth's rule for its own remove-member: only an owner acts on an owner. The caller holds `user:<action>`,
+// just not on this member, so the 403 names the action on an owner.
+const onlyAnOwner = (action: 'update' | 'delete') =>
+  forbiddenProblem({ reason: 'missing-permission', permission: `user:${action} on an owner` })
 const removingSelf = () =>
   problem(409, 'Cannot remove yourself', {
     detail: 'Leave the organization through POST /api/auth/organization/leave instead',
@@ -41,7 +45,8 @@ const removingSelf = () =>
  * - `DELETE` removes the membership, never the user (its identity, accounts, sessions and other memberships stay),
  *   refuses the organization's last owner (409) and the caller itself (409: leaving is Better Auth's
  *   `POST /api/auth/organization/leave`, which keeps its own last-owner rule);
- * - `PATCH` changes the member's identity, which every organization of that user shares (AUTHZ-01, gap L3b).
+ * - `PATCH` changes the member's identity, which every organization of that user shares (AUTHZ-01, gap L3b);
+ * - only an owner changes or removes an owner (403 otherwise), Better Auth's rule for its own `remove-member`.
  *
  * `test/users.test.ts` pins who may and who may not, across two organizations.
  */
@@ -95,8 +100,15 @@ export const usersModule = (db: Database, auth: Auth) =>
     )
     .patch(
       '/users/:id',
-      async ({ params: { id }, body, organizationId, status }) => {
-        const user = await updateUser(db, { id, organizationId, patch: body })
+      async ({ params: { id }, body, organizationId, user: actor, status }) => {
+        const user = await updateUser(db, {
+          id,
+          organizationId,
+          actorId: Number(actor.id),
+          ownerRole: CREATOR_ROLE,
+          patch: body,
+        })
+        if (user === 'owner-only') return status(403, onlyAnOwner('update'))
         if (user === 'email-taken') return status(409, emailTaken(body.email))
         return user ?? status(404, notFound(id))
       },
@@ -121,9 +133,10 @@ export const usersModule = (db: Database, auth: Auth) =>
       async ({ params: { id }, organizationId, user, status }) => {
         if (id === Number(user.id)) return status(409, removingSelf())
         const removed = await db.transaction((tx) =>
-          removeMember(tx, { userId: id, organizationId, ownerRole: CREATOR_ROLE }),
+          removeMember(tx, { userId: id, organizationId, actorId: Number(user.id), ownerRole: CREATOR_ROLE }),
         )
         if (removed === 'not-member') return status(404, notFound(id))
+        if (removed === 'owner-only') return status(403, onlyAnOwner('delete'))
         if (removed === 'last-owner') return status(409, lastOwner(id))
         return status(204, undefined)
       },

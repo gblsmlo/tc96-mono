@@ -33,7 +33,13 @@ describe('what a user shows', () => {
       getUserById: await getUserById(db, { id: created.id, organizationId }),
       getSessionUser: await getSessionUser(db, created.id),
       listUsers: (await listUsers(db, { organizationId, limit: 1, offset: 0 })).items[0],
-      updateUser: await updateUser(db, { id: created.id, organizationId, patch: { name: 'Ada King' } }),
+      updateUser: await updateUser(db, {
+        id: created.id,
+        organizationId,
+        actorId: 0,
+        ownerRole: 'owner',
+        patch: { name: 'Ada King' },
+      }),
     }
     for (const [name, user] of Object.entries(answers)) {
       expect(Object.keys(user ?? {}).sort(), name).toEqual(fields)

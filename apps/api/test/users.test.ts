@@ -170,10 +170,13 @@ describe('AUTHZ-01: the role in the active organization decides who manages user
   })
 
   test('the last owner cannot be removed, and nobody removes themselves', async () => {
+    // An admin may not remove an owner at all (403, the owner rule below), and the owner may not remove itself (409):
+    // together they keep the last owner. `removeMember`'s own 'last-owner' (409 here) is the guard behind them, for a
+    // role changed concurrently; packages/core/users/test/repository.test.ts pins it.
     const asAdmin = await signedInAs('admin')
     const lastOwner = await asAdmin.users({ id: 1 }).delete()
-    expect(lastOwner.status).toBe(409)
-    expect(lastOwner.error?.value).toMatchObject({ type: 'about:blank', title: 'Last owner', status: 409 })
+    expect(lastOwner.status).toBe(403)
+    expect(lastOwner.error?.value).toMatchObject({ reason: 'missing-permission', status: 403 })
 
     for (const [client, id] of [
       [asAdmin, 2],
@@ -290,6 +293,62 @@ describe('AUTHZ-01: the permission check and the scope name the same organizatio
     const removed = await asMallory.users({ id: 3 }).delete()
     expect(removed.status).toBe(403)
     expect(await db.$count(members, eq(members.userId, 3))).toBe(1)
+  })
+})
+
+describe('AUTHZ-01: owners are protected from admins, as Better Auth does', () => {
+  // Better Auth's own remove-member refuses to remove an owner unless the actor is an owner; the users routes follow
+  // the same rule for DELETE and PATCH.
+  const other = { name: 'Ada Lovelace', email: 'ada@example.com', password: 'x'.repeat(12) }
+  const coOwner = { name: 'Olga', email: 'olga@example.com', password: 'x'.repeat(12) }
+
+  const signUpAs = async (account: typeof other, role: 'admin' | 'owner') => {
+    const auth = createTestAuth(db)
+    const { user } = await auth.api.signUpEmail({ body: account })
+    await auth.api.addMember({ body: { userId: user.id, role, organizationId } })
+    return { id: Number(user.id), client: treaty(app(), { headers: { cookie: await signInCookie(app(), account) } }) }
+  }
+
+  test('an admin gets 403 removing or changing an owner; an owner does both', async () => {
+    const admin = await signUpAs(other, 'admin')
+    const owner2 = await signUpAs(coOwner, 'owner')
+
+    const removed = await admin.client.users({ id: owner2.id }).delete()
+    expect(removed.status).toBe(403)
+    expect(removed.error?.value).toMatchObject({ status: 403, reason: 'missing-permission' })
+    const patched = await admin.client.users({ id: 1 }).patch({ name: 'Renamed' })
+    expect(patched.status).toBe(403)
+    expect(patched.error?.value).toMatchObject({ status: 403, reason: 'missing-permission' })
+    expect((await api().users({ id: 1 }).get()).data).toMatchObject({ name: operator.name })
+
+    // An admin still manages a plain member and another admin, and an owner manages an owner.
+    expect((await admin.client.users({ id: owner2.id }).get()).status).toBe(200)
+    expect((await api().users({ id: owner2.id }).patch({ name: 'Olga O.' })).status).toBe(200)
+    expect((await api().users({ id: owner2.id }).delete()).status).toBe(204)
+  })
+})
+
+describe('AUTHZ-01: a removed member keeps its cookie, not its access', () => {
+  test('every users route answers 403 missing-permission on the stale session, and /me stays 200', async () => {
+    const other = { name: 'Ada Lovelace', email: 'ada@example.com', password: 'x'.repeat(12) }
+    const auth = createTestAuth(db)
+    const { user } = await auth.api.signUpEmail({ body: other })
+    await auth.api.addMember({ body: { userId: user.id, role: 'admin', organizationId } })
+    const stale = await signInCookie(app(), other)
+    const asStale = treaty(app(), { headers: { cookie: stale } })
+    expect((await asStale.users.get(page)).status).toBe(200)
+
+    expect((await api().users({ id: 2 }).delete()).status).toBe(204)
+    const answers = [
+      await asStale.users.post({ name: 'Mallory', email: 'mallory@example.com' }),
+      await asStale.users.get(page),
+      await asStale.users({ id: 1 }).get(),
+      await asStale.users({ id: 1 }).patch({ name: 'Mallory' }),
+      await asStale.users({ id: 1 }).delete(),
+    ]
+    expect(answers.map(({ status }) => status)).toEqual([403, 403, 403, 403, 403])
+    for (const { error } of answers) expect(error?.value).toMatchObject({ reason: 'missing-permission' })
+    expect((await asStale.me.get()).status).toBe(200)
   })
 })
 
