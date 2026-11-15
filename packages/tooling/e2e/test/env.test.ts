@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { readE2eEnv } from '../src/env'
+import { childProcessEnv, readE2eEnv } from '../src/env'
 
 const WORKSPACE = join(import.meta.dirname, '..')
 
@@ -103,6 +103,59 @@ describe('readE2eEnv', () => {
   test('reads a URL without a port as 5432', () => {
     const url = 'postgres://tc96_api:tc96_api@localhost/tc96_e2e'
     expect(readE2eEnv({ ...example, E2E_DATABASE_URL: url }).E2E_DATABASE_URL).toBe(url)
+  })
+
+  // Postgres truncates an identifier to 63 bytes, quoted or not: `"<63 chars>_e2e"` would name the 63-char database.
+  test('accepts a database name of exactly 63 characters and refuses 64 or more', () => {
+    const at = (name: string) => ({
+      ...example,
+      E2E_OWNER_URL: `postgres://postgres:postgres@localhost:5432/${name}`,
+      E2E_DATABASE_URL: `postgres://tc96_api:tc96_api@localhost:5432/${name}`,
+    })
+    const longest = `${'a'.repeat(59)}_e2e`
+    expect(longest).toHaveLength(63)
+    expect(readE2eEnv(at(longest)).databaseName).toBe(longest)
+    expect(() => readE2eEnv(at(`a${longest}`))).toThrow('at most 63 characters')
+    expect(() => readE2eEnv(at(`${'a'.repeat(100)}_e2e`))).toThrow('at most 63 characters')
+  })
+
+  // The guard reads URLs with Bun SQL, the migration with postgres.js: only a shape both parse alike passes.
+  describe.each(['E2E_OWNER_URL', 'E2E_DATABASE_URL'] as const)('%s, read alike by both drivers', (key) => {
+    const user = key === 'E2E_OWNER_URL' ? 'postgres:postgres' : 'tc96_api:tc96_api'
+    test.each([
+      ['a percent-encoded path', `postgres://${user}@localhost:5432/tc96%5fe2e`, 'plain path'],
+      ['a dot segment', `postgres://${user}@localhost:5432/tc96/../tc96_e2e`, 'plain path'],
+      ['two @ in the authority', `postgres://a@${user}@localhost:5432/tc96_e2e`, 'one `@` at most'],
+      ['a , in the authority', `postgres://${user}@localhost,other:5432/tc96_e2e`, 'one host'],
+      ['a , in the userinfo', `postgres://a,b:p@localhost:5432/tc96_e2e`, 'one host'],
+      ['another scheme', `mysql://${user}@localhost:5432/tc96_e2e`, 'scheme'],
+      ['an unknown sslmode', `postgres://${user}@localhost:5432/tc96_e2e?sslmode=on`, 'sslmode of'],
+    ])('refuses %s', (_, url, message) => {
+      expect(() => readE2eEnv({ ...example, [key]: url })).toThrow(message)
+    })
+  })
+
+  test.each(['disable', 'allow', 'prefer', 'require', 'verify-ca', 'verify-full'])('accepts sslmode=%p', (mode) => {
+    const env = readE2eEnv({
+      ...example,
+      E2E_OWNER_URL: `postgresql://postgres:postgres@localhost:5432/tc96_e2e?sslmode=${mode}`,
+      E2E_DATABASE_URL: `postgresql://tc96_api:tc96_api@localhost:5432/tc96_e2e?sslmode=${mode}`,
+    })
+    expect(env.databaseName).toBe('tc96_e2e')
+  })
+
+  // Bun SQL takes PGDATABASE over the URL's path; both drivers send PGOPTIONS at startup.
+  test.each(['PGDATABASE', 'PGOPTIONS'])('refuses a set %s, and accepts it blank', (key) => {
+    expect(() => readE2eEnv({ ...example, [key]: 'tc96' })).toThrow(`unset ${key}`)
+    expect(readE2eEnv({ ...example, [key]: '' }).databaseName).toBe('tc96_e2e')
+  })
+
+  test('childProcessEnv blanks PGDATABASE and PGOPTIONS and keeps the rest', () => {
+    expect(childProcessEnv({ PGDATABASE: 'tc96', PGOPTIONS: '-c x=y', PATH: '/bin' })).toEqual({
+      PGDATABASE: '',
+      PGOPTIONS: '',
+      PATH: '/bin',
+    })
   })
 
   test('refuses two URLs that name different databases', () => {

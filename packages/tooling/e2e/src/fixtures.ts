@@ -1,8 +1,8 @@
 import { test as base, expect, type Page } from '@playwright/test'
-import { createDb, type Database } from '@tc96/database'
+import type { Database } from '@tc96/database'
 import { users } from '@tc96/database/schemas'
 import { eq } from 'drizzle-orm'
-import { assertE2eDatabase } from './database-guard'
+import { openE2eDatabase } from './e2e-database'
 import { readE2eEnv, type E2eEnv } from './env'
 
 /** A fresh address per call, so two tests never fight over one row. */
@@ -40,9 +40,8 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
   ],
   db: [
     async ({ env }, use) => {
-      const db = createDb(env.E2E_DATABASE_URL)
       // No spec deletes anything before the server confirms which database this connection reached.
-      await assertE2eDatabase(db.$client, env.databaseName)
+      const db = await openE2eDatabase(env.E2E_DATABASE_URL, env.databaseName)
       await use(db)
       await db.$client.close()
     },

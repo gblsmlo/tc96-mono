@@ -1,6 +1,6 @@
 import type { PlaywrightTestConfig } from '@playwright/test'
 import { join } from 'node:path'
-import type { E2eEnv } from './env'
+import { blankPgVariables, type E2eEnv } from './env'
 
 type WebServer = Extract<NonNullable<PlaywrightTestConfig['webServer']>, readonly unknown[]>[number]
 
@@ -19,6 +19,9 @@ const REPOSITORY_ROOT = join(import.meta.dirname, '..', '..', '..', '..')
  */
 export const webServers = (env: E2eEnv): WebServer[] => {
   const common = { reuseExistingServer: !env.isCI, timeout: 120_000, stdout: 'ignore', stderr: 'pipe' } as const
+  // Playwright passes its own env on; blanking these also keeps an app's `.env` from setting them (Bun does not
+  // overwrite a variable that is already set), so no driver in an app reads a database over its URL.
+  const blankPg = blankPgVariables()
   return [
     {
       ...common,
@@ -27,6 +30,7 @@ export const webServers = (env: E2eEnv): WebServer[] => {
       cwd: REPOSITORY_ROOT,
       url: `${env.apiUrl}/health`,
       env: {
+        ...blankPg,
         NODE_ENV: 'test',
         LOG_LEVEL: 'warn',
         PORT: String(env.E2E_API_PORT),
@@ -48,7 +52,7 @@ export const webServers = (env: E2eEnv): WebServer[] => {
       command: `bun --bun astro dev --port ${env.E2E_WEB_PORT} --ignore-lock`,
       cwd: join(REPOSITORY_ROOT, 'apps', 'web'),
       url: `${env.webUrl}/sign-in`,
-      env: { PUBLIC_API_URL: env.apiUrl, PUBLIC_ADMIN_URL: env.adminUrl },
+      env: { ...blankPg, PUBLIC_API_URL: env.apiUrl, PUBLIC_ADMIN_URL: env.adminUrl },
     },
     {
       ...common,
@@ -58,7 +62,7 @@ export const webServers = (env: E2eEnv): WebServer[] => {
       // Ready when it listens, not on a page: its pages read the api, and Playwright starts the servers before the
       // global setup recreates the database.
       port: env.E2E_ADMIN_PORT,
-      env: { API_URL: env.apiUrl, WEB_URL: env.webUrl, ADMIN_URL: env.adminUrl },
+      env: { ...blankPg, API_URL: env.apiUrl, WEB_URL: env.webUrl, ADMIN_URL: env.adminUrl },
     },
   ]
 }

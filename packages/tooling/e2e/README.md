@@ -7,6 +7,7 @@ playwright.config.ts      só monta o que está em src/ (o boundaries não lê a
 src/
   env.ts                  readE2eEnv: o env do runner, que recusa o banco de dev
   database-guard.ts       assertE2eDatabase: pergunta ao servidor em que banco a conexão caiu
+  e2e-database.ts         os passos destrutivos, cada um atrás da guarda: recreate, migrate, openE2eDatabase
   global-setup.ts         apaga e recria o banco e2e, roda o db:migrate nele
   web-servers.ts          api, web e admin nas portas e2e, cada um com o próprio env
   fixtures.ts             test com env, db (createDb, sem processo filho), cleanupUser e findUser; uniqueEmail, hydrated
@@ -16,8 +17,11 @@ src/
     auth.teardown.e2e.ts  teardown do setup: remove o usuário da sessão
     smoke/                @smoke: a fiação de ponta a ponta
 test/
-  env.test.ts             o env recusa o DATABASE_URL de packages/infra/database/.env.example e ?database=/?dbname=
+  env.test.ts             o env recusa o DATABASE_URL de packages/infra/database/.env.example, ?database=/?dbname=,
+                          nome com mais de 63 caracteres, URL que os dois drivers leem diferente, PGDATABASE e PGOPTIONS
   database-guard.test.ts  a checagem de current_database() recusa outro banco
+  e2e-database.test.ts    cada passo destrutivo para antes de qualquer comando se a guarda recusa (cliente falso)
+  fake-sql.ts             o cliente Bun SQL falso desses testes
   collect.test.ts         o bun test não coleta nenhum *.e2e.ts
 ```
 
@@ -62,13 +66,20 @@ NODE_ENV=test LOG_LEVEL=warn PORT=3201 \
   WEB_URL=http://localhost:3200 ADMIN_URL=http://localhost:3202 bun run dev:api
 ```
 
-A web roda `bun --bun astro dev --port 3200 --ignore-lock` em `apps/web` com `PUBLIC_API_URL` e `PUBLIC_ADMIN_URL`; o admin, `bun run dev:admin -- --port 3202` com `API_URL`, `WEB_URL` e `ADMIN_URL`. Uma api reaproveitada em outro banco não passa despercebida: o setup confere, pelo `findUser`, que o sign-up dela caiu no banco e2e. Os servidores de dev (3000, 3001, 4000) não atrapalham, porque o e2e usa as próprias portas e o `astro dev` sobe com `--ignore-lock`. O relatório HTML nunca abre sozinho, nem numa falha local: use `show-report`.
+A web roda `bun --bun astro dev --port 3200 --ignore-lock` em `apps/web` com `PUBLIC_API_URL` e `PUBLIC_ADMIN_URL`; o admin, `bun run dev:admin -- --port 3202` com `API_URL`, `WEB_URL` e `ADMIN_URL`. Uma api reaproveitada em outro banco não passa despercebida: o setup confere, pelo `findUser`, que o sign-up dela caiu no banco e2e, e falha. Mas a linha do sign-up (`e2e+session@example.com`) fica no banco em que essa api escreve: apague-a lá, ou derrube a api e deixe o Playwright subir a dele. Os servidores de dev (3000, 3001, 4000) não atrapalham, porque o e2e usa as próprias portas e o `astro dev` sobe com `--ignore-lock`. O relatório HTML nunca abre sozinho, nem numa falha local: use `show-report`.
 
 ## Como a suíte funciona
 
-- **Banco:** `E2E_DATABASE_URL` (a api, como `tc96_api`: não é dono, a RLS vale) e `E2E_OWNER_URL` (o dono: apaga, cria, migra) apontam para o mesmo banco, no mesmo host e porta, cujo nome tem `e2e` como segmento (`tc96_e2e`). O `readE2eEnv` recusa, antes de abrir qualquer conexão, o `tc96` de dev, qualquer outro nome, duas URLs com bancos ou servidores diferentes e qualquer parâmetro de query que não seja `sslmode`: os drivers também leem o banco da query (o postgres.js manda `?database=` na mensagem de início, o Bun SQL lê `?dbname=` e acrescenta `?database=` depois da própria chave), e um `…/tc96_e2e?database=tc96` cairia no banco de dev.
-- **Segunda linha:** antes de migrar, e antes de qualquer spec apagar dados, a conexão pergunta ao servidor `select current_database()` (`assertE2eDatabase`) e para se a resposta não for o banco e2e esperado.
-- **Global setup:** apaga e recria o banco a cada execução (`drop database if exists … with (force)` e `create database`, pelo banco `postgres` do cluster), roda `bun run --filter @tc96/database db:migrate` com `DATABASE_URL` do dono e confere que o `tc96_api` lê `users` (o role vem do `init-roles.sql`, os grants da migration `0003_app_role`). Recriar deixa a execução idempotente: nada vaza de uma para a outra (`users`, `organizations`, `verifications`), e um schema velho não engana o migrator, que pula sem aviso quando a última migration registrada é mais nova que as do repositório. O Playwright sobe os `webServer` antes do global setup; a api só abre conexão na primeira request (e o `with (force)` derruba as de uma api reaproveitada, que reconecta), então o banco fica pronto a tempo.
+- **Banco:** `E2E_DATABASE_URL` (a api, como `tc96_api`: não é dono, a RLS vale) e `E2E_OWNER_URL` (o dono: apaga, cria, migra) apontam para o mesmo banco, no mesmo host e porta, cujo nome tem `e2e` como segmento (`tc96_e2e`), com no máximo 63 caracteres: o Postgres trunca um identificador maior, com aspas ou sem, e `drop database "<63 caracteres>_e2e"` apagaria o banco dos 63 primeiros. O `readE2eEnv` recusa, antes de abrir qualquer conexão:
+  - o `tc96` de dev, qualquer outro nome e duas URLs com bancos ou servidores diferentes;
+  - um esquema que não seja `postgres:` ou `postgresql:`;
+  - qualquer parâmetro de query além de `sslmode` (com um valor da libpq: `disable`, `allow`, `prefer`, `require`, `verify-ca`, `verify-full`): os drivers também leem o banco da query (o postgres.js manda `?database=` na mensagem de início, o Bun SQL lê `?dbname=` e acrescenta `?database=` depois da própria chave), e um `…/tc96_e2e?database=tc96` cairia no banco de dev;
+  - uma URL que os dois drivers leem diferente (a guarda usa Bun SQL, a migration usa o postgres.js do drizzle-kit): `%` ou `..` no caminho (o postgres.js não decodifica o caminho), mais de um `@` ou uma `,` na autoridade (o postgres.js conectaria em outro host);
+  - `PGDATABASE` ou `PGOPTIONS` com valor: o Bun SQL 1.4.4 usa o `PGDATABASE` no lugar do caminho da URL, e os dois drivers mandam o `PGOPTIONS` na conexão. Todo processo que o runner sobe (o `db:migrate` e os três apps) recebe os dois em branco, o que também impede o `.env` de um app de defini-los.
+
+  Host IPv6 (`[::1]`) não é suportado: use `localhost` ou um IPv4.
+- **Segunda linha:** antes de migrar, e antes de qualquer spec apagar dados, a conexão pergunta ao servidor `select current_database()` (`assertE2eDatabase`) e para se a resposta não for o banco e2e esperado. Os passos destrutivos ficam em `src/e2e-database.ts`, cada um atrás da guarda, e o `test/e2e-database.test.ts` prova, com um cliente falso, que nenhum roda um comando quando ela recusa.
+- **Global setup:** apaga e recria o banco a cada execução (`drop database if exists … with (force)` e `create database`, pelo banco `postgres` do cluster), roda `bun run --filter @tc96/database db:migrate` com `DATABASE_URL` do dono (pelo drizzle-kit, num processo filho: o `@tc96/database` não exporta a pasta das migrations para rodá-las no mesmo cliente que a guarda conferiu) e confere que o `tc96_api` lê `users` (o role vem do `init-roles.sql`, os grants da migration `0003_app_role`). Recriar deixa a execução idempotente: nada vaza de uma para a outra (`users`, `organizations`, `verifications`), e um schema velho não engana o migrator, que pula sem aviso quando a última migration registrada é mais nova que as do repositório. Se o drop falhar, o erro diz como apagar à mão, como o de uma migration que falha. O Playwright sobe os `webServer` antes do global setup; a api só abre conexão na primeira request (e o `with (force)` derruba as de uma api reaproveitada, que reconecta), então o banco fica pronto a tempo.
 - **Servidores:** a api com `bun run --filter @tc96/api dev` e `PORT`; o admin com `bun run --filter @tc96/admin dev -- --port 3202` (o `bun run --filter` repassa o argumento e o Vite fica com o último `--port`); a web com `bun --bun astro dev --port 3200 --ignore-lock` na pasta `apps/web`, porque o Astro transforma `--port` repetido numa lista e cai na 4321. O env de cada um vem do `src/web-servers.ts` e vence o `.env` do app; a api recebe `ADMIN_URL`, que uma api que não o lê descarta (`createEnv` só guarda as chaves do seu shape).
 - **Sessão:** o projeto `setup` cria a conta pela api, confere com `findUser` que ela está no banco e2e, entra pelo formulário da web (espera a hidratação da ilha, `hydrated(page)`), confere `GET /me` com o cookie e salva `.auth/user.json`; o projeto `chromium` parte dessa sessão. Um spec que precisa de visitante sem sessão usa `test.use({ storageState: { cookies: [], origins: [] } })`, como o smoke.
 - **Dados:** um e-mail por teste (`uniqueEmail()`), e o spec remove o que criou com `cleanupUser(email)`, que roda `createDb` no próprio worker (sob Bun, sem processo filho). SQL cru fica fora dos specs.
