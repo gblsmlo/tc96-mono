@@ -26,30 +26,35 @@ export const sanitize = (value: unknown, depth = 0): unknown => {
 }
 
 /**
- * Path segments whose next segment is a secret: Better Auth's reset link is `GET /api/auth/reset-password/<token>`
+ * The path segments after which a secret follows: Better Auth's reset link is `GET /api/auth/reset-password/<token>`
  * (its only route with a secret in the path; the verification link carries its token in the query, which no span or
  * log line reads). `verify-email` and `magic-link` cover the same shape if a plugin or an app puts a token there.
  */
-const SECRET_PARENT_SEGMENT = /^(reset-password|verify-email|magic-link)$/i
+const SECRET_SEGMENT = /(?<![a-z0-9])(?:reset-password|verify-email|magic-link)(?![a-z0-9_])/i
+
+/** `%XX` decoded until the text stops changing (at most 4 rounds), leniently: a malformed escape stays as it is. */
+const decodeLeniently = (text: string) => {
+  let current = text
+  for (let round = 0; round < 4; round += 1) {
+    const next = current.replace(/%([0-9a-f]{2})/gi, (_, hex: string) => String.fromCharCode(Number.parseInt(hex, 16)))
+    if (next === current) break
+    current = next
+  }
+  return current
+}
 
 /**
- * A request path safe for a span name, a span attribute or a log line: the segment after a secret-bearing one is
- * replaced by `[redacted]` (`/api/auth/reset-password/abc` → `/api/auth/reset-password/[redacted]`).
+ * A request path safe for a span name, a span attribute or a log line. On the decoded path, everything after a
+ * secret-bearing segment becomes `/[redacted]`, whatever separates them, so a mangled link (`reset-password//<token>`,
+ * `reset-password%2F<token>`, `reset-password;x=1/<token>`) does not leak its token either:
+ * `/api/auth/reset-password/abc` → `/api/auth/reset-password/[redacted]`. A path without one comes back unchanged.
  */
-export const redactPath = (pathname: string) =>
-  pathname
-    .split('/')
-    .map((segment, index, segments) =>
-      index > 0 && segment !== '' && SECRET_PARENT_SEGMENT.test(decodeSegment(segments[index - 1] ?? ''))
-        ? REDACTED
-        : segment,
-    )
-    .join('/')
-
-const decodeSegment = (segment: string) => {
-  try {
-    return decodeURIComponent(segment)
-  } catch {
-    return segment
-  }
+export const redactPath = (pathname: string) => {
+  const decoded = decodeLeniently(pathname)
+  const match = SECRET_SEGMENT.exec(decoded)
+  if (!match) return pathname
+  const end = match.index + match[0].length
+  // Only separators after it (`/reset-password/`): nothing to hide.
+  if (!/[^/;\\\s]/.test(decoded.slice(end))) return pathname
+  return `${decoded.slice(0, end)}/${REDACTED}`
 }

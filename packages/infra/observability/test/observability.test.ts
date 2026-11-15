@@ -95,17 +95,37 @@ describe('@tc96/observability package surface', () => {
 })
 
 describe('redactPath', () => {
-  test('redacts the segment after a secret-bearing one, and nothing else', async () => {
+  test.each([
+    ['/api/auth/reset-password/AbC123xyz', '/api/auth/reset-password/[redacted]'],
+    ['/api/auth/reset-password/AbC123xyz/', '/api/auth/reset-password/[redacted]'],
+    ['/api/auth/Reset-Password/AbC', '/api/auth/Reset-Password/[redacted]'],
+    ['/api/auth/reset%2Dpassword/AbC', '/api/auth/reset-password/[redacted]'],
+    ['/api/auth/verify-email/tok', '/api/auth/verify-email/[redacted]'],
+    ['/api/auth/magic-link/tok', '/api/auth/magic-link/[redacted]'],
+    // Malformed variants: they 404, but a mangled or stolen token must not reach the traces either.
+    ['/api/auth/reset-password//AbC123xyz', '/api/auth/reset-password/[redacted]'],
+    ['/api/auth/reset-password%2FAbC123xyz', '/api/auth/reset-password/[redacted]'],
+    ['/api/auth/reset-password%252FAbC123xyz', '/api/auth/reset-password/[redacted]'],
+    ['/api/auth/reset-password;x=1/AbC123xyz', '/api/auth/reset-password/[redacted]'],
+    ['/api/auth/reset-password\\AbC123xyz', '/api/auth/reset-password/[redacted]'],
+    ['/api/auth/reset-password%ZZ/AbC123xyz', '/api/auth/reset-password/[redacted]'],
+  ])('redacts everything after a secret-bearing segment: %p', async (path, expected) => {
     const { redactPath } = await import('../src/redact')
-    expect(redactPath('/api/auth/reset-password/AbC123xyz')).toBe('/api/auth/reset-password/[redacted]')
-    expect(redactPath('/api/auth/reset-password/AbC123xyz/')).toBe('/api/auth/reset-password/[redacted]/')
-    expect(redactPath('/api/auth/Reset-Password/AbC')).toBe('/api/auth/Reset-Password/[redacted]')
-    expect(redactPath('/api/auth/reset%2Dpassword/AbC')).toBe('/api/auth/reset%2Dpassword/[redacted]')
-    expect(redactPath('/api/auth/verify-email/tok')).toBe('/api/auth/verify-email/[redacted]')
-    expect(redactPath('/api/auth/reset-password')).toBe('/api/auth/reset-password')
-    expect(redactPath('/api/auth/verify-email')).toBe('/api/auth/verify-email')
-    expect(redactPath('/users/12')).toBe('/users/12')
-    expect(redactPath('/')).toBe('/')
+    expect(redactPath(path)).toBe(expected)
+    expect(redactPath(path)).not.toContain('AbC')
+  })
+
+  test.each([
+    '/api/auth/reset-password',
+    '/api/auth/reset-password/',
+    '/api/auth/verify-email',
+    '/api/auth/request-password-reset',
+    '/api/auth/reset-passwords/x',
+    '/users/12',
+    '/',
+  ])('leaves %p as it is', async (path) => {
+    const { redactPath } = await import('../src/redact')
+    expect(redactPath(path)).toBe(path)
   })
 
   test('the http context and the request span carry the redacted path', async () => {
