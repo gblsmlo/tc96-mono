@@ -83,6 +83,29 @@ describe('useRedirectSignedIn', () => {
     expect(assign).toHaveBeenCalledTimes(1)
   })
 
+  test('when the url changes before the redirect runs, redirects once, to the new url', async () => {
+    const OTHER = 'http://localhost:4000/dashboard'
+    const client = fakeAuthClient(undefined, { data: USER, isPending: false })
+    const { rerender } = renderHook(({ url }) => useRedirectSignedIn(client, url), { initialProps: { url: ADMIN } })
+    rerender({ url: OTHER })
+    await nextTask()
+
+    expect(assign).toHaveBeenCalledTimes(1)
+    expect(assign).toHaveBeenCalledWith(OTHER)
+  })
+
+  test('when the session goes away before the redirect runs, does not redirect', async () => {
+    let session: { data: unknown; isPending: boolean } = { data: USER, isPending: false }
+    const client = { useSession: () => session }
+    const { result, rerender } = renderHook(() => useRedirectSignedIn(client, ADMIN))
+    session = { data: null, isPending: false }
+    rerender()
+    await nextTask()
+
+    expect(assign).not.toHaveBeenCalled()
+    expect(result.current).toBe(false)
+  })
+
   test('does not redirect when it unmounts before the redirect runs', async () => {
     const { unmount } = renderHook(() =>
       useRedirectSignedIn(fakeAuthClient(undefined, { data: USER, isPending: false }), ADMIN),
