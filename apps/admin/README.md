@@ -19,7 +19,8 @@ src/
   features/
     auth/
       api/
-        auth-proxy.ts       authProxyHandlers: GET e POST pelo proxyAuthRequest (502 se o api cair), 405 com Allow nos outros
+        auth-proxy.ts       authProxyHandlers: GET, HEAD (vai ao api como GET, sem corpo) e POST pelo proxyAuthRequest; 502 se o api cair, 504 no timeout, 405 com Allow nos outros
+        upstream.ts         upstreamFetch: o fetch ao api com timeout de 10 s (UPSTREAM_TIMEOUT_MS) e a falha dele como UpstreamError
         get-session.ts      server function: o usuário do GET /me do api com o cookie do visitante, e a URL de login
       components/
         sign-out-button.tsx o botão Sair
@@ -50,9 +51,9 @@ src/
 
 1. O visitante entra na web (`/sign-in`), que fala direto com o api. O Better Auth grava o cookie de sessão no host do api (ou no domínio pai, com `AUTH_COOKIE_DOMAIN`; veja abaixo).
 2. Uma rota de `_authed/` roda o `beforeLoad` do layout: a server function `getSessionFn` chama `fetchSessionUser` (`GET /me` do api) com o cookie do visitante. Na primeira carga isso roda no SSR; nas navegações, por RPC, no servidor do admin.
-3. Sem sessão (401), `requireSession` lança `redirect({ href })` para `loginUrl(WEB_URL, { returnTo })`: `/sign-in?redirect=<URL absoluta da página pedida>`. O `returnTo` é montado no servidor só com o caminho da página, sobre a origem configurada em `ADMIN_URL`; o `Host` e os `X-Forwarded-*` do pedido, que o cliente controla, nunca entram nele. Um caminho que pode ser lido como outro host volta para a home do admin (`ADMIN_URL/`): `//evil`, `/\evil`, caractere de controle, `/..//evil` (que normaliza para `//evil`) e o mesmo em percent-encoding (`/%2F%2Fevil`). Regra para quem segue o `redirect` (a web, #73): aceitar só uma URL cuja origem seja a do admin e cujo `pathname`, decodificado, não comece com `//` nem tenha `\`.
+3. Sem sessão (401), `requireSession` lança `redirect({ href })` para `loginUrl(WEB_URL, { returnTo })`: `/sign-in?redirect=<URL absoluta da página pedida>`. O `returnTo` é montado no servidor só com o caminho da página, sobre a origem configurada em `ADMIN_URL`; o `Host` e os `X-Forwarded-*` do pedido, que o cliente controla, nunca entram nele. Um caminho que pode ser lido como outro host volta para a home do admin (`ADMIN_URL/`): `//evil`, `/\evil`, caractere de controle, `/..//evil` (que normaliza para `//evil`) e o mesmo em percent-encoding, uma ou mais vezes (`/%2F%2Fevil`, `/%2e%2e%2f%2fevil`, `/%252F%252Fevil`): o caminho é decodificado até parar de mudar (no máximo 4 vezes) e cada forma precisa resolver na origem do admin, com `pathname` sem `//` no início e sem `\`. Um `returnTo` com mais de 2048 caracteres também volta para a home. Regra para quem segue o `redirect` (a web, #73): aceitar só uma URL cuja origem seja a do admin e cujo `pathname`, decodificado, não comece com `//` nem tenha `\`.
 4. Com sessão, o contexto da rota recebe `{ user, signInUrl }`, e cada server function chama o api com `createApiClient()`, que repassa o mesmo cookie (as rotas de `/users` do api pedem sessão).
-5. Qualquer outra falha do api (500, rede) vai para o `errorComponent` do layout, sem redirecionar, com um botão **Tentar de novo** (`reset()` e `router.invalidate()`). A resposta do `getSessionFn` sai com `Cache-Control: no-store`.
+5. Qualquer outra falha do api (500, rede, mais de 10 s sem resposta) vai para o `errorComponent` do layout, sem redirecionar, com um botão **Tentar de novo** (`reset()` e `router.invalidate()`). A resposta do `getSessionFn` sai com `Cache-Control: no-store`.
 6. **Sair:** o botão faz `POST /api/auth/sign-out` no próprio admin (`signOutThroughProxy`); a rota `api/auth/$.ts` repassa ao api com `proxyAuthRequest`, o `Set-Cookie` que apaga a sessão volta na origem do admin, e o navegador vai para a URL de login. Voltando da web pelo histórico (bfcache), o botão volta ao estado inicial no `pageshow`.
 7. **Toda página fica em `routes/_authed/`.** O `test/routes.test.ts` falha para um arquivo de rota fora de `_authed/`, `api/`, `__root.tsx` e `_authed.tsx`; uma página pública entra na lista `PUBLIC` dele, com o motivo.
 

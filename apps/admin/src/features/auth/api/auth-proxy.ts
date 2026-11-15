@@ -1,34 +1,47 @@
 import { proxyAuthRequest } from '@tc96/auth-actions/server'
 import { serverEnv } from '../../../server/env'
+import { UpstreamError, upstreamFetch } from './upstream'
 
 const PROBLEM = { 'content-type': 'application/problem+json' }
 
+const problem = (status: number, title: string, detail?: string) =>
+  Response.json({ type: 'about:blank', title, status, ...(detail && { detail }) }, { status, headers: PROBLEM })
+
 /**
  * The server handler of the admin's `/api/auth/*` route: forwards the request to the api's Better Auth, so its
- * `Set-Cookie` lands on the admin's own origin and the api URL never reaches the browser. When the api cannot be
- * reached (fetch rejects with a `TypeError`), it answers 502 Problem Details instead of an unhandled 500.
+ * `Set-Cookie` lands on the admin's own origin and the api URL never reaches the browser.
+ *
+ * - The call to the api has a timeout (`UPSTREAM_TIMEOUT_MS`). Only that call's own failure is mapped: 504 Problem
+ *   Details past the timeout, 502 when the api cannot be reached. Any other error (an unreadable body, a
+ *   misconfigured `API_URL`) propagates, as the bug it is.
+ * - A `HEAD` goes to the api as a `GET` (Better Auth serves its reads on `GET` only) and answers its status and
+ *   headers without the body.
  */
 export async function proxyToApi({ request }: { request: Request }): Promise<Response> {
   const { API_URL } = serverEnv()
+  const head = request.method === 'HEAD'
   try {
-    return await proxyAuthRequest(request, API_URL)
+    const response = await proxyAuthRequest(head ? new Request(request, { method: 'GET' }) : request, API_URL, {
+      fetch: upstreamFetch(),
+    })
+    return head ? new Response(null, { status: response.status, headers: response.headers }) : response
   } catch (error) {
-    // fetch rejects with a TypeError when the api is unreachable; anything else (a misconfigured API_URL) is a bug.
-    if (!(error instanceof TypeError)) throw error
-    return Response.json(
-      { type: 'about:blank', title: 'Bad Gateway', status: 502, detail: 'The api could not be reached.' },
-      { status: 502, headers: PROBLEM },
-    )
+    if (!(error instanceof UpstreamError)) throw error
+    return error.timedOut
+      ? problem(504, 'Gateway Timeout', 'The api did not answer in time.')
+      : problem(502, 'Bad Gateway', 'The api could not be reached.')
   }
 }
 
-/** Any method but GET (HEAD falls back to it) and POST: 405 with `Allow`, as RFC 9110 asks. */
+/** Any method but GET, HEAD and POST: 405 with `Allow`, as RFC 9110 asks. */
 export function methodNotAllowed(): Response {
-  return Response.json(
-    { type: 'about:blank', title: 'Method Not Allowed', status: 405 },
-    { status: 405, headers: { ...PROBLEM, allow: 'GET, HEAD, POST' } },
-  )
+  const response = problem(405, 'Method Not Allowed')
+  response.headers.set('allow', 'GET, HEAD, POST')
+  return response
 }
 
-/** The handlers of `routes/api/auth/$.ts`: Better Auth's routes are `GET` (session read) and `POST` (sign-out). */
-export const authProxyHandlers = { GET: proxyToApi, POST: proxyToApi, ANY: methodNotAllowed }
+/**
+ * The handlers of `routes/api/auth/$.ts`: Better Auth's routes are `GET` (session read) and `POST` (sign-out); `HEAD`
+ * is a `GET` without the body.
+ */
+export const authProxyHandlers = { GET: proxyToApi, HEAD: proxyToApi, POST: proxyToApi, ANY: methodNotAllowed }

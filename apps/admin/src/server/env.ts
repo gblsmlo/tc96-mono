@@ -2,6 +2,12 @@ import { createServerOnlyFn } from '@tanstack/react-start'
 import { createEnv } from '@tc96/env'
 import { z } from 'zod'
 
+// http(s) only: `z.url()` alone takes `foo:bar`, whose origin is the string "null".
+const httpUrl = z.url({ protocol: /^https?$/ })
+
+/** The shape `serverEnv` validates, exported for its test. */
+export const serverEnvShape = { API_URL: httpUrl, WEB_URL: httpUrl, ADMIN_URL: httpUrl }
+
 /**
  * The admin's server env, validated on each call: `API_URL`, the api the server functions and the `/api/auth/*`
  * proxy call; `WEB_URL`, whose `/sign-in` the guard sends a visitor without a session to; and `ADMIN_URL`, the
@@ -11,4 +17,4 @@ import { z } from 'zod'
  * Start compiler replaces its body with a throwing stub in the browser bundle, so neither the env reading nor its
  * values reach the client, even from a module the client imports.
  */
-export const serverEnv = createServerOnlyFn(() => createEnv({ API_URL: z.url(), WEB_URL: z.url(), ADMIN_URL: z.url() }))
+export const serverEnv = createServerOnlyFn(() => createEnv(serverEnvShape))

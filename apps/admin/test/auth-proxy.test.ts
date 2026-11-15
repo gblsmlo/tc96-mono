@@ -57,12 +57,46 @@ describe('proxyToApi', () => {
     expect(response.headers.get('content-type')).toStartWith('application/problem+json')
     expect(await response.json()).toMatchObject({ title: 'Bad Gateway', status: 502 })
   })
+
+  test('calls the api with a timeout, and answers 504 Problem Details past it', async () => {
+    const fetch = fetchSpy().mockRejectedValue(new DOMException('The operation timed out.', 'TimeoutError'))
+
+    const response = await proxyToApi({ request: new Request('http://admin.test:4000/api/auth/get-session') })
+
+    expect(fetch.mock.calls[0]?.[1]?.signal).toBeInstanceOf(AbortSignal)
+    expect(response.status).toBe(504)
+    expect(response.headers.get('content-type')).toStartWith('application/problem+json')
+    expect(await response.json()).toMatchObject({ title: 'Gateway Timeout', status: 504 })
+  })
+
+  test('an error before the call to the api is not the api failing: it propagates, never a 502', async () => {
+    const fetch = fetchSpy().mockResolvedValue(Response.json(null))
+    const request = new Request('http://admin.test:4000/api/auth/sign-out', { method: 'POST', body: 'x' })
+    await request.text() // the body is used up: reading it again throws a TypeError
+
+    await expect(proxyToApi({ request })).rejects.toBeInstanceOf(TypeError)
+    expect(fetch).not.toHaveBeenCalled()
+  })
+
+  test('sends a HEAD to the api as a GET, and answers its status and headers without a body', async () => {
+    const fetch = fetchSpy().mockResolvedValue(Response.json({ session: null }, { headers: { 'x-api': 'yes' } }))
+
+    const response = await proxyToApi({
+      request: new Request('http://admin.test:4000/api/auth/get-session', { method: 'HEAD' }),
+    })
+
+    expect(fetch.mock.calls[0]?.[1]?.method).toBe('GET')
+    expect(response.status).toBe(200)
+    expect(response.headers.get('x-api')).toBe('yes')
+    expect(await response.text()).toBe('')
+  })
 })
 
 describe('authProxyHandlers', () => {
-  test('proxies GET and POST, and answers 405 with Allow to any other method, without calling the api', async () => {
+  test('proxies GET, HEAD and POST, and answers 405 with Allow to any other method, without calling the api', async () => {
     const fetch = fetchSpy().mockResolvedValue(Response.json(null))
     expect(authProxyHandlers.GET).toBe(proxyToApi)
+    expect(authProxyHandlers.HEAD).toBe(proxyToApi)
     expect(authProxyHandlers.POST).toBe(proxyToApi)
 
     const response = authProxyHandlers.ANY()
