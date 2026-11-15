@@ -87,7 +87,7 @@ rules = { "no-restricted-imports" = [
   "error",
   { patterns = [
     { group = ["@tc96/boundaries", "@tc96/boundaries/**", "@tc96/e2e", "@tc96/e2e/**", "@tc96/template", "@tc96/template/**"], message = "nobody imports a runner (B8): tooling stays in the repo." },
-    { group = ["@tc96/admin", "@tc96/admin/**", "@tc96/api", "@tc96/api/**", "@tc96/auth-api", "@tc96/auth-api/**", "@tc96/auth-config", "@tc96/auth-config/**", "@tc96/auth-schemas", "@tc96/auth-schemas/**", "@tc96/config", "@tc96/config/**", "@tc96/database", "@tc96/database/**", "@tc96/env", "@tc96/env/**", "@tc96/observability", "@tc96/observability/**", "@tc96/package-checks", "@tc96/package-checks/**", "@tc96/test-kit", "@tc96/test-kit/**", "@tc96/users", "@tc96/users/**"], message = "@tc96/web imports only the workspaces its package.json declares (B3)." },
+    { group = ["@tc96/admin", "@tc96/admin/**", "@tc96/api", "@tc96/api/**", "@tc96/auth-api", "@tc96/auth-api/**", "@tc96/auth-config", "@tc96/auth-config/**", "@tc96/config", "@tc96/config/**", "@tc96/database", "@tc96/database/**", "@tc96/observability", "@tc96/observability/**", "@tc96/package-checks", "@tc96/package-checks/**", "@tc96/users", "@tc96/users/**"], message = "@tc96/web imports only the workspaces its package.json declares (B3)." },
     { group = ["@tc96/auth-api", "@tc96/auth-api/**", "@tc96/auth-config", "@tc96/auth-config/**", "@tc96/database", "@tc96/database/**", "@tc96/observability", "@tc96/observability/**"], message = "@tc96/web never imports its tc96.forbidden packages (B11)." },
   ] },
 ] }

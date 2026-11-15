@@ -1,15 +1,15 @@
 # @tc96/auth-actions
 
-The framework-free client side of the auth family (ADR-0003): sign in, sign up and sign out by email over a [Better Auth](https://better-auth.com) client, the pt-BR messages and toasts of those flows, the redirect, and, in the entry `./server`, the handlers of an app server that proxies `/api/auth/*` to the api (the proxy, the session read through `GET /me` and the login URL). No React: `@tc96/auth-hooks` and `@tc96/auth-forms` build on it (`forms → hooks → actions → schemas`).
+The framework-free client side of the auth family (ADR-0003): sign in, sign up and sign out by email over a [Better Auth](https://better-auth.com) client, the pt-BR messages and toasts of those flows, the redirect and the rule of a safe `?redirect=`, and, in the entry `./server`, the handlers of an app server that proxies `/api/auth/*` to the api (the proxy, the session read through `GET /me` and the login URL). No React: `@tc96/auth-hooks` and `@tc96/auth-forms` build on it (`forms → hooks → actions → schemas`).
 
 It imports only `@tc96/auth-schemas/validators` from the family, and only as a type (`SignInInput`, `SignUpInput`). Two entries, one platform each, and neither bundle imports a package:
 
 | Entry | Platform | Exports |
 | --- | --- | --- |
-| `@tc96/auth-actions` | browser (`src/index.ts`) | `signInWithEmail`, `signUpWithEmail`, `signOut`, `signOutThroughProxy`, `redirectTo`, `loginUrl`, `AUTH_ERROR_MESSAGES`, `EMAIL_TAKEN_CODE`, `authErrorMessage`, `authFeedback` |
-| `@tc96/auth-actions/server` | server (`src/server.ts`) | `proxyAuthRequest`, `fetchSessionUser`, `loginUrl` |
+| `@tc96/auth-actions` | browser (`src/index.ts`) | `signInWithEmail`, `signUpWithEmail`, `signOut`, `signOutThroughProxy`, `redirectTo`, `loginUrl`, `safeRedirect`, `AUTH_ERROR_MESSAGES`, `EMAIL_TAKEN_CODE`, `authErrorMessage`, `authFeedback` |
+| `@tc96/auth-actions/server` | server (`src/server.ts`) | `proxyAuthRequest`, `fetchSessionUser`, `loginUrl`, `safeRedirect` |
 
-`loginUrl` is in both, from one source: each bundle carries its own copy, so the two are equal in behavior but not the same function object.
+`loginUrl` and `safeRedirect` are in both, from one source each: each bundle carries its own copy, so the two are equal in behavior but not the same function object.
 
 No third-party runtime dependency: the consumer creates its Better Auth client (`better-auth` is the consumer's own dependency) and passes it in; `AuthClient` is a structural type, so nothing in this package's code or types imports `better-auth`.
 
@@ -38,7 +38,23 @@ type AuthResult = { ok: true } | { ok: false; code?: string; message: string; fi
 | `signInWithEmail(client, input)` | `const result = await signInWithEmail(authClient, { email, password })`: trims the email; fallback message `Não foi possível autenticar.` |
 | `signUpWithEmail(client, input)` | `const result = await signUpWithEmail(authClient, { name, email, password })`: trims name and email; fallback `Não foi possível criar a conta.`; `field: 'email'` when `code === EMAIL_TAKEN_CODE` |
 | `signOut(client)` | `const result = await signOut(authClient)`: fallback `Não foi possível sair.` |
-| `redirectTo(url)` | `redirectTo(import.meta.env.PUBLIC_ADMIN_URL)`: `window.location.assign(url)`, the only function here that touches `window` |
+| `redirectTo(url)` | `redirectTo(env.PUBLIC_ADMIN_URL)`: `window.location.assign(url)`, the only function here that touches `window` |
+
+## The redirect rule
+
+`safeRedirect(value, appUrl)` is the one rule for following a `?redirect=` (or building a `returnTo`) back to an app, in both entries: the admin's server builds its `returnTo` with it (`absoluteReturnTo`), and the web's sign-in and sign-up pages follow the `?redirect=` they get with it.
+
+```ts
+const target = safeRedirect(new URLSearchParams(location.search).get('redirect'), env.PUBLIC_ADMIN_URL)
+redirectTo(target)
+```
+
+It answers `value` made absolute on `appUrl`'s origin, still encoded as it was asked, or the home of `appUrl` (its origin with `/`) when `value` could lead anywhere else. `appUrl` must be an absolute `http:`/`https:` URL: anything else (`foo:bar`, whose origin is `"null"`) throws a `TypeError`. It takes a path that starts with a single `/` or an absolute `http:`/`https:` URL, and falls back to the home when `value`:
+
+- is `null`, `undefined` or empty, or longer than 4096 characters, or resolves to an absolute URL longer than 4096 characters (the cap is on the answer, so an answer passed back in is accepted unchanged: `safeRedirect(safeRedirect(x, a), a) === safeRedirect(x, a)`, which the web relies on when it carries the target from one auth page to the other);
+- starts with `//`, even `//<the app's own host>/x`: a protocol-relative URL is never a path;
+- is neither a path nor an http(s) URL (`evil.example`, `javascript:alert(1)`, `data:`, `blob:http://<the app>/…`, whose origin is the app's), or carries credentials (`http://user@<the app>/`);
+- or it, or any of its percent-decoded forms (decoded until it stops changing, at most 4 times), holds a control character or `\` (raw or encoded: `/%00`, `/%0a`, `/%5C`; the URL parser drops a tab or newline and reads `\` as `/`, so `/\evil` and `/<tab>/evil` would become `//evil`), starts with `//`, or resolves to another origin or to a pathname that starts with `//`: `//evil`, `https://evil`, `/..//evil` (normalised to `//evil`), `/%2e%2e%2f%2fevil`, `/%2F%2Fevil` and `/%252F%252Fevil` all come back home, so no reader that decodes the URL again can find another host. A query with an encoded control character (`?q=a%0Ab`) comes back home too: the rule does not tell the path from the query.
 
 ## Messages and toasts
 
@@ -72,5 +88,5 @@ bun run typecheck     # includes the type-level proof that Better Auth's client 
 ```
 
 - One test file per source file (`test/<file>.test.ts`); `test/auth-client.test.ts` also runs the actions on a real `createAuthClient` from `better-auth/client`, its HTTP answered by `customFetchImpl`.
-- `test/entries.test.ts` pins, for each entry, the imports of its source (relative files, plus `better-auth` and `@tc96/auth-schemas/validators` as types only), its platform, that its bundle (built for the platform's target) imports no package, and its public export list (ten values in `.`, three in `./server`).
-- `test/login-url-entries.test.ts` builds both entries and proves the two copies of `loginUrl` answer the same.
+- `test/entries.test.ts` pins, for each entry, the imports of its source (relative files, plus `better-auth` and `@tc96/auth-schemas/validators` as types only), its platform, that its bundle (built for the platform's target) imports no package, and its public export list (eleven values in `.`, four in `./server`).
+- `test/both-entries.test.ts` builds both entries and proves the two copies of `loginUrl` and of `safeRedirect` answer the same.

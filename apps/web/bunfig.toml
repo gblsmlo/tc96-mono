@@ -1,0 +1,7 @@
+# Read by `bun test` run from this directory (`bun run --filter` runs each package in its own directory): the root
+# bunfig.toml has no [test] section, so the DOM reaches only the workspaces that render. The web renders its auth pages
+# in test/auth-pages.test.tsx; an app declares no platform, so @tc96/boundaries allows its DOM preload.
+# Two preloads of @tc96/test-kit, in this order (BUN-TEST-25): happy-dom's globals first, then Testing Library's
+# StrictMode and cleanup (ADR-0009).
+[test]
+preload = ["@tc96/test-kit/happy-dom", "@tc96/test-kit/testing-library"]

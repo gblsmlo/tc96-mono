@@ -5,7 +5,7 @@ The contract of the auth family (kind `contract`, ADR-0003): the validation rule
 Two entries, chosen explicitly (there is no `.` entry), both isomorphic:
 
 - `@tc96/auth-schemas/validators`: the zod schemas and field validators of sign-in and sign-up.
-- `@tc96/auth-schemas/env`: `authClientEnv`, the zod shape of the env a client app exposes to the browser (`PUBLIC_API_URL`, `PUBLIC_ADMIN_URL`), moved here from `@tc96/auth-config` (T49 of CORE-04).
+- `@tc96/auth-schemas/env`: `authClientEnv`, the zod shape of the env a client app exposes to the browser (`PUBLIC_API_URL`, `PUBLIC_ADMIN_URL`, each an `http:` or `https:` URL), moved here from `@tc96/auth-config` (T49 of CORE-04). The web validates it once in `apps/web/src/env.ts` (`createEnv(authClientEnv, …)`).
 
 Dependency: `zod 4.6.7`, at the version the whole repository pins.
 
@@ -37,6 +37,6 @@ bun run typecheck
 ```
 
 - `test/validators.test.ts`: each validator's messages and limits, and the parsed (trimmed) values.
-- `test/env.test.ts`: `authClientEnv` accepts the two URLs and refuses anything else, naming the key.
+- `test/env.test.ts`: `authClientEnv` accepts the two http(s) URLs and refuses anything else (another scheme included, such as `foo:bar`, whose origin is `"null"`), naming the key.
 - `test/entries.test.ts` pins the imports of each entry (`zod` only), in the source and in the bundle, and the public export lists.
 - `test/no-dom.test.ts` proves the tests run without a DOM.
