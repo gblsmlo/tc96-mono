@@ -60,3 +60,14 @@ As partes B (cliente da família) e C (web) da issue #71 têm as próprias taref
 - [x] T13 Depois do merge do PR da L3b (#96, `fix/users-patch-no-email`): mesclar `origin/main`, transformar a sonda da revisão num teste de regressão (o `PATCH` com e-mail responde 422) e atualizar a G3 e o "Blocked by" do PR — `apps/api/test/account-takeover.test.ts`, este spec
   - Depends on: a #96 em main
   - Done when: o teste refaz a cadeia (PATCH 422, e-mail igual, reset sem envio, login do atacante 401, dono de B entra) e passa.
+
+### Fase 5 · Segunda revisão do PR #95
+
+- [x] T14 [AC-9] Redigir tudo depois do segmento secreto no caminho decodificado (`//`, `%2F`, `;x=1/`), com os casos fixados — `packages/infra/observability/src/redact.ts`, `test/observability.test.ts`, `apps/api/test/compose-auth.test.ts` (atributos do span)
+  - Depends on: T9
+
+- [x] T15 [AC-12] Passar `rateLimitEnabled` pelo `composeAuth` a partir do `NODE_ENV` da api e definir `ENV NODE_ENV=production` no `apps/api/Dockerfile` — `packages/auth/config/src/create-auth.ts`, `apps/api/src/auth-options.ts`, `apps/api/test/rate-limit-unset-process.ts`
+  - Depends on: T12
+
+- [x] T16 [AC-5] Varredura de `emailVerified`: `$defaultFn`, `.default` em outra linha, `sql\`true\``, `!0`, chaves computadas e entre aspas, `?? true`, `|| true`, e no SQL `'true'`, `(true)`, `'t'`, `NOT false` e a tupla; sem acusar `.omit`/`.pick`, desestruturação aninhada, o `DEFAULT true` de outra coluna nem um `WHERE` — `apps/api/test/no-verified-bypass.test.ts`
+  - Depends on: T11
