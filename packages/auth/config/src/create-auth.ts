@@ -29,7 +29,7 @@ export type AuthOptions = {
   cookieDomain?: string
   /**
    * Options of Better Auth's organization plugin, spread over the family's defaults, so any key here wins: the access
-   * control of `@tc96/auth-schemas/access` (`ac`, `roles`), `creatorRole: 'owner'` and
+   * control of `@tc96/auth-schemas/access` (`ac`, `roles`), `creatorRole: CREATOR_ROLE` (the owner) and
    * `allowUserToCreateOrganization: true`. The plugin is on, without teams.
    */
   organization?: OrganizationOptions
@@ -47,7 +47,8 @@ type SessionCreateBefore = NonNullable<
 const activateOldestOrganization: SessionCreateBefore = async (session, ctx) => {
   if (session.activeOrganizationId || !ctx) return
   const [membership] = await ctx.context.adapter.findMany<{ organizationId: string | number }>({
-    model: 'member',
+    // The `members` table: with `usePlural`, the adapter resolves it to the organization plugin's member model.
+    model: 'members',
     where: [{ field: 'userId', value: session.userId }],
     sortBy: { field: 'createdAt', direction: 'asc' },
     limit: 1,
