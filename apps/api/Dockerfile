@@ -11,6 +11,9 @@ FROM oven/bun:1.4.4-alpine
 # Not /app: Bun SQL treats /<database name> as a Unix socket when that path exists.
 WORKDIR /srv/tc96/api
 COPY --from=build /srv/tc96/apps/api/dist dist
+# Production also for Better Auth, which reads NODE_ENV itself (rate limit, secure cookies); the api's env defaults to
+# it anyway, but not every library does.
+ENV NODE_ENV=production
 ENV PORT=3001
 EXPOSE 3001
 USER bun

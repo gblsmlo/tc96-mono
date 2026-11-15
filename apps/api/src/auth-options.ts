@@ -85,7 +85,8 @@ export type ComposeAuthEnv = AuthEnv & DevMailerEnv
  * is where a real provider comes in (`src/index.ts` passes it, see the README); without it, the log mailer outside
  * production and no sender in production (`devMailer`). In production it also warns at boot about what the env
  * leaves unsafe or ignored: no `AUTH_IP_ADDRESS_HEADERS` (one rate-limit bucket for every client) and a
- * `MAIL_OUTBOX_FILE` (never written there).
+ * `MAIL_OUTBOX_FILE` (never written there). Better Auth's rate limit follows the api's `NODE_ENV`: on in production,
+ * even when the variable is unset (the env's default), off outside it.
  */
 export const composeAuth = (
   db: Database,
@@ -105,5 +106,7 @@ export const composeAuth = (
       log({ level: 'warn', message: 'MAIL_OUTBOX_FILE is ignored in production: the log mailer never runs there.' })
     }
   }
-  return createAuth(db, { schema, ...authOptionsFrom(env), ...mail })
+  // The api's NODE_ENV (default `production`), not Better Auth's own reading of `process.env`: with NODE_ENV unset,
+  // Better Auth alone would leave its rate limit off in production.
+  return createAuth(db, { schema, ...authOptionsFrom(env), rateLimitEnabled: env.NODE_ENV === 'production', ...mail })
 }

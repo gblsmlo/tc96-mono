@@ -1,7 +1,11 @@
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
+import { afterAll, beforeAll, describe, expect, spyOn, test } from 'bun:test'
 import { createTestDb } from '@tc96/database/testing'
 import { createEnv } from '@tc96/env'
 import type { LogEvent } from '@tc96/observability'
+import * as observability from '@tc96/observability/runtime'
+import { mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { createApiApp } from '../src/app'
 import { apiAuthEnv, type ComposeAuthEnv, composeAuth } from '../src/auth-options'
 import type { MailSenders } from '../src/utils/mail/log-mailer'
@@ -18,6 +22,7 @@ const base: ComposeAuthEnv = {
 
 let db: Awaited<ReturnType<typeof createTestDb>>
 beforeAll(async () => {
+  observability.initTracing({ serviceName: 'compose-auth-test' })
   db = await createTestDb()
 })
 afterAll(() => db.$client.close())
@@ -115,8 +120,8 @@ describe('composeAuth', () => {
   })
 })
 
-describe('a reset link in the request logs', () => {
-  test('the token in GET /api/auth/reset-password/<token> never reaches a log line', async () => {
+describe('a reset link in the request logs and spans', () => {
+  test('the token in GET /api/auth/reset-password/<token> reaches no log line, span name or span attribute', async () => {
     const { events, call } = compose(base)
     const person = account()
     await call('/api/auth/sign-up/email', person)
@@ -126,13 +131,62 @@ describe('a reset link in the request logs', () => {
     const token = new URL(url).pathname.split('/').pop() ?? ''
     expect(token.length).toBeGreaterThan(10)
 
-    const opened = await call(new URL(url).pathname + new URL(url).search)
-    expect(opened.status).toBe(302)
+    // The request spans the observability plugin opens, as the SDK keeps them (name and attributes).
+    const spans: { name: string; attributes: Record<string, unknown> }[] = []
+    const startRequestSpan = observability.startRequestSpan
+    const spy = spyOn(observability, 'startRequestSpan').mockImplementation((request) => {
+      const started = startRequestSpan(request)
+      spans.push(started.span as unknown as { name: string; attributes: Record<string, unknown> })
+      return started
+    })
+    try {
+      const opened = await call(new URL(url).pathname + new URL(url).search)
+      expect(opened.status).toBe(302)
+    } finally {
+      spy.mockRestore()
+    }
 
     const requestLogs = events.filter(({ message }) => message === 'http.request')
     expect(requestLogs.map(({ context }) => context?.route)).toContain('GET /api/auth/reset-password/[redacted]')
     expect(JSON.stringify(requestLogs)).not.toContain(token)
+    expect(spans.map(({ name, attributes }) => ({ name, path: attributes['url.path'] }))).toEqual([
+      { name: 'GET /api/auth/reset-password/[redacted]', path: '/api/auth/reset-password/[redacted]' },
+    ])
+    expect(JSON.stringify(spans.map(({ name, attributes }) => ({ name, attributes })))).not.toContain(token)
   })
+})
+
+describe('the rate limit, with NODE_ENV unset', () => {
+  // Better Auth reads process.env.NODE_ENV when it loads, so this runs test/rate-limit-unset-process.ts in a process
+  // of its own, without NODE_ENV, from an empty directory (no .env to load one from).
+  test('composeAuth turns it on (the env defaults to production), where Better Auth alone would leave it off', async () => {
+    const cwd = mkdtempSync(join(tmpdir(), 'tc96-rate-limit-'))
+    try {
+      const { NODE_ENV: _nodeEnv, TEST: _test, ...rest } = process.env
+      const child = Bun.spawn(['bun', join(import.meta.dir, 'rate-limit-unset-process.ts')], {
+        cwd,
+        env: { ...rest, LOG_LEVEL: 'silent' },
+        stdout: 'pipe',
+        stderr: 'pipe',
+      })
+      const [code, stdout, stderr] = await Promise.all([
+        child.exited,
+        new Response(child.stdout).text(),
+        new Response(child.stderr).text(),
+      ])
+      expect(code, stderr).toBe(0)
+      const line = stdout.split('\n').find((text) => text.startsWith('{"processNodeEnv"'))
+      if (!line) throw new Error(`no result line in the child's output:\n${stdout}\n${stderr}`)
+      expect(JSON.parse(line)).toEqual({
+        processNodeEnv: null,
+        nodeEnv: 'production',
+        composed: { clientA: [200, 200, 200, 429], clientB: 200 },
+        bare: { clientA: [200, 200, 200, 200], clientB: 200 },
+      })
+    } finally {
+      rmSync(cwd, { recursive: true, force: true })
+    }
+  }, 60_000)
 })
 
 describe('AUTH_IP_ADDRESS_HEADERS', () => {

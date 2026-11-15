@@ -34,6 +34,7 @@ export const auth = createAuth(db, {
 | `trustedOrigins` | Origins allowed to call `/api/auth/*` with credentials (the web app). |
 | `cookieDomain` | Parent domain of the session cookie (`example.com`), so every subdomain shares it. Host-only when unset. |
 | `ipAddressHeaders` | The request headers that carry the client's IP, in order (`['x-real-ip']`): Better Auth's `advanced.ipAddress.ipAddressHeaders`, the key of its rate limit. Name only the header the trusted proxy in front of the api sets; never set it when the api is reached directly, since a client could forge it. Unset, Better Auth reads a single-valued `x-forwarded-for`, and without an IP every client shares one bucket per path in production. |
+| `rateLimitEnabled` | Turns Better Auth's rate limit on or off (`rateLimit.enabled`). Unset, Better Auth decides from `process.env.NODE_ENV` when it loads (on only in `production`), so a deployment that leaves `NODE_ENV` unset runs without it; the api passes its own decision (`composeAuth`). |
 | `sendVerificationEmail` | Sends the email verification link (AUTH-03). With it, sign-up sends the link, an unverified email cannot sign in (`requireEmailVerification`), and opening the link verifies and signs in. |
 | `sendResetPassword` | Sends the password reset link and token. With it, `request-password-reset` works and a reset revokes the user's sessions; without it, it answers 400 `RESET_PASSWORD_DISABLED`. |
 | `sendInvitationEmail` | Sends an organization invitation (the same as `organization.sendInvitationEmail`, which wins when both are set). |

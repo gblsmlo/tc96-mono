@@ -60,6 +60,12 @@ export type AuthOptions = {
    */
   ipAddressHeaders?: string[]
   /**
+   * Turns Better Auth's rate limit on or off (`rateLimit.enabled`). Unset, Better Auth decides from
+   * `process.env.NODE_ENV` when it loads (on only for `production`), which a deployment that leaves `NODE_ENV` unset
+   * turns off without a word: the app passes its own decision instead.
+   */
+  rateLimitEnabled?: boolean
+  /**
    * Sends the email verification link. With it, sign-up sends the link, an unverified email cannot sign in
    * (`requireEmailVerification`), and opening the link signs the user in. Without it, nobody can verify an email.
    */
@@ -117,6 +123,7 @@ export const createAuth = (db: PgDatabase<PgQueryResultHKT, any>, options: AuthO
       ...(options.cookieDomain && { crossSubDomainCookies: { enabled: true, domain: options.cookieDomain } }),
       ...(options.ipAddressHeaders && { ipAddress: { ipAddressHeaders: options.ipAddressHeaders } }),
     },
+    ...(options.rateLimitEnabled !== undefined && { rateLimit: { enabled: options.rateLimitEnabled } }),
     emailAndPassword: {
       enabled: true,
       requireEmailVerification: options.sendVerificationEmail !== undefined,
