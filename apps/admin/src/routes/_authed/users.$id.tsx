@@ -1,7 +1,7 @@
 import { createFileRoute, notFound } from '@tanstack/react-router'
-import { getUserFn, UserEditForm } from '../features/users'
+import { getUserFn, UserEditForm } from '../../features/users'
 
-export const Route = createFileRoute('/users/$id')({
+export const Route = createFileRoute('/_authed/users/$id')({
   loader: async ({ params }) => {
     const user = await getUserFn({ data: { id: Number(params.id) } })
     if (!user) throw notFound()

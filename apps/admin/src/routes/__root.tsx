@@ -1,4 +1,4 @@
-import { createRootRoute, HeadContent, Link, Scripts } from '@tanstack/react-router'
+import { createRootRoute, HeadContent, Scripts } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 import '../styles/globals.css'
 
@@ -20,11 +20,6 @@ function RootDocument({ children }: { children: ReactNode }) {
         <HeadContent />
       </head>
       <body style={{ fontFamily: 'system-ui, sans-serif', maxWidth: 720, margin: '0 auto', padding: 16 }}>
-        <header style={{ borderBottom: '1px solid #ddd', marginBottom: 16, paddingBottom: 8 }}>
-          <Link to="/users" search={{ limit: 20, offset: 0 }}>
-            tc96
-          </Link>
-        </header>
         {children}
         <Scripts />
       </body>

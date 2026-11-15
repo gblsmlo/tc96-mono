@@ -40,13 +40,30 @@ describe('/api/auth/*', () => {
     const cookie = await signUp()
     expect(cookie).toContain('better-auth.session_token=')
     expect(cookie.toLowerCase()).toContain('httponly')
-    expect((await treaty(app()).users({ id: 1 }).get()).data).toMatchObject({ email: ada.email, emailVerified: false })
+    const signedIn = treaty(app(), { headers: { cookie } })
+    expect((await signedIn.users({ id: 1 }).get()).data).toMatchObject({ email: ada.email, emailVerified: false })
   })
 
   test('signs in, and refuses a wrong password with a 401', async () => {
     await signUp()
     expect((await post('/api/auth/sign-in/email', { email: ada.email, password: ada.password })).status).toBe(200)
     expect((await post('/api/auth/sign-in/email', { email: ada.email, password: 'wrong password' })).status).toBe(401)
+  })
+
+  test('sign-out ends the session: the same cookie then answers 401', async () => {
+    // What the admin's sign-out does, through its /api/auth proxy: POST /api/auth/sign-out with the visitor's cookie.
+    const cookie = await signUp()
+    const me = () => app().handle(new Request('http://localhost/me', { headers: { cookie } }))
+    expect((await me()).status).toBe(200)
+
+    const signedOut = await app().handle(
+      new Request('http://localhost/api/auth/sign-out', {
+        method: 'POST',
+        headers: { cookie, origin: 'http://localhost:3000' },
+      }),
+    )
+    expect(signedOut.status).toBe(200)
+    expect((await me()).status).toBe(401)
   })
 
   test('leaves the other unknown routes to the api: 404 in Problem Details', async () => {

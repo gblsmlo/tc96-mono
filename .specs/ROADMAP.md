@@ -57,7 +57,7 @@ Cada pacote da fase 3 é uma família própria, com os kinds do `.specs/ARCHITEC
 
 As famílias se compõem no consumidor, por injeção (como `authSchema({ users })` e `createAuth(db, …)` já fazem): nenhum `src/**` importa pacote de outra família (regra 5 da seção 3.1). O consumidor importa cada pacote da fase 3 direto, nunca pela fachada `@tc96/core-server`, que re-exporta só o sdk da família auth (ADR-0005); ampliar a fachada pede uma ADR.
 
-Fora de qualquer fase por enquanto: provedores sociais, 2FA e passkeys na família auth; a adoção da sessão no admin do tc96-mono (os handlers já saem em `actions`; a rota de proxy e os guards no admin esperam o dono); E2E com navegador no CI; i18n das mensagens dos validadores e dos rótulos dos formulários.
+Fora de qualquer fase por enquanto: provedores sociais, 2FA e passkeys na família auth; E2E com navegador no CI; i18n das mensagens dos validadores e dos rótulos dos formulários.
 
 ## 4. Fase 1 em detalhe
 

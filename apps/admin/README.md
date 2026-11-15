@@ -1,40 +1,87 @@
 # @tc96/admin
 
-TanStack Start em Feature-Based Architecture. Lê os usuários do api por Eden, sempre de dentro de server functions, para que o endereço do api nunca chegue ao navegador.
+TanStack Start em Feature-Based Architecture. Lê os usuários do api por Eden, sempre de dentro de server functions, para que o endereço do api nunca chegue ao navegador. Toda tela pede sessão: sem ela, o admin manda o visitante para o `/sign-in` da web, que volta para a página pedida depois do login.
 
 ## Estrutura
 
 ```
 src/
   routes/
-    __root.tsx              o documento e o cabeçalho
-    index.tsx               redireciona para /users
-    users.index.tsx         a lista: valida a busca, carrega, compõe
-    users.$id.tsx           o detalhe: carrega, 404 vira tela de não encontrado
+    __root.tsx              o documento
+    _authed.tsx             o layout privado: beforeLoad lê a sessão e chama requireSession; cabeçalho com o usuário e o botão Sair
+    _authed/
+      index.tsx             redireciona para /users
+      users.index.tsx       a lista: valida a busca, carrega, compõe
+      users.$id.tsx         o detalhe: carrega, 404 vira tela de não encontrado
+    api/auth/$.ts           rota de servidor: /api/auth/* repassado ao Better Auth do api (proxyToApi)
+  server/
+    env.ts                  serverEnv(): API_URL, WEB_URL e ADMIN_URL, validados por createEnv; só no servidor
   features/
+    auth/
+      api/
+        auth-proxy.ts       authProxyHandlers: GET, HEAD (vai ao api como GET, sem corpo) e POST pelo proxyAuthRequest; 502 se o api cair, 504 no timeout, 405 com Allow nos outros
+        upstream.ts         upstreamFetch: o fetch ao api com timeout de 10 s (UPSTREAM_TIMEOUT_MS) e a falha dele como UpstreamError
+        get-session.ts      server function: o usuário do GET /me do api com o cookie do visitante, e a URL de login
+      components/
+        sign-out-button.tsx o botão Sair
+      require-session.ts    a guarda: sem usuário, redirect para a URL de login; com usuário, o contexto da rota
+      sign-out.ts           signOutAndLeave: signOutThroughProxy e depois a URL de login
+      index.ts              a API pública da feature (REACT-ARCH-02)
     users/
       api/
-        api-client.ts       treaty<App do api>(API_URL); só no servidor
+        api-client.ts       treaty<App do api>(API_URL) com o cookie do visitante; só no servidor
         list-users.ts       server function: valida com listUsersQuery, chama o api
         get-user.ts         server function: o usuário, ou null no 404
       components/
         users-list.tsx      uma página de usuários, com paginação
-        user-detail.tsx     um usuário
+        user-edit-form.tsx  o formulário de edição
       index.ts              a API pública da feature (REACT-ARCH-02)
   router.tsx
 ```
 
 - **A rota compõe e carrega** (`REACT-ARCH-09`). Os componentes recebem os dados prontos.
-- **A rota importa a feature só pelo barrel** (`index.ts`, `REACT-ARCH-05`).
+- **A rota importa a feature só pelo barrel** (`index.ts`, `REACT-ARCH-05`, a regra B15 do `@tc96/boundaries`).
 - **Os tipos vêm de dois lugares, sem nenhum escrito à mão:**
   - as respostas, do `type App` do api;
   - os de usuário, de `@tc96/users/contract`, sempre com `import type`.
 - **O client do api fica na feature** enquanto ela for a única a usá-lo. Na terceira feature que precisar dele, vai para `features/core/api` (`REACT-ARCH-08`).
+- **O env é só do servidor.** `serverEnv()` e `createApiClient` são `createServerOnlyFn`: o compilador do Start troca o corpo deles por um stub no bundle do navegador, então nem a leitura do `API_URL`/`WEB_URL`/`ADMIN_URL` nem os valores chegam ao cliente. Nada no `src/` lê `process.env` direto. O barrel de `features/auth` reexporta os handlers do servidor; quem os tira do bundle do navegador é o compilador do Start com o tree-shaking, e o `test/build.test.ts` procura esses nomes em `.output/public` para provar.
+
+## A sessão
+
+1. O visitante entra na web (`/sign-in`), que fala direto com o api. O Better Auth grava o cookie de sessão no host do api (ou no domínio pai, com `AUTH_COOKIE_DOMAIN`; veja abaixo).
+2. Uma rota de `_authed/` roda o `beforeLoad` do layout: a server function `getSessionFn` chama `fetchSessionUser` (`GET /me` do api) com o cookie do visitante. Na primeira carga isso roda no SSR; nas navegações, por RPC, no servidor do admin.
+3. Sem sessão (401), `requireSession` lança `redirect({ href })` para `loginUrl(WEB_URL, { returnTo })`: `/sign-in?redirect=<URL absoluta da página pedida>`. O `returnTo` é montado no servidor só com o caminho da página, sobre a origem configurada em `ADMIN_URL`; o `Host` e os `X-Forwarded-*` do pedido, que o cliente controla, nunca entram nele. Um caminho que pode ser lido como outro host volta para a home do admin (`ADMIN_URL/`): `//evil`, `/\evil`, caractere de controle, `/..//evil` (que normaliza para `//evil`) e o mesmo em percent-encoding, uma ou mais vezes (`/%2F%2Fevil`, `/%2e%2e%2f%2fevil`, `/%252F%252Fevil`): o caminho é decodificado até parar de mudar (no máximo 4 vezes) e cada forma precisa resolver na origem do admin, com `pathname` sem `//` no início e sem `\`. Um `returnTo` com mais de 2048 caracteres também volta para a home. Regra para quem segue o `redirect` (a web, #73): aceitar só uma URL cuja origem seja a do admin e cujo `pathname`, decodificado, não comece com `//` nem tenha `\`.
+4. Com sessão, o contexto da rota recebe `{ user, signInUrl }`, e cada server function chama o api com `createApiClient()`, que repassa o mesmo cookie (as rotas de `/users` do api pedem sessão).
+5. Qualquer outra falha do api (500, rede, mais de 10 s sem resposta) vai para o `errorComponent` do layout, sem redirecionar, com um botão **Tentar de novo** (`reset()` e `router.invalidate()`). A resposta do `getSessionFn` sai com `Cache-Control: no-store`.
+6. **Sair:** o botão faz `POST /api/auth/sign-out` no próprio admin (`signOutThroughProxy`); a rota `api/auth/$.ts` repassa ao api com `proxyAuthRequest`, o `Set-Cookie` que apaga a sessão volta na origem do admin, e o navegador vai para a URL de login. Voltando da web pelo histórico (bfcache), o botão volta ao estado inicial no `pageshow`.
+7. **Toda página fica em `routes/_authed/`.** O `test/routes.test.ts` falha para um arquivo de rota fora de `_authed/`, `api/`, `__root.tsx` e `_authed.tsx`; uma página pública entra na lista `PUBLIC` dele, com o motivo.
+
+O api precisa confiar na origem do admin (`ADMIN_URL` no `.env` do api), porque o proxy repassa o `Origin` do navegador e o Better Auth recusa um `POST` com cookie vindo de origem desconhecida.
+
+## Deploying on subdomains
+
+Em produção, web, admin e api ficam em subdomínios de um mesmo domínio pai, por exemplo `web.example.com`, `admin.example.com` e `api.example.com`. O cookie de sessão é gravado pelo api quando a web faz login; por padrão ele é host-only (`api.example.com`), e o SSR do admin nunca o recebe. Para compartilhá-lo:
+
+| Onde | Variável | Valor |
+| --- | --- | --- |
+| api | `AUTH_COOKIE_DOMAIN` | `example.com`: o `createAuth` liga o `crossSubDomainCookies` do Better Auth, e o cookie sai com `Domain=example.com` |
+| api | `WEB_URL` | `https://web.example.com`: CORS e `trustedOrigins` do Better Auth, para o login da web |
+| api | `ADMIN_URL` | `https://admin.example.com`: também em `trustedOrigins`, para o sign-out pelo proxy do admin |
+| api | `BETTER_AUTH_URL` | `https://api.example.com` (com `https`, o cookie vira `__Secure-better-auth.session_token`, com `Secure`) |
+| admin | `API_URL` | o endereço do api visto pelo servidor do admin (pode ser interno, como `http://api:3001`) |
+| admin | `WEB_URL` | `https://web.example.com`: para onde a guarda manda quem não tem sessão |
+| admin | `ADMIN_URL` | `https://admin.example.com`: a origem pública do admin, para onde o login volta (nunca o `Host` do pedido) |
+
+Em desenvolvimento e no `docker compose`, deixe `AUTH_COOKIE_DOMAIN` sem valor: tudo roda em `localhost`, e o cookie, que ignora a porta, chega ao admin sem domínio.
 
 ## Rodando
 
 ```bash
-cp .env.example .env     # API_URL
+cp .env.example .env     # API_URL, WEB_URL, ADMIN_URL
 bun run dev              # :4000
+bun test                 # a guarda, a sessão, o proxy, o sign-out, as rotas e o client do api, com fetch falso; mais o build e a busca no bundle do navegador
 bun run build && bun run start
 ```
+
+Os testes leem `API_URL`, `WEB_URL` e `ADMIN_URL` do `.env.test` (versionado), nunca do `.env` de quem roda. O código que lê o pedido (`getRequestHeader('cookie')`) roda dentro de um pedido de verdade do Start, pelo `inRequest` de `test/start-request.ts` (sobre o `createServerEntry`).

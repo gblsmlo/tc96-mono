@@ -1,0 +1,143 @@
+import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
+import { createAuth } from '@tc96/auth-config'
+import * as schema from '@tc96/database/schemas'
+import { createTestDb } from '@tc96/database/testing'
+import { sql } from 'drizzle-orm'
+import { createApiApp } from '../src/app'
+import { createEnv } from '@tc96/env'
+import { apiAuthEnv, type AuthEnv, authOptionsFrom, cookieDomainSchema } from '../src/auth-options'
+
+// The composition of Better Auth from the api's env, as src/index.ts does it, with a fixed env instead of the
+// developer's .env.
+
+const env: AuthEnv = {
+  BETTER_AUTH_SECRET: 'test-secret-at-least-32-characters-long',
+  BETTER_AUTH_URL: 'http://localhost:3001',
+  WEB_URL: 'http://localhost:3000',
+}
+
+let db: Awaited<ReturnType<typeof createTestDb>>
+beforeAll(async () => {
+  db = await createTestDb()
+})
+beforeEach(async () => {
+  await db.execute(sql`truncate table users restart identity cascade`)
+})
+afterAll(() => db.$client.close())
+
+/** The session cookie the sign-up answers, as Set-Cookie, from an api composed with `authOptionsFrom(apiEnv)`. */
+const sessionSetCookie = async (apiEnv: AuthEnv) => {
+  const app = createApiApp({ db, auth: createAuth(db, { schema, ...authOptionsFrom(apiEnv) }) })
+  const res = await app.handle(
+    new Request('http://localhost/api/auth/sign-up/email', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', origin: env.WEB_URL },
+      body: JSON.stringify({ name: 'Ada Lovelace', email: 'ada@example.com', password: 'correct horse battery' }),
+    }),
+  )
+  expect(res.status).toBe(200)
+  const cookie = res.headers.getSetCookie().find((value) => value.startsWith('better-auth.session_token='))
+  if (!cookie) throw new Error('no session cookie')
+  return cookie
+}
+
+describe('authOptionsFrom', () => {
+  test('with AUTH_COOKIE_DOMAIN, the session cookie is set on that parent domain', async () => {
+    expect(await sessionSetCookie({ ...env, AUTH_COOKIE_DOMAIN: 'example.com' })).toContain('Domain=example.com')
+  })
+
+  test('without it, the session cookie is host-only: no Domain attribute', async () => {
+    expect((await sessionSetCookie(env)).toLowerCase()).not.toContain('domain=')
+  })
+
+  test('trusts the web, and the admin when ADMIN_URL is set, since its proxy forwards the Origin', () => {
+    expect(authOptionsFrom(env).trustedOrigins).toEqual([env.WEB_URL])
+    expect(authOptionsFrom({ ...env, ADMIN_URL: 'http://localhost:4000' }).trustedOrigins).toEqual([
+      env.WEB_URL,
+      'http://localhost:4000',
+    ])
+  })
+
+  test('reduces each trusted URL to its origin: Better Auth compares origins exactly', () => {
+    const options = authOptionsFrom({
+      ...env,
+      WEB_URL: 'https://example.com/',
+      ADMIN_URL: 'https://example.com:8443/admin',
+    })
+    expect(options.trustedOrigins).toEqual(['https://example.com', 'https://example.com:8443'])
+  })
+})
+
+describe('AUTH_COOKIE_DOMAIN', () => {
+  test('is a bare hostname, with an optional leading dot', () => {
+    for (const domain of ['example.com', '.example.com', 'app.example.co.uk', 'localhost', 'my-app.example.com'])
+      expect({ domain, ok: cookieDomainSchema.safeParse(domain).success }).toEqual({ domain, ok: true })
+  })
+
+  test('refuses a scheme, a port, a path or anything a Domain attribute cannot hold', () => {
+    const invalid = [
+      'https://example.com',
+      'example.com:443',
+      'example.com/admin',
+      'example.com.',
+      '-example.com',
+      'exa mple.com',
+      '',
+      '..example.com',
+    ]
+    for (const domain of invalid)
+      expect({ domain, ok: cookieDomainSchema.safeParse(domain).success }).toEqual({ domain, ok: false })
+  })
+})
+
+// Better Auth skips its origin check under NODE_ENV=test, read once when it loads, so this runs a process of its own
+// with NODE_ENV=development (test/origin-check-process.ts, on PGlite: no Postgres needed).
+describe('the origin check, outside NODE_ENV=test', () => {
+  const ADMIN = 'http://localhost:4000'
+  const run = async (...args: string[]) => {
+    const child = Bun.spawn(['bun', `${import.meta.dir}/origin-check-process.ts`, ...args], {
+      cwd: `${import.meta.dir}/..`,
+      // LOG_LEVEL silent: whatever the developer's .env says, the child prints only its result line.
+      env: { ...process.env, NODE_ENV: 'development', TEST: '', LOG_LEVEL: 'silent' },
+      stdout: 'pipe',
+      stderr: 'pipe',
+    })
+    const [code, stdout, stderr] = await Promise.all([
+      child.exited,
+      new Response(child.stdout).text(),
+      new Response(child.stderr).text(),
+    ])
+    expect(code, stderr).toBe(0)
+    // The result line, wherever it is: a log line of Better Auth may come before or after it.
+    const result = stdout.split('\n').find((line) => line.startsWith('{"nodeEnv"'))
+    if (!result) throw new Error(`no result line in the child's output:\n${stdout}\n${stderr}`)
+    return JSON.parse(result) as { nodeEnv: string; signUp: number; signOut: number }
+  }
+
+  test(
+    'a sign-out through the admin proxy (Origin: ADMIN_URL) answers 200 with ADMIN_URL set, and 403 without',
+    async () => {
+      const [trusted, untrusted, withSlash] = await Promise.all([
+        run(ADMIN, ADMIN),
+        run(ADMIN),
+        run(ADMIN, `${ADMIN}/`),
+      ])
+      expect(trusted).toEqual({ nodeEnv: 'development', signUp: 200, signOut: 200 })
+      expect(untrusted).toEqual({ nodeEnv: 'development', signUp: 200, signOut: 403 })
+      // ADMIN_URL with a trailing slash still matches the browser's Origin, which never has one.
+      expect(withSlash.signOut).toBe(200)
+    },
+    { timeout: 60_000 },
+  )
+})
+
+describe('WEB_URL and ADMIN_URL', () => {
+  test('are http(s) URLs: any other scheme fails at boot (`foo:bar` has the origin "null")', () => {
+    const valid = { WEB_URL: 'https://web.example.com', ADMIN_URL: 'http://localhost:4000' }
+    expect(createEnv(apiAuthEnv, valid)).toEqual(valid)
+    expect(createEnv(apiAuthEnv, { WEB_URL: 'http://localhost:3000' })).toEqual({ WEB_URL: 'http://localhost:3000' })
+    for (const key of ['WEB_URL', 'ADMIN_URL'] as const)
+      for (const value of ['foo:bar', 'javascript:alert(1)', 'ftp://example.com'])
+        expect(() => createEnv(apiAuthEnv, { ...valid, [key]: value })).toThrow(key)
+  })
+})

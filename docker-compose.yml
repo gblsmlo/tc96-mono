@@ -43,6 +43,11 @@ services:
       NODE_ENV: production
       BETTER_AUTH_URL: http://localhost:3001
       WEB_URL: http://localhost:3000
+      # The admin proxies /api/auth/* and forwards the browser's Origin, so Better Auth must trust it.
+      ADMIN_URL: http://localhost:4000
+      # Unset here: compose runs on localhost, where the session cookie is host-only and ignores the port. In
+      # production, the parent domain of web, admin and api, so the cookie reaches every subdomain.
+      # AUTH_COOKIE_DOMAIN: example.com
       PORT: 3001
     ports: ["3001:3001"]
     depends_on:
@@ -53,5 +58,9 @@ services:
     build: { context: ., dockerfile: apps/admin/Dockerfile }
     environment:
       API_URL: http://api:3001
+      # Where the guard sends a visitor without a session (the web's /sign-in).
+      WEB_URL: http://localhost:3000
+      # The admin's public origin: the sign-in comes back here, whatever Host the request carried.
+      ADMIN_URL: http://localhost:4000
     ports: ["4000:4000"]
     depends_on: [api]
