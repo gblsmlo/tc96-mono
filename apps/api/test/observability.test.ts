@@ -4,7 +4,7 @@ import { Elysia } from 'elysia'
 import { createApiApp } from '../src/app'
 import { observability } from '../src/utils/observability'
 import { createTestDb } from '@tc96/database/testing'
-import { createTestAuth, signedInCookie } from './test-auth'
+import { createOrganization, createTestAuth, signedInCookie } from './test-auth'
 
 let db: Awaited<ReturnType<typeof createTestDb>>
 beforeAll(async () => {
@@ -45,8 +45,11 @@ describe('observability plugin', () => {
   test('a 404 and a 422 are logged at info with their status, and no input', async () => {
     const missing = await run('/nope')
     expect(missing.events[0]).toMatchObject({ level: 'info', context: { status: 404 } })
-    // Signed in: without a session the users routes answer 401 before validating.
-    const cookie = await signedInCookie(createApiApp({ db, auth: createTestAuth(db) }))
+    // Signed in as the owner of an organization: without a session, or without the permission, the users routes
+    // answer 401 or 403 before validating.
+    const app = createApiApp({ db, auth: createTestAuth(db) })
+    const cookie = await signedInCookie(app)
+    await createOrganization(app, cookie, 'observers')
     const invalid = await run('/users', {
       method: 'POST',
       headers: { 'content-type': 'application/json', cookie },

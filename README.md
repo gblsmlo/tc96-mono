@@ -87,7 +87,7 @@ packages/
                           │ loader → server function (valida de novo)
                           │ treaty<App do api>(API_URL, cookie do visitante).users.get({ query })
                           ▼ HTTP
-              apps/api  modules/users                     auth: true                ✗ 401
+              apps/api  modules/users                     permission: user:list     ✗ 401 · ✗ 403
                           │                               valida (listUsersQuery)   ✗ 422
                           │ listUsers(db, query)
                           ▼

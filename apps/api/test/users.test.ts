@@ -4,22 +4,25 @@ import { userResponse } from '@tc96/users'
 import { sql } from 'drizzle-orm'
 import { createApiApp } from '../src/app'
 import { createTestDb } from '@tc96/database/testing'
-import { createTestAuth, operator, signedInCookie } from './test-auth'
+import { createOrganization, createTestAuth, operator, signedInCookie, signInCookie } from './test-auth'
 
 // The whole api in-process: the app on PGlite, migrated by @tc96/database, called through Eden with
 // no network and no port. The same client type the admin uses.
 //
-// Every users route requires a session: each test runs signed in as `operator`, the users row 1 (signed up in
-// beforeEach), so the users a test creates start at id 2.
+// Every users route asks for a `user` permission (AUTHZ-01): each test runs signed in as `operator`, the users row 1
+// (signed up in beforeEach), owner of the organization it creates there, active in its session. The users a test
+// creates start at id 2.
 
 let db: Awaited<ReturnType<typeof createTestDb>>
 let cookie: string
+let organizationId: string
 beforeAll(async () => {
   db = await createTestDb()
 })
 beforeEach(async () => {
-  await db.execute(sql`truncate table users restart identity cascade`)
+  await db.execute(sql`truncate table users, organizations restart identity cascade`)
   cookie = await signedInCookie(app())
+  organizationId = await createOrganization(app(), cookie, 'operators')
 })
 afterAll(() => db.$client.close())
 
@@ -78,23 +81,64 @@ describe('GET, PATCH and DELETE /users/:id', () => {
   })
 })
 
-describe('the provisional rule until #70: any session manages users', () => {
-  // Pinned on purpose (usersModule's doc comment): when #70 restricts who manages users, this test has to change
-  // with it, so access cannot widen or narrow by accident.
-  test("a signed-in user changes and deletes another user's id", async () => {
-    const other = await signedInCookie(app(), {
-      name: 'Ada Lovelace',
-      email: 'ada@example.com',
-      password: 'x'.repeat(12),
-    })
-    expect(other).not.toBe(cookie)
+describe('AUTHZ-01: the role in the active organization decides who manages users', () => {
+  // Pinned on purpose (usersModule's doc comment): owner and admin manage users, member does not, so access cannot
+  // widen or narrow by accident. It replaces the provisional rule of #69, "any session manages users".
+  const other = { name: 'Ada Lovelace', email: 'ada@example.com', password: 'x'.repeat(12) }
 
-    const patched = await api().users({ id: 2 }).patch({ name: 'Ada King' })
+  // Ada (row 2) signs up, joins the operator's organization with `role`, and signs in again: a new session, with that
+  // organization active.
+  const signedInAs = async (role: 'admin' | 'member') => {
+    const auth = createTestAuth(db)
+    const { user } = await auth.api.signUpEmail({ body: other })
+    await auth.api.addMember({ body: { userId: user.id, role, organizationId } })
+    return treaty(app(), { headers: { cookie: await signInCookie(app(), other) } })
+  }
+  const page = { query: { limit: 20, offset: 0 } }
+  const forbidden = (detail: string) => ({ type: 'about:blank', title: 'Forbidden', status: 403, detail })
+
+  test('an admin lists, changes and deletes another user', async () => {
+    const asAdmin = await signedInAs('admin')
+    await api().users.post({ name: 'Linus', email: 'linus@example.com' })
+
+    expect((await asAdmin.users.get(page)).data?.total).toBe(3)
+    const patched = await asAdmin.users({ id: 3 }).patch({ name: 'Linus T.' })
     expect(patched.status).toBe(200)
-    expect(patched.data).toMatchObject({ id: 2, name: 'Ada King' })
-    expect((await api().users({ id: 2 }).delete()).status).toBe(204)
-    // The signed-in user, row 1, is untouched.
+    expect(patched.data).toMatchObject({ id: 3, name: 'Linus T.' })
+    expect((await asAdmin.users({ id: 3 }).delete()).status).toBe(204)
+    // The operator, row 1, is untouched.
     expect((await api().users({ id: 1 }).get()).data).toMatchObject({ id: 1, email: operator.email })
+  })
+
+  test("a member gets 403 Problem Details on every users route, even on another user's id, and nothing changes", async () => {
+    const asMember = await signedInAs('member')
+    const answers = [
+      await asMember.users.post({ name: 'Mallory', email: 'mallory@example.com' }),
+      await asMember.users.get(page),
+      await asMember.users({ id: 1 }).get(),
+      await asMember.users({ id: 1 }).patch({ name: 'Mallory' }),
+      await asMember.users({ id: 1 }).delete(),
+    ]
+    expect(answers.map(({ status }) => status)).toEqual([403, 403, 403, 403, 403])
+    expect(answers.map(({ error }) => error?.value)).toEqual(
+      ['create', 'list', 'read', 'update', 'delete'].map((action) => forbidden(`Missing permission user:${action}`)),
+    )
+    const { data } = await api().users.get(page)
+    expect(data?.items.map(({ id, name }) => ({ id, name }))).toEqual([
+      { id: 1, name: operator.name },
+      { id: 2, name: other.name },
+    ])
+  })
+
+  test('a user with no organization gets 403; once it creates one, it is the owner and gets through', async () => {
+    const fresh = await signedInCookie(app(), other)
+    const asFresh = treaty(app(), { headers: { cookie: fresh } })
+    const before = await asFresh.users.get(page)
+    expect(before.status).toBe(403)
+    expect(before.error?.value).toEqual(forbidden('No active organization'))
+
+    await createOrganization(app(), fresh, 'ada-ltd')
+    expect((await asFresh.users.get(page)).status).toBe(200)
   })
 })
 

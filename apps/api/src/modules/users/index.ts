@@ -19,13 +19,15 @@ const emailTaken = (email?: string) => problem(409, 'Email already in use', { de
  * - Every status a route answers is declared in `response`, or the OpenAPI spec omits it.
  * - Responses are validated against `UsersModel.user`, so only the fields of `userResponse` leave.
  *
- * Every route requires a session (`auth: true`): without one it answers 401 Problem Details, before the input is
+ * Every route asks for a permission on the `user` resource (`{ permission: { resource: 'user', action } }`, AUTHZ-01),
+ * which `owner` and `admin` hold and `member` does not: without a session it answers 401 Problem Details, and without
+ * an active organization or with a role that lacks the action, 403 Problem Details, both before the input is
  * validated. The paths carry `/users` themselves, with no module `prefix`, so `authPlugin` keeps its single
  * `/api/auth/*` route (a prefix would mount a second one under `/users`).
  *
- * Provisional rule, until https://github.com/gblsmlo/tc96-mono/issues/70: any session manages users. A signed-in
- * user may list, create, edit and delete any user, the admin's job; `test/users.test.ts` pins it, so closing #70
- * has to change that test.
+ * `users` is identity across tenants: the permission is checked against the role in the session's active
+ * organization, yet the routes act on every user, not only the members of that organization (AUTHZ-01, gap L3).
+ * `test/users.test.ts` pins who may and who may not.
  */
 export const usersModule = (db: Database, auth: Auth) =>
   new Elysia({ detail: { tags: ['users'] } })
@@ -39,12 +41,13 @@ export const usersModule = (db: Database, auth: Auth) =>
         return status(201, user)
       },
       {
-        auth: true,
+        permission: { resource: 'user', action: 'create' },
         body: UsersModel.createBody,
         response: {
           201: UsersModel.user,
           400: problemSchema,
           401: problemSchema,
+          403: problemSchema,
           409: problemSchema,
           422: problemSchema,
         },
@@ -52,15 +55,21 @@ export const usersModule = (db: Database, auth: Auth) =>
       },
     )
     .get('/users', ({ query }) => listUsers(db, query), {
-      auth: true,
+      permission: { resource: 'user', action: 'list' },
       query: UsersModel.listQuery,
-      response: { 200: UsersModel.page, 401: problemSchema, 422: problemSchema },
+      response: { 200: UsersModel.page, 401: problemSchema, 403: problemSchema, 422: problemSchema },
       detail: { summary: 'List users, paginated', operationId: 'listUsers' },
     })
     .get('/users/:id', async ({ params: { id }, status }) => (await getUserById(db, id)) ?? status(404, notFound(id)), {
-      auth: true,
+      permission: { resource: 'user', action: 'read' },
       params: UsersModel.params,
-      response: { 200: UsersModel.user, 401: problemSchema, 404: problemSchema, 422: problemSchema },
+      response: {
+        200: UsersModel.user,
+        401: problemSchema,
+        403: problemSchema,
+        404: problemSchema,
+        422: problemSchema,
+      },
       detail: { summary: 'Get a user by id', operationId: 'getUser' },
     })
     .patch(
@@ -71,13 +80,14 @@ export const usersModule = (db: Database, auth: Auth) =>
         return user ?? status(404, notFound(id))
       },
       {
-        auth: true,
+        permission: { resource: 'user', action: 'update' },
         params: UsersModel.params,
         body: UsersModel.updateBody,
         response: {
           200: UsersModel.user,
           400: problemSchema,
           401: problemSchema,
+          403: problemSchema,
           404: problemSchema,
           409: problemSchema,
           422: problemSchema,
@@ -92,9 +102,15 @@ export const usersModule = (db: Database, auth: Auth) =>
         return status(204, undefined)
       },
       {
-        auth: true,
+        permission: { resource: 'user', action: 'delete' },
         params: UsersModel.params,
-        response: { 204: z.undefined(), 401: problemSchema, 404: problemSchema, 422: problemSchema },
+        response: {
+          204: z.undefined(),
+          401: problemSchema,
+          403: problemSchema,
+          404: problemSchema,
+          422: problemSchema,
+        },
         detail: { summary: 'Delete a user', operationId: 'deleteUser' },
       },
     )
