@@ -216,6 +216,41 @@ describe('B16: a dependency shared by two workspaces comes from the root catalog
     ])
   })
 
+  test('a dependency field in the root package.json: the root holds catalog and overrides only', async () => {
+    const root = await shared({
+      'package.json': {
+        name: 'fixture',
+        workspaces: ['packages/*'],
+        catalog: { vite: '8.3.8', zod: '4.6.7' },
+        overrides: { vite: 'catalog:' },
+        dependencies: { zod: 'catalog:' },
+        devDependencies: { typescript: '7.0.2' },
+      },
+    })
+    expect(catalogViolations(root)).toEqual([
+      'package.json: dependencies (the root is no workspace and declares no dependency: catalog and overrides only, B16)',
+      'package.json: devDependencies (the root is no workspace and declares no dependency: catalog and overrides only, B16)',
+    ])
+  })
+
+  test('a catalog entry bun.lock does not resolve, unless only an optional peer uses it', async () => {
+    const root = await shared({
+      'package.json': {
+        name: 'fixture',
+        workspaces: ['packages/*'],
+        catalog: { clsx: '2.1.1', 'drizzle-seed': '0.3.1', vite: '8.3.8', zod: '4.6.7' },
+        overrides: { vite: 'catalog:' },
+      },
+      'packages/a/package.json': infra('@fx/a', { dependencies: { zod: 'catalog:', clsx: 'catalog:' } }),
+      'packages/b/package.json': infra('@fx/b', {
+        peerDependencies: { zod: 'catalog:', 'drizzle-seed': 'catalog:' },
+        peerDependenciesMeta: { 'drizzle-seed': { optional: true } },
+      }),
+      'bun.lock': lock({ vite: 'vite@8.3.8', zod: 'zod@4.6.7' }),
+    })
+    expect(catalogViolations(root)).toEqual(['package.json: catalog.clsx is not in bun.lock: run bun install (B16)'])
+  })
+
   test('a catalog package that bun.lock resolves twice: one hoisted copy, through a root override', async () => {
     const root = await shared({
       'bun.lock': lock({

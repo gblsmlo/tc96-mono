@@ -8,19 +8,20 @@ import { join } from 'node:path'
  *   `catalog:` in every one of them;
  * - there is one catalog, the top-level `catalog` of the root `package.json`: no `catalogs` (named catalogs), no
  *   `workspaces.catalog`, no `catalog:<name>` reference, and no `catalog`, `catalogs`, `overrides` or `resolutions` in a
- *   workspace, where Bun does not honour them;
+ *   workspace, where Bun does not honour them; the root is no workspace and declares no dependency field (BUN-PKG-12);
  * - every catalog entry is an exact version, and is used: by a workspace's `catalog:`, or by a root `catalog:`
  *   (`overrides.vite`); a `catalog:` names an entry that exists;
- * - every catalog package resolves to one version in `bun.lock`, the catalog's: with `linker = "hoisted"` a transitive
- *   dependency may still pull a second copy, and the fix is a root `overrides` entry with the value `catalog:`.
+ * - every catalog package resolves to exactly one version in `bun.lock`, the catalog's: with `linker = "hoisted"` a
+ *   transitive dependency may still pull a second copy, and the fix is a root `overrides` entry with the value
+ *   `catalog:`. An entry that only optional peers use may be absent, since Bun does not install an optional peer.
  */
 
 type Json = Record<string, unknown>
 
 /** The dependency fields of a manifest that a `catalog:` may appear in. */
 export const CATALOG_FIELDS = ['dependencies', 'devDependencies', 'peerDependencies', 'optionalDependencies'] as const
-/** The root fields whose `catalog:` values count as a use of the catalog. */
-const ROOT_FIELDS = [...CATALOG_FIELDS, 'overrides', 'resolutions'] as const
+/** The root fields whose `catalog:` values count as a use of the catalog (the root declares no dependency field). */
+const ROOT_FIELDS = ['overrides', 'resolutions'] as const
 /** The fields Bun honours only at the root. */
 const ROOT_ONLY = ['catalog', 'catalogs', 'overrides', 'resolutions'] as const
 
@@ -78,6 +79,13 @@ export const catalogViolations = (root: string): string[] => {
       violations.push(`package.json: workspaces.${field} (the catalog is the top-level catalog of the root, B16)`)
     }
   }
+  for (const field of CATALOG_FIELDS) {
+    if (rootManifest[field] !== undefined) {
+      violations.push(
+        `package.json: ${field} (the root is no workspace and declares no dependency: catalog and overrides only, B16)`,
+      )
+    }
+  }
   for (const { path, json } of manifests) {
     for (const field of ROOT_ONLY) {
       if (json[field] !== undefined) violations.push(`${path}: ${field} (only the root package.json declares it, B16)`)
@@ -91,13 +99,16 @@ export const catalogViolations = (root: string): string[] => {
     }
   }
 
-  // Every catalog: reference names the default catalog and an entry it has; who uses each entry.
+  // Every catalog: reference names the default catalog and an entry it has; who uses each entry, and which uses make
+  // Bun install it (every workspace field but an optional peer).
   const used = new Set<string>()
+  const installed = new Set<string>()
   const references = [
-    { path: 'package.json', fields: ROOT_FIELDS, json: rootManifest },
-    ...manifests.map(({ path, json }) => ({ path, fields: CATALOG_FIELDS, json })),
+    { path: 'package.json', fields: ROOT_FIELDS, json: rootManifest, installs: false },
+    ...manifests.map(({ path, json }) => ({ path, fields: CATALOG_FIELDS, json, installs: true })),
   ]
-  for (const { path, fields, json } of references) {
+  for (const { path, fields, json, installs } of references) {
+    const peersMeta = objectOr(json.peerDependenciesMeta)
     for (const field of fields) {
       for (const [name, spec] of Object.entries(stringsOf(json[field]))) {
         if (!spec.startsWith('catalog:')) continue
@@ -107,6 +118,8 @@ export const catalogViolations = (root: string): string[] => {
           violations.push(`${path}: ${field}.${name} is catalog: with no entry in the root catalog (B16)`)
         }
         used.add(name)
+        const optionalPeer = field === 'peerDependencies' && objectOr(peersMeta[name]).optional === true
+        if (installs && !optionalPeer) installed.add(name)
       }
     }
   }
@@ -142,7 +155,9 @@ export const catalogViolations = (root: string): string[] => {
     const locked = lockedVersions(readFileSync(lockPath, 'utf8'))
     for (const [name, version] of Object.entries(catalog)) {
       const resolved = [...(locked.get(name) ?? [])].sort()
-      if (resolved.length > 1) {
+      if (resolved.length === 0 && installed.has(name)) {
+        violations.push(`package.json: catalog.${name} is not in bun.lock: run bun install (B16)`)
+      } else if (resolved.length > 1) {
         violations.push(
           `bun.lock: ${name} resolves to ${resolved.join(', ')} (one hoisted copy: add overrides.${name} = "catalog:" to the root, B16)`,
         )
