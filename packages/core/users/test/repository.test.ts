@@ -1,7 +1,15 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
 import { members, organizations, users } from '@tc96/database/schemas'
 import { and, eq, sql } from 'drizzle-orm'
-import { createUser, getSessionUser, getUserById, listUsers, removeMember, updateUser } from '../src'
+import {
+  createUser,
+  getSessionUser,
+  getUserById,
+  listUsers,
+  removeMember,
+  type UpdateUserBody,
+  updateUser,
+} from '../src'
 import { createTestDb } from '@tc96/database/testing'
 
 // The repository on an in-memory PostgreSQL (PGlite): the SQL itself, so the unique email and the organization
@@ -120,7 +128,7 @@ describe('getUserById and getSessionUser', () => {
 })
 
 describe('updateUser', () => {
-  test('changes only the fields given and moves updatedAt', async () => {
+  test('changes the name, keeps the email, and moves updatedAt', async () => {
     const created = await create()
     await Bun.sleep(5)
     const updated = await updateUser(db, {
@@ -134,28 +142,21 @@ describe('updateUser', () => {
     expect(updated.updatedAt.getTime()).toBeGreaterThan(created.updatedAt.getTime())
   })
 
-  test("returns 'email-taken' for another user's email, and keeps your own", async () => {
-    await create()
-    const { id } = await create(grace)
-    expect(await updateUser(db, { id, organizationId: orgA, ...asSelf(id), patch: { email: ada.email } })).toBe(
-      'email-taken',
-    )
+  test('never writes an email passed at runtime past the type, alone or beside the name (AUTHZ-01, L3b)', async () => {
+    const created = await create()
+    const smuggled = { name: 'Ada King', email: 'mallory@example.com' } as unknown as UpdateUserBody
     expect(
-      await updateUser(db, { id, organizationId: orgA, ...asSelf(id), patch: { email: grace.email } }),
-    ).toMatchObject(grace)
-  })
-
-  test("answers 'email-taken' inside the caller's transaction without aborting it", async () => {
-    await create()
-    const { id } = await create(grace)
-    const after = await db.transaction(async (tx) => {
-      expect(await updateUser(tx, { id, organizationId: orgA, ...asSelf(id), patch: { email: ada.email } })).toBe(
-        'email-taken',
-      )
-      // The transaction is still usable: the failed update ran in a savepoint.
-      return updateUser(tx, { id, organizationId: orgA, ...asSelf(id), patch: { name: 'Grace H.' } })
-    })
-    expect(after).toMatchObject({ name: 'Grace H.' })
+      await updateUser(db, { id: created.id, organizationId: orgA, ...asSelf(created.id), patch: smuggled }),
+    ).toMatchObject({ name: 'Ada King', email: ada.email })
+    // With no name there is nothing to write: Drizzle refuses the empty `set()`, which the contract's `{}` refusal
+    // keeps the api from ever reaching.
+    const emailOnly = { email: 'mallory@example.com' } as unknown as UpdateUserBody
+    await expect(
+      updateUser(db, { id: created.id, organizationId: orgA, ...asSelf(created.id), patch: emailOnly }),
+    ).rejects.toThrow('No values to set')
+    expect(
+      await db.select({ name: users.name, email: users.email }).from(users).where(eq(users.id, created.id)),
+    ).toEqual([{ name: 'Ada King', email: ada.email }])
   })
 
   test("is 'actor-not-member' when the actor is no longer a member of the organization, and changes nothing", async () => {

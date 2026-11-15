@@ -1,4 +1,3 @@
-export { checkEmailAvailableFn } from './api/check-email-available'
 export { isForbidden } from './api/forbidden'
 export { getUserFn } from './api/get-user'
 export { listUsersFn } from './api/list-users'

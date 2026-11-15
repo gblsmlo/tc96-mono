@@ -10,13 +10,11 @@ import { Checkbox } from '@tc96/ui/checkbox'
 import { Field, FieldDescription, FieldError, FieldLabel } from '@tc96/ui/field'
 import { Input } from '@tc96/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@tc96/ui/select'
-import { checkEmailAvailableFn } from '../api/check-email-available'
 import { isForbidden } from '../api/forbidden'
 import { updateUserFn } from '../api/update-user'
 
 type UserFormValues = {
   name: string
-  email: string
   preferences: {
     theme: 'light' | 'dark' | 'system'
     notifications: { email: boolean; sms: boolean }
@@ -25,12 +23,10 @@ type UserFormValues = {
 }
 
 const nameFormat = z.string().trim().min(2).max(120)
-const emailFormat = z.string().trim().toLowerCase().pipe(z.email())
 const zipFormat = /^\d{4,10}$/
 
 /** The pt-BR message of an expected refusal of `updateUserFn`, or `undefined` when it saved the user. */
 function refusalMessage(result: Awaited<ReturnType<typeof updateUserFn>>): string | undefined {
-  if (result === 'email-taken') return 'Este email já está em uso por outro usuário.'
   if (result === 'not-found') return 'Este usuário não faz mais parte da sua organização.'
   if (isForbidden(result)) return 'Você não tem permissão para alterar usuários desta organização.'
   return undefined
@@ -47,7 +43,6 @@ export function UserEditForm({ user }: { user: User }) {
 
   const defaultValues: UserFormValues = {
     name: user.name,
-    email: user.email,
     preferences: { theme: 'system', notifications: { email: true, sms: true } },
     addresses: [],
   }
@@ -59,7 +54,7 @@ export function UserEditForm({ user }: { user: User }) {
       // Every outcome shows something: the expected refusals by their message, any other failure (the api down, the
       // network) by a generic one, so the button never just stops.
       try {
-        const result = await updateUserFn({ data: { id: user.id, name: value.name, email: value.email } })
+        const result = await updateUserFn({ data: { id: user.id, name: value.name } })
         const refusal = refusalMessage(result)
         setSubmitState(refusal ? { status: 'error', message: refusal } : { status: 'success' })
       } catch {
@@ -109,43 +104,7 @@ export function UserEditForm({ user }: { user: User }) {
           }}
         </form.Field>
 
-        <form.Field
-          name="email"
-          validators={{
-            onChange: ({ value }) => (emailFormat.safeParse(value).success ? undefined : 'Informe um email válido.'),
-            onChangeAsyncDebounceMs: 500,
-            onChangeAsync: async ({ value }) => {
-              if (!emailFormat.safeParse(value).success) return undefined
-              // A hint only: when the check itself fails, the field stays valid and the save's 409 decides.
-              try {
-                const available = await checkEmailAvailableFn({ data: { email: value, excludeId: user.id } })
-                return available ? undefined : 'Este email já está em uso.'
-              } catch {
-                return undefined
-              }
-            },
-          }}
-        >
-          {(field) => {
-            const error = field.state.meta.errors[0]
-            return (
-              <Field invalid={Boolean(error)}>
-                <FieldLabel>Email</FieldLabel>
-                <Input
-                  type="email"
-                  value={field.state.value}
-                  onChange={(event) => field.handleChange(event.target.value)}
-                  onBlur={field.handleBlur}
-                />
-                {error ? (
-                  <FieldError match>{String(error)}</FieldError>
-                ) : (
-                  <FieldDescription>Verificado contra os outros usuários enquanto você digita.</FieldDescription>
-                )}
-              </Field>
-            )
-          }}
-        </form.Field>
+        <UserEmail email={user.email} />
 
         <form.Field name="preferences.theme">
           {(field) => (
@@ -277,6 +236,21 @@ export function UserEditForm({ user }: { user: User }) {
         Voltar para a lista
       </Link>
     </main>
+  )
+}
+
+/**
+ * The email, as text and never as a field: `PATCH /users/:id` takes no email (AUTHZ-01, gap L3b), since the row is one
+ * identity shared by every organization of the user. Only the person changes it, through Better Auth's verified
+ * `changeEmail`.
+ */
+export function UserEmail({ email }: { email: string }) {
+  return (
+    <dl data-testid="user-email">
+      <dt>E-mail</dt>
+      <dd>{email}</dd>
+      <dd>O e-mail só pode ser trocado pela própria pessoa.</dd>
+    </dl>
   )
 }
 
