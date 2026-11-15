@@ -52,6 +52,14 @@ export type AuthOptions = {
   /** Parent domain the session cookie is set on (`example.com`), so every subdomain shares it; host-only when unset. */
   cookieDomain?: string
   /**
+   * The request headers that carry the client's IP, in order (`['x-real-ip']`), as Better Auth's
+   * `advanced.ipAddress.ipAddressHeaders`: the rate limit keys its buckets by that IP. Name only the header the
+   * trusted proxy in front of the api sets, and never set it when the api is reached directly, since a client could
+   * then forge it. Unset, Better Auth reads a single-valued `x-forwarded-for`; without an IP, every client shares one
+   * bucket per path in production (one script then locks everyone out of sign-up and password reset).
+   */
+  ipAddressHeaders?: string[]
+  /**
    * Sends the email verification link. With it, sign-up sends the link, an unverified email cannot sign in
    * (`requireEmailVerification`), and opening the link signs the user in. Without it, nobody can verify an email.
    */
@@ -107,6 +115,7 @@ export const createAuth = (db: PgDatabase<PgQueryResultHKT, any>, options: AuthO
     advanced: {
       database: { generateId: 'serial' },
       ...(options.cookieDomain && { crossSubDomainCookies: { enabled: true, domain: options.cookieDomain } }),
+      ...(options.ipAddressHeaders && { ipAddress: { ipAddressHeaders: options.ipAddressHeaders } }),
     },
     emailAndPassword: {
       enabled: true,

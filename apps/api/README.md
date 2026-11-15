@@ -9,8 +9,9 @@ src/
   index.ts                raiz de composição: lê o env, abre o banco com createDb, escolhe os senders de e-mail, cria o
                           auth com createAuth, injeta
   app.ts                  createApiApp({ db, auth }): erros, health, auth, módulos; export type App
-  env.ts                  DATABASE_URL, PORT, o authEnv do @tc96/auth-config (BETTER_AUTH_SECRET, BETTER_AUTH_URL, WEB_URL), ADMIN_URL, AUTH_COOKIE_DOMAIN, NODE_ENV e MAIL_OUTBOX_FILE, validados no boot
-  auth-options.ts         authOptionsFrom(env): as opções do createAuth (secret, baseURL, trustedOrigins, cookieDomain)
+  env.ts                  DATABASE_URL, PORT, o authEnv do @tc96/auth-config (BETTER_AUTH_SECRET, BETTER_AUTH_URL, WEB_URL), ADMIN_URL, AUTH_COOKIE_DOMAIN, AUTH_IP_ADDRESS_HEADERS, NODE_ENV e MAIL_OUTBOX_FILE, validados no boot
+  auth-options.ts         authOptionsFrom(env): as opções do createAuth (secret, baseURL, trustedOrigins, cookieDomain,
+                          ipAddressHeaders); composeAuth(db, env, log, mail?): o createAuth com os senders e os avisos de boot
   modules/
     me/
       index.ts            GET /me: o usuário da sessão, lido de users sem escopo de organização (getSessionUser)
@@ -25,6 +26,8 @@ test/
   users.test.ts           o app inteiro em processo, sobre o createTestDb do @tc96/database, chamado por Eden com sessão
   auth.test.ts            cadastro, login, /me e o 401
   route-inventory.test.ts toda rota fora da lista pública responde 401 sem cookie
+  compose-auth.test.ts    composeAuth: o log mailer fora de produção, nenhum sender em produção, o provedor que vence,
+                          os avisos de boot, o token do link de reset fora do log de requisição, AUTH_IP_ADDRESS_HEADERS
   mail.test.ts            o log mailer fora de produção (log e outbox); em produção nenhum sender, o aviso no boot e nenhum
                           link de reset em log
   no-verified-bypass.test.ts nenhum src/** do repositório marca emailVerified à mão, fora da allowlist (seeds)
@@ -68,6 +71,7 @@ O Better Auth vem da família de auth do repositório (`packages/auth/*`): o `in
 - O handler fica só em `/api/auth/*`, não em `.mount(auth.handler)`: sem caminho, o mount toma `/*`, e o 404 das rotas desconhecidas deixaria de ser Problem Details. Com caminho, o mount corta o prefixo e o Better Auth não acha o `basePath`.
 - `authOptionsFrom(env)` monta as opções do `createAuth`: `trustedOrigins` com `WEB_URL` (a web faz login direto no api) e `ADMIN_URL` quando definido (o proxy `/api/auth/*` do admin repassa o `Origin` do navegador, e o Better Auth recusa um `POST` com cookie de origem desconhecida, como o sign-out); e `cookieDomain` com `AUTH_COOKIE_DOMAIN`. Cada URL de `trustedOrigins` vira só a origem (`new URL(x).origin`): o Better Auth compara origens exatas, e `http://localhost:4000/` ou `https://example.com/admin` nunca casariam. `AUTH_COOKIE_DOMAIN` é validado como hostname puro (`example.com` ou `.example.com`, sem esquema, porta nem caminho), e `WEB_URL` e `ADMIN_URL` só aceitam `http` ou `https` (`foo:bar` daria a origem `"null"`): o `apiAuthEnv` de `src/auth-options.ts`, espalhado no env depois do `authEnv`.
 - O Better Auth pula a checagem de origem com `NODE_ENV=test`, então o `test/auth-options.test.ts` roda `test/origin-check-process.ts` num processo à parte, com `NODE_ENV=development` e PGlite: o sign-out com `Origin` do admin responde 200 com `ADMIN_URL` e 403 sem ele.
+- **`AUTH_IP_ADDRESS_HEADERS`** (separado por vírgula, opcional): o cabeçalho de onde o Better Auth lê o IP do cliente (`advanced.ipAddress.ipAddressHeaders`), que é a chave do rate limit. Sem um IP, em produção, todos os clientes caem num balde só por caminho: depois de 3 pedidos por minuto de qualquer um, `request-password-reset` e `send-verification-email` respondem 429 para todo mundo (3 a cada 10 s em `sign-in` e `sign-up`). Defina com o cabeçalho que **o proxy confiável na frente do api** escreve (`x-real-ip` no nginx, `cf-connecting-ip` na Cloudflare), e **nunca** com o api exposto direto à internet: aí o cliente escreve o cabeçalho e escolhe o próprio balde. Sem ela, o Better Auth lê um `x-forwarded-for` de um valor só, e o `composeAuth` avisa no boot em produção. Fora de produção o rate limit do Better Auth fica desligado.
 - `AUTH_COOKIE_DOMAIN` fica sem valor em desenvolvimento e no compose (tudo em `localhost`, cookie host-only). Em produção, com web, admin e api em subdomínios de um mesmo domínio, é o domínio pai (`example.com`), para o cookie de sessão chegar ao SSR do admin. Veja "Deploying on subdomains" no README do admin. A variável é do api, não do `authEnv` da família: é uma escolha de deploy, e a família já expõe a opção.
 - O `user` da macro é o do Better Auth, com id em string. Para devolver um usuário, leia `users` pelo `Number(user.id)`, como o `/me` faz, e o `userResponse` decide o que sai.
 - Toda rota de `/users` pede a permissão `user:<ação>` (`list`, `read`, `create`, `update`, `delete`), que `owner` e `admin` têm e `member` não, na organização ativa da sessão. O 401 e o 403 vêm antes da validação (mas depois do parse: um corpo que não é JSON ainda responde 400): quem não pode, não descobre o corpo que a rota aceitaria. O admin chama a api pelo servidor repassando o cookie do visitante. O `test/users.test.ts` fixa a regra: um `admin` passa, um `member` recebe 403, um usuário sem organização recebe 403 até criar uma (`POST /api/auth/organization/create`), da qual vira `owner`, e quem é de outra organização fica fora de alcance (404, fora da lista e do total).
@@ -78,10 +82,11 @@ O Better Auth vem da família de auth do repositório (`packages/auth/*`): o `in
 
 ## E-mail (AUTH-03)
 
-O `createAuth` recebe três senders injetados (`sendVerificationEmail`, `sendResetPassword`, `sendInvitationEmail`; o README do `@tc96/auth-config` diz o que cada um recebe e o que liga). A api os compõe no `src/index.ts`, e só lá:
+O `createAuth` recebe três senders injetados (`sendVerificationEmail`, `sendResetPassword`, `sendInvitationEmail`; o README do `@tc96/auth-config` diz o que cada um recebe e o que liga). A api os compõe pelo `composeAuth(db, env, log, mail?)` de `src/auth-options.ts`, chamado no `src/index.ts`, e o provedor entra só lá, como o quarto argumento:
 
 - **Fora de produção** (`NODE_ENV` `development` ou `test`), o `devMailer` injeta o log mailer: nenhum e-mail sai, e cada link (verificação, reset) e cada convite vão para o log em `info` (`mail (dev, not sent): verification for <email>`, com `to` e `url` no contexto). Abra o link do terminal. Com `MAIL_OUTBOX_FILE`, cada mensagem também vira uma linha JSON nesse arquivo: é por onde o `@tc96/e2e` lê os links.
-- **Em produção sem provedor** (`NODE_ENV=production`, o padrão quando a variável falta), nenhum sender e um aviso no boot: o e-mail não é verificado, o reset responde 400 e nenhum convite pode ser aceito. O log mailer lança se for criado com `NODE_ENV=production`, então um link de reset nunca chega ao log de produção (`test/mail.test.ts`). `MAIL_OUTBOX_FILE` é ignorado.
+- **Em produção sem provedor** (`NODE_ENV=production`, o padrão quando a variável falta), nenhum sender e um aviso no boot: o e-mail não é verificado, o reset responde 400 e nenhum convite pode ser aceito. O log mailer lança se for criado com `NODE_ENV=production`, então um link de reset nunca chega ao log de produção (`test/mail.test.ts`). `MAIL_OUTBOX_FILE` é ignorado, com um aviso no boot.
+- **Nenhum token em trace ou log de requisição.** O link de reset é `GET /api/auth/reset-password/<token>`, a única rota do Better Auth com segredo no caminho; o nome do span, o `url.path` e a `route` do log de requisição passam pelo `redactPath` do `@tc96/observability` e saem com `/api/auth/reset-password/[redacted]` (`test/compose-auth.test.ts`). O link de verificação leva o token na query, que nenhum span nem log lê.
 - Com o sender de verificação, o sign-up não abre sessão e o login responde 403 `EMAIL_NOT_VERIFIED` até o link ser aberto; o link verifica e já entra.
 
 Um provedor de verdade entra no `src/index.ts`, no lugar do `devMailer`, e em nenhum outro arquivo (a chave dele vai no `env.ts`, como as outras). Por exemplo, com o Resend:
@@ -89,7 +94,7 @@ Um provedor de verdade entra no `src/index.ts`, no lugar do `devMailer`, e em ne
 ```ts
 // apps/api/src/index.ts
 import { Resend } from 'resend'
-import { devMailer, type MailSenders } from './utils/mail/log-mailer'
+import type { MailSenders } from './utils/mail/log-mailer'
 
 const resendSenders = (resend: Resend): MailSenders => {
   const send = async (to: string, subject: string, text: string) => {
@@ -103,8 +108,9 @@ const resendSenders = (resend: Resend): MailSenders => {
   }
 }
 
-const mail = env.RESEND_API_KEY ? resendSenders(new Resend(env.RESEND_API_KEY)) : devMailer(env, logEvent)
-const auth = createAuth(db, { schema, ...authOptionsFrom(env), ...mail })
+// Without a key, composeAuth falls back to the log mailer outside production, and to no sender (and a warning) in it.
+const mail = env.RESEND_API_KEY ? resendSenders(new Resend(env.RESEND_API_KEY)) : undefined
+const auth = composeAuth(db, env, logEvent, mail)
 ```
 
 Os tipos dos senders vêm do `@tc96/auth-config` (`VerificationEmailSender`, `ResetPasswordEmailSender`, `InvitationEmailSender`). A página de aceite do convite no admin ainda não existe (follow-up da #71).

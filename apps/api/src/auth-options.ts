@@ -1,5 +1,9 @@
-import type { AuthOptions } from '@tc96/auth-config'
+import { type AuthOptions, createAuth } from '@tc96/auth-config'
+import type { Database } from '@tc96/database'
+import * as schema from '@tc96/database/schemas'
+import type { LogEvent } from '@tc96/observability'
 import { z } from 'zod'
+import { type DevMailerEnv, devMailer, type MailSenders } from './utils/mail/log-mailer'
 
 /** One DNS label: letters, digits and inner hyphens, 1 to 63 characters. */
 const LABEL = '[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?'
@@ -13,6 +17,20 @@ export const cookieDomainSchema = z
   .string()
   .regex(new RegExp(`^\\.?${LABEL}(?:\\.${LABEL})*$`, 'i'), 'a bare hostname, such as example.com')
 
+/**
+ * `AUTH_IP_ADDRESS_HEADERS`: the request headers that carry the client's IP, comma-separated (`x-real-ip`), read by
+ * Better Auth's rate limit. Lowercase header names only; an empty list is refused.
+ */
+export const ipAddressHeadersSchema = z
+  .string()
+  .transform((value) =>
+    value
+      .split(',')
+      .map((name) => name.trim().toLowerCase())
+      .filter((name) => name !== ''),
+  )
+  .pipe(z.array(z.string().regex(/^[a-z0-9-]+$/, 'a header name, such as x-real-ip')).min(1))
+
 /** An http(s) URL: `z.url()` alone takes `foo:bar`, whose origin is the string "null". */
 export const httpUrlSchema = z.url({ protocol: /^https?$/ })
 
@@ -21,11 +39,14 @@ export const httpUrlSchema = z.url({ protocol: /^https?$/ })
  * deployment choices of this api (not of the auth family), which `authOptionsFrom` reads:
  * - `ADMIN_URL`: the admin's origin, trusted by Better Auth because the admin proxies `/api/auth/*` (sign-out);
  * - `AUTH_COOKIE_DOMAIN`: the parent domain of web, admin and api in production; unset, the cookie is host-only.
+ * - `AUTH_IP_ADDRESS_HEADERS`: the header the trusted proxy in front of the api sets with the client's IP, so the
+ *   rate limit keeps one bucket per client; never set when the api is reached directly (a client could forge it).
  */
 export const apiAuthEnv = {
   WEB_URL: httpUrlSchema,
   ADMIN_URL: httpUrlSchema.optional(),
   AUTH_COOKIE_DOMAIN: cookieDomainSchema.optional(),
+  AUTH_IP_ADDRESS_HEADERS: ipAddressHeadersSchema.optional(),
 }
 
 /** The keys of the api's env that configure Better Auth. */
@@ -35,6 +56,7 @@ export type AuthEnv = {
   WEB_URL: string
   ADMIN_URL?: string
   AUTH_COOKIE_DOMAIN?: string
+  AUTH_IP_ADDRESS_HEADERS?: string[]
 }
 
 /**
@@ -52,4 +74,36 @@ export const authOptionsFrom = (env: AuthEnv): Omit<AuthOptions, 'schema'> => ({
   baseURL: env.BETTER_AUTH_URL,
   trustedOrigins: [env.WEB_URL, env.ADMIN_URL].flatMap((url) => (url ? [new URL(url).origin] : [])),
   ...(env.AUTH_COOKIE_DOMAIN && { cookieDomain: env.AUTH_COOKIE_DOMAIN }),
+  ...(env.AUTH_IP_ADDRESS_HEADERS && { ipAddressHeaders: env.AUTH_IP_ADDRESS_HEADERS }),
 })
+
+/** What `composeAuth` reads: the auth keys, `NODE_ENV` and the log mailer's outbox. */
+export type ComposeAuthEnv = AuthEnv & DevMailerEnv
+
+/**
+ * Better Auth as `src/index.ts` composes it: the options of `authOptionsFrom(env)`, plus the email senders. `mail`
+ * is where a real provider comes in (`src/index.ts` passes it, see the README); without it, the log mailer outside
+ * production and no sender in production (`devMailer`). In production it also warns at boot about what the env
+ * leaves unsafe or ignored: no `AUTH_IP_ADDRESS_HEADERS` (one rate-limit bucket for every client) and a
+ * `MAIL_OUTBOX_FILE` (never written there).
+ */
+export const composeAuth = (
+  db: Database,
+  env: ComposeAuthEnv,
+  log: (event: LogEvent) => void,
+  mail: MailSenders | undefined = devMailer(env, log),
+) => {
+  if (env.NODE_ENV === 'production') {
+    if (!env.AUTH_IP_ADDRESS_HEADERS) {
+      log({
+        level: 'warn',
+        message:
+          'AUTH_IP_ADDRESS_HEADERS is unset: unless the api sees a single-valued x-forwarded-for, Better Auth cannot tell clients apart, and every client shares one rate-limit bucket per path (one script can lock everyone out of sign-up and password reset). Set it to the header your trusted proxy sets, never when the api is reached directly.',
+      })
+    }
+    if (env.MAIL_OUTBOX_FILE) {
+      log({ level: 'warn', message: 'MAIL_OUTBOX_FILE is ignored in production: the log mailer never runs there.' })
+    }
+  }
+  return createAuth(db, { schema, ...authOptionsFrom(env), ...mail })
+}

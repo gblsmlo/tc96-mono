@@ -71,6 +71,7 @@ Em produção, web, admin e api ficam em subdomínios de um mesmo domínio pai, 
 | api | `WEB_URL` | `https://web.example.com`: CORS e `trustedOrigins` do Better Auth, para o login da web |
 | api | `ADMIN_URL` | `https://admin.example.com`: também em `trustedOrigins`, para o sign-out pelo proxy do admin |
 | api | `BETTER_AUTH_URL` | `https://api.example.com` (com `https`, o cookie vira `__Secure-better-auth.session_token`, com `Secure`) |
+| api | `AUTH_IP_ADDRESS_HEADERS` | o cabeçalho com o IP do cliente que o proxy confiável na frente do api define (`x-real-ip`, `cf-connecting-ip`): o rate limit do Better Auth separa um balde por cliente. Nunca com o api exposto direto, que deixaria o cliente forjá-lo (veja o README do api) |
 | admin | `API_URL` | o endereço do api visto pelo servidor do admin (pode ser interno, como `http://api:3001`) |
 | admin | `WEB_URL` | `https://web.example.com`: para onde a guarda manda quem não tem sessão |
 | admin | `ADMIN_URL` | `https://admin.example.com`: a origem pública do admin, para onde o login volta (nunca o `Host` do pedido) |
