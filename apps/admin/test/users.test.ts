@@ -1,47 +1,52 @@
-import { describe, expect, mock, test } from 'bun:test'
+import { afterEach, describe, expect, spyOn, test } from 'bun:test'
+import { isEmailAvailable } from '../src/features/users/api/check-email-available'
+import { updateUser } from '../src/features/users/api/update-user'
+import { inRequest, visitorRequest } from './start-request'
 
-// The two server functions under test call the same `api-client`, with different shapes of the
-// Eden treaty client (`.users.get(...)` and `.users({ id }).patch(...)`), so one mock covers both.
-let page: { items: Array<{ id: number; email: string }>; total: number; hasMore: boolean }
-let patchResult: { data: { id: number; name: string; email: string } | null; error: { status: number } | null }
+// The two server functions under test, run as the server runs them: inside a request of a signed-in visitor, with
+// the real api client and the api answered by a spy on fetch. API_URL comes from .env.test.
 
-await mock.module('../src/features/users/api/api-client', () => ({
-  createApiClient: () => ({
-    users: Object.assign((_params: { id: number }) => ({ patch: async () => patchResult }), {
-      get: async () => ({ data: page, error: null }),
-    }),
-  }),
-}))
+const cookie = 'better-auth.session_token=abc'
+// Bun's `typeof fetch` also carries `preconnect`, which a test double does not need.
+const answering = (response: () => Response) =>
+  spyOn(globalThis, 'fetch').mockImplementation((async () => response()) as unknown as typeof fetch)
+const asVisitor = <T>(run: () => Promise<T>) => inRequest(visitorRequest(cookie), run)
 
-const { isEmailAvailable } = await import('../src/features/users/api/check-email-available')
-const { updateUser } = await import('../src/features/users/api/update-user')
+afterEach(() => {
+  ;(globalThis.fetch as unknown as { mockRestore?: () => void }).mockRestore?.()
+})
+
+const page = (items: Array<{ id: number; email: string }>) => () =>
+  Response.json({ items, total: items.length, hasMore: false })
 
 describe('isEmailAvailable', () => {
-  test('is false when another user already has the email', async () => {
-    page = { items: [{ id: 2, email: 'grace@example.com' }], total: 1, hasMore: false }
-    expect(await isEmailAvailable({ email: 'grace@example.com', excludeId: 1 })).toBe(false)
+  test("is false when another user already has the email, read with the visitor's cookie", async () => {
+    const fetch = answering(page([{ id: 2, email: 'grace@example.com' }]))
+    expect(await asVisitor(() => isEmailAvailable({ email: 'grace@example.com', excludeId: 1 }))).toBe(false)
+    const [, init] = fetch.mock.calls[0] ?? []
+    expect(new Headers(init?.headers).get('cookie')).toBe(cookie)
   })
 
   test("is true for the user's own current email", async () => {
-    page = { items: [{ id: 1, email: 'ada@example.com' }], total: 1, hasMore: false }
-    expect(await isEmailAvailable({ email: 'ada@example.com', excludeId: 1 })).toBe(true)
+    answering(page([{ id: 1, email: 'ada@example.com' }]))
+    expect(await asVisitor(() => isEmailAvailable({ email: 'ada@example.com', excludeId: 1 }))).toBe(true)
   })
 
   test('is true when nobody has the email', async () => {
-    page = { items: [], total: 0, hasMore: false }
-    expect(await isEmailAvailable({ email: 'new@example.com', excludeId: 1 })).toBe(true)
+    answering(page([]))
+    expect(await asVisitor(() => isEmailAvailable({ email: 'new@example.com', excludeId: 1 }))).toBe(true)
   })
 
   test('compares case-insensitively', async () => {
-    page = { items: [{ id: 2, email: 'ADA@EXAMPLE.COM' }], total: 1, hasMore: false }
-    expect(await isEmailAvailable({ email: 'ada@example.com', excludeId: 1 })).toBe(false)
+    answering(page([{ id: 2, email: 'ADA@EXAMPLE.COM' }]))
+    expect(await asVisitor(() => isEmailAvailable({ email: 'ada@example.com', excludeId: 1 }))).toBe(false)
   })
 })
 
 describe('updateUser', () => {
   test('returns the updated user on success', async () => {
-    patchResult = { data: { id: 1, name: 'Ada King', email: 'ada@example.com' }, error: null }
-    expect(await updateUser({ id: 1, name: 'Ada King', email: 'ada@example.com' })).toMatchObject({
+    answering(() => Response.json({ id: 1, name: 'Ada King', email: 'ada@example.com' }))
+    expect(await asVisitor(() => updateUser({ id: 1, name: 'Ada King', email: 'ada@example.com' }))).toMatchObject({
       id: 1,
       name: 'Ada King',
       email: 'ada@example.com',
@@ -49,15 +54,17 @@ describe('updateUser', () => {
   })
 
   test("returns 'email-taken' on a 409, without throwing", async () => {
-    patchResult = { data: null, error: { status: 409 } }
-    expect(await updateUser({ id: 1, name: 'Ada', email: 'taken@example.com' })).toBe('email-taken')
+    answering(() => Response.json({ type: 'about:blank', title: 'Email already in use', status: 409 }, { status: 409 }))
+    expect(await asVisitor(() => updateUser({ id: 1, name: 'Ada', email: 'taken@example.com' }))).toBe('email-taken')
   })
 
   test('throws any other error', async () => {
-    patchResult = { data: null, error: { status: 500 } }
-    const failure = await updateUser({ id: 1, name: 'Ada', email: 'x@example.com' }).catch(
+    answering(() =>
+      Response.json({ type: 'about:blank', title: 'Internal server error', status: 500 }, { status: 500 }),
+    )
+    const failure = await asVisitor(() => updateUser({ id: 1, name: 'Ada', email: 'x@example.com' })).catch(
       (error: { status: number }) => error,
     )
-    expect(failure).toEqual({ status: 500 })
+    expect(failure).toMatchObject({ status: 500 })
   })
 })

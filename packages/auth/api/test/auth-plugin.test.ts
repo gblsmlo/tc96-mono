@@ -185,6 +185,105 @@ describe('authPlugin: the auth macro', () => {
     expect(calls.private).toBe(0)
   })
 
+  test('answers 401 before validating, so a caller without a session never sees a 422', async () => {
+    let calls = 0
+    const app = new Elysia().use(authPlugin(auth)).post(
+      '/private',
+      ({ body }) => {
+        calls += 1
+        return body
+      },
+      { auth: true, body: z.object({ name: z.string() }) },
+    )
+
+    for (const body of [undefined, '{}']) {
+      const res = await app.handle(
+        new Request('http://localhost/private', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body,
+        }),
+      )
+      expect(res.status).toBe(401)
+      expect(res.headers.get('content-type')).toStartWith(PROBLEM_CONTENT_TYPE)
+      expect(await res.json()).toEqual(unauthorizedProblem())
+    }
+
+    // Parsing comes before the macro: a body that is not JSON answers 400 even without a session.
+    const malformed = await app.handle(
+      new Request('http://localhost/private', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: '{not json',
+      }),
+    )
+    expect(malformed.status).toBe(400)
+
+    // With a session, validation runs as before: the same body answers 422.
+    const cookie = sessionCookieOf(await post(app, '/api/auth/sign-in/email', credentials)).split(';')[0] ?? ''
+    const invalid = await app.handle(
+      new Request('http://localhost/private', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', cookie },
+        body: '{}',
+      }),
+    )
+    expect(invalid.status).toBe(422)
+    expect(calls).toBe(0)
+  })
+
+  test('reads the session once on a route with { auth: true }, and never on a public route', async () => {
+    const real = await auth.api.getSession({
+      headers: new Headers({
+        cookie:
+          sessionCookieOf(await post(createApp(auth).app, '/api/auth/sign-in/email', credentials)).split(';')[0] ?? '',
+      }),
+    })
+    let calls = 0
+    const counting = {
+      handler: auth.handler,
+      api: {
+        getSession: async () => {
+          calls += 1
+          return real
+        },
+      },
+    } as unknown as Auth
+    const app = new Elysia()
+      .use(authPlugin(counting))
+      .get('/private', ({ user }) => user.id, { auth: true })
+      .get('/public', () => 'ok')
+
+    expect(await (await app.handle(new Request('http://localhost/private'))).text()).toBe('1')
+    expect(calls).toBe(1)
+    expect(await (await app.handle(new Request('http://localhost/public'))).text()).toBe('ok')
+    expect(calls).toBe(1)
+  })
+
+  test('a session store that fails answers 500, never the handler and never a 401', async () => {
+    let handled = 0
+    const failing = {
+      handler: auth.handler,
+      api: {
+        getSession: async () => {
+          throw new Error('session store down')
+        },
+      },
+    } as unknown as Auth
+    const app = new Elysia().use(authPlugin(failing)).get(
+      '/private',
+      () => {
+        handled += 1
+        return 'ok'
+      },
+      { auth: true },
+    )
+
+    const res = await app.handle(new Request('http://localhost/private'))
+    expect(res.status).toBe(500)
+    expect(handled).toBe(0)
+  })
+
   test('declares the 401 so Eden reads it typed', async () => {
     const { app } = createApp(auth)
     const { data, error, status } = await treaty(app).private.get()
