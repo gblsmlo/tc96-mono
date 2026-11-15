@@ -10,9 +10,9 @@ Uma fase só, fechada com `bun run check` verde e um PR (issue #71, parte B).
 
 ### Fase 1 · Contrato, ações, hooks e formulários
 
-- [x] T1 [AC-2] Adicionar `requestPasswordResetInput`, `resetPasswordInput` e `resetTokenSchema` num arquivo de domínio e fixá-los no `entries.test.ts` — `packages/auth/schemas/src/validators/password-reset.ts`, `packages/auth/schemas/test/password-reset.test.ts`
+- [x] T1 [AC-2] Adicionar `resetTokenSchema` e `validateResetToken` num arquivo de domínio, com os tipos `RequestPasswordResetInput` e `ResetPasswordInput`, e fixá-los no `entries.test.ts` — `packages/auth/schemas/src/validators/password-reset.ts`, `packages/auth/schemas/test/password-reset.test.ts`
   - Depends on: none
-  - Done when: os dois corpos parseiam e recusam com mensagens pt-BR.
+  - Done when: um token vazio é recusado com a mensagem pt-BR, e o `ResetPasswordForm` usa o validador.
 
 - [x] T2 [AC-1, AC-2] Ampliar `AuthClient` (`requestPasswordReset`, `resetPassword`, `signUp.email` com `callbackURL` e `data.token`), `AuthErrorLike.status`, `SignUpResult`, as mensagens e o `authFeedback` — `packages/auth/actions/src/auth-client.ts`, `auth-messages.ts`, `auth-feedback.ts`
   - Depends on: T1
