@@ -216,7 +216,7 @@ O tc96-mono deixa de consumir a família de auth do tc96-core como tarballs vend
     | B7 | Kit e runner | um kit em `dependencies` ou `peerDependencies` de um workspace que não é tooling; um runner em qualquer campo de dependência de qualquer workspace; um kit em `src/**` de quem não é tooling (em `test/**`, em `devDependencies`, vale) |
     | B8 | Runner | qualquer import de um runner, em `src/**` ou `test/**` |
     | B9 | Plataforma por entrada | tabela abaixo |
-    | B11 | `forbidden` | um import de `tc96.forbidden`, subcaminho incluso, só em `src/**` |
+    | B11 | `forbidden` | um import de `tc96.forbidden`, subcaminho incluso, só em `src/**`; e o nome de `tc96.forbidden` em qualquer campo de dependência do `package.json` (issue #77) |
     | B12 | Raiz sem Vite+ | `vite-plus` ou qualquer pacote `@voidzero-dev/*` em qualquer campo de dependência, `overrides`, `resolutions`, `catalog` e `catalogs` do `package.json` da raiz, ou um `vite.config.{ts,mts,js,mjs}` na raiz (proposed: o `vite` original em `catalog` e `overrides` é permitido, porque admin e web o usam; a origem recusava `vite` também, e a ADR-0008 deve confirmar a mudança) |
     | B13 | `[lint]` gerado | `bunfig.toml [lint]` diferente do que `--write-lint` escreve |
     | B14 | Dependência sem uso | uma dependência em `dependencies` de `packages/auth/*` que nenhum `src/**` do workspace importa (T48; proposed: só `dependencies`, só a família de auth, porque os apps declaram pacotes que só o arquivo de configuração usa, como `nitro` e `@astrojs/react`) |

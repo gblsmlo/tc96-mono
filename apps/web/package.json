@@ -5,7 +5,13 @@
   "type": "module",
   "tc96": {
     "family": null,
-    "kind": "app"
+    "kind": "app",
+    "forbidden": [
+      "@tc96/auth-api",
+      "@tc96/auth-config",
+      "@tc96/database",
+      "@tc96/observability"
+    ]
   },
   "scripts": {
     "dev": "bun --bun astro dev --port 3000",
