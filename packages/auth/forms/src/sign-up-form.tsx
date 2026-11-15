@@ -16,15 +16,20 @@ export type SignUpFormProps = {
   onError?: (result: AuthFailure) => void
   /** Texts over the pt-BR defaults (`defaultAuthFormLabels`). */
   labels?: Partial<AuthFormLabels>
+  /**
+   * Whether success notifies `authFeedback.signUp.success` (default `true`). Pass `false` when `onSuccess` navigates
+   * away (`redirectTo`): the page unloads in the same tick and nobody sees the toast. The failure toast stays.
+   */
+  notifySuccess?: boolean
 }
 
 /**
  * The sign-up form: name, email and password, with the consumer's UI from `AuthFormsProvider` (it throws outside
- * one). On success it notifies `authFeedback.signUp.success` and calls `onSuccess`; on failure it notifies
- * `authFeedback.signUp.failure(message)` and calls `onError`, and an email already registered also shows on the
- * `email` field. Without `ui.notify`, no toast.
+ * one). On success it notifies `authFeedback.signUp.success` (unless `notifySuccess` is `false`) and calls
+ * `onSuccess`; on failure it notifies `authFeedback.signUp.failure(message)` and calls `onError`, and an email already
+ * registered also shows on the `email` field. Without `ui.notify`, no toast.
  */
-export function SignUpForm({ client, onSuccess, onError, labels }: SignUpFormProps) {
+export function SignUpForm({ client, onSuccess, onError, labels, notifySuccess = true }: SignUpFormProps) {
   const ui = useAuthFormsUi()
   const { Form, Field, FieldLabel, FieldError, Input } = ui
   const PasswordInput = ui.PasswordInput
@@ -32,7 +37,7 @@ export function SignUpForm({ client, onSuccess, onError, labels }: SignUpFormPro
   const form = useSignUpForm({
     client,
     onSuccess: () => {
-      ui.notify?.(authFeedback.signUp.success)
+      if (notifySuccess) ui.notify?.(authFeedback.signUp.success)
       onSuccess()
     },
     onError: (result) => {

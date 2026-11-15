@@ -13,7 +13,11 @@ export function SignInPage() {
         <Page.Header description="Insira suas credenciais para acessar sua conta." title="Entrar" />
         <Page.Body>
           <AuthFormsProvider ui={authFormsUi}>
-            <SignInForm client={authClient} onSuccess={() => redirectTo(import.meta.env.PUBLIC_ADMIN_URL)} />
+            <SignInForm
+              client={authClient}
+              notifySuccess={false}
+              onSuccess={() => redirectTo(import.meta.env.PUBLIC_ADMIN_URL)}
+            />
           </AuthFormsProvider>
         </Page.Body>
         <Page.Footer>
