@@ -89,9 +89,9 @@ packages/
                           ▼ HTTP
               apps/api  modules/users                     permission: user:list     ✗ 401 · ✗ 403
                           │                               valida (listUsersQuery)   ✗ 422
-                          │ listUsers(db, query)
+                          │ listUsers(db, { organizationId, ...query })   organizationId: a organização ativa, do macro
                           ▼
-              packages/core/users  repository             select só das colunas de userResponse
+              packages/core/users  repository             select só das colunas de userResponse, só dos membros da organização
                           ▼
               Postgres  users  (tabela de @tc96/database)
 ```

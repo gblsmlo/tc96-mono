@@ -32,13 +32,14 @@ signUpInput.parse({ name: ' Ana ', email: 'ana@example.com', password: 'correct 
 
 ## `./access`
 
-The one source of the role vocabulary (AUTHZ-01). `test/access-single-source.test.ts` scans `apps/*/src/**` and `packages/**/src/**` and fails on a quoted `'owner'`, `'admin'` or `'member'` outside `src/access/`: import the words from here. Its allowlist names each exception and why (the default of `members.role` in `@tc96/database`, an infra package that may not import a contract; the database seeds; the e2e server named `admin`); the migrations sit outside `src/`.
+The one source of the role vocabulary (AUTHZ-01). `test/access-single-source.test.ts` scans `apps/*/src/**` and `packages/**/src/**`, strips the comments (prose and Markdown code spans name the roles), and fails on `owner`, `admin` or `member` written in code outside `src/access/`: a string in single quotes, double quotes or backticks, or an unquoted object key (`{ owner: … }`). Import the words from here. The test pins the lines it catches and the ones it ignores (`'administrator'`, `ROLE_GRANTS.owner`, a parameter `(member: Member)`). Its allowlist names each exception and why (the default of `members.role` in `@tc96/database`, an infra package that may not import a contract; the e2e server named `admin`; a `member` key meaning a workspace in `@tc96/boundaries`), and fails on an entry that no longer exists; the migrations sit outside `src/`.
 
 | Export | |
 | --- | --- |
 | `ROLES` | `['owner', 'admin', 'member']`, Better Auth's roles. `Role` is its type. |
 | `roleSchema` | `z.enum(ROLES)`. |
-| `CREATOR_ROLE` | `'owner'`: whoever creates an organization (`creatorRole` of `createAuth`). |
+| `CREATOR_ROLE` | `'owner'`: whoever creates an organization (`creatorRole` of `createAuth`), and the role the api keeps at least one of in every organization. |
+| `DEFAULT_ROLE` | `'member'`: the role of a user the api adds to an organization (`POST /users`), Better Auth's own default for a new member. Raising it is someone else's explicit act. |
 | `STATEMENTS` | Every resource and its actions: Better Auth's default statements (`organization`, `member`, `invitation`, `team`, `ac`), copied as data, plus `user: ['list', 'read', 'create', 'update', 'delete']`. `Resource`, `Action<R>` and `Permission` (`{ resource, action }`, what a route asks for) are its types. |
 | `ROLE_GRANTS` | What each role may do: Better Auth's default `owner`, `admin` and `member`, plus every `user` action for `owner` and `admin`. |
 | `roleCan(role, resource, action)` | Whether `ROLE_GRANTS` grants it, for a client that hides what the role may not do. The api decides on its own, through Better Auth. |
@@ -52,7 +53,7 @@ The one source of the role vocabulary (AUTHZ-01). `test/access-single-source.tes
 | `team` | `create`, `update`, `delete` | `create`, `update`, `delete` | none |
 | `ac` | `create`, `read`, `update`, `delete` | `create`, `read`, `update`, `delete` | `read` |
 
-`users` is identity across tenants: the `user` grant is checked against the role in the session's active organization, yet acts on every user, not only the members of that organization.
+`users` is identity across tenants, so the `user` actions act on the members of the session's active organization only: `list` and `read` see its members, `create` makes a user and adds it as a member (`DEFAULT_ROLE`), `update` changes a member's identity (shared by every organization of that user, AUTHZ-01 gap L3b), and `delete` removes the member from the organization (its `members` row), never the user. The `STATEMENTS` copy of Better Auth's defaults follows each Better Auth upgrade by hand; `@tc96/auth-config`'s tests fail when they drift.
 
 ## Development
 
@@ -64,6 +65,6 @@ bun run typecheck
 - `test/validators.test.ts`: each validator's messages and limits, and the parsed (trimmed) values.
 - `test/env.test.ts`: `authClientEnv` accepts the two http(s) URLs and refuses anything else (another scheme included, such as `foo:bar`, whose origin is `"null"`), naming the key.
 - `test/access.test.ts`: the roles and `roleSchema`, `CREATOR_ROLE`, every grant inside `STATEMENTS`, and `roleCan` on the matrix.
-- `test/access-single-source.test.ts`: no quoted role in `src/**` outside `src/access/`, but the allowlist, each entry with its reason and still present.
+- `test/access-single-source.test.ts`: no role in code (a literal in any quote, or a key) in `src/**` outside `src/access/`, comments stripped, but the allowlist, each entry with its reason and still present; the patterns and the comment stripping pin their own examples.
 - `test/entries.test.ts` pins the imports of each entry (`zod` only), in the source and in the bundle, and the public export lists.
 - `test/no-dom.test.ts` proves the tests run without a DOM.
