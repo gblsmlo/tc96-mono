@@ -44,7 +44,7 @@ Três fases, cada uma fechada com `bun run check` verde: a spec (PR 1), e o cód
   - Depends on: T7
   - Done when: um usuário de outra organização responde 404 em ler, alterar e remover e fica fora da lista e do total; o último dono responde 409; a sonda da revisão é um teste de regressão.
 
-- [ ] T7c [AC-6] Fechar os achados da re-revisão: a checagem da permissão nomeia a organização da sessão da macro (F1); só um dono tira ou altera um dono (F2); a trava de `removeMember` em ordem de `id` (F7); o teste do membro removido com o cookie antigo (F6); o scanner de comentários que respeita strings (F5) — `packages/auth/api/src/auth-plugin.ts`, `packages/core/users/src/repository.ts`, `apps/api/src/modules/users/index.ts`, `packages/auth/schemas/test/access-single-source.test.ts`, os testes
+- [x] T7c [AC-6] Fechar os achados da re-revisão: a checagem da permissão nomeia a organização da sessão da macro (F1); só um dono tira ou altera um dono (F2); a trava de `removeMember` em ordem de `id` (F7); o teste do membro removido com o cookie antigo (F6); o scanner de comentários que respeita strings (F5) — `packages/auth/api/src/auth-plugin.ts`, `packages/core/users/src/repository.ts`, `apps/api/src/modules/users/index.ts`, `packages/auth/schemas/test/access-single-source.test.ts`, os testes
   - Depends on: T7b
   - Done when: o teste que troca a organização ativa no meio do pedido falha antes da correção e passa depois; um `admin` recebe 403 ao tirar ou alterar um `owner`.
 
@@ -54,10 +54,10 @@ Três fases, cada uma fechada com `bun run check` verde: a spec (PR 1), e o cód
   - Depends on: T7b
   - Done when: um 403 da api vira o estado "sem permissão", sem lançar, com um corpo inesperado ou `null` como `unknown`; qualquer outro erro ainda lança; `NoPermission` renderiza os dois motivos.
 
-- [ ] T9 [P] Ajustar o setup e2e e as jornadas da #80 que veem a lista de usuários: o usuário do teste cria uma organização pela api e vira `owner` — `packages/tooling/e2e/src/**`
+- [x] T9 [P] Ajustar o setup e2e e as jornadas da #80 que veem a lista de usuários: o usuário do teste cria uma organização pela api e vira `owner` — `packages/tooling/e2e/src/**`
   - Depends on: T7 e o merge da #80
   - Done when: `bun run test:e2e -- --grep @auth` passa; `cleanupUser` também apaga as organizações `e2e-*` sem membro.
-  - Feito: a fixture `createOrganization`, o `cleanupUser` e o setup (o usuário da sessão é dono de uma organização, e o setup confere a lista no admin); `bun run test:e2e` passa. Falta: as jornadas da #80, quando ela for mergeada.
+  - Feito: a fixture `createOrganization`, o `cleanupUser` e o setup (o usuário da sessão é dono de uma organização, e o setup confere a lista no admin); `bun run test:e2e` passa. Depois do merge da #92 (as jornadas da #80): as jornadas 2 e 4 criam a organização pela api, a 1 vê "Sem permissão" antes e a lista depois de "Verificar de novo", a 6 ganha o caso 403 `no-organization` e a 7 lê o papel do contrato; `bun run test:e2e -- --grep @auth --repeat-each=3` passa, só com os `fixme` da #71 e da #93.
 
 - [x] T10 [AC-8] Rodar `bun fmt` e `bun run check` — raiz
   - Depends on: T2–T9, T7b
