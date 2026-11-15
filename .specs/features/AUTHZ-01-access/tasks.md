@@ -6,7 +6,7 @@ status: Draft
 
 # AUTHZ-01 · Tarefas: papéis e permissões na família auth
 
-Três fases, fechadas cada uma com `bun run check` verde: a spec (PR 1) e o código (PR 2, empilhado sobre o PR 1, com `Closes #70`).
+Três fases, cada uma fechada com `bun run check` verde: a spec (PR 1), e o código e as consequências (PR 2, empilhado sobre o PR 1, com `Closes #70`).
 
 ### Fase 1 · A spec
 
