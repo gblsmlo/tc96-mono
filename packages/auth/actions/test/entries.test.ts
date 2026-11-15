@@ -16,7 +16,7 @@ checkEntries({
     '.': {
       types,
       // The public API of the browser entry, as the README documents it (runtime values only): a new export lands
-      // here on purpose. The proxy and the session read moved to `./server`; `loginUrl` is in both.
+      // here on purpose. The proxy and the session read moved to `./server`; `loginUrl` and `safeRedirect` are in both.
       publicApi: [
         'AUTH_ERROR_MESSAGES',
         'EMAIL_TAKEN_CODE',
@@ -24,6 +24,7 @@ checkEntries({
         'authFeedback',
         'loginUrl',
         'redirectTo',
+        'safeRedirect',
         'signInWithEmail',
         'signOut',
         'signOutThroughProxy',
@@ -62,9 +63,9 @@ checkEntries({
     },
     './server': {
       types,
-      // The server handlers, as the README documents them: the proxy of `/api/auth/*`, the session read, and the
-      // login URL a server redirects to.
-      publicApi: ['fetchSessionUser', 'loginUrl', 'proxyAuthRequest'],
+      // The server handlers, as the README documents them: the proxy of `/api/auth/*`, the session read, the login
+      // URL a server redirects to, and the rule of the `returnTo` it carries.
+      publicApi: ['fetchSessionUser', 'loginUrl', 'proxyAuthRequest', 'safeRedirect'],
       bundled: [],
       refuses: {
         code: [

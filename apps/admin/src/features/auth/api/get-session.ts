@@ -1,7 +1,7 @@
 import { createServerFn } from '@tanstack/react-start'
 import { getRequest, setResponseHeader } from '@tanstack/react-start/server'
 import type { AuthFetch } from '@tc96/auth-actions'
-import { fetchSessionUser, loginUrl } from '@tc96/auth-actions/server'
+import { fetchSessionUser, loginUrl, safeRedirect } from '@tc96/auth-actions/server'
 import type { User } from '@tc96/users/contract'
 import { z } from 'zod'
 import { serverEnv } from '../../../server/env'
@@ -13,46 +13,23 @@ export type SessionState = { user: User | null; signInUrl: string }
 /** The input of `getSessionFn`: `returnTo`, the path (with its query) of the page asked for. */
 export const sessionInput = z.object({ returnTo: z.string().startsWith('/') })
 
-// Characters the URL parser rewrites (a tab or newline is dropped, `\` becomes `/`), so `/\evil` or `/<tab>/evil`
-// would become `//evil`: a raw path holding one is refused, not repaired.
-const REWRITTEN_BY_THE_PARSER = /[\u0000-\u001f\u007f\\]/
 /** Longer than any page of the admin needs; a longer `returnTo` falls back to the home. */
 const MAX_RETURN_TO_LENGTH = 2048
-/** Percent-decodings tried before giving up: a path still changing after these is refused. */
-const MAX_DECODINGS = 4
 
 /**
  * `returnTo` made absolute on the admin's configured origin (`ADMIN_URL`), never on the request's `Host` or
  * `X-Forwarded-*`, which the client controls. Only the path is kept, as it was asked (still encoded).
  *
- * Falls back to the admin's home (`ADMIN_URL/`) when the path is longer than 2048 characters, does not start with
- * `/`, or holds a control character or `\`; or when the path or any of its percent-decoded forms (decoded until it
- * stops changing, at most 4 times) resolves to another origin, or to a pathname that starts with `//` or holds `\`.
- * So `//evil`, `/\evil`, `/<tab>/evil`, `/..//evil` (its pathname normalises to `//evil`), `/%2e%2e%2f%2fevil` and
- * the double-encoded `/%252F%252Fevil` all come back home: no reader that decodes the URL again can find another host.
+ * Falls back to the admin's home (`ADMIN_URL/`) when the path is longer than 2048 characters or does not start with
+ * `/`. The rest is `safeRedirect` of `@tc96/auth-actions`, the same rule the web applies to the `?redirect=` it gets
+ * back: a control character or `\`, or a path any of whose percent-decoded forms (decoded until it stops changing, at
+ * most 4 times) resolves to another origin or to a pathname that starts with `//` or holds `\`, comes back home. So
+ * `//evil`, `/\evil`, `/<tab>/evil`, `/..//evil` (its pathname normalises to `//evil`), `/%2e%2e%2f%2fevil` and the
+ * double-encoded `/%252F%252Fevil` all come back home: no reader that decodes the URL again can find another host.
  */
 export function absoluteReturnTo(returnTo: string, adminUrl: string): string {
-  const { origin } = new URL(adminUrl)
-  const home = `${origin}/`
-  if (returnTo.length > MAX_RETURN_TO_LENGTH || !returnTo.startsWith('/') || REWRITTEN_BY_THE_PARSER.test(returnTo))
-    return home
-  const asked = URL.parse(returnTo, origin)
-  if (!asked) return home
-
-  let form = returnTo
-  for (let decodings = 0; ; decodings += 1) {
-    const url = URL.parse(form, origin)
-    if (!url || url.origin !== origin || url.pathname.startsWith('//') || url.pathname.includes('\\')) return home
-    let next: string
-    try {
-      next = decodeURIComponent(form)
-    } catch {
-      return home
-    }
-    if (next === form) return asked.href
-    if (decodings === MAX_DECODINGS) return home
-    form = next
-  }
+  if (returnTo.length > MAX_RETURN_TO_LENGTH || !returnTo.startsWith('/')) return safeRedirect(null, adminUrl)
+  return safeRedirect(returnTo, adminUrl)
 }
 
 /**
