@@ -12,11 +12,15 @@ const userFieldRules = {
 
 export const createUserBody = userInsertSchema.pick({ name: true, email: true }).extend(userFieldRules).strict()
 
+// The name only. The email is left out on purpose (AUTHZ-01, gap L3b): the row is one identity shared by every
+// organization of the user, so an organization's operator who changed it, plus a password reset, would take over the
+// account in the other organizations. Only the person changes their own email, through Better Auth's verified
+// `changeEmail`. `.strict()` refuses an `email` key with a 422.
 // `{}` is refused here, before `set()` throws "No values to set". `.refine()` goes last: Zod 4
 // refuses `.pick()` on a refined schema.
 export const updateUserBody = userUpdateSchema
-  .pick({ name: true, email: true })
-  .extend(userFieldRules)
+  .pick({ name: true })
+  .extend({ name: userFieldRules.name })
   .partial()
   .strict()
   .refine((body) => Object.keys(body).length > 0, { message: 'Send at least one field' })

@@ -18,9 +18,15 @@ describe('createUserBody', () => {
 })
 
 describe('updateUserBody', () => {
-  test('accepts one field and refuses the empty object', () => {
-    expect(updateUserBody.parse({ name: 'Ada King' })).toEqual({ name: 'Ada King' })
+  test('accepts the name, trimmed, and refuses the empty object', () => {
+    expect(updateUserBody.parse({ name: '  Ada King ' })).toEqual({ name: 'Ada King' })
     expect(updateUserBody.safeParse({}).success).toBe(false)
+  })
+
+  test('refuses an email, alone or beside the name: only the person changes it (AUTHZ-01, L3b)', () => {
+    expect(updateUserBody.safeParse({ email: 'ada@example.com' }).success).toBe(false)
+    expect(updateUserBody.safeParse({ name: 'Ada King', email: 'ada@example.com' }).success).toBe(false)
+    expect(Object.keys(updateUserBody.parse({ name: 'Ada King' }))).toEqual(['name'])
   })
 })
 

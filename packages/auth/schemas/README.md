@@ -53,7 +53,7 @@ The one source of the role vocabulary (AUTHZ-01). `test/access-single-source.tes
 | `team` | `create`, `update`, `delete` | `create`, `update`, `delete` | none |
 | `ac` | `create`, `read`, `update`, `delete` | `create`, `read`, `update`, `delete` | `read` |
 
-`users` is identity across tenants, so the `user` actions act on the members of the session's active organization only: `list` and `read` see its members, `create` makes a user and adds it as a member (`DEFAULT_ROLE`), `update` changes a member's identity (shared by every organization of that user, AUTHZ-01 gap L3b), and `delete` removes the member from the organization (its `members` row), never the user. The `STATEMENTS` copy of Better Auth's defaults follows each Better Auth upgrade by hand; `@tc96/auth-config`'s tests fail when they drift.
+`users` is identity across tenants, so the `user` actions act on the members of the session's active organization only: `list` and `read` see its members, `create` makes a user and adds it as a member (`DEFAULT_ROLE`), `update` changes a member's name (shared by every organization of that user; never the email, which only the person changes, through Better Auth's verified `changeEmail`: AUTHZ-01 gap L3b), and `delete` removes the member from the organization (its `members` row), never the user. The `STATEMENTS` copy of Better Auth's defaults follows each Better Auth upgrade by hand; `@tc96/auth-config`'s tests fail when they drift.
 
 ## Development
 
