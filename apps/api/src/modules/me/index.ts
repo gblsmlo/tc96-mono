@@ -2,6 +2,7 @@ import { authPlugin } from '@tc96/auth-api'
 import type { Auth } from '@tc96/auth-config'
 import type { Database } from '@tc96/database'
 import { Elysia } from 'elysia'
+import { sessionSecurity } from '../../utils/openapi'
 import { problem, problemSchema } from '../../utils/problem'
 import { UsersModel } from '../users/model'
 import { getSessionUser } from '../users/service'
@@ -11,7 +12,7 @@ import { getSessionUser } from '../users/service'
  * shape (a string id), and `UsersModel.user` decides what leaves, as on every other user route.
  */
 export const meModule = (db: Database, auth: Auth) =>
-  new Elysia({ detail: { tags: ['auth'] } })
+  new Elysia({ detail: { tags: ['auth'], security: sessionSecurity } })
     .use(authPlugin(auth))
     .get(
       '/me',

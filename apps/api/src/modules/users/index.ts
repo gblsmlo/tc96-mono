@@ -4,6 +4,7 @@ import { CREATOR_ROLE, DEFAULT_ROLE } from '@tc96/auth-schemas/access'
 import { Elysia } from 'elysia'
 import { z } from 'zod'
 import type { Database } from '@tc96/database'
+import { sessionSecurity } from '../../utils/openapi'
 import { problem, problemSchema } from '../../utils/problem'
 import { UsersModel } from './model'
 import { createUser, getUserById, listUsers, removeMember, updateUser } from './service'
@@ -60,7 +61,7 @@ const removingSelf = () =>
  * `test/users.test.ts` pins who may and who may not, across two organizations.
  */
 export const usersModule = (db: Database, auth: Auth) =>
-  new Elysia({ detail: { tags: ['users'] } })
+  new Elysia({ detail: { tags: ['users'], security: sessionSecurity } })
     .use(authPlugin(auth))
     .post(
       '/users',

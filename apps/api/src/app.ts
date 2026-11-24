@@ -8,6 +8,7 @@ import type { Database } from '@tc96/database'
 import { meModule } from './modules/me'
 import { usersModule } from './modules/users'
 import { observability } from './utils/observability'
+import { apiDocs } from './utils/openapi'
 import { PROBLEM_CONTENT_TYPE, problem } from './utils/problem'
 
 /**
@@ -62,9 +63,10 @@ export const createApiApp = ({ db, auth, log, webUrl }: ApiDeps) =>
       if (responseValue instanceof ElysiaCustomStatusResponse && responseValue.code >= 400)
         set.headers['content-type'] = PROBLEM_CONTENT_TYPE
     })
+    .use(apiDocs())
     .get('/health', () => ({ status: 'ok' as const }), {
       response: { 200: z.object({ status: z.literal('ok') }) },
-      detail: { summary: 'Liveness', operationId: 'getHealth', tags: ['health'] },
+      detail: { summary: 'Liveness', operationId: 'getHealth', tags: ['health'], security: [] },
     })
     .use(authPlugin(auth))
     .use(meModule(db, auth))

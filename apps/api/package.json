@@ -23,6 +23,7 @@
     "test": "bun test"
   },
   "dependencies": {
+    "@elysia/openapi": "1.4.17",
     "@elysiajs/cors": "^1.4.2",
     "@tc96/auth-api": "workspace:*",
     "@tc96/auth-config": "workspace:*",

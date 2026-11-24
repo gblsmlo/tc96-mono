@@ -10,6 +10,8 @@ const PUBLIC_ROUTES: { method: string; path: RegExp; reason: string }[] = [
   // Better Auth's, and must prove its session like any other.
   { method: 'ALL', path: /^\/api\/auth\/\*$/, reason: 'Better Auth: sign-up, sign-in and the session itself' },
   { method: 'GET', path: /^\/health$/, reason: 'liveness, read by the platform without a session' },
+  { method: 'GET', path: /^\/openapi$/, reason: 'the API reference page, a description of the routes with no data' },
+  { method: 'GET', path: /^\/openapi\/json$/, reason: 'the OpenAPI document the reference page and generators read' },
   {
     method: 'OPTIONS',
     path: /^\/\*?$/,
