@@ -1,0 +1,23 @@
+{
+  "name": "@tc96/lint-rules",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.js"
+  },
+  "tc96": {
+    "family": null,
+    "kind": "kit"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "bun test"
+  },
+  "devDependencies": {
+    "@tc96/config": "workspace:*",
+    "@types/bun": "catalog:",
+    "typescript": "catalog:",
+    "oxlint": "1.89.0"
+  }
+}

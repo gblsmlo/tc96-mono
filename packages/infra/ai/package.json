@@ -1,0 +1,30 @@
+{
+  "name": "@tc96/ai",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./testing": "./src/testing.ts"
+  },
+  "tc96": {
+    "family": null,
+    "kind": "infra"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "bun test"
+  },
+  "dependencies": {
+    "@ai-sdk/anthropic": "4.0.97",
+    "@opentelemetry/api": "catalog:",
+    "ai": "7.0.163",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@tc96/config": "workspace:*",
+    "@opentelemetry/sdk-trace": "catalog:",
+    "@types/bun": "catalog:",
+    "typescript": "catalog:"
+  }
+}

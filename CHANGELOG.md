@@ -2,6 +2,13 @@
 
 A versão mais nova primeiro. Cada versão é uma seção `## <semver> — <data>`, com uma linha por mudança e uma linha `Ação no projeto:` quando o projeto nascido do template precisa portar algo à mão. O major sobe quando uma mudança exige ação do projeto. Um projeto guarda em `.tc96-template.json` a versão de que nasceu, e `bun run template:check` lista as entradas posteriores a ela.
 
+## 1.1.0 — 2026-11-24
+
+- Pacotes vindos do lemind, sem domínio jurídico (PKG-01): `@tc96/helpers`, `@tc96/vocabulary`, `@tc96/resend`, `@tc96/storage` e `@tc96/ai` em `packages/infra`; `@tc96/env-leak-check`, `@tc96/dev-proxy` e `@tc96/lint-rules` em `packages/tooling`.
+- Domínios `@tc96/activity` (trilha de atividade por registro) e `@tc96/jobs` (fila de tarefas no Postgres), com as tabelas de tenant `activity_events` e `jobs` e as migrations `0004` e `0005`.
+- O admin tem o TanStack Query: um `QueryClient` por router, no contexto das rotas, com a integração SSR do TanStack Router.
+- `@opentelemetry/api` e `@opentelemetry/sdk-trace` passam para o catálogo da raiz.
+
 ## 1.0.0 — 2026-11-24
 
 - As páginas de auth da web (`/sign-in`, `/sign-up`, `/forgot-password`, `/reset-password`) renderizam os blocos de auth do tc96-ui (`Login6`, `Signup6`, `ForgotPassword6`, `ResetPassword6` em `packages/ui/src/blocks`), com `components.json` na raiz para o `@tc96/cli`, e chamam `@tc96/auth-actions` direto. Sai o pacote `@tc96/auth-forms`.
