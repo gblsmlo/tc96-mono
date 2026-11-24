@@ -41,6 +41,7 @@
       "name": "@tc96/api",
       "version": "0.0.0",
       "dependencies": {
+        "@elysia/openapi": "1.4.17",
         "@elysiajs/cors": "^1.4.2",
         "@tc96/auth-api": "workspace:*",
         "@tc96/auth-config": "workspace:*",
@@ -70,7 +71,6 @@
         "@base-ui/react": "catalog:",
         "@tanstack/react-form": "catalog:",
         "@tc96/auth-actions": "workspace:*",
-        "@tc96/auth-forms": "workspace:*",
         "@tc96/auth-hooks": "workspace:*",
         "@tc96/auth-schemas": "workspace:*",
         "@tc96/env": "workspace:*",
@@ -145,28 +145,6 @@
         "@tc96/database": "workspace:*",
         "@tc96/package-checks": "workspace:*",
         "@types/bun": "catalog:",
-        "typescript": "catalog:",
-      },
-    },
-    "packages/auth/forms": {
-      "name": "@tc96/auth-forms",
-      "version": "0.0.0",
-      "dependencies": {
-        "@tc96/auth-actions": "workspace:*",
-        "@tc96/auth-hooks": "workspace:*",
-        "@tc96/auth-schemas": "workspace:*",
-        "react": "catalog:",
-      },
-      "devDependencies": {
-        "@tc96/config": "workspace:*",
-        "@tc96/package-checks": "workspace:*",
-        "@tc96/test-kit": "workspace:*",
-        "@testing-library/react": "catalog:",
-        "@testing-library/user-event": "catalog:",
-        "@types/bun": "catalog:",
-        "@types/react": "catalog:",
-        "@types/react-dom": "catalog:",
-        "react-dom": "catalog:",
         "typescript": "catalog:",
       },
     },
@@ -357,6 +335,8 @@
       "version": "0.0.0",
       "dependencies": {
         "@daypicker/react": "10.0.2",
+        "@phosphor-icons/react": "2.1.10",
+        "@tanstack/react-form": "catalog:",
         "@tc96/utils": "workspace:*",
         "class-variance-authority": "catalog:",
         "lucide-react": "catalog:",
@@ -545,6 +525,8 @@
 
     "@elysia/eden": ["@elysia/eden@1.4.10", "", { "peerDependencies": { "elysia": ">=1.4.19" } }, "sha512-vcZXQcW6wZj6rhTxaiTkuCbVuS/yAJQ9jqCM6b83a5hu99F5Aj3HOyWXL17iod2Rz+pJpYsQGX0XaeoCsMpw2g=="],
 
+    "@elysia/openapi": ["@elysia/openapi@1.4.17", "", { "peerDependencies": { "@sinclair/typebox": ">= 0.34.0 < 1", "elysia": ">= 1.4.0", "typescript": ">= 5.0.0" } }, "sha512-rmyqxfoQyM6QMsxelt6RMuM8b0I6y33KgGcrm5LKw2xIOVHRFg9EAbxFejZBfyZmVYkY3EazgaPNlEz4HJ3Thg=="],
+
     "@elysiajs/cors": ["@elysiajs/cors@1.4.2", "", { "peerDependencies": { "elysia": ">= 1.4.0" } }, "sha512-FTCcbH35brTLigF1W7BYySRZomgI/dBEMK9BgK9RP9Nez7zmpGh4koL/Yr1BFv8nYz7CfhRvcM8d/c+XnwMaVQ=="],
 
     "@emnapi/core": ["@emnapi/core@2.0.0-beta.2", "", { "dependencies": { "@emnapi/wasi-threads": "2.2.0", "tslib": "^2.4.0" } }, "sha512-MzCVoWtcg4Pm2B3je5mMvYMvj3MmBKw+fU7vbsJc9/iT8ip6/eYIHo/Dsm/mr+wsHB6SEyJDuxB09Yy6r/8+4A=="],
@@ -721,6 +703,8 @@
 
     "@oxc-project/types": ["@oxc-project/types@0.156.0", "", {}, "sha512-1Duyg48TdJNdyhEB8Xn1L36bT9Pv6GUtlKjHxOys8xkaF/rQq3XJE+bAurSK/AgIz5mGFsb77cn9Pb20+WCScw=="],
 
+    "@phosphor-icons/react": ["@phosphor-icons/react@2.1.10", "", { "peerDependencies": { "react": ">= 16.8", "react-dom": ">= 16.8" } }, "sha512-vt8Tvq8GLjheAZZYa+YG/pW7HDbov8El/MANW8pOAz4eGxrwhnbfrQZq0Cp4q8zBEu8NIhHdnr+r8thnfRSNYA=="],
+
     "@pinojs/redact": ["@pinojs/redact@0.4.0", "", {}, "sha512-k2ENnmBugE/rzQfEcdWHcCY+/FM3VLzH9cYEsbdsoqrvzAKRhUZeRNhAZvB8OitQJ1TBed3yqWtdjzS6wJKBwg=="],
 
     "@playwright/test": ["@playwright/test@1.65.1", "", { "dependencies": { "playwright": "1.65.1" }, "bin": { "playwright": "cli.js" } }, "sha512-y+NCIRm2LvY4slUVWvGh1nujJ8RF/hEisIsq2mtUPgdQC4L701bq5hZGMhrpeXjACvwvO9tj5dJqhvM6TP9lbw=="],
@@ -862,8 +846,6 @@
     "@tc96/auth-api": ["@tc96/auth-api@workspace:packages/auth/api"],
 
     "@tc96/auth-config": ["@tc96/auth-config@workspace:packages/auth/config"],
-
-    "@tc96/auth-forms": ["@tc96/auth-forms@workspace:packages/auth/forms"],
 
     "@tc96/auth-hooks": ["@tc96/auth-hooks@workspace:packages/auth/hooks"],
 

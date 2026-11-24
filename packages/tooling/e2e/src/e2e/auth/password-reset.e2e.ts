@@ -31,7 +31,8 @@ test.afterEach(async ({ cleanupUser }) => {
   await cleanupUser(account.email)
 })
 
-const NEUTRAL = 'Se houver uma conta com esse e-mail, enviamos um link para redefinir a senha.'
+// The block names the address it was asked for, with the same wording whether the account exists or not.
+const neutral = (email: string) => `Se houver uma conta com ${email}, enviamos um link para redefinir a senha.`
 const SENT_TITLE = 'Confira seu e-mail'
 
 test(
@@ -47,10 +48,10 @@ test(
     await page.getByRole('link', { name: 'Esqueceu a senha?' }).click()
     await landedOn(page).toBe(`${env.webUrl}/forgot-password`)
     await hydrated(page)
-    await page.getByRole('textbox', { name: 'Email' }).fill(account.email)
+    await page.getByRole('textbox', { name: 'E-mail' }).fill(account.email)
     await page.getByRole('button', { name: 'Enviar link' }).click()
-    await expect(page.getByRole('heading', { level: 1, name: SENT_TITLE })).toBeVisible()
-    await expect(page.getByRole('status').filter({ hasText: NEUTRAL })).toBeVisible()
+    await expect(page.getByRole('heading', { level: 1, name: SENT_TITLE })).toBeFocused()
+    await expect(page.getByText(neutral(account.email))).toBeVisible()
 
     // The link goes to the api, which checks the token and sends the browser to the web's /reset-password?token=.
     const { url } = await waitForMail('reset', account.email)
@@ -59,15 +60,15 @@ test(
     // The page read the token and dropped it from the address bar.
     await landedOn(page).toBe(`${env.webUrl}/reset-password`)
     await page.getByLabel('Nova senha', { exact: true }).fill(newPassword)
+    await page.getByLabel('Confirmar senha', { exact: true }).fill(newPassword)
     await page.getByRole('button', { name: 'Redefinir senha' }).click()
 
-    // On /sign-in, which says the password changed and drops its flag.
-    await expect(page.getByText('Sua senha foi alterada. Entre com a nova senha.')).toBeVisible()
+    // On /sign-in: Login6 has no success slot, so the page no longer says the password changed.
     await landedOn(page).toBe(`${env.webUrl}/sign-in`)
     // The reset ended every session of the account (`revokeSessionsOnPasswordReset`): the one on `request` too.
     expect((await request.get(`${env.apiUrl}/me`)).status()).toBe(401)
     await hydrated(page)
-    await page.getByRole('textbox', { name: 'Email' }).fill(account.email)
+    await page.getByRole('textbox', { name: 'E-mail' }).fill(account.email)
     await page.getByLabel('Senha', { exact: true }).fill(newPassword)
     await page.getByRole('button', { name: 'Entrar' }).click()
     await landedOn(page).toMatch(adminUsersPage(env))
@@ -107,16 +108,16 @@ test(
     const nobody = uniqueEmail()
     await page.goto('/forgot-password')
     await hydrated(page)
-    await page.getByRole('textbox', { name: 'Email' }).fill(nobody)
+    await page.getByRole('textbox', { name: 'E-mail' }).fill(nobody)
     await page.getByRole('button', { name: 'Enviar link' }).click()
-    await expect(page.getByRole('status').filter({ hasText: NEUTRAL })).toBeVisible()
+    await expect(page.getByText(neutral(nobody))).toBeVisible()
 
     // A "no mail" check proves nothing alone: the sender may not have run yet. So a known mail follows, on the same
     // page ("Usar outro e-mail"), and only once it is in the outbox is the outbox read for `nobody`.
     await page.getByRole('button', { name: 'Usar outro e-mail' }).click()
-    await page.getByRole('textbox', { name: 'Email' }).fill(account.email)
+    await page.getByRole('textbox', { name: 'E-mail' }).fill(account.email)
     await page.getByRole('button', { name: 'Enviar link' }).click()
-    await expect(page.getByRole('status').filter({ hasText: NEUTRAL })).toBeVisible()
+    await expect(page.getByText(neutral(account.email))).toBeVisible()
     await waitForMail('reset', account.email)
 
     expect(readMailbox().filter((message) => message.to === nobody)).toEqual([])

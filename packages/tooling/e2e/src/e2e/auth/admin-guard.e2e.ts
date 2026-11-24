@@ -12,8 +12,8 @@ import {
   webSignInPage,
 } from '../../fixtures'
 
-// Journey 4 (#80): an admin route without a session goes to the web's sign-in, which comes back to it; a
-// `?redirect=` to another origin comes back to the admin's home instead.
+// Journey 4 (#80): an admin route without a session goes to the web's sign-in, and the admin comes back to it through
+// its own return-to cookie, never through the URL; a `?redirect=` someone writes on the sign-in is ignored.
 test.use({ storageState: { cookies: [], origins: [] } })
 
 let account: Account
@@ -31,7 +31,7 @@ test.afterEach(async ({ cleanupUser }) => {
 
 const signInOnTheWeb = async (page: Page, { email, password }: Account) => {
   await hydrated(page)
-  await page.getByRole('textbox', { name: 'Email' }).fill(email)
+  await page.getByRole('textbox', { name: 'E-mail' }).fill(email)
   await page.getByLabel('Senha', { exact: true }).fill(password)
   await page.getByRole('button', { name: 'Entrar' }).click()
 }
@@ -43,27 +43,27 @@ test(
     const asked = `${env.adminUrl}/users?limit=5&offset=0`
     await page.goto(asked)
 
-    // The admin's guard builds `?redirect=` from ADMIN_URL and the path asked, query included.
+    // The sign-in URL carries nothing of the page asked: the admin keeps it in an HttpOnly cookie of its own.
     await landedOn(page).toMatch(webSignInPage(env))
-    expect(new URL(await documentUrl(page)).searchParams.get('redirect')).toBe(asked)
+    expect(new URL(await documentUrl(page)).search).toBe('')
+    const kept = (await page.context().cookies(env.adminUrl)).find((cookie) => cookie.name === env.returnToCookie)
+    expect(kept).toMatchObject({ httpOnly: true, sameSite: 'Lax' })
     await expect(page.getByRole('heading', { level: 1, name: 'Entrar' })).toBeVisible()
-    // Once hydrated, the link to the other auth page carries the same redirect: only the page's effect writes that
-    // `href` (the server renders `/sign-up`), so this assertion waits for it.
     await hydrated(page)
-    await expect(page.getByRole('link', { name: 'Crie uma' })).toHaveAttribute(
-      'href',
-      `/sign-up?${new URLSearchParams({ redirect: asked })}`,
-    )
+    await expect(page.getByRole('link', { name: 'Criar conta' })).toHaveAttribute('href', '/sign-up')
 
     await signInOnTheWeb(page, account)
     await landedOn(page).toBe(asked)
     await expect(page.getByRole('heading', { level: 1, name: 'Usuários' })).toBeVisible()
     await expect(page.getByRole('banner')).toContainText(account.name)
+    // Read once: the admin's home dropped the cookie on the way.
+    const left = (await page.context().cookies(env.adminUrl)).find((cookie) => cookie.name === env.returnToCookie)
+    expect(left).toBeUndefined()
   },
 )
 
 for (const redirect of ['//evil.example', 'https://evil.example']) {
-  test(`?redirect=${redirect} lands on the admin's home`, { tag: '@auth' }, async ({ page, env }) => {
+  test(`?redirect=${redirect} is ignored and lands on the admin's home`, { tag: '@auth' }, async ({ page, env }) => {
     // Every navigation request of the main frame, redirect hops and aborted ones included: a navigation to another
     // origin that starts and is then aborted by a second one (as #93's double navigation does) never commits, so
     // `framenavigated` would miss it, but its request is still issued and recorded here. Any such request is also
@@ -79,11 +79,8 @@ for (const redirect of ['//evil.example', 'https://evil.example']) {
 
     await page.goto(`/sign-in?${new URLSearchParams({ redirect })}`)
     await hydrated(page)
-    await expect(page.getByRole('textbox', { name: 'Email' })).toBeVisible()
-    // A smoke check only: the server-rendered `href` is already `/sign-up`, so this cannot tell a refused value from an
-    // effect that has not run yet. The rule (a refused `?redirect=` is not carried) is pinned by
-    // apps/web/test/auth-redirect.test.ts; the guarded test above shows the effect carrying an accepted one.
-    await expect(page.getByRole('link', { name: 'Crie uma' })).toHaveAttribute('href', '/sign-up')
+    await expect(page.getByRole('textbox', { name: 'E-mail' })).toBeVisible()
+    await expect(page.getByRole('link', { name: 'Criar conta' })).toHaveAttribute('href', '/sign-up')
     await signInOnTheWeb(page, account)
 
     // The admin's home (`/`) sends a signed-in visitor to its users list.

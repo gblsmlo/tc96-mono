@@ -1,41 +1,21 @@
 ---
-import { Image } from 'astro:assets'
-import authBackground from '../assets/bg-auth.webp'
 import '../styles/globals.css'
 
 interface Props {
   title: string
-  /** The page's referrer policy, when it must be stricter than the browser's default (a token in the URL). */
-  referrer?: 'no-referrer'
 }
 
-const { title, referrer } = Astro.props
+const { title } = Astro.props
 ---
 
 <html lang="pt-BR">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    {referrer ? <meta name="referrer" content={referrer} /> : null}
+    <meta name="referrer" content="no-referrer" />
     <title>{title} · tc96</title>
   </head>
   <body class="bg-background text-foreground">
-    <div class="grid min-h-svh overflow-hidden bg-background lg:grid-cols-5">
-      <div class="flex flex-col gap-4 p-6 md:p-10 lg:col-span-3">
-        <div class="flex flex-col gap-1 md:items-start">
-          <span class="text-muted-foreground text-xs uppercase tracking-[0.35em]">tc96</span>
-          <span class="font-semibold text-foreground text-sm">Acesso seguro</span>
-        </div>
-        <div class="flex flex-1 items-center justify-center">
-          <div class="w-full max-w-80">
-            <slot />
-          </div>
-        </div>
-      </div>
-      <div class="relative hidden overflow-hidden rounded-2xl lg:col-span-2 lg:m-6 lg:block">
-        <Image alt="" aria-hidden="true" class="h-full w-full object-cover" src={authBackground} />
-        <div class="absolute inset-0 bg-linear-to-br from-background/10 via-background/30 to-background/70"></div>
-      </div>
-    </div>
+    <slot />
   </body>
 </html>

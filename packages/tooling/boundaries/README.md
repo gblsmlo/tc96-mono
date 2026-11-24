@@ -18,7 +18,7 @@ bun packages/tooling/boundaries/src/cli.ts --write-lint  # regenerate the [lint]
 | B7 | a kit in `dependencies` of a workspace that is not tooling, or in its `src/**` |
 | B8 | any import of, or dependency on, a runner |
 | B9 | an entry's files using what its platform forbids (`node:*` in a browser entry, `window` in a server one, React in an isomorphic one) |
-| B11 | an import of a `tc96.forbidden` name, or the name in any dependency field. The apps forbid what belongs to another process: the web forbids `@tc96/auth-config`, `@tc96/auth-api`, `@tc96/database` and `@tc96/observability`, the admin `@tc96/auth-config`, `@tc96/auth-api` and `@tc96/database`, the api `@tc96/auth-actions`, `@tc96/auth-forms`, `@tc96/auth-hooks` and `@tc96/ui` |
+| B11 | an import of a `tc96.forbidden` name, or the name in any dependency field. The apps forbid what belongs to another process: the web forbids `@tc96/auth-config`, `@tc96/auth-api`, `@tc96/database` and `@tc96/observability`, the admin `@tc96/auth-config`, `@tc96/auth-api` and `@tc96/database`, the api `@tc96/auth-actions`, `@tc96/auth-hooks` and `@tc96/ui` |
 | B12 | Vite+ in the root `package.json` or a root `vite.config.*`; a `vendor/` folder; a `file:` tarball in any dependency or override |
 | B13 | `bunfig.toml [lint]` different from what `--write-lint` writes |
 | B14 | a `dependencies` entry of `packages/auth/*` that no `src/**` imports |

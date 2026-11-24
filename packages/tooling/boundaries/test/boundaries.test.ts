@@ -430,10 +430,10 @@ describe('B11 fences the apps of the real repository', () => {
     ])
   })
 
-  test('the api never renders the auth UI: @tc96/auth-forms', () => {
-    expect(declaringAndImporting('apps/api', '@tc96/auth-forms')).toEqual([
-      'apps/api/package.json: @tc96/auth-forms in dependencies (@tc96/api never declares it, tc96.forbidden B11)',
-      'apps/api/src/fenced.ts: @tc96/auth-forms (@tc96/api never imports @tc96/auth-forms, tc96.forbidden B11)',
+  test('the api never renders the UI: @tc96/ui', () => {
+    expect(declaringAndImporting('apps/api', '@tc96/ui')).toEqual([
+      'apps/api/package.json: @tc96/ui in dependencies (@tc96/api never declares it, tc96.forbidden B11)',
+      'apps/api/src/fenced.ts: @tc96/ui (@tc96/api never imports @tc96/ui, tc96.forbidden B11)',
     ])
   })
 })

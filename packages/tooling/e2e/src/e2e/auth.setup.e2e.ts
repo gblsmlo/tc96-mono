@@ -17,7 +17,7 @@ setup(
 
     await page.goto('/sign-in')
     await hydrated(page)
-    await page.getByLabel('Email').fill(sessionUser.email)
+    await page.getByLabel('E-mail').fill(sessionUser.email)
     await page.getByLabel('Senha', { exact: true }).fill(sessionUser.password)
     await page.getByRole('button', { name: 'Entrar' }).click()
     // `landedOn`, not `waitForURL`: the web navigates twice after signing in, and the second aborts the first.

@@ -7,9 +7,9 @@ test('the sign-in page renders its heading and the form', { tag: '@smoke' }, asy
   await page.goto('/sign-in')
 
   await expect(page.getByRole('heading', { level: 1, name: 'Entrar' })).toBeVisible()
-  await expect(page.getByLabel('Email')).toBeVisible()
+  await expect(page.getByLabel('E-mail')).toBeVisible()
   await expect(page.getByLabel('Senha', { exact: true })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Entrar' })).toBeVisible()
-  await expect(page.getByRole('link', { name: 'Crie uma' })).toHaveAttribute('href', '/sign-up')
+  await expect(page.getByRole('link', { name: 'Criar conta' })).toHaveAttribute('href', '/sign-up')
   await hydrated(page)
 })

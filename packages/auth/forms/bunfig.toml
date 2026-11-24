@@ -1,7 +1,0 @@
-# Read by `bun test` run from this directory (`bun run --filter` runs each package in its own directory): the root
-# bunfig.toml has no [test] section, so the DOM reaches only the packages that render (hooks, forms).
-# Two preloads of @tc96/test-kit, in this order (BUN-TEST-25): happy-dom's globals first, then Testing Library's
-# StrictMode and cleanup (ADR-0009). Bun 1.4.4 resolves a package name here like an import from this directory
-# (CORE-04, decision 12).
-[test]
-preload = ["@tc96/test-kit/happy-dom", "@tc96/test-kit/testing-library"]

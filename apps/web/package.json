@@ -25,7 +25,6 @@
     "@base-ui/react": "catalog:",
     "@tanstack/react-form": "catalog:",
     "@tc96/auth-actions": "workspace:*",
-    "@tc96/auth-forms": "workspace:*",
     "@tc96/auth-hooks": "workspace:*",
     "@tc96/auth-schemas": "workspace:*",
     "@tc96/env": "workspace:*",

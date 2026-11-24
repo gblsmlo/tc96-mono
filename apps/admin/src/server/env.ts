@@ -6,7 +6,15 @@ import { z } from 'zod'
 const httpUrl = z.url({ protocol: /^https?$/ })
 
 /** The shape `serverEnv` validates, exported for its test. */
-export const serverEnvShape = { API_URL: httpUrl, WEB_URL: httpUrl, ADMIN_URL: httpUrl }
+// A cookie-name token (RFC 6265): each project names its own, so two apps of the template never share one.
+const cookieName = z.string().regex(/^[A-Za-z0-9_-]{1,64}$/, 'letters, digits, _ or -, up to 64 characters')
+
+export const serverEnvShape = {
+  API_URL: httpUrl,
+  WEB_URL: httpUrl,
+  ADMIN_URL: httpUrl,
+  RETURN_TO_COOKIE_NAME: cookieName,
+}
 
 /**
  * The admin's server env, validated on each call: `API_URL`, the api the server functions and the `/api/auth/*`
