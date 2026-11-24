@@ -1,12 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import {
-  hasPasswordResetDone,
-  readResetLink,
-  resetPasswordUrl,
-  signInAfterReset,
-  withoutPasswordResetDone,
-  withoutResetLink,
-} from '../src/features/auth/lib/password-reset-links'
+import { readResetLink, resetPasswordUrl, withoutResetLink } from '../src/features/auth/lib/password-reset-links'
 
 describe('the password reset links of the web', () => {
   test('resetPasswordUrl is the absolute /reset-password on the given origin', () => {
@@ -27,15 +20,5 @@ describe('the password reset links of the web', () => {
     expect(withoutResetLink('http://web.test/reset-password?token=abc')).toBe('/reset-password')
     expect(withoutResetLink('http://web.test/reset-password?error=INVALID_TOKEN')).toBe('/reset-password')
     expect(withoutResetLink('http://web.test/reset-password?x=1&token=abc#h')).toBe('/reset-password?x=1#h')
-  })
-
-  test('the sign-in after a reset carries ?reset=done, which hasPasswordResetDone reads and withoutPasswordResetDone drops', () => {
-    expect(signInAfterReset).toBe('/sign-in?reset=done')
-    expect(hasPasswordResetDone('?reset=done')).toBe(true)
-    expect(hasPasswordResetDone('?redirect=x&reset=done')).toBe(true)
-    expect(hasPasswordResetDone('?reset=1')).toBe(false)
-    expect(hasPasswordResetDone('')).toBe(false)
-    expect(withoutPasswordResetDone('http://web.test/sign-in?reset=done')).toBe('/sign-in')
-    expect(withoutPasswordResetDone('http://web.test/sign-in?reset=done&redirect=%2Fx')).toBe('/sign-in?redirect=%2Fx')
   })
 })

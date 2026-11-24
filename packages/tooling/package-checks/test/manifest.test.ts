@@ -36,7 +36,7 @@ describe('the tc96 manifests of the repository', () => {
       'apps/api': {
         family: null,
         kind: 'app',
-        forbidden: ['@tc96/auth-actions', '@tc96/auth-forms', '@tc96/auth-hooks', '@tc96/ui'],
+        forbidden: ['@tc96/auth-actions', '@tc96/auth-hooks', '@tc96/ui'],
       },
       'apps/web': {
         family: null,
@@ -46,12 +46,6 @@ describe('the tc96 manifests of the repository', () => {
       'packages/auth/actions': { family: 'auth', kind: 'client', platform: { '.': 'browser', './server': 'server' } },
       'packages/auth/api': { family: 'auth', kind: 'sdk', platform: { '.': 'server' } },
       'packages/auth/config': { family: 'auth', kind: 'sdk', platform: { '.': 'server' } },
-      'packages/auth/forms': {
-        family: 'auth',
-        kind: 'client',
-        platform: { '.': 'browser' },
-        forbidden: ['@tc96/ui', '@base-ui/react', 'lucide-react'],
-      },
       'packages/auth/hooks': { family: 'auth', kind: 'client', platform: { '.': 'browser' } },
       'packages/auth/schemas': {
         family: 'auth',
