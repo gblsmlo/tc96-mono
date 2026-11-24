@@ -20,6 +20,7 @@ Com Bun e Docker instalados:
 git clone https://github.com/gblsmlo/tc96-mono.git meu-saas && cd meu-saas
 bun install                     # instala o próprio template:init (ele roda o bun install de novo depois do rename)
 bun run template:init acme      # @tc96/ vira @acme/, bun install, os .env, o banco e as migrations
+# em apps/admin/.env, troque RETURN_TO_COOKIE_NAME=tc96_return_to por um nome do projeto (acme_return_to)
 bun run check                   # o projeto novo nasce verde (cerca de 50 s)
 git add -A && git commit -m "chore: Start acme from the tc96-mono template"
 bun run dev                     # api :3001, admin :4000, web :3000
@@ -29,7 +30,7 @@ Com tudo de pé, o cadastro e o login por e-mail estão em http://localhost:3000
 
 Em http://localhost:3000/form-example está o exemplo de referência de um formulário que não é de auth: TanStack Form validado por um único schema Zod, com campos aninhados, uma lista de endereços e uma checagem assíncrona de demonstração (`apps/web/src/features/form-example`).
 
-O `template:init` imprime cada passo e pode rodar de novo com o mesmo escopo: não sobrescreve um `.env` existente, troca o segredo de exemplo do Better Auth por um aleatório e só renomeia uma vez. Um passo que falha diz qual foi e lista o que falta rodar. Sem Docker, use `bun run template:init acme --skip-db` e rode depois `docker compose up -d --wait db` e `bun run db:migrate`. O nome do banco, o usuário e os serviços do compose continuam `tc96`; `.specs/`, `CHANGELOG.md` e `.tc96-template.json` guardam a história do template e não são renomeados.
+O `template:init` imprime cada passo e pode rodar de novo com o mesmo escopo: não sobrescreve um `.env` existente, troca o segredo de exemplo do Better Auth por um aleatório e só renomeia uma vez. Um passo que falha diz qual foi e lista o que falta rodar. Sem Docker, use `bun run template:init acme --skip-db` e rode depois `docker compose up -d --wait db` e `bun run db:migrate`. O nome do banco, o usuário e os serviços do compose continuam `tc96`, e o `RETURN_TO_COOKIE_NAME` do admin também: o `template:init` só renomeia o escopo `@tc96/`, então troque o nome do cookie à mão, no `.env` e em cada ambiente de deploy, para dois apps nascidos do template no mesmo host não lerem o cookie um do outro; `.specs/`, `CHANGELOG.md` e `.tc96-template.json` guardam a história do template e não são renomeados.
 
 O projeto guarda em `.tc96-template.json` a versão do template de que nasceu. `bun run template:check` compara essa versão com o `CHANGELOG.md` do template (o do GitHub por padrão, pela API de conteúdo, com `GITHUB_TOKEN`, `GH_TOKEN` ou o token do `gh` quando o template é privado; `--changelog <caminho ou URL>` ou `TC96_TEMPLATE_CHANGELOG` para outro) e lista as entradas que o projeto ainda não portou: sai com 0 quando está em dia, 1 quando está atrás e 2 quando não consegue ler o arquivo ou o CHANGELOG. Ele fica fora do `check`. Depois de portar as entradas, atualize a `version` do arquivo à mão. Uma melhoria genérica nasce no template, entra no CHANGELOG dele e é portada para os projetos vivos.
 

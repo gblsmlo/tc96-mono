@@ -127,9 +127,10 @@ describe('serverEnv', () => {
     API_URL: 'http://api:3001',
     WEB_URL: 'https://web.example.com',
     ADMIN_URL: 'https://admin.example.com',
+    RETURN_TO_COOKIE_NAME: 'acme_return_to',
   }
 
-  test('takes http(s) URLs', () => {
+  test('takes http(s) URLs and a cookie-name token', () => {
     expect(createEnv(serverEnvShape, valid)).toEqual(valid)
   })
 
@@ -137,5 +138,14 @@ describe('serverEnv', () => {
     for (const key of ['API_URL', 'WEB_URL', 'ADMIN_URL'] as const)
       for (const value of ['foo:bar', 'javascript:alert(1)', 'ftp://example.com'])
         expect(() => createEnv(serverEnvShape, { ...valid, [key]: value })).toThrow(key)
+  })
+
+  test('requires RETURN_TO_COOKIE_NAME, a token a cookie header can carry', () => {
+    const { RETURN_TO_COOKIE_NAME: _, ...withoutName } = valid
+    expect(() => createEnv(serverEnvShape, withoutName)).toThrow('RETURN_TO_COOKIE_NAME')
+    for (const value of ['', 'a b', 'a;b', 'a=b', 'ação', 'x'.repeat(65)])
+      expect(() => createEnv(serverEnvShape, { ...valid, RETURN_TO_COOKIE_NAME: value })).toThrow(
+        'RETURN_TO_COOKIE_NAME',
+      )
   })
 })

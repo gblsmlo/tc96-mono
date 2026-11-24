@@ -134,6 +134,8 @@ export const readE2eEnv = (source: Record<string, string | undefined> = process.
     webUrl: host(env.E2E_WEB_PORT),
     apiUrl: host(env.E2E_API_PORT),
     adminUrl: host(env.E2E_ADMIN_PORT),
+    // The admin's return-to cookie in the suite: fixed, and unlike any project's, so a dev cookie never answers.
+    returnToCookie: 'e2e_return_to',
   }
 }
 

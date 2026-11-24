@@ -57,7 +57,7 @@ test(
     await page.goto(`${env.adminUrl}/users`)
     await landedOn(page).toMatch(webSignInPage(env))
     expect(new URL(await documentUrl(page)).search).toBe('')
-    const kept = (await page.context().cookies(env.adminUrl)).find((cookie) => cookie.name === 'tc96_return_to')
+    const kept = (await page.context().cookies(env.adminUrl)).find((cookie) => cookie.name === env.returnToCookie)
     // The admin's router adds the list's default search before the guard runs.
     expect(decodeURIComponent(kept?.value ?? '')).toBe(`${env.adminUrl}/users?limit=20&offset=0`)
   },

@@ -47,7 +47,10 @@ export const getSessionFn = createServerFn({ method: 'GET' })
   .handler(async ({ data }) => {
     setResponseHeader('cache-control', 'no-store')
     const { user, signInUrl, returnTo } = await readSession(getRequest(), data.returnTo)
-    if (returnTo) setResponseHeader('set-cookie', returnToCookie(returnTo, serverEnv().ADMIN_URL))
+    if (returnTo) {
+      const { RETURN_TO_COOKIE_NAME, ADMIN_URL } = serverEnv()
+      setResponseHeader('set-cookie', returnToCookie(RETURN_TO_COOKIE_NAME, returnTo, ADMIN_URL))
+    }
     return { user, signInUrl }
   })
 
@@ -73,9 +76,9 @@ export async function readSession(
  * admin's home to its default page.
  */
 export const takeReturnToFn = createServerFn({ method: 'GET' }).handler(async () => {
-  const { ADMIN_URL } = serverEnv()
+  const { ADMIN_URL, RETURN_TO_COOKIE_NAME } = serverEnv()
   setResponseHeader('cache-control', 'no-store')
-  const target = readReturnTo(getRequestHeader('cookie'), ADMIN_URL)
-  setResponseHeader('set-cookie', clearReturnToCookie(ADMIN_URL))
+  const target = readReturnTo(RETURN_TO_COOKIE_NAME, getRequestHeader('cookie'), ADMIN_URL)
+  setResponseHeader('set-cookie', clearReturnToCookie(RETURN_TO_COOKIE_NAME, ADMIN_URL))
   return target
 })

@@ -17,7 +17,8 @@ const REPOSITORY_ROOT = join(import.meta.dirname, '..', '..', '..', '..')
  *   `NODE_ENV=test` gives it the development log mailer, and `MAIL_OUTBOX_FILE` makes that mailer append each link
  *   to the file the `mailbox` helpers read (AUTH-03): the verification and reset links, and the invitations.
  * - The admin runs its own `dev` script with `-- --port`: `bun run --filter` passes it on and Vite keeps the last
- *   `--port`. It reads `API_URL`, `WEB_URL` and `ADMIN_URL` (its public origin, where the sign-in comes back).
+ *   `--port`. It reads `API_URL`, `WEB_URL`, `ADMIN_URL` (its public origin, where the sign-in comes back) and
+ *   `RETURN_TO_COOKIE_NAME`.
  * - The web does not: see its entry.
  */
 export const webServers = (env: E2eEnv): WebServer[] => {
@@ -66,7 +67,13 @@ export const webServers = (env: E2eEnv): WebServer[] => {
       // Ready when it listens, not on a page: its pages read the api, and Playwright starts the servers before the
       // global setup recreates the database.
       port: env.E2E_ADMIN_PORT,
-      env: { ...blankPg, API_URL: env.apiUrl, WEB_URL: env.webUrl, ADMIN_URL: env.adminUrl },
+      env: {
+        ...blankPg,
+        API_URL: env.apiUrl,
+        WEB_URL: env.webUrl,
+        ADMIN_URL: env.adminUrl,
+        RETURN_TO_COOKIE_NAME: env.returnToCookie,
+      },
     },
   ]
 }

@@ -46,7 +46,7 @@ test(
     // The sign-in URL carries nothing of the page asked: the admin keeps it in an HttpOnly cookie of its own.
     await landedOn(page).toMatch(webSignInPage(env))
     expect(new URL(await documentUrl(page)).search).toBe('')
-    const kept = (await page.context().cookies(env.adminUrl)).find((cookie) => cookie.name === 'tc96_return_to')
+    const kept = (await page.context().cookies(env.adminUrl)).find((cookie) => cookie.name === env.returnToCookie)
     expect(kept).toMatchObject({ httpOnly: true, sameSite: 'Lax' })
     await expect(page.getByRole('heading', { level: 1, name: 'Entrar' })).toBeVisible()
     await hydrated(page)
@@ -57,7 +57,7 @@ test(
     await expect(page.getByRole('heading', { level: 1, name: 'Usuários' })).toBeVisible()
     await expect(page.getByRole('banner')).toContainText(account.name)
     // Read once: the admin's home dropped the cookie on the way.
-    const left = (await page.context().cookies(env.adminUrl)).find((cookie) => cookie.name === 'tc96_return_to')
+    const left = (await page.context().cookies(env.adminUrl)).find((cookie) => cookie.name === env.returnToCookie)
     expect(left).toBeUndefined()
   },
 )
