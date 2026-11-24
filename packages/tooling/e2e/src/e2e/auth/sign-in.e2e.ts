@@ -30,7 +30,7 @@ test.afterEach(async ({ cleanupUser }) => {
 test('valid credentials land on the admin', { tag: '@auth' }, async ({ page, env }) => {
   await page.goto('/sign-in')
   await hydrated(page)
-  await page.getByRole('textbox', { name: 'Email' }).fill(account.email)
+  await page.getByRole('textbox', { name: 'E-mail' }).fill(account.email)
   await page.getByLabel('Senha', { exact: true }).fill(account.password)
   await page.getByRole('button', { name: 'Entrar' }).click()
 
@@ -40,19 +40,19 @@ test('valid credentials land on the admin', { tag: '@auth' }, async ({ page, env
 })
 
 test(
-  'a wrong password shows the failure toast and stays on /sign-in, with no session',
+  'a wrong password shows the failure alert and stays on /sign-in, with no session',
   { tag: '@auth' },
   async ({ page, env }) => {
     const wrongPassword = `${account.password}-wrong`
     await page.goto('/sign-in')
     await hydrated(page)
-    await page.getByRole('textbox', { name: 'Email' }).fill(account.email)
+    await page.getByRole('textbox', { name: 'E-mail' }).fill(account.email)
     await page.getByLabel('Senha', { exact: true }).fill(wrongPassword)
     await page.getByRole('button', { name: 'Entrar' }).click()
 
-    const toast = page.getByRole('dialog', { name: 'Falha ao entrar' })
-    await expect(toast).toBeVisible()
-    await expect(toast).toContainText('E-mail ou senha incorretos.')
+    const failure = page.getByRole('alert')
+    await expect(failure).toBeVisible()
+    await expect(failure).toContainText('E-mail ou senha incorretos.')
     await expect(page).toHaveURL(`${env.webUrl}/sign-in`)
     // The family keeps what was typed (the form does not reset on failure), so the visitor can correct it.
     await expect(page.getByLabel('Senha', { exact: true })).toHaveValue(wrongPassword)
@@ -74,7 +74,7 @@ test.fixme(
   async ({ page, env }) => {
     await page.goto('/sign-in')
     await hydrated(page)
-    await page.getByRole('textbox', { name: 'Email' }).fill(account.email)
+    await page.getByRole('textbox', { name: 'E-mail' }).fill(account.email)
     await page.getByLabel('Senha', { exact: true }).fill(account.password)
     const navigations = recordNavigations(page)
     await page.getByRole('button', { name: 'Entrar' }).click()

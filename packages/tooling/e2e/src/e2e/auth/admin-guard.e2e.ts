@@ -31,7 +31,7 @@ test.afterEach(async ({ cleanupUser }) => {
 
 const signInOnTheWeb = async (page: Page, { email, password }: Account) => {
   await hydrated(page)
-  await page.getByRole('textbox', { name: 'Email' }).fill(email)
+  await page.getByRole('textbox', { name: 'E-mail' }).fill(email)
   await page.getByLabel('Senha', { exact: true }).fill(password)
   await page.getByRole('button', { name: 'Entrar' }).click()
 }
@@ -50,7 +50,7 @@ test(
     // Once hydrated, the link to the other auth page carries the same redirect: only the page's effect writes that
     // `href` (the server renders `/sign-up`), so this assertion waits for it.
     await hydrated(page)
-    await expect(page.getByRole('link', { name: 'Crie uma' })).toHaveAttribute(
+    await expect(page.getByRole('link', { name: 'Criar conta' })).toHaveAttribute(
       'href',
       `/sign-up?${new URLSearchParams({ redirect: asked })}`,
     )
@@ -79,11 +79,11 @@ for (const redirect of ['//evil.example', 'https://evil.example']) {
 
     await page.goto(`/sign-in?${new URLSearchParams({ redirect })}`)
     await hydrated(page)
-    await expect(page.getByRole('textbox', { name: 'Email' })).toBeVisible()
+    await expect(page.getByRole('textbox', { name: 'E-mail' })).toBeVisible()
     // A smoke check only: the server-rendered `href` is already `/sign-up`, so this cannot tell a refused value from an
     // effect that has not run yet. The rule (a refused `?redirect=` is not carried) is pinned by
     // apps/web/test/auth-redirect.test.ts; the guarded test above shows the effect carrying an accepted one.
-    await expect(page.getByRole('link', { name: 'Crie uma' })).toHaveAttribute('href', '/sign-up')
+    await expect(page.getByRole('link', { name: 'Criar conta' })).toHaveAttribute('href', '/sign-up')
     await signInOnTheWeb(page, account)
 
     // The admin's home (`/`) sends a signed-in visitor to its users list.
