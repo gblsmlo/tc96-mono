@@ -63,25 +63,18 @@ test(
   },
 )
 
-// A defect this journey exposed: on success the page navigates twice, `onSuccess`'s `redirectTo(target)` and
-// `useRedirectSignedIn`'s once the session store sees the new session, and the second aborts the first
-// (`net::ERR_ABORTED`). The visitor still lands on the admin, so the journey above passes (`landedOn`, not
-// `waitForURL`, which fails on the aborted navigation), but the admin serves the page twice and the api reads the
-// session twice. Drop the `fixme` when the web navigates once.
-test.fixme(
-  'a successful sign-in navigates to the admin once (bug #93: double navigation after sign-in)',
-  { tag: '@auth' },
-  async ({ page, env }) => {
-    await page.goto('/sign-in')
-    await hydrated(page)
-    await page.getByRole('textbox', { name: 'E-mail' }).fill(account.email)
-    await page.getByLabel('Senha', { exact: true }).fill(account.password)
-    const navigations = recordNavigations(page)
-    await page.getByRole('button', { name: 'Entrar' }).click()
+// #93: only `useRedirectSignedIn` leaves, once the session store sees the new session; the page itself never
+// navigates on success, so the admin serves its home once and the return-to cookie is read once.
+test('a successful sign-in navigates to the admin once', { tag: '@auth' }, async ({ page, env }) => {
+  await page.goto('/sign-in')
+  await hydrated(page)
+  await page.getByRole('textbox', { name: 'E-mail' }).fill(account.email)
+  await page.getByLabel('Senha', { exact: true }).fill(account.password)
+  const navigations = recordNavigations(page)
+  await page.getByRole('button', { name: 'Entrar' }).click()
 
-    await landedOn(page).toMatch(adminUsersPage(env))
-    await expect(page.getByRole('heading', { level: 1, name: 'Usuários' })).toBeVisible()
-    expect(navigations.failed).toEqual([])
-    expect(navigations.requested.filter((url) => url === `${env.adminUrl}/`)).toHaveLength(1)
-  },
-)
+  await landedOn(page).toMatch(adminUsersPage(env))
+  await expect(page.getByRole('heading', { level: 1, name: 'Usuários' })).toBeVisible()
+  expect(navigations.failed).toEqual([])
+  expect(navigations.requested.filter((url) => url === `${env.adminUrl}/`)).toHaveLength(1)
+})

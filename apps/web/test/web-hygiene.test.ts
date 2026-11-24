@@ -36,6 +36,18 @@ describe('web hygiene', () => {
     expect(readdirSync(join(src, 'components')).sort()).toEqual(['page.tsx'])
   })
 
+  test('every auth page sends no Referer, so neither a reset token nor any query leaves the page', () => {
+    const layout = readFileSync(join(src, 'layouts/auth-layout.astro'), 'utf8')
+    expect(layout).toContain('<meta name="referrer" content="no-referrer" />')
+    const authPages = sourceFiles.filter((file) => file.startsWith('pages/') && file.endsWith('.astro'))
+    const withoutLayout = authPages.filter(
+      (file) =>
+        !['pages/index.astro', 'pages/form-example.astro'].includes(file) &&
+        !readFileSync(join(src, file), 'utf8').includes('AuthLayout'),
+    )
+    expect(withoutLayout).toEqual([])
+  })
+
   test('the web does not declare better-auth', () => {
     const manifest = JSON.parse(readFileSync(join(web, 'package.json'), 'utf8')) as Record<string, unknown>
     const declared = ['dependencies', 'devDependencies', 'peerDependencies', 'optionalDependencies'].flatMap((field) =>

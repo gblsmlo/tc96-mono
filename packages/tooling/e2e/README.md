@@ -20,8 +20,8 @@ src/
     auth.teardown.e2e.ts  teardown do setup: remove o usuário da sessão
     smoke/                @smoke: a fiação de ponta a ponta
     auth/                 @auth: as jornadas de auth da #80 e a redefinição de senha da #71, um arquivo por jornada,
-                          sobre os blocos Login6, Signup6, ForgotPassword6 e ResetPassword6 da web; em fixme, a
-                          navegação única depois de entrar (até a #93, a navegação dupla)
+                          sobre os blocos Login6, Signup6, ForgotPassword6 e ResetPassword6 da web, com a volta à
+                          página pedida pelo cookie tc96_return_to do admin e a navegação única depois de entrar (#93)
 test/
   env.test.ts             o env recusa o DATABASE_URL de packages/infra/database/.env.example, ?database=/?dbname=,
                           nome com mais de 63 caracteres, URL que os dois drivers leem diferente, PGDATABASE e PGOPTIONS

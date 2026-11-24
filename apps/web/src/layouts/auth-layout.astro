@@ -3,17 +3,16 @@ import '../styles/globals.css'
 
 interface Props {
   title: string
-  referrer?: 'no-referrer'
 }
 
-const { title, referrer } = Astro.props
+const { title } = Astro.props
 ---
 
 <html lang="pt-BR">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    {referrer ? <meta name="referrer" content={referrer} /> : null}
+    <meta name="referrer" content="no-referrer" />
     <title>{title} · tc96</title>
   </head>
   <body class="bg-background text-foreground">

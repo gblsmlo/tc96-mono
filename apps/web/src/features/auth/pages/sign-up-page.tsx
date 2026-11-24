@@ -1,4 +1,4 @@
-import { redirectTo, signUpWithEmail } from '@tc96/auth-actions'
+import { signUpWithEmail } from '@tc96/auth-actions'
 import { useRedirectSignedIn } from '@tc96/auth-hooks'
 import { MIN_PASSWORD_LENGTH } from '@tc96/auth-schemas/validators'
 import { Signup6, type Signup6Values } from '@tc96/ui/blocks/application/auth/signup-6'
@@ -6,19 +6,18 @@ import { useState } from 'react'
 import { AuthMedia } from '../components/auth-media'
 import { CheckEmail } from '../components/check-email'
 import { SessionCheck } from '../components/session-check'
-import { useAuthRedirect } from '../hooks/use-auth-redirect'
+import { adminHome } from '../lib/admin-home'
 import { authClient } from '../lib/auth-client'
 import { type FieldErrors, signUpFieldErrors } from '../lib/auth-field-errors'
 
 export function SignUpPage() {
-  const { target, carry } = useAuthRedirect()
-  const holding = useRedirectSignedIn(authClient, target)
+  const holding = useRedirectSignedIn(authClient, adminHome)
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<string>()
   const [fieldErrors, setFieldErrors] = useState<FieldErrors<keyof Signup6Values>>()
   const [verificationRequired, setVerificationRequired] = useState(false)
 
-  if (verificationRequired) return <CheckEmail signInHref={`/sign-in${carry}`} />
+  if (verificationRequired) return <CheckEmail signInHref="/sign-in" />
   if (holding) return <SessionCheck />
 
   const signUp = async (values: Signup6Values) => {
@@ -27,15 +26,12 @@ export function SignUpPage() {
     setError(undefined)
     if (invalid) return
     setPending(true)
-    const result = await signUpWithEmail(authClient, values, { callbackURL: target })
+    const result = await signUpWithEmail(authClient, values, { callbackURL: adminHome })
     if (result.ok && result.verificationRequired) {
       setVerificationRequired(true)
       return
     }
-    if (result.ok) {
-      redirectTo(target)
-      return
-    }
+    if (result.ok) return
     setPending(false)
     if (result.field === 'email') setFieldErrors({ email: result.message })
     else setError(result.message)
@@ -45,7 +41,7 @@ export function SignUpPage() {
     <Signup6
       error={error}
       fieldErrors={fieldErrors}
-      loginHref={`/sign-in${carry}`}
+      loginHref="/sign-in"
       media={<AuthMedia />}
       onSubmit={(values) => void signUp(values)}
       passwordMinLength={MIN_PASSWORD_LENGTH}

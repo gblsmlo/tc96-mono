@@ -80,15 +80,30 @@ describe('the sign-in page', () => {
     expect(authClient.signIn.email).not.toHaveBeenCalled()
   })
 
-  test('valid credentials sign in with the trimmed email and go to a valid ?redirect=', async () => {
-    const back = `${env.PUBLIC_ADMIN_URL}/users`
-    window.history.replaceState(null, '', `/sign-in?${new URLSearchParams({ redirect: back })}`)
-    render(<SignInPage />)
+  test('valid credentials sign in with the trimmed email and go to the admin home, ignoring any ?redirect=', async () => {
+    window.history.replaceState(
+      null,
+      '',
+      `/sign-in?${new URLSearchParams({ redirect: `${env.PUBLIC_ADMIN_URL}/users` })}`,
+    )
+    const { rerender } = render(<SignInPage />)
     type(/^E-mail/, ' ana@example.com ')
     type(/^Senha/, 'senha-forte-1')
     await submit(/^Entrar$/)
     expect(authClient.signIn.email).toHaveBeenCalledWith({ email: 'ana@example.com', password: 'senha-forte-1' })
-    expect(assign).toHaveBeenCalledWith(back)
+    // The page never navigates by itself (#93): the session store sees the new session and the hook leaves, once.
+    expect(assign).not.toHaveBeenCalled()
+    session = SIGNED_IN
+    rerender(<SignInPage />)
+    await act(nextTask)
+    expect(assign).toHaveBeenCalledTimes(1)
+    expect(assign).toHaveBeenCalledWith(HOME)
+  })
+
+  test('the link to sign-up never carries a ?redirect=', () => {
+    window.history.replaceState(null, '', '/sign-in?redirect=%2Fusers')
+    render(<SignInPage />)
+    expect(screen.getByRole('link', { name: 'Criar conta' }).getAttribute('href')).toBe('/sign-up')
   })
 
   test('refused credentials show the message of the auth family and stay', async () => {
@@ -110,8 +125,8 @@ describe('the sign-up page', () => {
     type(/^Confirm/, 'senha-forte-1')
   }
 
-  test('a session opened on sign-up goes to the target', async () => {
-    render(<SignUpPage />)
+  test('a session opened on sign-up goes to the admin home, once', async () => {
+    const { rerender } = render(<SignUpPage />)
     fill()
     await submit(/^Criar conta$/)
     expect(authClient.signUp.email).toHaveBeenCalledWith({
@@ -120,6 +135,11 @@ describe('the sign-up page', () => {
       password: 'senha-forte-1',
       callbackURL: HOME,
     })
+    expect(assign).not.toHaveBeenCalled()
+    session = SIGNED_IN
+    rerender(<SignUpPage />)
+    await act(nextTask)
+    expect(assign).toHaveBeenCalledTimes(1)
     expect(assign).toHaveBeenCalledWith(HOME)
   })
 
