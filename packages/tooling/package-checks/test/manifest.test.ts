@@ -59,6 +59,7 @@ describe('the tc96 manifests of the repository', () => {
         platform: { './access': 'isomorphic', './env': 'isomorphic', './validators': 'isomorphic' },
       },
       'packages/config': { family: null, kind: 'kit' },
+      'packages/core/tasks': { family: 'tasks', kind: 'domain' },
       'packages/core/users': { family: 'users', kind: 'domain' },
       'packages/infra/database': { family: null, kind: 'infra' },
       'packages/infra/env': { family: null, kind: 'infra' },

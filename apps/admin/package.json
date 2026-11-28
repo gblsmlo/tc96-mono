@@ -28,6 +28,7 @@
     "@tanstack/react-store": "0.11.2",
     "@tc96/auth-actions": "workspace:*",
     "@tc96/env": "workspace:*",
+    "@tc96/tasks": "workspace:*",
     "@tc96/ui": "workspace:*",
     "@tc96/users": "workspace:*",
     "nitro": "3.0.260610-beta",

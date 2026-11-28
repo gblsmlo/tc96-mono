@@ -11,8 +11,9 @@ apps/                         kind app: what runs (between apps, only `import ty
   web/                        @tc96/web     Astro, :3000; the public site and the auth pages
 packages/
   core/users/                 @tc96/users   domain (family users): contract and repository of an entity
+  core/tasks/                 @tc96/tasks   domain (family tasks): the organization's tasks, a tenant table (TASKS-01)
   infra/                      kind infra: technical, no business rule
-    database/                 @tc96/database       the tables (users and the six auth tables), migrations, seeds, createDb, the test db
+    database/                 @tc96/database       the tables (users, tasks and the six auth tables), migrations, seeds, createDb, the test db
     env/                      @tc96/env            createEnv and the env shapes
     observability/            @tc96/observability  logging, traces, audit
   auth/                       the auth family, as source

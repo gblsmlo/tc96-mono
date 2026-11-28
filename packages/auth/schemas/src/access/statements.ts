@@ -1,13 +1,17 @@
 /**
  * Every resource of the access control and the actions it has: Better Auth's default statements of the organization
  * plugin (`organization`, `member`, `invitation`, `team`, `ac`), copied as data because a contract imports `zod`
- * only, plus `user`, the users the api serves. `@tc96/auth-config` builds `createAccessControl(STATEMENTS)` from it,
- * and its tests fail when a Better Auth upgrade changes the defaults: this copy follows every upgrade by hand.
+ * only, plus `user` and `task`, the resources the api serves. `@tc96/auth-config` builds
+ * `createAccessControl(STATEMENTS)` from it, and its tests fail when a Better Auth upgrade changes the defaults: this
+ * copy follows every upgrade by hand.
  *
  * The `user` actions act on the members of the session's active organization only (AUTHZ-01): `list` and `read` see
  * its members, `create` makes a user and adds it as a member, `update` changes a member's identity, and `delete`
  * removes the member from the organization (its `members` row), never the user, whose identity, accounts, sessions
  * and other memberships stay.
+ *
+ * The `task` actions act on the tasks of the session's active organization only (TASKS-01): `list` sees them, `create`
+ * adds one, and `update` changes its title or marks it done.
  */
 export const STATEMENTS = {
   organization: ['update', 'delete'],
@@ -16,6 +20,7 @@ export const STATEMENTS = {
   team: ['create', 'update', 'delete'],
   ac: ['create', 'read', 'update', 'delete'],
   user: ['list', 'read', 'create', 'update', 'delete'],
+  task: ['list', 'create', 'update'],
 } as const
 
 export type Statements = typeof STATEMENTS

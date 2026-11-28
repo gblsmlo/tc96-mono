@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as AuthedRouteImport } from './routes/_authed'
 import { Route as AuthedIndexRouteImport } from './routes/_authed/index'
+import { Route as AuthedTasksIndexRouteImport } from './routes/_authed/tasks.index'
 import { Route as AuthedUsersIndexRouteImport } from './routes/_authed/users.index'
 import { Route as AuthedUsersIdRouteImport } from './routes/_authed/users.$id'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
@@ -22,6 +23,11 @@ const AuthedRoute = AuthedRouteImport.update({
 const AuthedIndexRoute = AuthedIndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => AuthedRoute,
+} as any)
+const AuthedTasksIndexRoute = AuthedTasksIndexRouteImport.update({
+  id: '/tasks/',
+  path: '/tasks/',
   getParentRoute: () => AuthedRoute,
 } as any)
 const AuthedUsersIndexRoute = AuthedUsersIndexRouteImport.update({
@@ -44,12 +50,14 @@ export interface FileRoutesByFullPath {
   '/': typeof AuthedIndexRoute
   '/users/$id': typeof AuthedUsersIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/tasks/': typeof AuthedTasksIndexRoute
   '/users/': typeof AuthedUsersIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof AuthedIndexRoute
   '/users/$id': typeof AuthedUsersIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/tasks': typeof AuthedTasksIndexRoute
   '/users': typeof AuthedUsersIndexRoute
 }
 export interface FileRoutesById {
@@ -58,19 +66,21 @@ export interface FileRoutesById {
   '/_authed/': typeof AuthedIndexRoute
   '/_authed/users/$id': typeof AuthedUsersIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/_authed/tasks/': typeof AuthedTasksIndexRoute
   '/_authed/users/': typeof AuthedUsersIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/users/$id' | '/api/auth/$' | '/users/'
+  fullPaths: '/' | '/users/$id' | '/api/auth/$' | '/tasks/' | '/users/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/users/$id' | '/api/auth/$' | '/users'
+  to: '/' | '/users/$id' | '/api/auth/$' | '/tasks' | '/users'
   id:
     | '__root__'
     | '/_authed'
     | '/_authed/'
     | '/_authed/users/$id'
     | '/api/auth/$'
+    | '/_authed/tasks/'
     | '/_authed/users/'
   fileRoutesById: FileRoutesById
 }
@@ -93,6 +103,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof AuthedIndexRouteImport
+      parentRoute: typeof AuthedRoute
+    }
+    '/_authed/tasks/': {
+      id: '/_authed/tasks/'
+      path: '/tasks'
+      fullPath: '/tasks/'
+      preLoaderRoute: typeof AuthedTasksIndexRouteImport
       parentRoute: typeof AuthedRoute
     }
     '/_authed/users/': {
@@ -122,12 +139,14 @@ declare module '@tanstack/react-router' {
 interface AuthedRouteChildren {
   AuthedIndexRoute: typeof AuthedIndexRoute
   AuthedUsersIdRoute: typeof AuthedUsersIdRoute
+  AuthedTasksIndexRoute: typeof AuthedTasksIndexRoute
   AuthedUsersIndexRoute: typeof AuthedUsersIndexRoute
 }
 
 const AuthedRouteChildren: AuthedRouteChildren = {
   AuthedIndexRoute: AuthedIndexRoute,
   AuthedUsersIdRoute: AuthedUsersIdRoute,
+  AuthedTasksIndexRoute: AuthedTasksIndexRoute,
   AuthedUsersIndexRoute: AuthedUsersIndexRoute,
 }
 

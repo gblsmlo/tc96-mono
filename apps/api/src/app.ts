@@ -6,6 +6,7 @@ import { authPlugin } from '@tc96/auth-api'
 import type { Auth } from '@tc96/auth-config'
 import type { Database } from '@tc96/database'
 import { meModule } from './modules/me'
+import { tasksModule } from './modules/tasks'
 import { usersModule } from './modules/users'
 import { observability } from './utils/observability'
 import { PROBLEM_CONTENT_TYPE, problem } from './utils/problem'
@@ -69,6 +70,7 @@ export const createApiApp = ({ db, auth, log, webUrl }: ApiDeps) =>
     .use(authPlugin(auth))
     .use(meModule(db, auth))
     .use(usersModule(db, auth))
+    .use(tasksModule(db, auth))
 
 /**
  * The contract a front end reads with Eden, always through `import type` (MONO-03).

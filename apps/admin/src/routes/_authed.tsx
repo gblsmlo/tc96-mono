@@ -50,6 +50,9 @@ function AuthedLayout() {
         <Link to="/users" search={{ limit: 20, offset: 0 }}>
           tc96
         </Link>
+        <Link to="/tasks" search={{ limit: 20, offset: 0 }}>
+          Tasks
+        </Link>
         <span style={{ marginLeft: 'auto' }}>{user.name}</span>
         <SignOutButton signInUrl={signInUrl} />
       </header>

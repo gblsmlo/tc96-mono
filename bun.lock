@@ -17,6 +17,7 @@
         "@tanstack/react-store": "0.11.2",
         "@tc96/auth-actions": "workspace:*",
         "@tc96/env": "workspace:*",
+        "@tc96/tasks": "workspace:*",
         "@tc96/ui": "workspace:*",
         "@tc96/users": "workspace:*",
         "nitro": "3.0.260610-beta",
@@ -48,6 +49,7 @@
         "@tc96/database": "workspace:*",
         "@tc96/env": "workspace:*",
         "@tc96/observability": "workspace:*",
+        "@tc96/tasks": "workspace:*",
         "@tc96/users": "workspace:*",
         "better-auth": "catalog:",
         "elysia": "catalog:",
@@ -208,6 +210,21 @@
     "packages/config": {
       "name": "@tc96/config",
       "version": "0.0.0",
+    },
+    "packages/core/tasks": {
+      "name": "@tc96/tasks",
+      "version": "0.0.0",
+      "dependencies": {
+        "@tc96/database": "workspace:*",
+        "drizzle-orm": "catalog:",
+        "zod": "catalog:",
+      },
+      "devDependencies": {
+        "@electric-sql/pglite": "catalog:",
+        "@tc96/config": "workspace:*",
+        "@types/bun": "catalog:",
+        "typescript": "catalog:",
+      },
     },
     "packages/core/users": {
       "name": "@tc96/users",
@@ -882,6 +899,8 @@
     "@tc96/observability": ["@tc96/observability@workspace:packages/infra/observability"],
 
     "@tc96/package-checks": ["@tc96/package-checks@workspace:packages/tooling/package-checks"],
+
+    "@tc96/tasks": ["@tc96/tasks@workspace:packages/core/tasks"],
 
     "@tc96/template": ["@tc96/template@workspace:packages/tooling/template"],
 

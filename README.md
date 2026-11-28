@@ -44,8 +44,9 @@ apps/                         app: o que sobe (entre apps, só import type)
   web/                        @tc96/web      Astro, :3000; o site público e as páginas de auth
 packages/
   core/users/                 @tc96/users    domain: o contrato e o repositório de uma entidade
+  core/tasks/                 @tc96/tasks    domain: as tasks da organização, numa tabela de tenant (TASKS-01)
   infra/                      infra: o técnico, sem regra de negócio
-    database/                 @tc96/database        as tabelas (users e as seis do Better Auth), migrations, seeds, createDb
+    database/                 @tc96/database        as tabelas (users, tasks e as seis do Better Auth), migrations, seeds, createDb
     env/                      @tc96/env             createEnv e os formatos de env
     observability/            @tc96/observability   logs, traces, auditoria
   auth/                       a família de auth, como fonte

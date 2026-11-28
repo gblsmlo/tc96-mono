@@ -31,6 +31,7 @@ test/
 | `@tc96/database` | `createDb(url)` | o client de produção: Bun SQL, todas as tabelas, colunas em snake_case |
 | | `Database` | o tipo que as funções de `core` recebem como primeiro argumento |
 | `@tc96/database/schemas` | `users`, `userSelectSchema`, `userInsertSchema`, `userUpdateSchema` | as tabelas e o espelho delas em Zod, sem regra de negócio; só `drizzle-orm/pg-core`, `drizzle-zod`, e `zod`, porque o bundle do admin chega aqui pelos contratos |
+| | `tasks`, `taskSelectSchema`, `taskInsertSchema`, `taskUpdateSchema` | a tabela de tenant das tasks (TASKS-01), com `tenantTable`; o `FORCE ROW LEVEL SECURITY` vem da migration `0005_tasks_force_rls.sql` |
 | | `sessions`, `accounts`, `verifications`, `organizations`, `members`, `invitations` | as tabelas do Better Auth (com o plugin de organizações), declaradas aqui como tabelas drizzle comuns, sem depender de nenhum `@tc96/auth-*`. `users` é o usuário dele também, com `email_verified` e `image`. Sem schema Zod: o Better Auth valida as próprias rotas e nenhum contrato lê essas linhas, que guardam tokens e o hash da senha |
 | `@tc96/database/seeds` | `seedUsers(db, count?)` | os dados de desenvolvimento, para o script e para os testes do `core` |
 | `@tc96/database/tenancy` | `tenantTable`, `APP_ROLE`, `ORGANIZATION_SETTING` | o wrapper que declara uma tabela de tenant (ver abaixo); só `drizzle-orm` e `drizzle-orm/pg-core` |

@@ -76,20 +76,21 @@ beforeAll(async () => {
 afterAll(() => db.$client.close())
 
 describe('accessControl and accessRoles', () => {
-  test("hold Better Auth's default statements, plus user", () => {
+  test("hold Better Auth's default statements, plus user and task", () => {
     expect(accessControl.statements).toEqual(STATEMENTS)
     for (const [resource, actions] of Object.entries(defaultStatements))
       expect(STATEMENTS[resource as keyof typeof STATEMENTS]).toEqual(actions as never)
-    expect(Object.keys(STATEMENTS).sort()).toEqual([...Object.keys(defaultStatements), 'user'].sort())
+    expect(Object.keys(STATEMENTS).sort()).toEqual([...Object.keys(defaultStatements), 'user', 'task'].sort())
   })
 
-  test("grant each role exactly ROLE_GRANTS: Better Auth's default role, plus user for owner and admin", () => {
+  test("grant each role exactly ROLE_GRANTS: Better Auth's default role, plus user for owner and admin, and task for all", () => {
     expect(Object.keys(accessRoles).sort()).toEqual([...ROLES].sort())
     for (const role of ROLES) {
       expect(accessRoles[role].statements).toEqual(ROLE_GRANTS[role] as never)
-      const { user, ...organizationGrants } = ROLE_GRANTS[role] as Record<string, readonly string[]>
+      const { user, task, ...organizationGrants } = ROLE_GRANTS[role] as Record<string, readonly string[]>
       expect(organizationGrants).toEqual(defaultRoles[role].statements as never)
       expect(user ?? []).toEqual(role === 'member' ? [] : ['list', 'read', 'create', 'update', 'delete'])
+      expect(task ?? []).toEqual(['list', 'create', 'update'])
     }
   })
 })
