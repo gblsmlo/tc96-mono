@@ -51,7 +51,7 @@ src/
   router.tsx
 ```
 
-- **A rota só carrega e monta.** O loader chama a server function, e o componente da rota monta a página da feature com o que veio. A página escolhe o estado (lista, uma, vazia, erro) e envolve o `WorkspaceLayout`.
+- **A rota só carrega e monta.** O loader chama a server function, e o componente da rota monta a página da feature com o que veio. A página escolhe o estado (lista, uma, vazia, erro) e envolve o `WorkspaceLayout`. A `TasksPage` envolve os estados num `WorkspaceProvider`, para o aviso da página vazia continuar quando a rota recarrega e a lista toma o lugar dela.
 - **A rota importa a feature só pela porta** (`index.ts`); o `@tc96/boundaries` recusa um import fundo.
 - **As palavras vêm de `config/vocabulary.ts`**, e a busca de uma lista, de `config/constants.ts`. O `UserEditForm` ainda tem os próprios rótulos e passa para o vocabulário quando for mexido de novo.
 - **Os tipos vêm de dois lugares, sem nenhum escrito à mão:**

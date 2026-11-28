@@ -11,8 +11,8 @@ bun run dev
 ```
 src/
   pages/        as rotas do Astro: um layout de documento e a página da feature; sem lógica
-  layouts/      os layouts: auth-layout.astro e app-layout.astro (documentos), workspace-layout.tsx (a moldura das telas
-                com sessão, que provê o store do workspace por contexto) e workspace-store.ts (zustand)
+  layouts/      os layouts: auth-layout.astro e app-layout.astro (documentos) e workspace-layout.tsx (o WorkspaceLayout
+                do @tc96/ui com a marca da web, que provê o store do workspace por contexto)
   features/     uma pasta por capacidade (auth, tasks, form-example), cada uma com pages/, components/, hooks/, lib/ e o
                 index.ts, que exporta as páginas que as rotas montam
   hooks/        hooks que não conhecem capacidade
@@ -25,7 +25,7 @@ O que vai em cada pasta, e por quê, está em [`docs/ARCHITECTURE.md`](../../doc
 
 ## Telas de tasks
 
-`/tasks` e `/tasks/detail?id=<id>` montam `TasksPage` e `TaskSinglePage` (`src/features/tasks`) dentro do `app-layout.astro`. Cada estado é uma página que envolve o `WorkspaceLayout`: `tasks-page` (a lista), `task-single-page` (uma task), `tasks-empty-page` (nenhuma ainda) e `task-error-page` (sem sessão, sem organização, task de outra organização, ou a api fora). A feature chama a api pelo Eden, com o cookie da sessão (`credentials: 'include'`).
+`/tasks` e `/tasks/detail?id=<id>` montam `TasksPage` e `TaskSinglePage` (`src/features/tasks`) dentro do `app-layout.astro`. Cada estado é uma página que envolve o `WorkspaceLayout`: `tasks-page` (a lista), `task-single-page` (uma task), `tasks-empty-page` (nenhuma ainda) e `task-error-page` (sem sessão, sem organização, task de outra organização, ou a api fora). A `TasksPage` envolve os estados num `WorkspaceProvider`, então o aviso "Task criada.", postado na página vazia, continua quando a lista toma o lugar dela. A feature chama a api pelo Eden, com o cookie da sessão (`credentials: 'include'`).
 
 ## Env
 

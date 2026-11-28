@@ -45,7 +45,7 @@ Os testes dos stores rodam sobre um Postgres em memória (PGlite), montado com a
   - Cada **página** é testada uma vez por estado (`test/pages.test.tsx`): a lista, a vazia, a task ou o usuário, não encontrado, o 403 com o motivo, a falha. O admin não tem DOM nos testes, então a página é renderizada em HTML (`renderToStaticMarkup`) dentro de um router vazio, que os links e o "Tentar de novo" pedem; os dados entram por prop, como o loader da rota os entrega.
 - **web e as famílias que renderizam** (`hooks`, `forms`): rodam com Testing Library sob `<StrictMode>`, que renderiza duas vezes e roda cada efeito duas vezes. Um efeito sem limpeza falha o teste que olha o efeito externo dele.
   - Cada **página** é testada uma vez por estado, com a api simulada por um spy no `fetch` que guarda as tasks e grava cada pedido (`test/tasks-pages.test.tsx`): a lista, nenhuma task ainda, cada falha (sem sessão, sem organização, a api fora), e o que um componente posta no layout.
-  - O **layout** é testado com o store que ele provê (`test/workspace-layout.test.tsx`): o aviso que um componente posta aparece e some, dois layouts não dividem o store, e o hook lança fora do layout.
+  - O **layout** é testado com o store que ele provê (`test/workspace-layout.test.tsx`): o aviso que um componente posta aparece e some, dois layouts não dividem o store, sob um `WorkspaceProvider` o aviso sobrevive quando um layout toma o lugar de outro, e o hook lança fora do layout.
 - **`@tc96/ui`:** o pacote não declara entrada de navegador, então não tem DOM nos testes. O store do `WorkspaceLayout` compartilhado é testado nele, sozinho (`test/workspace-store.test.ts`); a interação do layout é provada onde um app o renderiza, no teste de layout da web.
 
 ## Alvo de um teste

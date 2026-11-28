@@ -20,13 +20,25 @@ type WorkspaceLayoutProps = {
 }
 
 /**
+ * Holds one workspace store for the screens under it, created when it mounts. A page that chooses among the pages of
+ * its states (the list, the empty page, the error page) wraps them in it, so a notice posted on one state is still
+ * shown when another takes its place: "Task criada.", posted from the empty page, stays when the list replaces it.
+ */
+export function WorkspaceProvider({ children }: { children: ReactNode }) {
+  const [store] = useState(createWorkspaceStore)
+  return <WorkspaceContext.Provider value={store}>{children}</WorkspaceContext.Provider>
+}
+
+/**
  * The frame of a screen that works on records: the app's header, the screen's title and description, the notice region
  * and the content. It provides the workspace store by context, so a component anywhere inside posts a notice with
- * `useWorkspace((state) => state.notify)` and the layout shows it. It knows no capability and no app: each app wraps it
- * in a layout of its own that passes the header and the words.
+ * `useWorkspace((state) => state.notify)` and the layout shows it. Inside a `WorkspaceProvider` it uses that store;
+ * alone, it creates its own when it mounts. It knows no capability and no app: each app wraps it in a layout of its
+ * own that passes the header and the words.
  */
 export function WorkspaceLayout({ title, description, header, dismissLabel, children }: WorkspaceLayoutProps) {
-  const [store] = useState(createWorkspaceStore)
+  const outer = useContext(WorkspaceContext)
+  const [store] = useState(() => outer ?? createWorkspaceStore())
   return (
     <WorkspaceContext.Provider value={store}>
       <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 p-6 md:p-10">

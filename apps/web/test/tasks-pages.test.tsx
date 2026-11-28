@@ -97,6 +97,7 @@ describe('TasksPage', () => {
     expect(await screen.findByText('Primeira task')).toBeDefined()
     expect(asked('POST', '/tasks').map((r) => r.body)).toEqual([{ title: 'Primeira task' }])
     expect(screen.queryByTestId('tasks-empty')).toBeNull()
+    expect(screen.getByText('Task criada.')).toBeDefined()
   })
 
   test('creating a task from the list posts a notice to the workspace layout and reloads the list', async () => {

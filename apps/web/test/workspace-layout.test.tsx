@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import { fireEvent, render, screen } from '@testing-library/react'
-import { useWorkspace, WorkspaceLayout } from '../src/layouts/workspace-layout'
+import { useState } from 'react'
+import { useWorkspace, WorkspaceLayout, WorkspaceProvider } from '../src/layouts/workspace-layout'
 
 // The web's workspace layout, rendered: the shared WorkspaceLayout of @tc96/ui with the web's brand and words, and the
 // store it provides by context. @tc96/ui renders no DOM in its own tests, so its layout's interaction is proved here,
@@ -50,6 +51,34 @@ describe('WorkspaceLayout', () => {
     )
     fireEvent.click(screen.getByRole('button', { name: 'post no primeiro' }))
     expect(screen.getAllByRole('status').map((notice) => notice.textContent)).toEqual(['no primeiro'])
+  })
+
+  test('under a WorkspaceProvider, the notice outlives the layout that posted it, when another takes its place', () => {
+    function States() {
+      const [state, setState] = useState<'empty' | 'list'>('empty')
+      const notify = useWorkspace((store) => store.notify)
+      const create = () => {
+        notify('Task criada.')
+        setState('list')
+      }
+      return state === 'empty' ? (
+        <WorkspaceLayout title="Vazia">
+          <button onClick={create} type="button">
+            criar
+          </button>
+        </WorkspaceLayout>
+      ) : (
+        <WorkspaceLayout title="Lista">lista</WorkspaceLayout>
+      )
+    }
+    render(
+      <WorkspaceProvider>
+        <States />
+      </WorkspaceProvider>,
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'criar' }))
+    expect(screen.getByRole('heading', { name: 'Lista' })).toBeDefined()
+    expect(screen.getByRole('status').textContent).toContain('Task criada.')
   })
 
   test('useWorkspace throws outside a WorkspaceLayout, where there is no store', () => {
