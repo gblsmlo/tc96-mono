@@ -75,6 +75,15 @@ describe('GET /tasks and PATCH /tasks/:id', () => {
     expect((await api().tasks({ id: 1 }).patch({})).status).toBe(422)
     expect((await api().tasks({ id: 99 }).patch({ completed: true })).status).toBe(404)
   })
+
+  test('GET /tasks/:id answers the task with its public fields, and 404 for an unknown one', async () => {
+    await api().tasks.post({ title: 'First' })
+    const read = await api().tasks({ id: 1 }).get()
+    expect(read.status).toBe(200)
+    expect(read.data).toMatchObject({ id: 1, title: 'First', completed: false })
+    expect(Object.keys(read.data ?? {}).sort()).toEqual(Object.keys(taskResponse.shape).sort())
+    expect((await api().tasks({ id: 99 }).get()).status).toBe(404)
+  })
 })
 
 describe('TASKS-01: every role works on the tasks of its active organization, and only of it', () => {
@@ -104,6 +113,7 @@ describe('TASKS-01: every role works on the tasks of its active organization, an
     const asOther = treaty(app(), { headers: { cookie: otherCookie } })
 
     expect((await asOther.tasks.get(page)).data).toEqual({ items: [], total: 0, hasMore: false })
+    expect((await asOther.tasks({ id: 1 }).get()).status).toBe(404)
     expect((await asOther.tasks({ id: 1 }).patch({ completed: true })).status).toBe(404)
     expect((await api().tasks.get(page)).data?.items[0]).toMatchObject({ id: 1, completed: false })
   })

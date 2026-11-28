@@ -7,6 +7,7 @@
     ".": "./src/index.ts",
     "./schemas": "./src/schemas/index.ts",
     "./seeds": "./src/seeds/index.ts",
+    "./stores": "./src/stores/index.ts",
     "./tenancy": "./src/schemas/tenancy.ts",
     "./testing": "./src/testing.ts"
   },
@@ -23,9 +24,7 @@
   },
   "dependencies": {
     "@tc96/env": "workspace:*",
-    "drizzle-orm": "catalog:",
-    "drizzle-zod": "0.8.3",
-    "zod": "catalog:"
+    "drizzle-orm": "catalog:"
   },
   "peerDependencies": {
     "@electric-sql/pglite": "catalog:",
@@ -42,6 +41,8 @@
   "devDependencies": {
     "@electric-sql/pglite": "catalog:",
     "@tc96/config": "workspace:*",
+    "@tc96/tasks": "workspace:*",
+    "@tc96/users": "workspace:*",
     "@types/bun": "catalog:",
     "drizzle-kit": "0.31.11",
     "drizzle-seed": "0.3.1",

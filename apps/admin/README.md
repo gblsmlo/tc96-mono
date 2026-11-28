@@ -1,6 +1,8 @@
 # @tc96/admin
 
-TanStack Start em Feature-Based Architecture. Lê os usuários do api por Eden, sempre de dentro de server functions, para que o endereço do api nunca chegue ao navegador. Toda tela pede sessão: sem ela, o admin manda o visitante para o `/sign-in` da web, que volta para a página pedida depois do login.
+TanStack Start, organizado por capacidade. Lê os usuários e as tasks do api por Eden, sempre de dentro de server functions, para que o endereço do api nunca chegue ao navegador. Toda tela pede sessão: sem ela, o admin manda o visitante para o `/sign-in` da web, que volta para a página pedida depois do login.
+
+O que vai em cada pasta, e por quê, está em [`docs/ARCHITECTURE.md`](../../docs/ARCHITECTURE.md), seção 7.
 
 ## Estrutura
 
@@ -8,12 +10,21 @@ TanStack Start em Feature-Based Architecture. Lê os usuários do api por Eden, 
 src/
   routes/
     __root.tsx              o documento
-    _authed.tsx             o layout privado: beforeLoad lê a sessão e chama requireSession; cabeçalho com o usuário e o botão Sair
+    _authed.tsx             a rota privada: beforeLoad lê a sessão e chama requireSession; monta o AdminShell
     _authed/
       index.tsx             redireciona para /users
-      users.index.tsx       a lista: valida a busca, carrega, compõe; 403 vira o estado sem permissão
-      users.$id.tsx         o detalhe: carrega, 404 vira tela de não encontrado, 403 o estado sem permissão
+      users.index.tsx       carrega a lista e monta UsersPage
+      users.$id.tsx         carrega o usuário e monta UserSinglePage
+      tasks.index.tsx       carrega a lista e monta TasksPage
+      tasks.$id.tsx         carrega a task e monta TaskSinglePage
     api/auth/$.ts           rota de servidor: /api/auth/* repassado ao Better Auth do api (proxyToApi)
+  layouts/
+    admin-shell.tsx         a moldura entre as telas: marca, seções (config/navigation.ts) e conta
+    workspace-layout.tsx    o WorkspaceLayout do @tc96/ui com as palavras do admin: título, aviso e o store por contexto
+  config/
+    constants.ts            FIRST_PAGE: a busca com que uma lista abre
+    navigation.ts           as seções do AdminShell
+    vocabulary.ts           as palavras das telas
   server/
     env.ts                  serverEnv(): API_URL, WEB_URL e ADMIN_URL, validados por createEnv; só no servidor
   features/
@@ -26,27 +37,27 @@ src/
         sign-out-button.tsx o botão Sair
       require-session.ts    a guarda: sem usuário, redirect para a URL de login; com usuário, o contexto da rota
       sign-out.ts           signOutAndLeave: signOutThroughProxy e depois a URL de login
-      index.ts              a API pública da feature (REACT-ARCH-02)
+      index.ts              a porta da feature
     users/
-      api/
-        api-client.ts       treaty<App do api>(API_URL) com o cookie do visitante; só no servidor
-        list-users.ts       server function: valida com listUsersQuery, chama o api; Forbidden no 403
-        get-user.ts         server function: o usuário, null no 404, Forbidden no 403
-        forbidden.ts        Forbidden: o 403 do api como valor, pelo reason (sem organização, papel sem a permissão, ou unknown)
-      components/
-        users-list.tsx      uma página de usuários, com paginação
-        no-permission.tsx   o estado de 403: por que e o que fazer; Verificar de novo só sem organização
-        user-edit-form.tsx  o formulário de edição
-      index.ts              a API pública da feature (REACT-ARCH-02)
+      api/                  api-client.ts (treaty<App do api>, só no servidor), list-users, get-user, update-user, forbidden
+      components/           users-list, no-permission (o conteúdo de um 403), user-edit-form
+      pages/                users-page, user-single-page, user-error-page
+      index.ts              a porta: as páginas, as server functions das rotas, e o que tasks reusa
+    tasks/
+      api/                  list-tasks, get-task, create-task, update-task
+      components/           tasks-list, task-create-form, task-completed-toggle
+      pages/                tasks-page, task-single-page, tasks-empty-page, task-error-page
+      index.ts              a porta: as páginas e as server functions das rotas
   router.tsx
 ```
 
-- **A rota compõe e carrega** (`REACT-ARCH-09`). Os componentes recebem os dados prontos.
-- **A rota importa a feature só pelo barrel** (`index.ts`, `REACT-ARCH-05`, a regra B15 do `@tc96/boundaries`).
+- **A rota só carrega e monta.** O loader chama a server function, e o componente da rota monta a página da feature com o que veio. A página escolhe o estado (lista, uma, vazia, erro) e envolve o `WorkspaceLayout`.
+- **A rota importa a feature só pela porta** (`index.ts`); o `@tc96/boundaries` recusa um import fundo.
+- **As palavras vêm de `config/vocabulary.ts`**, e a busca de uma lista, de `config/constants.ts`. O `UserEditForm` ainda tem os próprios rótulos e passa para o vocabulário quando for mexido de novo.
 - **Os tipos vêm de dois lugares, sem nenhum escrito à mão:**
   - as respostas, do `type App` do api;
-  - os de usuário, de `@tc96/users/contract`, sempre com `import type`.
-- **O client do api fica na feature** enquanto ela for a única a usá-lo. Na terceira feature que precisar dele, vai para `features/core/api` (`REACT-ARCH-08`).
+  - os de usuário e de task, de `@tc96/users/contract` e `@tc96/tasks/contract`.
+- **O client do api fica em `features/users`**, e tasks o importa pela porta de users, com o leitor do 403 e o `NoPermission`. Com uma terceira feature, eles vão para `features/core/`.
 - **O env é só do servidor.** `serverEnv()` e `createApiClient` são `createServerOnlyFn`: o compilador do Start troca o corpo deles por um stub no bundle do navegador, então nem a leitura do `API_URL`/`WEB_URL`/`ADMIN_URL` nem os valores chegam ao cliente. Nada no `src/` lê `process.env` direto. O barrel de `features/auth` reexporta os handlers do servidor; quem os tira do bundle do navegador é o compilador do Start com o tree-shaking, e o `test/build.test.ts` procura esses nomes em `.output/public` para provar.
 
 ## A sessão

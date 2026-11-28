@@ -10,8 +10,8 @@
  * removes the member from the organization (its `members` row), never the user, whose identity, accounts, sessions
  * and other memberships stay.
  *
- * The `task` actions act on the tasks of the session's active organization only (TASKS-01): `list` sees them, `create`
- * adds one, and `update` changes its title or marks it done.
+ * The `task` actions act on the tasks of the session's active organization only (TASKS-01): `list` sees them, `read`
+ * sees one, `create` adds one, and `update` changes its title or marks it done.
  */
 export const STATEMENTS = {
   organization: ['update', 'delete'],
@@ -20,7 +20,7 @@ export const STATEMENTS = {
   team: ['create', 'update', 'delete'],
   ac: ['create', 'read', 'update', 'delete'],
   user: ['list', 'read', 'create', 'update', 'delete'],
-  task: ['list', 'create', 'update'],
+  task: ['list', 'read', 'create', 'update'],
 } as const
 
 export type Statements = typeof STATEMENTS

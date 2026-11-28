@@ -1,0 +1,52 @@
+import { Link, useRouter } from '@tanstack/react-router'
+import { Button } from '@tc96/ui/button'
+import { FIRST_PAGE } from '../../../config/constants'
+import { vocabulary } from '../../../config/vocabulary'
+import { WorkspaceLayout } from '../../../layouts/workspace-layout'
+import { type ForbiddenReason, NoPermission } from '../../users'
+
+/** Why a tasks screen has nothing to show: a 403 of the api (with its reason), a task that is not there, or a failure. */
+export type TasksFailure = ForbiddenReason | 'not-found' | 'failed'
+
+const isForbiddenReason = (failure: TasksFailure): failure is ForbiddenReason =>
+  failure === 'no-organization' || failure === 'missing-permission' || failure === 'unknown'
+
+/**
+ * The screen of a tasks request that gave nothing to show, inside the workspace layout, with the one way out that
+ * fits. A 403 says why and, for a visitor with no organization, offers to check again; a task that is not of the
+ * organization leads back to the list; a failure of the api offers to try again.
+ */
+export function TaskErrorPage({ failure }: { failure: TasksFailure }) {
+  const router = useRouter()
+  const reload = () => void router.invalidate()
+
+  if (isForbiddenReason(failure)) {
+    return (
+      <WorkspaceLayout title={vocabulary.access.title}>
+        <NoPermission
+          onCheckAgain={reload}
+          reason={failure}
+          statement={vocabulary.tasks.forbidden}
+          subject={vocabulary.tasks.subject}
+        />
+      </WorkspaceLayout>
+    )
+  }
+
+  return (
+    <WorkspaceLayout title={vocabulary.tasks.title}>
+      <p data-testid="task-error" role="alert">
+        {failure === 'not-found' ? vocabulary.tasks.notFound : vocabulary.tasks.failed}
+      </p>
+      {failure === 'not-found' ? (
+        <Link search={FIRST_PAGE} to="/tasks">
+          {vocabulary.tasks.back}
+        </Link>
+      ) : (
+        <Button onClick={reload} type="button" variant="outline">
+          {vocabulary.access.retry}
+        </Button>
+      )}
+    </WorkspaceLayout>
+  )
+}

@@ -1,0 +1,116 @@
+import { describe, expect, test } from 'bun:test'
+import { createMemoryHistory, createRootRoute, createRouter, RouterContextProvider } from '@tanstack/react-router'
+import type { ReactNode } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { TaskErrorPage } from '../src/features/tasks/pages/task-error-page'
+import { TaskSinglePage } from '../src/features/tasks/pages/task-single-page'
+import { TasksPage } from '../src/features/tasks/pages/tasks-page'
+import { UserSinglePage } from '../src/features/users/pages/user-single-page'
+import { UsersPage } from '../src/features/users/pages/users-page'
+
+// The admin's pages, one test per state, rendered to HTML (the admin has no DOM preload) inside a bare router, since
+// their links and their retry need one. Each page wraps the workspace layout, so each state has its title.
+
+const inRouter = (page: ReactNode) => {
+  const router = createRouter({ routeTree: createRootRoute(), history: createMemoryHistory() })
+  return renderToStaticMarkup(<RouterContextProvider router={router}>{page}</RouterContextProvider>)
+}
+
+const task = (id: number, title: string, completed = false) => ({
+  id,
+  title,
+  completed,
+  createdAt: new Date(0),
+  updatedAt: new Date(0),
+})
+const user = (id: number, name: string) => ({
+  id,
+  name,
+  email: `${name.toLowerCase()}@example.com`,
+  emailVerified: false,
+  image: null,
+  createdAt: new Date(0),
+  updatedAt: new Date(0),
+})
+const forbidden = (reason: 'no-organization' | 'missing-permission') => ({ forbidden: true as const, reason })
+const page = <T,>(items: T[]) => ({ items, total: items.length, hasMore: false })
+
+describe('TasksPage', () => {
+  test('lists the tasks under the title, each linking to its own screen', () => {
+    const html = inRouter(
+      <TasksPage limit={20} offset={0} result={page([task(1, 'Escrever a spec'), task(2, 'Revisar o PR', true)])} />,
+    )
+    expect(html).toContain('<h1 class="font-semibold text-lg">Tasks</h1>')
+    expect(html).toContain('data-testid="task-create-form"')
+    expect(html).toContain('2 tasks')
+    expect(html).toContain('href="/tasks/1"')
+  })
+
+  test('is the empty page when the organization has no task, with the form to create the first', () => {
+    const html = inRouter(<TasksPage limit={20} offset={0} result={page([])} />)
+    expect(html).toContain('data-testid="tasks-empty"')
+    expect(html).toContain('Nenhuma task ainda')
+    expect(html).toContain('data-testid="task-create-form"')
+  })
+
+  test('is the error page on a 403, with the reason and the check-again button for no organization', () => {
+    const html = inRouter(<TasksPage limit={20} offset={0} result={forbidden('no-organization')} />)
+    expect(html).toContain('>Sem permissão</h1>')
+    expect(html).toContain('Você não tem permissão para ver as tasks desta organização.')
+    expect(html).toContain('Verificar de novo')
+  })
+})
+
+describe('TaskSinglePage', () => {
+  test('shows the task with its title as the screen title', () => {
+    const html = inRouter(<TaskSinglePage result={task(1, 'Escrever a spec')} />)
+    expect(html).toContain('>Escrever a spec</h1>')
+    expect(html).toContain('data-testid="task"')
+    expect(html).toContain('Em aberto')
+  })
+
+  test('is the error page with the way back when the task is not of the organization', () => {
+    const html = inRouter(<TaskSinglePage result={null} />)
+    expect(html).toContain('data-testid="task-error"')
+    expect(html).toContain('Esta task não existe ou não pertence à sua organização.')
+    expect(html).toContain('Voltar para as tasks')
+  })
+})
+
+describe('TaskErrorPage', () => {
+  test('a failure of the api offers to try again', () => {
+    const html = inRouter(<TaskErrorPage failure="failed" />)
+    expect(html).toContain('Não foi possível carregar as tasks.')
+    expect(html).toContain('Tentar de novo')
+  })
+})
+
+describe('UsersPage', () => {
+  test('lists the members under the title', () => {
+    const html = inRouter(<UsersPage limit={20} offset={0} result={page([user(1, 'Grace'), user(2, 'Ada')])} />)
+    expect(html).toContain('>Usuários</h1>')
+    expect(html).toContain('2 usuários')
+    expect(html).toContain('href="/users/2"')
+  })
+
+  test('is the error page on a 403 for a role without the user grant, with no check-again button', () => {
+    const html = inRouter(<UsersPage limit={20} offset={0} result={forbidden('missing-permission')} />)
+    expect(html).toContain('>Sem permissão</h1>')
+    expect(html).toContain('O seu papel na organização ativa não permite gerenciar usuários.')
+    expect(html).not.toContain('Verificar de novo')
+  })
+})
+
+describe('UserSinglePage', () => {
+  test('shows the edit form under its title', () => {
+    const html = inRouter(<UserSinglePage result={user(2, 'Ada')} />)
+    expect(html).toContain('>Editar usuário</h1>')
+    expect(html).toContain('data-testid="user-edit-form"')
+  })
+
+  test('is the error page with the way back when the user is not a member', () => {
+    const html = inRouter(<UserSinglePage result={null} />)
+    expect(html).toContain('Usuário não encontrado.')
+    expect(html).toContain('Voltar para a lista')
+  })
+})

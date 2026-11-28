@@ -5,6 +5,8 @@ import { Button } from '@tc96/ui/button'
 import { Field, FieldDescription, FieldError, FieldLabel } from '@tc96/ui/field'
 import { Input } from '@tc96/ui/input'
 import { useState } from 'react'
+import { vocabulary } from '../../../config/vocabulary'
+import { useWorkspace } from '../../../layouts/workspace-layout'
 import { isForbidden } from '../../users'
 import { createTaskFn } from '../api/create-task'
 
@@ -17,12 +19,13 @@ const firstMessage = (errors: readonly unknown[]) => {
 }
 
 /**
- * Creates a task in the active organization. The package's `createTaskBody` validates on submit, the authority the
- * api applies too; the field repeats the title rule on change for earlier feedback. A created task reloads the route's
- * list (`router.invalidate()`).
+ * Creates a task in the active organization. The contract's `createTaskBody` validates on submit, the same rule the
+ * api applies; the field repeats the title rule on change for earlier feedback. A created task posts a notice to the
+ * workspace layout and reloads the route, so the list shows it.
  */
 export function TaskCreateForm() {
   const router = useRouter()
+  const notify = useWorkspace((state) => state.notify)
   const [failure, setFailure] = useState<string>()
 
   const form = useForm({
@@ -32,11 +35,12 @@ export function TaskCreateForm() {
       setFailure(undefined)
       try {
         const result = await createTaskFn({ data: value })
-        if (isForbidden(result)) return setFailure('Você não tem permissão para criar tasks nesta organização.')
+        if (isForbidden(result)) return setFailure(vocabulary.tasks.forbidden)
         formApi.reset()
+        notify(vocabulary.tasks.create.done)
         await router.invalidate()
       } catch {
-        setFailure('Não foi possível criar a task. Tente de novo.')
+        setFailure(vocabulary.tasks.create.failed)
       }
     },
   })
@@ -50,22 +54,22 @@ export function TaskCreateForm() {
         void form.handleSubmit()
       }}
     >
-      {failure && <p role="alert">{failure}</p>}
+      {failure ? <p role="alert">{failure}</p> : null}
       <form.Field name="title" validators={{ onChange: createTaskBody.shape.title }}>
         {(field) => {
           const error = firstMessage(field.state.meta.errors)
           return (
             <Field invalid={Boolean(error)}>
-              <FieldLabel>Nova task</FieldLabel>
+              <FieldLabel>{vocabulary.tasks.create.label}</FieldLabel>
               <Input
-                value={field.state.value}
-                onChange={(event) => field.handleChange(event.target.value)}
                 onBlur={field.handleBlur}
+                onChange={(event) => field.handleChange(event.target.value)}
+                value={field.state.value}
               />
               {error ? (
                 <FieldError match>{error}</FieldError>
               ) : (
-                <FieldDescription>Um título de 1 a 200 caracteres.</FieldDescription>
+                <FieldDescription>{vocabulary.tasks.create.hint}</FieldDescription>
               )}
             </Field>
           )
@@ -73,8 +77,8 @@ export function TaskCreateForm() {
       </form.Field>
       <form.Subscribe selector={(state) => state.isSubmitting}>
         {(isSubmitting) => (
-          <Button type="submit" disabled={isSubmitting}>
-            Criar task
+          <Button disabled={isSubmitting} type="submit">
+            {vocabulary.tasks.create.submit}
           </Button>
         )}
       </form.Subscribe>

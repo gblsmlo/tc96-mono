@@ -24,21 +24,25 @@ import type { Repository } from './repository'
  * imports a runner, B9 the platform of each entry, B11 `tc96.forbidden` (imported or declared), B15 the feature
  * boundaries inside an app. Each violation reads `<file or package.json>: <specifier or what is wrong> (<rule>)`.
  *
- * `src/**` and `test/**` answer to the same import rules, with two allowances for tests: a kit (declared in
- * `devDependencies`), and an sdk's runtime import of infra (a test is where the tables are injected). A test is read
+ * `src/**` and `test/**` answer to the same import rules, with three allowances for tests: a kit (declared in
+ * `devDependencies`), an sdk's runtime import of infra (a test is where the tables are injected), and an infra's
+ * runtime import of a domain (a test is where a store is composed with the use-cases it serves). A test is read
  * without its string and template literals (`codeImportsOf`), because the entries tests quote forbidden imports as
  * fixtures; `src/**` is read as text, strings included. A relative import never leaves its workspace. An `.astro` file
  * is read by its frontmatter, the script between its two `---` fences.
  *
  * The three rules of the former root `vite.config.ts` lint block are B2 here: nobody imports an `app` (MONO-02, but
- * an app may `import type` another, as the admin takes `type App` from the api); `infra` never imports a `domain`; and
- * `infra` never imports the auth family (`contract`, `sdk`, `client`).
+ * an app may `import type` another, as the admin takes `type App` from the api); `infra` reaches a `domain` only with
+ * `import type`; and `infra` never imports the auth family (`contract`, `sdk`, `client`).
+ *
+ * ADR-0011 inverted the edge between `domain` and `infra`: the domain declares its ports and imports no infra, and an
+ * infra store implements a port, so it imports the domain's types (declared in `devDependencies`).
  */
 
 /** What a `src/**` of each kind may import (a closed list); "below in the family" is B4 plus B6. */
 export const MATRIX: Record<Tc96Kind, readonly Tc96Kind[]> = {
   app: ['domain', 'infra', 'contract', 'sdk', 'client', 'ui'],
-  domain: ['infra', 'contract'],
+  domain: ['contract'],
   infra: ['infra'],
   contract: [],
   sdk: ['contract', 'sdk'],
@@ -188,6 +192,12 @@ const importViolations = (
       if (!test && (!typeOnly || !(name in source.devDependencies))) {
         at(specifier, 'an sdk imports infra only with import type, declared in devDependencies, B2')
       }
+    } else if (from.kind === 'infra' && to.kind === 'domain') {
+      // ADR-0011: the domain declares its ports and infra implements them, so infra reaches a domain's src/** as types
+      // only; its tests compose the store with the domain's use-cases, declared in devDependencies.
+      if (!test && (!typeOnly || !(name in source.devDependencies))) {
+        at(specifier, 'infra imports a domain only with import type, declared in devDependencies, B2')
+      }
     } else if (!MATRIX[from.kind].includes(to.kind)) at(specifier, `B2: ${from.kind} never imports ${to.kind}`)
 
     if (from.family !== null && to.family !== null && from.family !== to.family) {
@@ -249,12 +259,15 @@ const declarationViolations = (byName: Map<string, Member>, { workspace, manifes
   return violations
 }
 
-/** B4: the graph of `dependencies` and `peerDependencies` between workspaces has no cycle. */
+/**
+ * B4: the graph of every dependency field between workspaces has no cycle, `devDependencies` included: since ADR-0011
+ * infra declares the domains it implements there, and a domain that declared that infra back would close a cycle.
+ */
 const cycleViolations = (members: Member[], byName: Map<string, Member>): string[] => {
   const edges = new Map(
     members.map(({ workspace }) => [
       workspace.name,
-      [...Object.keys(workspace.dependencies), ...Object.keys(workspace.peerDependencies)]
+      ALL_FIELDS.flatMap((field) => Object.keys(workspace[field]))
         .filter((name) => byName.has(name) && name !== workspace.name)
         .sort(),
     ]),

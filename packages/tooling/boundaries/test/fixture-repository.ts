@@ -32,13 +32,14 @@ const PACKAGES: Record<string, PackageJson> = {
     name: '@fx/users',
     exports: { '.': './src/index.ts' },
     tc96: { family: 'users', kind: 'domain' },
-    dependencies: { '@fx/db': 'workspace:*' },
   },
+  // ADR-0011: the domain declares a port and imports no infra; the store implements it, with the domain's types.
   'packages/infra/db': {
     name: '@fx/db',
     exports: { '.': './src/index.ts' },
     tc96: { family: null, kind: 'infra' },
     dependencies: { '@fx/env': 'workspace:*' },
+    devDependencies: { '@fx/users': 'workspace:*' },
   },
   'packages/infra/env': {
     name: '@fx/env',
@@ -119,8 +120,20 @@ const FILES: Record<string, string[]> = {
     `<p>import { z } from 'zod'</p>`,
   ],
   'apps/web/test/client.test.ts': [`import { client } from '../src/features/auth/lib/client'`],
-  'packages/core/users/src/index.ts': [`import { db } from '@fx/db'`, `export const users = db`],
+  'packages/core/users/src/index.ts': [
+    `export type UsersGateway = { find: (id: number) => string }`,
+    `export const findUser = (users: UsersGateway, id: number) => users.find(id)`,
+    `export const users = findUser`,
+  ],
   'packages/infra/db/src/index.ts': [`import { env } from '@fx/env'`, `export const db = env`],
+  'packages/infra/db/src/users-store.ts': [
+    `import type { UsersGateway } from '@fx/users'`,
+    `export const usersStore: UsersGateway = { find: String }`,
+  ],
+  'packages/infra/db/test/users-store.test.ts': [
+    `import { findUser } from '@fx/users'`,
+    `export const found = findUser`,
+  ],
   'packages/infra/env/src/index.ts': [`export const env = 1`],
   'packages/auth/contract/src/validators/index.ts': [`export * from './credentials'`],
   'packages/auth/contract/src/validators/credentials.ts': [`import { z } from 'zod'`, `export const email = z.email()`],

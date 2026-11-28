@@ -1,6 +1,6 @@
 # AGENTS.md
 
-tc96-mono is the kickoff template of the tc96 factory: a new SaaS is born as a copy of this repository and owns it from then on (`.specs/TEMPLATE.md`, ADR-0007). It is a Bun monorepo, with Bun as runtime and toolkit (ADR-0008): `bun fmt`, `bun test`, `bun run --filter`, `bun build` for the api, `tsc --noEmit` for types, and the upstream `vite` only as the bundler of the admin and the web. Every workspace declares its kind in a `tc96` manifest, and `@tc96/boundaries` proves the dependency rules as tests. The decisions live in `.specs/` (`TEMPLATE.md`, `adr/`, `features/<ID>/`).
+tc96-mono is the kickoff template of the tc96 factory: a new SaaS is born as a copy of this repository and owns it from then on (`.specs/TEMPLATE.md`, ADR-0007). It is a Bun monorepo, with Bun as runtime and toolkit (ADR-0008): `bun fmt`, `bun test`, `bun run --filter`, `bun build` for the api, `tsc --noEmit` for types, and the upstream `vite` only as the bundler of the admin and the web. Every workspace declares its kind in a `tc96` manifest, and `@tc96/boundaries` proves the dependency rules as tests. The architecture (capabilities, ports and adapters, the boundaries and why) is defined in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md); read it before placing new code. The decisions live in `.specs/` (`TEMPLATE.md`, `adr/`, `features/<ID>/`).
 
 ## Layout
 
@@ -10,10 +10,10 @@ apps/                         kind app: what runs (between apps, only `import ty
   admin/                      @tc96/admin   TanStack Start, :4000; talks to the api through Eden (`type App`)
   web/                        @tc96/web     Astro, :3000; the public site and the auth pages
 packages/
-  core/users/                 @tc96/users   domain (family users): contract and repository of an entity
+  core/users/                 @tc96/users   domain (family users): contract, gateway (ports), rules, use-cases
   core/tasks/                 @tc96/tasks   domain (family tasks): the organization's tasks, a tenant table (TASKS-01)
   infra/                      kind infra: technical, no business rule
-    database/                 @tc96/database       the tables (users, tasks and the six auth tables), migrations, seeds, createDb, the test db
+    database/                 @tc96/database       the tables (users, tasks and the six auth tables), the stores that implement the domains' ports, migrations, seeds, createDb, the test db
     env/                      @tc96/env            createEnv and the env shapes
     observability/            @tc96/observability  logging, traces, audit
   auth/                       the auth family, as source
@@ -43,8 +43,8 @@ The kind answers where the code runs and who may import it (`.specs/TEMPLATE.md`
 | Kind | What it is | Example |
 | --- | --- | --- |
 | `app` | A deployable process: routes, pages, the composition root. | `@tc96/api`, `@tc96/admin`, `@tc96/web` |
-| `domain` | The business rules of an entity the api serves: its contract and repository, `db` as first argument. | `@tc96/users` |
-| `infra` | Technical building blocks with no business rule: the database model, env, observability. | `@tc96/database`, `@tc96/env` |
+| `domain` | The business rules of an entity the api serves: its contract, the ports it needs (`gateway.ts`), its pure rules and its use-cases, gateway as first argument. Knows no table (ADR-0011). | `@tc96/users`, `@tc96/tasks` |
+| `infra` | Technical building blocks with no business rule: the database model and the stores that implement the domains' ports, env, observability. | `@tc96/database`, `@tc96/env` |
 | `contract` | Isomorphic shapes both sides of the api share: validators, env shapes, on `zod` only. | `@tc96/auth-schemas` |
 | `sdk` | A family's code that runs inside the api process. | `@tc96/auth-config`, `@tc96/auth-api` |
 | `client` | A family's code that talks to the api over HTTP: browser entries and app-server entries. | `@tc96/auth-actions`, `-hooks`, `-forms` |
@@ -76,8 +76,8 @@ What each kind may import, as `@tc96/boundaries` enforces it (a closed list; "be
 | From ↓ | May import |
 | --- | --- |
 | `app` | every kind but `app` and `runner`; another app only with a whole `import type` statement (the admin takes `type App` from the api) |
-| `domain` | `infra`, `contract` |
-| `infra` | `infra` below it; never `domain`, `contract`, `sdk`, `client`, `ui` |
+| `domain` | `contract` (ADR-0011: never `infra`, not even a type) |
+| `infra` | `infra` below it; `domain` only with `import type`, declared in `devDependencies` (a store implements a domain's port); never `contract`, `sdk`, `client`, `ui` |
 | `contract` | no workspace: isomorphic libraries only |
 | `sdk` | `contract`, `sdk` below in its family; `infra` only with `import type`, declared in `devDependencies` (the tables come in by injection) |
 | `client` | `contract`, `client` below in its family |
@@ -87,12 +87,12 @@ What each kind may import, as `@tc96/boundaries` enforces it (a closed list; "be
 
 And for every workspace:
 
-1. Every package import is declared: a value import in `dependencies` or `peerDependencies`, an `import type` may use `devDependencies` (B3). The declared graph between workspaces is acyclic (B4).
+1. Every package import is declared: a value import in `dependencies` or `peerDependencies`, an `import type` may use `devDependencies` (B3). The declared graph between workspaces is acyclic, in every dependency field, `devDependencies` included (B4).
 2. `sdk` and `client` never import each other (B5); no file imports a package of another family, between two non-null families (B6). Families compose in the app, by injection (`createAuth(db, { schema })`).
 3. A kit is a devDependency of anything that is not tooling and is imported only from `test/**` (B7); nobody imports or depends on a runner (B8).
 4. Every file an entry reaches uses only what its platform allows (B9); nothing imports or declares its `tc96.forbidden` names (B11). The apps forbid with it what belongs to another process: the web and the admin forbid `@tc96/auth-config`, `@tc96/auth-api` and `@tc96/database` (the web `@tc96/observability` too), and the api forbids `@tc96/auth-actions`, `@tc96/auth-forms`, `@tc96/auth-hooks` and `@tc96/ui`.
 5. A relative import never leaves its workspace: import the other package by its name. Inside the `src/**` of an app, `src/components/**` never imports `src/features/**`, and a top-level feature is reached from outside only through its `index.ts` (B15); its `test/**` may import a feature's private module. B15 does not fence `src/hooks/`, `src/lib/`, `src/utils/` or `src/layouts/` yet, nor features nested under one top-level feature.
-6. `test/**` answers to the same import rules, read without its string and template literals (tests quote forbidden imports as fixtures), with two allowances: a kit in `devDependencies`, and an sdk test importing the infra it injects (`createTestDb`).
+6. `test/**` answers to the same import rules, read without its string and template literals (tests quote forbidden imports as fixtures), with three allowances: a kit in `devDependencies`, an sdk test importing the infra it injects (`createTestDb`), and an infra test importing the domain it implements (a store composed with the real use-cases).
 7. The root: no Vite+ (`vite-plus`, `@voidzero-dev/*`, a root `vite.config.*`) in any manifest; no `vendor/`; no `file:` tarball in a dependency or an override (B12); no root `[test] preload`, and a DOM preload only in a workspace with a browser entry; no two `test/` files with the same content (a shared helper goes into a kit); in `packages/auth/*`, no dependency that no `src/**` imports (B14); the `[lint]` region of `bunfig.toml` is exactly what `bun run lint:generate` writes (B13).
 8. The root catalog (ADR-0010, B16): a third-party dependency declared by two or more workspaces, in any field (peers included), is `"catalog:"` in every one; the top-level `catalog` of the root `package.json` is the only catalog (no `catalogs`, no `catalog:<name>`), holds exact versions only, and every entry is used by a workspace or by a root `overrides`; no workspace declares `catalog`, `catalogs`, `overrides` or `resolutions`, and the root declares no dependency field; `bun.lock` resolves each catalog package to exactly one version, the catalog's (an entry only an optional peer uses may be absent).
 
@@ -100,12 +100,17 @@ The runner reads an `.astro` file by its frontmatter only, and no config file (`
 
 Where new code goes:
 
-1. A route, a page, a screen, or the wiring of the process? The app (`apps/<app>`, in its `modules/` or `features/`). It stays there until a second consumer appears.
+1. A route, a page, a screen, or the wiring of the process? The app (`apps/<app>`, in its `features/<capability>/`, the same folder name in every app). It stays there until a second consumer appears. In a client app (`docs/ARCHITECTURE.md`, section 7):
+   - the router's file (`src/pages/` in the web, `src/routes/` in the admin) only mounts a document layout and a feature page;
+   - a screen is one page per state in `features/<capability>/pages/` (`tasks-page`, `task-single-page`, `tasks-empty-page`, `task-error-page`), each wrapping a layout;
+   - a layout draws the frame and provides its store by context (created when it mounts, never a module-level store), knows no capability, and lives in `src/layouts/`, or in `@tc96/ui` once a second app uses it;
+   - a hook that knows no capability goes to `src/hooks/`;
+   - fixed values go to `src/config/constants.ts`, the product's words to `src/config/vocabulary.ts`, any other static configuration to `src/config/<what-it-configures>.ts`; the environment stays in `src/env.ts`.
 2. A visual component, a style helper shared by the apps? A `ui` (`@tc96/ui`; `@tc96/utils` for isomorphic helpers). A family never imports it: it receives the components by injection.
 3. A process of its own, run in CI or on a dev machine, never in an app? A `runner` in `packages/tooling/<name>`.
 4. Only configures or tests? A `kit`: `packages/config` if static, `packages/tooling/<name>` if generic.
-5. Technical, with no business rule (a client, env, logging), or a table? `infra` in `packages/infra/<name>`; every table lives in `@tc96/database` (`src/schemas`), the persistence model.
-6. The rules and data access of an entity the api serves? A `domain` in `packages/core/<entity>`, its contract in `src/contract.ts`.
+5. Technical, with no business rule (a client, env, logging), a table, or the SQL behind a domain's port? `infra` in `packages/infra/<name>`; every table lives in `@tc96/database` (`src/schemas`), the persistence model, and every store in its `src/stores/`.
+6. The rules of an entity the api serves? A `domain` in `packages/core/<entity>` (ADR-0011): its contract in `src/contract.ts`, the ports it needs in `src/gateway.ts`, its pure rules in `src/rules.ts` and what it does in `src/use-cases.ts`.
 7. A capability that spans the api and its clients (as auth)? A family in `packages/<family>/*`, by responsibility: shapes both sides share go to its `contract`; what runs inside the api process to an `sdk`; what talks to the api over HTTP to a `client` (entry `.` in the browser, `./server` in an app's server; React state in `hooks`, injected UI in `forms`).
 8. Used by one package only? It stays there, and moves when a second consumer appears (`FSD-PLACE-01`).
 
@@ -119,13 +124,35 @@ Placement details:
 - Third-party libraries are `dependencies` at the exact versions the repository pins, one hoisted copy each (`linker = "hoisted"`); the auth workspaces have no peers.
 - A third-party dependency declared by two or more workspaces comes from the root `catalog` (ADR-0010, B16): each workspace writes `"<name>": "catalog:"`, peers included, and the exact version lives only in the root `catalog`. A dependency of a single workspace keeps its exact version in its own `package.json`, and moves to the catalog when a second workspace declares it. The catalog aligns declarations, not resolutions: when `bun.lock` shows a second version of a catalog package, add a root `overrides` entry `"<name>": "catalog:"` (as `vite`), never one per entry up front. Nothing here is published; a family extracted to a package is published only with `bun publish` or `bun pm pack`, which write the catalog version in place of `catalog:`. The root `package.json` declares no dependency field (B16): it holds `catalog` and `overrides` only.
 - A peer is only for what the consumer provides, and is declared like every other field: `catalog:` when the dependency is shared, the exact version otherwise. The peers today are `react`, `react-dom` and `@base-ui/react` of `@tc96/ui`; `react` and `react-dom` of `@tc96/test-kit`; and the optional peers of `@tc96/database` (`peerDependenciesMeta`): `@electric-sql/pglite` (`catalog:`) for `./testing` and `drizzle-seed` (`0.3.1`, declared by that workspace only) for `./seeds`.
-- A new domain package `packages/core/<name>` is its own family, named after its folder (`@tc96/users` is family `users`). It may import `infra` and the `contract` of its own family; it never imports another family's package (B6), so two domains compose in the app, by injection.
+- A new domain package `packages/core/<name>` is its own family, named after its folder (`@tc96/users` is family `users`). It may import only the `contract` of its own family and isomorphic libraries (`zod`); it never imports infra (ADR-0011) nor another family's package (B6), so two domains compose in the app, by injection. Its use-cases take the gateway first (`updateUser(users, input)`), and a use-case that writes opens its transaction through the gateway; its tests run on an in-memory gateway (`test/memory-gateway.ts` of `@tc96/users`), never on a database.
+- A domain's port is implemented in `@tc96/database/stores` (`createUserStore(db)`, `createTaskStore(db)`), which imports the domain's types only (`import type`, `devDependencies`). The store selects the public columns by name, `satisfies Record<keyof User, PgColumn>`, so the typecheck fails when they drift from the contract; it holds the SQL, the `for update` locks and, for a tenant table, `withOrganization`. Its tests compose it with the domain's real use-cases on PGlite (`test/stores/`).
 - Test helpers for an infra service live in that infra package's `./testing` entry, as `createTestDb` of `@tc96/database/testing`; `@tc96/test-kit` holds only generic helpers that know no workspace (PGlite, the DOM preloads). A consumer that runs a helper on PGlite also declares `@electric-sql/pglite` in its `devDependencies`.
 - A one-off process that opens the database (a demo seed, a backfill) is a `runner` in `packages/tooling/<name>`: it is the composition root of its own process, so it calls `createDb` with the URL of its own `.env` (`packages/tooling/<name>/.env`, from a committed `.env.example`), may use the domain contracts, and keeps tests that need a database out of `test:tooling` or on PGlite. The development seed stays `db:seed` of `@tc96/database`.
 - A Better Auth call goes through an action of `@tc96/auth-actions` that receives the client as an argument (`AuthClient`); the hook in `@tc96/auth-hooks` creates the client and passes it down.
 - No `paths` aliases in tsconfig: extend `@tc96/config/tsconfig.base.json`, or `tsconfig.react.json` for React.
 - A new package: create the workspace in its folder, write its `tc96` manifest, declare what it imports, run `bun install` and `bun run lint:generate`, and add `test/entries.test.ts` if it is a `contract`, `sdk` or `client`.
 - New behaviour in a family starts with a feature under `.specs/features/<ID>/` (`spec.md` and `tasks.md`).
+
+## Comments
+
+- **Prefer JSDoc** (`/** … */`) on the declaration it explains: the module, the exported function, the type, the interface. It states the definition of the feature in business words: what the code does, for whom, what it refuses, and why. A reader understands the purpose without opening the spec.
+- **No plain comments between properties.** No `//` line between the members of an object, an interface or a type literal, and no comment that repeats what a name or a type already says. A member that needs explaining gets its own JSDoc; most do not.
+- **A `//` inside a function body is for the non-obvious only:** a workaround, an order that matters, the reason the code cannot be simpler.
+- **No rule IDs from outside catalogs** in a comment or a JSDoc: `ARCH-04`, `REACT-ARCH-08`, `MONO-03`, `DRZ-ZOD-01`, `FSD-NAME-01` and the like. Those catalogs live outside this repository and change, and the comment goes stale with them. Write the rule itself as a sentence. A decision of this repository may be named by its ADR or spec (`ADR-0011`, `TASKS-01`), because its file stays in `.specs/`.
+- A comment that breaks these rules is rewritten when its file is touched for another reason; a change of its own just for comments is not needed.
+
+```ts
+/**
+ * Changes a member's name, in every organization the user belongs to. The email never changes here: only the person
+ * changes it, through Better Auth's verified `changeEmail`, so an operator cannot take over the account.
+ */
+export const updateUser = (users: UsersGateway, input: UpdateUserInput) => …
+
+export type TaskChanges = {
+  // the new title        ← not this: the name already says it
+  title?: string
+}
+```
 
 ## The template
 
@@ -150,11 +177,11 @@ Placement details:
 
 ## Database
 
-- `packages/infra/database` is the persistence model. Each table lives in `src/schemas` with its Zod schemas generated by drizzle-zod (`createSelectSchema`, `createInsertSchema`, `createUpdateSchema`), which mirror the columns and carry no business rule (export `@tc96/database/schemas`, only `drizzle-orm`, `drizzle-orm/pg-core`, `drizzle-zod` and `zod`; no driver, since the admin bundle reaches it through the domain contracts). The business rules (trim, length, format) and the choice of fields live in the domain package's contract, which narrows those schemas with `.pick()` and `.extend()`; a rule on a nullable column must add `.nullable()` itself, since `.extend()` replaces the field.
-- A domain package keeps its contract in `src/contract.ts`, and only there: the Zod schemas of every door, built on the table's schemas, each with its type inferred by `z.infer` beside it. No `types.ts`, no hand-written type and no hand-written field list. The response schema decides which columns leave (hide one with `.omit()`), the repository reads only its keys, and a test pins the list of public fields, so a new column fails it until someone decides.
-- Importing `@tc96/database` opens nothing: it exports `createDb(url)`, and only an app's composition root calls it, with the URL from its own env. The domain packages take the `db` as their first argument. Tests build a PGlite database from the real migrations with `createTestDb()` of `@tc96/database/testing`.
+- `packages/infra/database` is the persistence model. Each table lives in `src/schemas`, with no Zod and no driver (export `@tc96/database/schemas`, only `drizzle-orm` and `drizzle-orm/pg-core`): `createAuth` takes the tables by injection, and the stores of `src/stores` (export `@tc96/database/stores`) query them.
+- A domain package keeps its contract in `src/contract.ts`, and only there: the Zod schemas of every door, written by hand (ADR-0011), each with its type inferred by `z.infer` beside it. No `types.ts` and no hand-written type. The business rules (trim, length, format) live there. The response schema decides which columns leave, and the store selects exactly its keys. Two tests keep the contract and the table together: the domain's `test/public-fields.test.ts` pins the public fields, and `@tc96/database`'s `test/contracts.test.ts` fails when a response key is no column, has another type or nullability, or when the table gains a column the contract has not decided on.
+- Importing `@tc96/database` opens nothing: it exports `createDb(url)`, and only an app's composition root calls it, with the URL from its own env, and hands the database to the stores (`createUserStore(db)`). No domain package ever sees the `db`. Tests build a PGlite database from the real migrations with `createTestDb()` of `@tc96/database/testing`.
 - drizzle-kit owns the migrations: `bun run db:generate` writes `drizzle/` from `src/schemas`, `bun run db:migrate` applies it (`bun --bun drizzle-kit migrate`, through postgres.js). `bun run db:seed` empties the tables and writes development data with drizzle-seed (`src/seeds`, export `@tc96/database/seeds`); it refuses `NODE_ENV=production`, the default. `test/drift.test.ts` fails when `src/schemas` changed without `db:generate`.
-- Tenant isolation: a table owned by an organization is declared with `tenantTable` from `@tc96/database/tenancy` (adds `organizationId`, its index and the RLS policy), needs a custom migration with `FORCE ROW LEVEL SECURITY`, and is read and written through `withOrganization(db, organizationId, run)`. The repository keeps filtering by `organizationId` too: RLS is the second line. The api connects as a role that is neither the owner nor a superuser (`tc96_api`, member of `tc96_app`). `test/tenancy.test.ts` fails for a table with no `organization_id` or no policy unless the table is in its allowlist with a reason; the package README has the steps and the roles.
+- Tenant isolation: a table owned by an organization is declared with `tenantTable` from `@tc96/database/tenancy` (adds `organizationId`, its index and the RLS policy), needs a custom migration with `FORCE ROW LEVEL SECURITY`, and is read and written through `withOrganization(db, organizationId, run)`, which its store opens (the domain never knows). The store keeps filtering by `organizationId` too: RLS is the second line. The api connects as a role that is neither the owner nor a superuser (`tc96_api`, member of `tc96_app`). `test/tenancy.test.ts` fails for a table with no `organization_id` or no policy unless the table is in its allowlist with a reason; the package README has the steps and the roles.
 - Deploy runs the migrations before the api, once, from the `@tc96/database` image (`packages/infra/database/Dockerfile`, the `migrate` service in `docker-compose.yml`); the api starts only when it succeeds. Never apply migrations from the api's process.
 - Migrations only go forward. Do not write rollback (down) SQL by hand: drizzle-kit does not generate it and the migrator does not track it. To undo a change, change the schema and generate a new migration that reverts it. Ship a breaking change in expand/contract steps (add the new shape, backfill, move the readers, then drop the old one).
 
@@ -180,6 +207,7 @@ Placement details:
 
 ## Tests
 
+- Where each test lives and what it proves, layer by layer, is defined in [`docs/TESTING.md`](docs/TESTING.md). The domain's tests run with no database, on an in-memory gateway that records its calls; the stores are tested on PGlite under the domain's real use-cases.
 - `bun run test` runs `bun test` in every workspace outside `packages/tooling/*`; `bun run test:tooling` in `packages/tooling/*`, including the boundaries rules over the real repository. From a package root, `bun test`. One package: `bun run --filter '@tc96/<name>' test`. One test: `bun test -t "<name>"` or `bun test <path>`.
 - `bun test` reads the `bunfig.toml` of the directory it runs from, so the DOM reaches only the workspaces that render: `hooks`, `forms` and the web (its auth pages, `apps/web/test/auth-pages.test.tsx`) preload `@tc96/test-kit/happy-dom` and `@tc96/test-kit/testing-library` from their own `bunfig.toml`; an app declares no platform, so `@tc96/boundaries` allows it. The packages without a browser entry test without a DOM.
 - The rules of hooks have no linter while Bun has no `bun lint` (ADR-0009): the `@tc96/test-kit/testing-library` preload calls `configure({ reactStrictMode: true })`, so every `render` and `renderHook` of `hooks`, `forms` and the web runs under `<StrictMode>` (each component renders twice, each effect runs setup, cleanup, setup), so an impure render or an effect without a matching cleanup runs twice, and fails a test that asserts on its external effect (the exact call count, the listeners left, what was written); a test that does not assert on it still passes. `test/strict-mode.test.tsx` in both packages proves the wrapper is on. An effect that touches an external system cancels or undoes it in its cleanup (as `useRedirectSignedIn` does), and its test asserts on that system. Opt a call out with `reactStrictMode: false` only with a comment that says why. A Hook after an early return, a missing effect dependency, and every hook of the admin and of the web outside its auth pages (which have no render tests) are still caught only in review. A web test waits one task (`setTimeout(…, 0)`) before it counts the redirects of `useRedirectSignedIn`.

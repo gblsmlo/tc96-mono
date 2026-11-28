@@ -5,9 +5,10 @@ import type { LogEvent } from '@tc96/observability/runtime'
 import { authPlugin } from '@tc96/auth-api'
 import type { Auth } from '@tc96/auth-config'
 import type { Database } from '@tc96/database'
-import { meModule } from './modules/me'
-import { tasksModule } from './modules/tasks'
-import { usersModule } from './modules/users'
+import { createTaskStore, createUserStore } from '@tc96/database/stores'
+import { meModule } from './features/me'
+import { tasksModule } from './features/tasks'
+import { usersModule } from './features/users'
 import { observability } from './utils/observability'
 import { PROBLEM_CONTENT_TYPE, problem } from './utils/problem'
 
@@ -26,12 +27,18 @@ const OWNED_HERE: ReadonlySet<unknown> = new Set([
 ])
 
 /**
- * The api: the domain packages behind HTTP, laid out as Elysia suggests. Each feature is a folder
- * in `modules/` with its controller (`index.ts`), service (`service.ts`) and model (`model.ts`);
- * what the modules share lives in `utils/`. The database comes from `@tc96/database`.
+ * The api: the domain packages behind HTTP. Each capability is a folder in `features/`, as in the admin and the web,
+ * with its controller (`index.ts`, the Elysia module) and its model (`model.ts`); what the features share lives in
+ * `utils/`.
+ *
+ * This is where the ports meet their adapters (ADR-0011): the stores of `@tc96/database/stores` are built here, on the
+ * database `index.ts` opened, and handed to each feature's module, which passes them to the use-cases of the domain
+ * packages. No feature imports `@tc96/database`.
  */
-export const createApiApp = ({ db, auth, log, webUrl }: ApiDeps) =>
-  new Elysia()
+export const createApiApp = ({ db, auth, log, webUrl }: ApiDeps) => {
+  const users = createUserStore(db)
+  const tasks = createTaskStore(db)
+  return new Elysia()
     .use(cors({ origin: webUrl ?? false, credentials: true }))
     .use(observability(log))
     .onRequest(({ set }) => {
@@ -68,9 +75,10 @@ export const createApiApp = ({ db, auth, log, webUrl }: ApiDeps) =>
       detail: { summary: 'Liveness', operationId: 'getHealth', tags: ['health'] },
     })
     .use(authPlugin(auth))
-    .use(meModule(db, auth))
-    .use(usersModule(db, auth))
-    .use(tasksModule(db, auth))
+    .use(meModule(users, auth))
+    .use(usersModule(users, auth))
+    .use(tasksModule(tasks, auth))
+}
 
 /**
  * The contract a front end reads with Eden, always through `import type` (MONO-03).

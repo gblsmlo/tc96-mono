@@ -22,7 +22,7 @@ export const ROLE_GRANTS = {
     team: ['create', 'update', 'delete'],
     ac: ['create', 'read', 'update', 'delete'],
     user: ['list', 'read', 'create', 'update', 'delete'],
-    task: ['list', 'create', 'update'],
+    task: ['list', 'read', 'create', 'update'],
   },
   admin: {
     organization: ['update'],
@@ -31,7 +31,7 @@ export const ROLE_GRANTS = {
     team: ['create', 'update', 'delete'],
     ac: ['create', 'read', 'update', 'delete'],
     user: ['list', 'read', 'create', 'update', 'delete'],
-    task: ['list', 'create', 'update'],
+    task: ['list', 'read', 'create', 'update'],
   },
   member: {
     organization: [],
@@ -39,7 +39,7 @@ export const ROLE_GRANTS = {
     invitation: [],
     team: [],
     ac: ['read'],
-    task: ['list', 'create', 'update'],
+    task: ['list', 'read', 'create', 'update'],
   },
 } as const satisfies Record<Role, RoleGrants>
 

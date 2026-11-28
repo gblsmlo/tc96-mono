@@ -38,7 +38,7 @@ Legenda: **Fato** = lido no código, com `caminho:linha` (relativo à raiz do tc
 | --- | --- | --- |
 | `tenantTable`, `withOrganization`, `createTestDb({ role })`, `APP_ROLE` | `@tc96/database` | `packages/infra/database/README.md`, seção "Tabela de tenant" |
 | `timestamps` | `@tc96/database` (interno) | `packages/infra/database/src/schemas/columns.ts` |
-| macro `permission` e `forbiddenProblemSchema` | `@tc96/auth-api` | `apps/api/src/modules/users/index.ts` (o padrão) |
+| macro `permission` e `forbiddenProblemSchema` | `@tc96/auth-api` | `apps/api/src/features/users/index.ts` (o padrão) |
 | `STATEMENTS`, `ROLE_GRANTS` | `@tc96/auth-schemas/access` | `packages/auth/schemas/src/access/` |
 | `createApiClient`, `forbiddenFrom`, `NoPermission` | `apps/admin/src/features/users` | `apps/admin/src/features/users/api/api-client.ts` |
 
@@ -63,4 +63,4 @@ Legenda: **Fato** = lido no código, com `caminho:linha` (relativo à raiz do tc
 
 - **Tasks como parte de `users`:** perdeu, porque uma task não é identidade; misturaria duas capacidades num pacote e no recurso `user` da matriz.
 - **Uma família `packages/tasks/*` (contract, sdk, client), como auth:** perdeu por ora, porque nada de tasks roda fora da api além do que o admin já chama por Eden; o `AGENTS.md` manda começar por um domínio em `packages/core/<entidade>`.
-- **Contrato escrito à mão, independente da tabela, e o acesso a dados atrás de uma porta implementada em `infra`:** é o modelo da skill `arch-monorepo` (`ARCH-05`, `ARCH-10`), e contradiz duas regras registradas aqui: o contrato estreita os schemas do drizzle-zod (`AGENTS.md`, "Database"), e `infra` nunca importa `domain` (`@tc96/boundaries`). Segue a regra do repositório; o conflito fica registrado para o dono decidir.
+- **Contrato escrito à mão, independente da tabela, e o acesso a dados atrás de uma porta implementada em `infra`:** é o modelo da skill `arch-monorepo` (`ARCH-05`, `ARCH-10`). Na entrega desta spec (`1fef42d`), ele contradizia duas regras registradas: o contrato estreitava os schemas do drizzle-zod, e `infra` nunca importava `domain`. A funcionalidade seguiu a regra do repositório e registrou o conflito. O dono decidiu a favor do modelo: a ADR-0011 inverteu o template, e o tasks foi refeito no formato novo (contrato à mão, `TasksGateway`, `createTaskStore` com `withOrganization`).

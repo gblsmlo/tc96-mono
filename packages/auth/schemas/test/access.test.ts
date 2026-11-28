@@ -11,7 +11,7 @@ import {
 } from '../src/access'
 
 const USER_ACTIONS = ['list', 'read', 'create', 'update', 'delete'] as const
-const TASK_ACTIONS = ['list', 'create', 'update'] as const
+const TASK_ACTIONS = ['list', 'read', 'create', 'update'] as const
 
 describe('ROLES and roleSchema', () => {
   test('are owner, admin and member, and the schema refuses anything else', () => {
@@ -37,7 +37,7 @@ describe('STATEMENTS and ROLE_GRANTS', () => {
     expect(STATEMENTS.user).toEqual(USER_ACTIONS)
   })
 
-  test('the task resource has the three actions of the tasks routes (TASKS-01)', () => {
+  test('the task resource has the four actions of the tasks routes (TASKS-01)', () => {
     expect(STATEMENTS.task).toEqual(TASK_ACTIONS)
   })
 

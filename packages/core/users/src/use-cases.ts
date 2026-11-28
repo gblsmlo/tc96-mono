@@ -1,0 +1,71 @@
+import type { CreateUserBody, ListUsersQuery, UpdateUserBody } from './contract'
+import type { OrganizationScope, UsersGateway } from './gateway'
+import { type OwnerRule, pageOf, removalRefusal, updateRefusal } from './rules'
+
+// What the users domain does. Every use-case takes the gateway first and its input second, and returns an expected
+// outcome as a value (`undefined`, `'actor-not-member'`, `'owner-only'`, `'not-member'`, `'last-owner'`), never as an
+// exception. A use-case that writes opens the transaction itself, through the gateway: the caller never does.
+
+export type CreateUserInput = OrganizationScope & { user: CreateUserBody; role: string }
+
+/**
+ * Creates the user and makes it a member of the organization with `role` (the api passes `DEFAULT_ROLE` of
+ * `@tc96/auth-schemas/access`), in one transaction. `undefined` when the email is taken, and then nothing is written.
+ */
+export const createUser = (users: UsersGateway, { user, organizationId, role }: CreateUserInput) =>
+  users.transaction(async (tx) => {
+    const created = await tx.insertUser(user)
+    if (!created) return undefined
+    await tx.insertMembership({ userId: created.id, organizationId, role })
+    return created
+  })
+
+export async function listUsers(users: UsersGateway, input: OrganizationScope & ListUsersQuery) {
+  const { items, total } = await users.listMembers(input)
+  return pageOf(items, total, input.offset)
+}
+
+/** One member of the organization, or `undefined` for an unknown id and for a user who is not a member. */
+export const getUserById = (users: UsersGateway, input: OrganizationScope & { id: number }) => users.findMember(input)
+
+/**
+ * The signed-in user's own row, with no organization scope: `GET /me` reads the caller itself, who may belong to no
+ * organization yet. Never call it with an id that came from a request.
+ */
+export const getSessionUser = (users: UsersGateway, id: number) => users.findSessionUser(id)
+
+export type UpdateUserInput = OrganizationScope & OwnerRule & { id: number; patch: UpdateUserBody }
+
+/**
+ * Changes a member's name: the patch has no email (AUTHZ-01, gap L3b), which only the person changes, through Better
+ * Auth's verified `changeEmail`. The memberships of the actor and the target are locked before `updateRefusal` reads
+ * them, so the rule and the change see the same roles. `undefined` for a user who is not a member.
+ */
+export const updateUser = (users: UsersGateway, { id, organizationId, actorId, ownerRole, patch }: UpdateUserInput) =>
+  users.transaction(async (tx) => {
+    const refusal = updateRefusal(await tx.lockMemberships(organizationId, [actorId, id]), {
+      targetId: id,
+      actorId,
+      ownerRole,
+    })
+    if (refusal) return refusal
+    // The name, by name, never the patch: a key the type does not allow (an `email` cast in at runtime) never reaches
+    // the gateway, and an absent name reaches it as `undefined`, which writes nothing.
+    return tx.renameMember({ id, organizationId, name: patch.name })
+  })
+
+export type RemoveMemberInput = OrganizationScope & OwnerRule & { userId: number }
+
+/**
+ * Removes the user from the organization: its membership only. Every membership of the organization is locked before
+ * `removalRefusal` counts the owners, so two concurrent removals of its last two owners cannot both pass. The api
+ * never reaches `'last-owner'` (an admin gets `'owner-only'` first, and the api refuses removing oneself): it is kept
+ * for direct callers.
+ */
+export const removeMember = (users: UsersGateway, { userId, organizationId, actorId, ownerRole }: RemoveMemberInput) =>
+  users.transaction(async (tx) => {
+    const refusal = removalRefusal(await tx.lockMemberships(organizationId), { targetId: userId, actorId, ownerRole })
+    if (refusal) return refusal
+    await tx.deleteMembership({ userId, organizationId })
+    return 'removed' as const
+  })

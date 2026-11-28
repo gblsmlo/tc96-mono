@@ -1,2 +1,3 @@
 export * from './contract'
-export * from './repository'
+export * from './gateway'
+export * from './use-cases'

@@ -25,7 +25,7 @@ describe('the fixture repository', () => {
   test('the matrix is the closed list of TEMPLATE.md section 5', () => {
     expect(MATRIX).toEqual({
       app: ['domain', 'infra', 'contract', 'sdk', 'client', 'ui'],
-      domain: ['infra', 'contract'],
+      domain: ['contract'],
       infra: ['infra'],
       contract: [],
       sdk: ['contract', 'sdk'],
@@ -53,16 +53,36 @@ describe('B2 keeps the rules of the former vite.config.ts', () => {
         packages: withDependencies('packages/core/users', 'devDependencies', { '@fx/api': 'workspace:*' }),
         files: { 'packages/core/users/src/app.ts': [`import type { App } from '@fx/api/app'`] },
       }),
-    ).toEqual(['packages/core/users/src/app.ts: @fx/api/app (nobody imports an app, B2 (MONO-02))'])
+    ).toEqual([
+      // The api depends on users, so users declaring the api back closes a cycle too.
+      'apps/api/package.json: @fx/api → @fx/auth-sdk → @fx/db → @fx/users → @fx/api (the declared graph between workspaces is acyclic, B4)',
+      'packages/core/users/src/app.ts: @fx/api/app (nobody imports an app, B2 (MONO-02))',
+    ])
   })
 
-  test('infra never imports a domain', () => {
+  test('infra imports a domain only with import type, declared in devDependencies (ADR-0011)', () => {
     expect(
       violationsOf({
-        packages: withDependencies('packages/infra/env', 'devDependencies', { '@fx/users': 'workspace:*' }),
-        files: { 'packages/infra/env/src/users.ts': [`import type { users } from '@fx/users'`] },
+        packages: withDependencies('packages/infra/env', 'dependencies', { '@fx/users': 'workspace:*' }),
+        files: {
+          'packages/infra/db/src/users-value.ts': [`import { findUser } from '@fx/users'`],
+          'packages/infra/env/src/users.ts': [`import type { UsersGateway } from '@fx/users'`],
+        },
       }),
-    ).toEqual(['packages/infra/env/src/users.ts: @fx/users (B2: infra never imports domain)'])
+    ).toEqual([
+      'packages/infra/db/src/users-value.ts: @fx/users (not declared in dependencies or peerDependencies of @fx/db, B3)',
+      'packages/infra/db/src/users-value.ts: @fx/users (infra imports a domain only with import type, declared in devDependencies, B2)',
+      'packages/infra/env/src/users.ts: @fx/users (infra imports a domain only with import type, declared in devDependencies, B2)',
+    ])
+  })
+
+  test('a domain never imports infra, not even a type (ADR-0011)', () => {
+    expect(
+      violationsOf({
+        packages: withDependencies('packages/core/users', 'devDependencies', { '@fx/env': 'workspace:*' }),
+        files: { 'packages/core/users/src/env.ts': [`import type { env } from '@fx/env'`] },
+      }),
+    ).toEqual(['packages/core/users/src/env.ts: @fx/env (B2: domain never imports infra)'])
   })
 
   test('infra never imports the auth family: sdk, client or contract', () => {
@@ -82,6 +102,8 @@ describe('B2 keeps the rules of the former vite.config.ts', () => {
         },
       }),
     ).toEqual([
+      // The sdk declares the infra it takes by injection, so infra declaring the sdk back closes a cycle too.
+      'packages/auth/sdk/package.json: @fx/auth-sdk → @fx/db → @fx/env → @fx/auth-sdk (the declared graph between workspaces is acyclic, B4)',
       'packages/infra/env/src/auth.ts: @fx/auth-sdk (B2: infra never imports sdk)',
       'packages/infra/env/src/auth.ts: @fx/auth-client (B2: infra never imports client)',
       'packages/infra/env/src/auth.ts: @fx/auth-contract/validators (B2: infra never imports contract)',
@@ -114,6 +136,8 @@ describe('B2 the matrix', () => {
         },
       }),
     ).toEqual([
+      // The sdk declares infra, which declares the domain it implements: the domain declaring the sdk closes a cycle.
+      'packages/auth/sdk/package.json: @fx/auth-sdk → @fx/db → @fx/users → @fx/auth-sdk (the declared graph between workspaces is acyclic, B4)',
       'packages/core/users/src/x.ts: @fx/auth-sdk (B2: domain never imports sdk)',
       'packages/core/users/src/x.ts: @fx/auth-sdk (src never imports another family: users → auth, B6)',
       'packages/core/users/src/x.ts: @fx/ui/button (B2: domain never imports ui)',
@@ -176,6 +200,16 @@ describe('B3 to B8', () => {
       violationsOf({ packages: withDependencies('packages/infra/env', 'dependencies', { '@fx/db': 'workspace:*' }) }),
     ).toEqual([
       'packages/infra/db/package.json: @fx/db → @fx/env → @fx/db (the declared graph between workspaces is acyclic, B4)',
+    ])
+  })
+
+  test('B4 counts devDependencies: a domain declaring back the infra that implements it (ADR-0011)', () => {
+    expect(
+      violationsOf({
+        packages: withDependencies('packages/core/users', 'devDependencies', { '@fx/db': 'workspace:*' }),
+      }),
+    ).toEqual([
+      'packages/infra/db/package.json: @fx/db → @fx/users → @fx/db (the declared graph between workspaces is acyclic, B4)',
     ])
   })
 
@@ -268,21 +302,22 @@ describe('a relative import never leaves its workspace (phase 3 review)', () => 
 })
 
 describe('test/** answers to the matrix, the declarations and MONO-02 (phase 3 review)', () => {
-  test('B2 and MONO-02 in a test: infra importing a domain, a package importing an app', () => {
+  test('B2 and MONO-02 in a test: a domain importing infra, a package importing an app', () => {
     expect(
       violationsOf({
-        packages: {
-          ...withDependencies('packages/infra/env', 'devDependencies', { '@fx/users': 'workspace:*' }),
-          ...withDependencies('packages/core/users', 'devDependencies', { '@fx/api': 'workspace:*' }),
-        },
+        packages: withDependencies('packages/core/users', 'devDependencies', {
+          '@fx/api': 'workspace:*',
+          '@fx/env': 'workspace:*',
+        }),
         files: {
-          'packages/infra/env/test/users.test.ts': [`import { users } from '@fx/users'`],
+          'packages/core/users/test/env.test.ts': [`import { env } from '@fx/env'`],
           'packages/core/users/test/app.test.ts': [`import { app } from '@fx/api/app'`],
         },
       }),
     ).toEqual([
+      'apps/api/package.json: @fx/api → @fx/auth-sdk → @fx/db → @fx/users → @fx/api (the declared graph between workspaces is acyclic, B4)',
       'packages/core/users/test/app.test.ts: @fx/api/app (nobody imports an app, B2 (MONO-02))',
-      'packages/infra/env/test/users.test.ts: @fx/users (B2: infra never imports domain)',
+      'packages/core/users/test/env.test.ts: @fx/env (B2: domain never imports infra)',
     ])
   })
 
@@ -292,8 +327,11 @@ describe('test/** answers to the matrix, the declarations and MONO-02 (phase 3 r
     ])
   })
 
-  test('the two allowances: a kit in devDependencies, and an sdk test building the infra it injects', () => {
+  test('the three allowances: a kit in devDependencies, an sdk test building the infra it injects, an infra test composing the domain it implements', () => {
     expect(fixtureRepository().files['packages/auth/sdk/test/auth.test.ts']).toContain(`import { db } from '@fx/db'`)
+    expect(fixtureRepository().files['packages/infra/db/test/users-store.test.ts']).toContain(
+      `import { findUser } from '@fx/users'`,
+    )
     expect(fixtureRepository().files['apps/admin/test/client.test.ts']).toContain(`import { kit } from '@fx/kit'`)
     expect(boundaryViolations(fixtureRepository())).toEqual([])
   })

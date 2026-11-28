@@ -16,13 +16,10 @@
     "test": "bun test"
   },
   "dependencies": {
-    "@tc96/database": "workspace:*",
-    "drizzle-orm": "catalog:",
     "zod": "catalog:"
   },
   "devDependencies": {
     "@tc96/config": "workspace:*",
-    "@electric-sql/pglite": "catalog:",
     "@types/bun": "catalog:",
     "typescript": "catalog:"
   }

@@ -90,7 +90,7 @@ describe('accessControl and accessRoles', () => {
       const { user, task, ...organizationGrants } = ROLE_GRANTS[role] as Record<string, readonly string[]>
       expect(organizationGrants).toEqual(defaultRoles[role].statements as never)
       expect(user ?? []).toEqual(role === 'member' ? [] : ['list', 'read', 'create', 'update', 'delete'])
-      expect(task ?? []).toEqual(['list', 'create', 'update'])
+      expect(task ?? []).toEqual(['list', 'read', 'create', 'update'])
     }
   })
 })

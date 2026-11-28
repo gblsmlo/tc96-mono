@@ -1,6 +1,10 @@
 import { createFileRoute, type ErrorComponentProps, Link, Outlet, useRouter } from '@tanstack/react-router'
 import { Button } from '@tc96/ui/button'
+import { FIRST_PAGE } from '../config/constants'
+import { NAVIGATION } from '../config/navigation'
+import { vocabulary } from '../config/vocabulary'
 import { getSessionFn, requireSession, SignOutButton } from '../features/auth'
+import { AdminShell } from '../layouts/admin-shell'
 
 /**
  * The private routes: every route under `_authed/` needs a session. `beforeLoad` reads it on the server (on the first
@@ -27,36 +31,35 @@ function SessionError({ reset }: ErrorComponentProps) {
           void router.invalidate()
         }}
       >
-        Tentar de novo
+        {vocabulary.access.retry}
       </Button>
     </div>
   )
 }
 
+/** The shell of the private screens: the brand, the sections of `NAVIGATION` and the signed-in account. */
 function AuthedLayout() {
   const { user, signInUrl } = Route.useRouteContext()
   return (
-    <>
-      <header
-        style={{
-          borderBottom: '1px solid #ddd',
-          marginBottom: 16,
-          paddingBottom: 8,
-          display: 'flex',
-          alignItems: 'center',
-          gap: 12,
-        }}
-      >
-        <Link to="/users" search={{ limit: 20, offset: 0 }}>
-          tc96
+    <AdminShell
+      account={
+        <>
+          <span>{user.name}</span>
+          <SignOutButton signInUrl={signInUrl} />
+        </>
+      }
+      brand={
+        <Link className="font-semibold" search={FIRST_PAGE} to="/users">
+          {vocabulary.shell.brand}
         </Link>
-        <Link to="/tasks" search={{ limit: 20, offset: 0 }}>
-          Tasks
+      }
+      navigation={NAVIGATION.map((section) => (
+        <Link key={section.to} search={section.search} to={section.to}>
+          {section.label}
         </Link>
-        <span style={{ marginLeft: 'auto' }}>{user.name}</span>
-        <SignOutButton signInUrl={signInUrl} />
-      </header>
+      ))}
+    >
       <Outlet />
-    </>
+    </AdminShell>
   )
 }

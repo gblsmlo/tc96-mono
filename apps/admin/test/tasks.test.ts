@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, spyOn, test } from 'bun:test'
 import { createTask } from '../src/features/tasks/api/create-task'
+import { getTask } from '../src/features/tasks/api/get-task'
 import { listTasks } from '../src/features/tasks/api/list-tasks'
 import { updateTask } from '../src/features/tasks/api/update-task'
 import { inRequest, visitorRequest } from './start-request'
@@ -62,6 +63,17 @@ describe('createTask', () => {
       forbidden: true,
       reason: 'no-organization',
     })
+  })
+})
+
+describe('getTask', () => {
+  test('returns the task, null on a 404, and the forbidden state on a 403', async () => {
+    answering(() => Response.json(task))
+    expect(await asVisitor(() => getTask(1))).toMatchObject({ id: 1 })
+    answering(() => Response.json({ type: 'about:blank', title: 'Task not found', status: 404 }, { status: 404 }))
+    expect(await asVisitor(() => getTask(1))).toBeNull()
+    answering(noOrganization)
+    expect(await asVisitor(() => getTask(1))).toEqual({ forbidden: true, reason: 'no-organization' })
   })
 })
 
