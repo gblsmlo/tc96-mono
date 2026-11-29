@@ -5,8 +5,8 @@ import { extname, join } from 'node:path'
 const web = join(import.meta.dir, '..')
 const src = join(web, 'src')
 
-// The text files of src/**: code, markup and styles (the assets are binary and hold no class). @tc96/ui and
-// packages/auth/forms are out of this test's scope: it guards the web's own source only.
+// The text files of src/**: code, markup and styles (the assets are binary and hold no class). @tc96/ui is out of this
+// test's scope: it guards the web's own source only.
 const sourceFiles = readdirSync(src, { recursive: true, encoding: 'utf8' })
   .filter((file) => ['.astro', '.css', '.ts', '.tsx'].includes(extname(file)))
   .sort()
@@ -21,10 +21,6 @@ const forbiddenClasses = [
   ['bg', 'gradient', 'to', ''].join('-'),
 ]
 
-// What replaces the first one in TextLink: the outline is hidden only on keyboard focus, so forced colors repaint it
-// there and nowhere else (at rest the link has no outline). Built from parts like the names above.
-const focusOutline = ['focus-visible', ['outline', 'hidden'].join('-')].join(':')
-
 describe('web hygiene', () => {
   test('no file of src/** uses a forbidden class', () => {
     expect(sourceFiles.length).toBeGreaterThan(0)
@@ -35,17 +31,26 @@ describe('web hygiene', () => {
     expect(hits).toEqual([])
   })
 
-  test('TextLink hides its outline only on keyboard focus', () => {
-    const textLink = readFileSync(join(src, 'features/auth/components/text-link.tsx'), 'utf8')
-    expect(textLink).toContain(focusOutline)
+  test('src/components/ holds only the components with more than one consumer', () => {
+    // A component used by one feature lives in that feature (AuthMedia in features/auth/components).
+    expect(readdirSync(join(src, 'components')).sort()).toEqual(['page.tsx'])
   })
 
-  test('src/components/ holds only the components with more than one consumer, and the injected PasswordField', () => {
-    // A component used by one feature lives in that feature (TextLink in features/auth/components).
-    expect(readdirSync(join(src, 'components')).sort()).toEqual(['page.tsx', 'password-field.tsx'])
+  test('every auth page sends no Referer, so neither a reset token nor any query leaves the page', () => {
+    const layout = readFileSync(join(src, 'layouts/auth-layout.astro'), 'utf8')
+    expect(layout).toContain('<meta name="referrer" content="no-referrer" />')
+    const authPages = sourceFiles.filter(
+      (file) => file.startsWith('pages/') && file.endsWith('.astro') && !file.startsWith('pages/tasks/'),
+    )
+    const withoutLayout = authPages.filter(
+      (file) =>
+        !['pages/index.astro', 'pages/form-example.astro'].includes(file) &&
+        !readFileSync(join(src, file), 'utf8').includes('AuthLayout'),
+    )
+    expect(withoutLayout).toEqual([])
   })
 
-  test('the web does not declare better-auth: @tc96/auth-hooks brings the client', () => {
+  test('the web does not declare better-auth', () => {
     const manifest = JSON.parse(readFileSync(join(web, 'package.json'), 'utf8')) as Record<string, unknown>
     const declared = ['dependencies', 'devDependencies', 'peerDependencies', 'optionalDependencies'].flatMap((field) =>
       Object.keys((manifest[field] as Record<string, string> | undefined) ?? {}),

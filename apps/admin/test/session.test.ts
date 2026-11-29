@@ -12,8 +12,8 @@ import { serverEnvShape } from '../src/server/env'
 const ADMIN = 'http://admin.test:4000'
 const ada = { id: 1, name: 'Ada Lovelace', email: 'ada@example.com' } as User
 const path = '/users?limit=20&offset=0'
-const signInUrlBackTo = (url: string) => `http://web.test:3000/sign-in?redirect=${encodeURIComponent(url)}`
-const signInUrl = signInUrlBackTo(`${ADMIN}${path}`)
+// The sign-in never carries the page asked for: the admin keeps it in its return-to cookie.
+const signInUrl = 'http://web.test:3000/sign-in'
 
 const answering = (response: Response) => mock<AuthFetch>(async () => response)
 const visitor = (headers: Record<string, string> = {}) => new Request(`${ADMIN}${path}`, { headers })
@@ -31,9 +31,13 @@ describe('readSession', () => {
     expect(init?.signal).toBeInstanceOf(AbortSignal)
   })
 
-  test('401: no user, and the sign-in URL comes back to the page asked for', async () => {
+  test('401: no user, the plain sign-in URL, and the page asked for as returnTo', async () => {
     const fetch = answering(Response.json({ title: 'Unauthorized', status: 401 }, { status: 401 }))
-    expect(await readSession(visitor(), path, { fetch })).toEqual({ user: null, signInUrl })
+    expect(await readSession(visitor(), path, { fetch })).toEqual({
+      user: null,
+      signInUrl,
+      returnTo: `${ADMIN}${path}`,
+    })
   })
 
   test('500: throws, for the error boundary, and never becomes a redirect', async () => {
@@ -43,7 +47,7 @@ describe('readSession', () => {
     expect(isRedirect(failure)).toBe(false)
   })
 
-  test('comes back to ADMIN_URL whatever Host or X-Forwarded-* the request carries', async () => {
+  test('keeps the page on ADMIN_URL whatever Host or X-Forwarded-* the request carries', async () => {
     const spoofed: Record<string, string>[] = [
       { host: 'evil.example' },
       { 'x-forwarded-host': 'evil.example', 'x-forwarded-proto': 'http' },
@@ -51,7 +55,7 @@ describe('readSession', () => {
     ]
     for (const headers of spoofed) {
       const fetch = answering(Response.json({ title: 'Unauthorized', status: 401 }, { status: 401 }))
-      expect((await readSession(visitor(headers), path, { fetch })).signInUrl).toBe(signInUrl)
+      expect((await readSession(visitor(headers), path, { fetch })).returnTo).toBe(`${ADMIN}${path}`)
     }
   })
 })
@@ -123,9 +127,10 @@ describe('serverEnv', () => {
     API_URL: 'http://api:3001',
     WEB_URL: 'https://web.example.com',
     ADMIN_URL: 'https://admin.example.com',
+    RETURN_TO_COOKIE_NAME: 'acme_return_to',
   }
 
-  test('takes http(s) URLs', () => {
+  test('takes http(s) URLs and a cookie-name token', () => {
     expect(createEnv(serverEnvShape, valid)).toEqual(valid)
   })
 
@@ -133,5 +138,14 @@ describe('serverEnv', () => {
     for (const key of ['API_URL', 'WEB_URL', 'ADMIN_URL'] as const)
       for (const value of ['foo:bar', 'javascript:alert(1)', 'ftp://example.com'])
         expect(() => createEnv(serverEnvShape, { ...valid, [key]: value })).toThrow(key)
+  })
+
+  test('requires RETURN_TO_COOKIE_NAME, a token a cookie header can carry', () => {
+    const { RETURN_TO_COOKIE_NAME: _, ...withoutName } = valid
+    expect(() => createEnv(serverEnvShape, withoutName)).toThrow('RETURN_TO_COOKIE_NAME')
+    for (const value of ['', 'a b', 'a;b', 'a=b', 'ação', 'x'.repeat(65)])
+      expect(() => createEnv(serverEnvShape, { ...valid, RETURN_TO_COOKIE_NAME: value })).toThrow(
+        'RETURN_TO_COOKIE_NAME',
+      )
   })
 })

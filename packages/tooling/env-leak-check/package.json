@@ -1,0 +1,20 @@
+{
+  "name": "@tc96/env-leak-check",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "tc96": {
+    "family": null,
+    "kind": "runner"
+  },
+  "scripts": {
+    "check": "bun src/main.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "bun test"
+  },
+  "devDependencies": {
+    "@tc96/config": "workspace:*",
+    "@types/bun": "catalog:",
+    "typescript": "catalog:"
+  }
+}

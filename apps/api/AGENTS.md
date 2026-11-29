@@ -24,6 +24,8 @@ src/
       index.ts            controller: só as rotas; recebe o TasksGateway e chama os use-cases do @tc96/tasks
       model.ts            model: os schemas do pacote tasks, mais o parâmetro de rota
   utils/
+    openapi/index.ts      apiDocs(): o plugin @elysia/openapi (GET /openapi e /openapi/json), as tags, o cookie de sessão
+                          como esquema de segurança e a conversão de Date e do 204 para JSON Schema
     problem/index.ts      Problem Details (RFC 9457)
     mail/log-mailer.ts    devMailer(env, log): o mailer de desenvolvimento, que escreve os links no log; nenhum em produção
 test/
@@ -31,6 +33,7 @@ test/
   tasks.test.ts           as rotas de tasks pelos três papéis e por duas organizações (TASKS-01)
   auth.test.ts            cadastro, login, /me e o 401
   route-inventory.test.ts toda rota fora da lista pública responde 401 sem cookie
+  openapi.test.ts         o documento lista as rotas, os status de cada uma e o cookie de sessão; /openapi responde sem sessão
   account-takeover.test.ts a regressão da L3b com o reset: o admin de uma organização não troca o e-mail do dono de outra
                           (422), e a cadeia troca-de-e-mail + reset não toma a conta
   compose-auth.test.ts    composeAuth: o log mailer fora de produção, nenhum sender em produção, o provedor que vence,
@@ -70,9 +73,13 @@ Não há `service.ts`: a lógica são os use-cases do pacote de domínio, no for
 | `GET /tasks/:id` | 200, a task da organização ativa | 401 · 403 · 404 (de outra organização ou inexistente) · 422 |
 | `PATCH /tasks/:id` | 200: troca o título e/ou `completed` | 401 · 403 · 404 (de outra organização ou inexistente) · 422 (inclusive `{}`) |
 | `GET /health` | 200 | |
+| `GET /openapi` | 200, a página Scalar com a referência da api | |
+| `GET /openapi/json` | 200, o documento OpenAPI 3.1 das rotas acima | |
 | `/api/auth/*` | as rotas do Better Auth (`sign-up/email`, `sign-in/email`, `sign-out`, `get-session`, ...) | as dele |
 
 Toda falha sai como Problem Details (`application/problem+json`), menos as de `/api/auth/*`, que são do Better Auth. Toda resposta de usuário passa pelo `userResponse`, então só os campos dele saem.
+
+O documento OpenAPI sai dos schemas das próprias rotas e fica ligado em todo ambiente. As rotas do Better Auth (`/api/auth/*`) ficam fora dele: incluí-las pede o plugin `openAPI()` dentro do `createAuth` da família auth. A página Scalar carrega o script de `cdn.jsdelivr.net`.
 
 ## Autenticação
 
@@ -93,7 +100,7 @@ O Better Auth vem da família de auth do repositório (`packages/auth/*`): o `in
 - **Escopo (AUTHZ-01):** `users` é identidade entre tenants, e toda rota de `/users` age só sobre os membros da organização ativa: a macro entrega o `organizationId` e o `@tc96/users` filtra por ele. Um usuário de outra organização responde 404, igual a um que não existe, então a existência não vaza. O `POST` cria o usuário e a linha de `members` numa transação que o controller abre. O `DELETE` tira o membro da organização (apaga só a linha de `members`): o usuário, as contas, as sessões e as outras participações ficam; só um dono tira ou altera um dono (403 `missing-permission` para os outros, a regra do `remove-member` do Better Auth); ele recusa com 409 o próprio chamador (para sair, `POST /api/auth/organization/leave` do Better Auth); o 409 do último dono fica para quem chama `removeMember` direto, porque as duas regras já o guardam pela rota. O `PATCH` e o `DELETE` rodam numa transação que trava as participações que leem, então a regra do dono e a mudança veem os mesmos papéis, e quem saiu da organização no meio recebe 403. O 403 traz `reason` (`no-organization` ou `missing-permission`).
 - **Lacuna L3b (AUTHZ-01, a opção do dono: o e-mail sai do PATCH, decidida em 2026-11-15):** o `PATCH` não troca o e-mail; um corpo com `email` responde 422. A identidade é uma só, então um `admin` da organização A que trocasse o e-mail de quem é dono da B, somado à redefinição de senha, tomaria a conta desse dono. Só a própria pessoa troca o próprio e-mail, pelo `changeEmail` do Better Auth, com verificação (ligado pela #71). O que segue aberto: o `PATCH` ainda renomeia, e um nome novo aparece em todas as organizações do usuário; o `409` de e-mail em uso do `POST` conta que o e-mail existe em alguma organização, e o `POST` ainda ocupa um e-mail (achado F3).
 - As rotas do módulo levam `/users` no caminho, sem `prefix` no módulo: com prefixo, o `authPlugin` montaria um segundo `/users/api/auth/*`.
-- `test/route-inventory.test.ts` percorre as rotas do `createApiApp` e exige 401 em Problem Details sem cookie de todas, menos `ALL /api/auth/*` (só a rota do Better Auth, fixada com método e caminho exatos), `GET /health` e o preflight de CORS. Uma rota nova falha nele até declarar `auth: true` ou `permission`, ou entrar na lista com o motivo.
+- `test/route-inventory.test.ts` percorre as rotas do `createApiApp` e exige 401 em Problem Details sem cookie de todas, menos `ALL /api/auth/*` (só a rota do Better Auth, fixada com método e caminho exatos), `GET /health`, `GET /openapi`, `GET /openapi/json` e o preflight de CORS. Uma rota nova falha nele até declarar `auth: true` ou `permission`, ou entrar na lista com o motivo.
 
 ## E-mail (AUTH-03)
 

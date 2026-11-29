@@ -40,7 +40,9 @@
   },
   "devDependencies": {
     "@electric-sql/pglite": "catalog:",
+    "@tc96/activity": "workspace:*",
     "@tc96/config": "workspace:*",
+    "@tc96/jobs": "workspace:*",
     "@tc96/tasks": "workspace:*",
     "@tc96/users": "workspace:*",
     "@types/bun": "catalog:",

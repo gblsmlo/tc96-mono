@@ -2,12 +2,13 @@
 
 A versão mais nova primeiro. Cada versão é uma seção `## <semver> — <data>`, com uma linha por mudança e uma linha `Ação no projeto:` quando o projeto nascido do template precisa portar algo à mão. O major sobe quando uma mudança exige ação do projeto. Um projeto guarda em `.tc96-template.json` a versão de que nasceu, e `bun run template:check` lista as entradas posteriores a ela.
 
-## 1.0.0 — 2026-11-28
+## 2.0.0 — 2026-11-28
 
 - Ports and adapters (ADR-0011): o domínio declara as portas (`src/gateway.ts`), as regras puras (`src/rules.ts`) e os casos de uso (`src/use-cases.ts`, no formato `(porta, input)`), e não importa mais a infra. Os stores de `@tc96/database/stores` (`createUserStore`, `createTaskStore`) implementam as portas, e o `apps/api/src/app.ts` os monta e entrega aos módulos. Saem `repository.ts` e os `service.ts` do api; nenhum módulo abre transação ou chama `withOrganization`.
 - O contrato do domínio passa a ser escrito à mão; saem os schemas do drizzle-zod de `@tc96/database/schemas` e a dependência `drizzle-zod`. `test/contracts.test.ts` do database falha quando contrato e tabela divergem em chave, tipo ou nulidade, ou quando a tabela ganha uma coluna sem decisão.
 - `@tc96/boundaries`: `domain` só importa `contract`; `infra` importa um `domain` só com `import type`, em `devDependencies`; um teste de infra pode compor o domínio; o B4 passa a ler `devDependencies`.
 - Os testes com banco de `users` vão para `packages/infra/database/test/stores/`, com os casos de uso reais; um teste novo prova o `for update` em ordem de `members.id` pelo SQL capturado. O domínio testa as regras e os casos de uso sem banco.
+- `@tc96/activity` e `@tc96/jobs` seguem a ADR-0011: contrato à mão, portas em `src/gateway.ts`, casos de uso `(porta, input)`, e os stores `createActivityStore` e `createJobStore` em `@tc96/database/stores`. As migrations de tasks passam a `0006` e `0007`, depois das de activity e jobs.
 - `tasks` (TASKS-01): a capacidade de tasks da organização, o domínio de referência para uma tabela de tenant. Inclui o recurso `task` (todo papel), as rotas `GET /tasks`, `POST /tasks`, `PATCH /tasks/:id`, a página `/tasks` do admin e o `managesSomething` do `@tc96/auth-config` ignorando `task`.
 - Ação no projeto: portar a ADR-0011 em cada domínio do projeto.
   - Escrever o contrato à mão, a partir dos schemas que ele derivava.
@@ -16,6 +17,21 @@ A versão mais nova primeiro. Cada versão é uma seção `## <semver> — <data
   - No api, montar o store no `app.ts` e passá-lo ao módulo no lugar do `db`, e apagar o `service.ts`.
   - Tirar `drizzle-zod` do database, mover os testes com banco do domínio para `test/stores/` do database e copiar `test/contracts.test.ts`.
   - Por último, `bun install`, `bun run lint:generate` e `bun run check`. O tasks é opcional: porte se o produto quiser a capacidade.
+
+## 1.1.0 — 2026-11-24
+
+- Pacotes vindos do lemind, sem domínio jurídico (PKG-01): `@tc96/helpers`, `@tc96/vocabulary`, `@tc96/resend`, `@tc96/storage` e `@tc96/ai` em `packages/infra`; `@tc96/env-leak-check`, `@tc96/dev-proxy` e `@tc96/lint-rules` em `packages/tooling`.
+- Domínios `@tc96/activity` (trilha de atividade por registro) e `@tc96/jobs` (fila de tarefas no Postgres), com as tabelas de tenant `activity_events` e `jobs` e as migrations `0004` e `0005`.
+- O admin tem o TanStack Query: um `QueryClient` por router, no contexto das rotas, com a integração SSR do TanStack Router.
+- `@opentelemetry/api` e `@opentelemetry/sdk-trace` passam para o catálogo da raiz.
+
+## 1.0.0 — 2026-11-24
+
+- As páginas de auth da web (`/sign-in`, `/sign-up`, `/forgot-password`, `/reset-password`) renderizam os blocos de auth do tc96-ui (`Login6`, `Signup6`, `ForgotPassword6`, `ResetPassword6` em `packages/ui/src/blocks`), com `components.json` na raiz para o `@tc96/cli`, e chamam `@tc96/auth-actions` direto. Sai o pacote `@tc96/auth-forms`.
+- O destino depois do login sai da URL: a web não lê nem escreve `?redirect=`, vai sempre para a home do admin, e o admin guarda a página pedida num cookie próprio (`HttpOnly`, `SameSite=Lax`, 10 minutos) que a home lê uma vez. O nome do cookie vem da nova variável obrigatória `RETURN_TO_COOKIE_NAME` do admin. Todas as páginas de auth mandam `no-referrer`, e o login navega uma vez só (#93).
+- O api serve o documento OpenAPI em `GET /openapi/json` e a referência Scalar em `GET /openapi`.
+- O `Button` usa `outline-hidden` no lugar de `outline-none`: o foco continua visível em forced colors.
+- Ação no projeto: defina `RETURN_TO_COOKIE_NAME` no `.env` do admin (e em cada ambiente de deploy) com um nome do projeto, como `acme_return_to`, nunca o `tc96_return_to` do exemplo: dois apps nascidos do template no mesmo host leriam o cookie um do outro, e sem a variável o admin não sobe. Porte também as páginas de auth, o cookie de retorno e a remoção do `@tc96/auth-forms` se o projeto ainda usa o fluxo antigo.
 
 ## 0.2.0 — 2026-11-14
 

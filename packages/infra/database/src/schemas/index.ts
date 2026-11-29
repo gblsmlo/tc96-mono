@@ -3,3 +3,5 @@
 export * from './users'
 export * from './auth'
 export * from './tasks'
+export * from './activity'
+export * from './jobs'

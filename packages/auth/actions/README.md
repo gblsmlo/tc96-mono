@@ -72,7 +72,7 @@ Better Auth checks the origin of every call and the URLs it carries (`callbackUR
 
 ## The redirect rule
 
-`safeRedirect(value, appUrl)` is the one rule for following a `?redirect=` (or building a `returnTo`) back to an app, in both entries: the admin's server builds its `returnTo` with it (`absoluteReturnTo`), and the web's sign-in and sign-up pages follow the `?redirect=` they get with it.
+`safeRedirect(value, appUrl)` is the one rule for following a page back to an app, in both entries: the admin's server builds the page it keeps in its return-to cookie with it (`absoluteReturnTo`), and reads that cookie back through it (`readReturnTo`). The web no longer follows a `?redirect=`; the example below is the shape for an app that still does.
 
 ```ts
 const target = safeRedirect(new URLSearchParams(location.search).get('redirect'), env.PUBLIC_ADMIN_URL)

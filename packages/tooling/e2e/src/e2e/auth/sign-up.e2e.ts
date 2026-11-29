@@ -43,8 +43,9 @@ test(
     await page.goto('/sign-up')
     await hydrated(page)
     await page.getByRole('textbox', { name: 'Nome' }).fill(account.name)
-    await page.getByRole('textbox', { name: 'Email' }).fill(account.email)
+    await page.getByRole('textbox', { name: 'E-mail' }).fill(account.email)
     await page.getByLabel('Senha', { exact: true }).fill(account.password)
+    await page.getByLabel('Confirmar senha', { exact: true }).fill(account.password)
     await page.getByRole('button', { name: 'Criar conta' }).click()
 
     // No session until the email is verified: the web stays on /sign-up, on its check-email screen.
@@ -62,10 +63,10 @@ test(
     await page.getByRole('link', { name: 'Voltar para entrar' }).click()
     await landedOn(page).toMatch(webSignInPage(env))
     await hydrated(page)
-    await page.getByRole('textbox', { name: 'Email' }).fill(account.email)
+    await page.getByRole('textbox', { name: 'E-mail' }).fill(account.email)
     await page.getByLabel('Senha', { exact: true }).fill(account.password)
     await page.getByRole('button', { name: 'Entrar' }).click()
-    const refused = page.getByRole('dialog', { name: 'Falha ao entrar' })
+    const refused = page.getByRole('alert')
     await expect(refused).toBeVisible()
     await expect(refused).toContainText('Confirme seu e-mail antes de entrar. Abra o link que enviamos para você.')
 
@@ -97,8 +98,9 @@ test('a sign-up that waits for verification never navigates', { tag: '@auth' }, 
   await page.goto('/sign-up')
   await hydrated(page)
   await page.getByRole('textbox', { name: 'Nome' }).fill(account.name)
-  await page.getByRole('textbox', { name: 'Email' }).fill(account.email)
+  await page.getByRole('textbox', { name: 'E-mail' }).fill(account.email)
   await page.getByLabel('Senha', { exact: true }).fill(account.password)
+  await page.getByLabel('Confirmar senha', { exact: true }).fill(account.password)
   const navigations = recordNavigations(page)
   // The order of the sign-up's answer and the session reads that follow it: the client refetches the session after a
   // sign-up, and only an answer to that refetch could start `useRedirectSignedIn`'s navigation.

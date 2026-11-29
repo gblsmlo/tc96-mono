@@ -41,7 +41,7 @@ test(
       await reactHydrated(signOut)
       await signOut.click()
 
-      // Out to the web's sign-in, which would come back to the page left.
+      // Out to the web's sign-in.
       await landedOn(page).toMatch(webSignInPage(env))
       await expect(page.getByRole('button', { name: 'Entrar' })).toBeVisible()
 
@@ -53,10 +53,12 @@ test(
       await replay.dispose()
     }
 
+    // The next admin route goes back to sign-in; the page asked rides in the admin's cookie, not in the URL.
     await page.goto(`${env.adminUrl}/users`)
     await landedOn(page).toMatch(webSignInPage(env))
-    expect(new URL(await documentUrl(page)).searchParams.get('redirect')?.startsWith(`${env.adminUrl}/users`)).toBe(
-      true,
-    )
+    expect(new URL(await documentUrl(page)).search).toBe('')
+    const kept = (await page.context().cookies(env.adminUrl)).find((cookie) => cookie.name === env.returnToCookie)
+    // The admin's router adds the list's default search before the guard runs.
+    expect(decodeURIComponent(kept?.value ?? '')).toBe(`${env.adminUrl}/users?limit=20&offset=0`)
   },
 )

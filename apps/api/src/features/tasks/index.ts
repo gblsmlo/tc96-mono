@@ -2,6 +2,7 @@ import { authPlugin, forbiddenProblemSchema } from '@tc96/auth-api'
 import type { Auth } from '@tc96/auth-config'
 import { createTask, getTask, listTasks, type TasksGateway, updateTask } from '@tc96/tasks'
 import { Elysia } from 'elysia'
+import { sessionSecurity } from '../../utils/openapi'
 import { problem, problemSchema } from '../../utils/problem'
 import { TasksModel } from './model'
 
@@ -25,7 +26,7 @@ const notFound = (id: number) => problem(404, 'Task not found', { detail: `No ta
  * `test/tasks.test.ts` pins who may, across two organizations and the three roles.
  */
 export const tasksModule = (tasks: TasksGateway, auth: Auth) =>
-  new Elysia({ detail: { tags: ['tasks'] } })
+  new Elysia({ detail: { tags: ['tasks'], security: sessionSecurity } })
     .use(authPlugin(auth))
     .get('/tasks', ({ query, organizationId }) => listTasks(tasks, { ...query, organizationId }), {
       permission: { resource: 'task', action: 'list' },

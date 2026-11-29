@@ -1,0 +1,110 @@
+'use client'
+
+import { Button } from '@tc96/ui/button'
+import { Field, FieldError, FieldLabel } from '@tc96/ui/field'
+import { Form } from '@tc96/ui/form'
+import { Input } from '@tc96/ui/input'
+import { renderAnchor } from '@tc96/ui/render-anchor'
+import { type ReactElement, useEffect, useMemo, useRef } from 'react'
+import { AuthSplitLayout } from '../shared/auth-split-layout'
+import { resolveAuthLabels } from '../shared/labels'
+import { toFormErrors } from '../shared/to-form-errors'
+import { useFocusFirstInvalid } from '../shared/use-focus-first-invalid'
+import { defaultForgotPassword6Labels } from './labels'
+import type { ForgotPassword6Props, ForgotPassword6Values } from './types'
+
+function toForgotPassword6Values(values: Readonly<Record<string, unknown>>): ForgotPassword6Values {
+  return { email: String(values.email ?? '') }
+}
+
+export function ForgotPassword6({
+  destination,
+  error,
+  fieldErrors,
+  labels: labelsProp,
+  loginHref,
+  logo,
+  media,
+  onReset,
+  onSubmit,
+  pending = false,
+  renderLink = renderAnchor,
+  sent = false,
+}: Readonly<ForgotPassword6Props>): ReactElement {
+  const labels = resolveAuthLabels(defaultForgotPassword6Labels, labelsProp)
+  const formRef = useRef<HTMLFormElement>(null)
+  const alertRef = useRef<HTMLDivElement>(null)
+  const titleRef = useRef<HTMLHeadingElement>(null)
+  const errors = useMemo(() => toFormErrors(fieldErrors), [fieldErrors])
+  const wasSent = useRef(sent)
+
+  useFocusFirstInvalid({ alertRef, error, fieldErrors, formRef })
+
+  useEffect(() => {
+    if (sent && !wasSent.current) titleRef.current?.focus()
+    wasSent.current = sent
+  }, [sent])
+
+  const footer = loginHref ? (
+    <Button className="underline" render={renderLink(loginHref)} size="sm" variant="link">
+      {labels.backToLogin}
+    </Button>
+  ) : undefined
+
+  if (sent) {
+    return (
+      <AuthSplitLayout
+        alertRef={alertRef}
+        description={labels.sentDescription(destination)}
+        error={error}
+        errorTitle={labels.errorTitle}
+        footer={footer}
+        logo={logo}
+        media={media}
+        mediaLabel={labels.mediaLabel}
+        title={labels.sentTitle}
+        titleRef={titleRef}
+      >
+        {onReset ? (
+          <Button className="w-full" disabled={pending} onClick={onReset} type="button" variant="outline">
+            {labels.useAnotherEmail}
+          </Button>
+        ) : null}
+      </AuthSplitLayout>
+    )
+  }
+
+  return (
+    <AuthSplitLayout
+      alertRef={alertRef}
+      description={labels.description}
+      error={error}
+      errorTitle={labels.errorTitle}
+      footer={footer}
+      logo={logo}
+      media={media}
+      mediaLabel={labels.mediaLabel}
+      title={labels.title}
+    >
+      <Form
+        aria-busy={pending}
+        className="flex flex-col gap-4"
+        errors={errors}
+        onFormSubmit={(values) => {
+          if (pending) return
+          onSubmit(toForgotPassword6Values(values))
+        }}
+        ref={formRef}
+      >
+        <Field name="email">
+          <FieldLabel>{labels.email}</FieldLabel>
+          <Input autoComplete="email" required type="email" />
+          <FieldError />
+        </Field>
+        <Button className="w-full" loading={pending} type="submit">
+          {labels.submit}
+        </Button>
+      </Form>
+    </AuthSplitLayout>
+  )
+}

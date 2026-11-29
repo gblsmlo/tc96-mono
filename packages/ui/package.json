@@ -10,7 +10,8 @@
     "./hooks/*": "./src/hooks/*.ts",
     "./layouts/*": "./src/layouts/*.tsx",
     "./lib/*": "./src/lib/*.ts",
-    "./styles/*": "./src/styles/*"
+    "./styles/*": "./src/styles/*",
+    "./blocks/*": "./src/blocks/*/index.ts"
   },
   "tc96": {
     "family": null,
@@ -21,8 +22,10 @@
     "test": "bun test"
   },
   "dependencies": {
-    "@tc96/utils": "workspace:*",
     "@daypicker/react": "10.0.2",
+    "@phosphor-icons/react": "2.1.10",
+    "@tanstack/react-form": "catalog:",
+    "@tc96/utils": "workspace:*",
     "class-variance-authority": "catalog:",
     "lucide-react": "catalog:",
     "motion": "14.0.0",
