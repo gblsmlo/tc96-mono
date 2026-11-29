@@ -9,8 +9,8 @@ import {
 describe('the field errors of the auth blocks', () => {
   test('valid values have no errors', () => {
     expect(signInFieldErrors({ email: 'ana@example.com', password: 'x' })).toBeUndefined()
-    expect(signUpFieldErrors({ name: 'Ana', email: 'ana@example.com', password: 'senha-forte-1' })).toBeUndefined()
-    expect(resetPasswordFieldErrors({ password: 'senha-forte-1' })).toBeUndefined()
+    expect(signUpFieldErrors({ name: 'Ana', email: 'ana@example.com', password: 'senha-forte-1' })).toBeUndefined() // gitleaks:allow
+    expect(resetPasswordFieldErrors({ password: 'senha-forte-1' })).toBeUndefined() // gitleaks:allow
     expect(forgotPasswordFieldErrors({ email: 'ana@example.com' })).toBeUndefined()
   })
 
@@ -20,7 +20,9 @@ describe('the field errors of the auth blocks', () => {
       password: 'Informe sua senha.',
     })
     expect(forgotPasswordFieldErrors({ email: 'ana@example' })).toEqual({ email: 'Informe um e-mail válido.' })
-    expect(signUpFieldErrors({ name: ' ', email: 'ana@example.com', password: 'senha-forte-1' })).toEqual({
+    expect(
+      signUpFieldErrors({ name: ' ', email: 'ana@example.com', password: 'senha-forte-1' }), // gitleaks:allow
+    ).toEqual({
       name: 'Informe seu nome.',
     })
   })

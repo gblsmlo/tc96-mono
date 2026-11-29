@@ -10,16 +10,25 @@ export type Membership = {
 }
 
 /**
- * Whether a role grants anything beyond reading the access control (`ac:read`, which every role has): today `owner`
- * and `admin`, not `member`. A comma-separated role (Better Auth allows `admin,member`) manages when one of its parts
- * does; a role the contract does not know manages nothing.
+ * Resources every role works on, which manage nothing: `task` (TASKS-01) is the organization's daily work, granted to
+ * `member` too. Counting it would make every role manage something, and a new session would stop preferring the
+ * organization where the role can open the admin's home (`/users`).
+ */
+const WORK_RESOURCES: ReadonlySet<string> = new Set(['task'])
+
+/**
+ * Whether a role grants anything beyond reading the access control (`ac:read`, which every role has) and the work
+ * resources: today `owner` and `admin`, not `member`. A comma-separated role (Better Auth allows `admin,member`)
+ * manages when one of its parts does; a role the contract does not know manages nothing.
  */
 export const managesSomething = (role: string) =>
   role.split(',').some((part) => {
     const known = roleSchema.safeParse(part.trim())
     if (!known.success) return false
-    return Object.entries(ROLE_GRANTS[known.data]).some(([resource, actions]) =>
-      (actions as readonly string[]).some((action) => !(resource === 'ac' && action === 'read')),
+    return Object.entries(ROLE_GRANTS[known.data]).some(
+      ([resource, actions]) =>
+        !WORK_RESOURCES.has(resource) &&
+        (actions as readonly string[]).some((action) => !(resource === 'ac' && action === 'read')),
     )
   })
 

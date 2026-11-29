@@ -55,6 +55,7 @@ describe('the tc96 manifests of the repository', () => {
       'packages/config': { family: null, kind: 'kit' },
       'packages/core/activity': { family: 'activity', kind: 'domain' },
       'packages/core/jobs': { family: 'jobs', kind: 'domain' },
+      'packages/core/tasks': { family: 'tasks', kind: 'domain' },
       'packages/core/users': { family: 'users', kind: 'domain' },
       'packages/infra/ai': { family: null, kind: 'infra' },
       'packages/infra/database': { family: null, kind: 'infra' },

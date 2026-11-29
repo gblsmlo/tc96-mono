@@ -1,6 +1,6 @@
 # @tc96/database
 
-O banco do tc96: as tabelas, os schemas Zod gerados delas, as migrations, os seeds e o client. É a camada de persistência, sem regra de negócio: os pacotes de `core` constroem os contratos e as regras sobre os schemas daqui, e os apps só abrem a conexão.
+O banco do tc96: as tabelas, os stores, as migrations, os seeds e o client. É a camada de persistência, sem regra de negócio (ADR-0011). Os pacotes de `core` declaram as portas de que precisam e escrevem os próprios contratos. Os stores daqui implementam essas portas, importando do domínio só os tipos. Os apps abrem a conexão e entregam os stores aos casos de uso.
 
 ## Estrutura
 
@@ -9,9 +9,10 @@ drizzle.config.ts       drizzle-kit: schema ./src/schemas, saída ./drizzle
 drizzle/                migrations, geradas pelo drizzle-kit; só andam para frente
 Dockerfile              imagem de migração: roda db:migrate uma vez por deploy e sai
 src/
-  schemas/              as tabelas e os schemas Zod gerados pelo drizzle-zod (select, insert, update)
-    auth.ts             sessions, accounts, verifications, organizations, members, invitations: as tabelas do Better Auth, tabelas drizzle comuns, sem Zod
+  schemas/              as tabelas, sem Zod e sem driver
+    auth.ts             sessions, accounts, verifications, organizations, members, invitations: as tabelas do Better Auth, tabelas drizzle comuns
     tenancy.ts          tenantTable, APP_ROLE, ORGANIZATION_SETTING: o padrão de isolamento por organização
+  stores/               os adaptadores das portas dos domínios: createUserStore (UsersGateway), createTaskStore (TasksGateway)
   clients/postgres.ts   createDb(url) e o tipo Database
   organization-scope.ts withOrganization: a transação que fixa a organização da request
   seeds/                dados de desenvolvimento, com drizzle-seed; run.ts é o script db:seed
@@ -19,7 +20,11 @@ src/
 docker/init-roles.sql   cria os roles tc96_app e tc96_api no Postgres local do compose
 test/
   drift.test.ts         falha se src/schemas mudou sem db:generate
-  seed.test.ts          o seed cabe na tabela (as regras de negócio são testadas no core)
+  contracts.test.ts     os contratos à mão de @tc96/users e @tc96/tasks contra as tabelas: chave, tipo, nulidade e as
+                        colunas deixadas de fora
+  stores/               cada store com os casos de uso reais do domínio, sobre PGlite; o de users prova o for update
+                        pelo SQL capturado, o de tasks roda como o role da aplicação (a RLS vale)
+  seed.test.ts          o seed cabe na tabela e passa no createUserBody do domínio
   testing.test.ts       o banco de teste sai das migrations, em snake_case
   tenancy.test.ts       o padrão de isolamento: o verificador sobre o schema e o acesso entre organizações
 ```
@@ -29,10 +34,12 @@ test/
 | Import | Export | O que é |
 | --- | --- | --- |
 | `@tc96/database` | `createDb(url)` | o client de produção: Bun SQL, todas as tabelas, colunas em snake_case |
-| | `Database` | o tipo que as funções de `core` recebem como primeiro argumento |
-| `@tc96/database/schemas` | `users`, `userSelectSchema`, `userInsertSchema`, `userUpdateSchema` | as tabelas e o espelho delas em Zod, sem regra de negócio; só `drizzle-orm/pg-core`, `drizzle-zod`, e `zod`, porque o bundle do admin chega aqui pelos contratos |
+| | `Database` | o tipo que os stores e o `createAuth` recebem; nenhum domínio o vê |
+| `@tc96/database/schemas` | `users` | a tabela de usuários; só `drizzle-orm/pg-core` |
+| | `tasks` | a tabela de tenant das tasks (TASKS-01), com `tenantTable`; o `FORCE ROW LEVEL SECURITY` vem da migration `0005_tasks_force_rls.sql` |
 | | `sessions`, `accounts`, `verifications`, `organizations`, `members`, `invitations` | as tabelas do Better Auth (com o plugin de organizações), declaradas aqui como tabelas drizzle comuns, sem depender de nenhum `@tc96/auth-*`. `users` é o usuário dele também, com `email_verified` e `image`. Sem schema Zod: o Better Auth valida as próprias rotas e nenhum contrato lê essas linhas, que guardam tokens e o hash da senha |
-| `@tc96/database/seeds` | `seedUsers(db, count?)` | os dados de desenvolvimento, para o script e para os testes do `core` |
+| `@tc96/database/stores` | `createUserStore(db)`, `createTaskStore(db)` | os adaptadores: o `UsersGateway` de `@tc96/users` e o `TasksGateway` de `@tc96/tasks`. Selecionam só as colunas públicas, pelo nome (`satisfies Record<keyof User, PgColumn>`); o de users guarda os locks `for update`, o de tasks abre `withOrganization` em cada chamada |
+| `@tc96/database/seeds` | `seedUsers(db, count?)` | os dados de desenvolvimento, para o script e para os testes |
 | `@tc96/database/tenancy` | `tenantTable`, `APP_ROLE`, `ORGANIZATION_SETTING` | o wrapper que declara uma tabela de tenant (ver abaixo); só `drizzle-orm` e `drizzle-orm/pg-core` |
 | `@tc96/database` | `withOrganization(db, organizationId, run)` | abre a transação com `app.organization_id` fixado, para a RLS ver só aquela organização |
 | `@tc96/database/testing` | `createTestDb({ role? })` | um Postgres em memória (PGlite) com as migrations aplicadas; `role: APP_ROLE` roda a sessão como o role da aplicação, que a RLS vale |
@@ -50,7 +57,7 @@ const app = createApiApp({ db: createDb(env.DATABASE_URL) })
 1. Mude a tabela em `src/schemas/`.
 2. `bun run db:generate` escreve a migration em `drizzle/`. Sem esse passo, `test/drift.test.ts` falha.
 3. `bun run db:migrate` aplica no banco local.
-4. No `core`, o contrato que precisar do campo novo o escolhe com `.pick()` e, se houver regra, a acrescenta com `.extend()`.
+4. `test/contracts.test.ts` falha até alguém decidir sobre a coluna nova: ela entra no contrato do domínio (escrito à mão, em `packages/core/<entidade>/src/contract.ts`) e na seleção do store, ou entra na lista das colunas deixadas de fora.
 
 Uma tabela de auth (`src/schemas/auth.ts`) muda do mesmo jeito: personalizar uma delas (uma coluna nova em `organizations`, por exemplo) é editar o drizzle e rodar `db:generate`, sem fábrica nem pacote de fora. O Better Auth confere as tabelas contra o que grava na primeira consulta, então uma coluna que ele exige e sumiu faz falhar os testes de `@tc96/auth-config` e `@tc96/auth-api`. Nunca `npx auth generate` nem `auth migrate`.
 
@@ -70,7 +77,7 @@ Uma tabela que pertence a uma organização entra no isolamento com uma declara�
    ```
 
 2. `bun run db:generate` escreve a tabela, o índice e o `ENABLE ROW LEVEL SECURITY`. O drizzle-kit não gera o `FORCE`: `bun run db:generate -- --custom --name=leads_force_rls` e escreva `ALTER TABLE "leads" FORCE ROW LEVEL SECURITY;` na migration vazia.
-3. O repositório do `core` continua filtrando por `organizationId`; a RLS é a segunda linha. A api chama o repositório dentro de `withOrganization(db, organizationId, (tx) => ...)`. Uma query fora do helper não vê nenhuma linha de tenant e não grava: o isolamento falha fechado.
+3. O store da tabela (`src/stores/`) abre `withOrganization(db, organizationId, (tx) => ...)` em cada chamada e continua filtrando por `organizationId`; a RLS é a segunda linha. O domínio e a api não sabem do helper. Uma query fora dele não vê nenhuma linha de tenant e não grava: o isolamento falha fechado. Veja `src/stores/tasks.ts`.
 4. Uma tabela que não é de tenant (identidade, Better Auth) entra na allowlist `notTenantOwned` de `test/tenancy.test.ts`, com o motivo. Tabela de negócio não entra nela.
 
 O que `findTenantIsolationViolations` verifica em cada tabela fora da allowlist, e `test/tenancy.test.ts` espera `[]`:

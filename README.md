@@ -44,9 +44,10 @@ apps/                         app: o que sobe (entre apps, só import type)
   admin/                      @tc96/admin    TanStack Start, :4000; fala com o api pelo Eden (type App)
   web/                        @tc96/web      Astro, :3000; o site público e as páginas de auth
 packages/
-  core/users/                 @tc96/users    domain: o contrato e o repositório de uma entidade
+  core/users/                 @tc96/users    domain: contrato, porta, regras e use-cases de uma entidade
+  core/tasks/                 @tc96/tasks    domain: as tasks da organização, numa tabela de tenant (TASKS-01)
   infra/                      infra: o técnico, sem regra de negócio
-    database/                 @tc96/database        as tabelas (users e as seis do Better Auth), migrations, seeds, createDb
+    database/                 @tc96/database        as tabelas (users, tasks e as seis do Better Auth), os stores, migrations, seeds, createDb
     env/                      @tc96/env             createEnv e os formatos de env
     observability/            @tc96/observability   logs, traces, auditoria
   auth/                       a família de auth, como fonte
@@ -61,8 +62,8 @@ packages/
 | Kind | Pode importar |
 | --- | --- |
 | `app` | tudo, menos outro app (entre apps, só `import type`) e runner |
-| `domain` | `infra`, `contract` |
-| `infra` | outro `infra` abaixo |
+| `domain` | só `contract` (nunca a infra) |
+| `infra` | outro `infra` abaixo; `domain` só como tipo, para implementar as portas |
 | `contract` | só bibliotecas isomórficas (`zod`) |
 | `sdk` | `contract`, `sdk` abaixo na família; `infra` só como tipo |
 | `client` | `contract`, `client` abaixo na família |
@@ -70,14 +71,14 @@ packages/
 | `runner` | tudo, menos app e runner; ninguém o importa |
 | `kit` | `contract`, `kit`; só em `devDependencies` de quem não é tooling |
 
-`AGENTS.md` traz as regras completas e a árvore de onde vai cada código novo.
+`AGENTS.md` traz as regras completas e a árvore de onde vai cada código novo. A definição da arquitetura, com o porquê de cada fronteira, está em [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md), e a dos testes em [`docs/TESTING.md`](docs/TESTING.md).
 
 ## As regras que seguram o desenho
 
-- **A dependência vai numa direção só:** `app → domain/sdk/client → contract/infra`. O `@tc96/boundaries` barra os sentidos errados: `packages/` importando `apps/` (`MONO-02`), `infra` importando domínio ou a família de auth, import entre famílias, import relativo que sai do workspace.
+- **A dependência aponta para o domínio** (ADR-0011, ports and adapters). O domínio declara as portas de que precisa e não importa a infra; a infra implementa as portas e importa só os tipos do domínio; o api compõe os dois. O `@tc96/boundaries` barra os sentidos errados: `packages/` importando `apps/` (`MONO-02`), domínio importando infra, infra importando valor do domínio ou a família de auth, import entre famílias, import relativo que sai do workspace.
 - **Entre apps, só tipo** (`MONO-03`). O admin importa `type App` do api, e nenhuma linha do servidor vai junto.
-- **A tabela é a fonte única** (`DRZ-ZOD-01`). As tabelas ficam em `@tc96/database`; os schemas base saem delas, o contrato do domínio os recorta, e os tipos são inferidos.
-- **O que sai é uma lista explícita** (`DRZ-ZOD-03`, OWASP API3:2023). O schema de resposta do contrato decide as colunas que saem, e um teste fixa a lista: uma coluna nova não sai até alguém decidir.
+- **O contrato é do domínio.** Ele é escrito à mão em `packages/core/<entidade>/src/contract.ts`, com os tipos inferidos ao lado. As tabelas ficam em `@tc96/database`, e o `test/contracts.test.ts` dele falha quando os dois divergem em chave, tipo ou nulidade.
+- **O que sai é uma lista explícita** (`DRZ-ZOD-03`, OWASP API3:2023). O schema de resposta do contrato decide as colunas que saem, o store seleciona só essas, e os testes fixam a lista: uma coluna nova não sai até alguém decidir.
 - **O banco é de quem faz o deploy.** As migrations ficam em `packages/infra/database/drizzle` e rodam antes do api, uma vez, pelo serviço `migrate` do compose.
 
 ## O caminho de um pedido
@@ -88,11 +89,13 @@ packages/
                           │ loader → server function (valida de novo)
                           │ treaty<App do api>(API_URL, cookie do visitante).users.get({ query })
                           ▼ HTTP
-              apps/api  modules/users                     permission: user:list     ✗ 401 · ✗ 403
+              apps/api  features/users                     permission: user:list     ✗ 401 · ✗ 403
                           │                               valida (listUsersQuery)   ✗ 422
-                          │ listUsers(db, { organizationId, ...query })   organizationId: a organização ativa, do macro
+                          │ listUsers(users, { organizationId, ...query })   users: o store que o app.ts montou
                           ▼
-              packages/core/users  repository             select só das colunas de userResponse, só dos membros da organização
+              packages/core/users  use-cases              a regra; pede os dados pela porta UsersGateway
+                          ▼
+              packages/infra/database  stores/users       select só das colunas de userResponse, só dos membros da organização
                           ▼
               Postgres  users  (tabela de @tc96/database)
 ```
@@ -119,8 +122,16 @@ Tudo em containers, depois do `template:init` (o compose lê o segredo de `apps/
 
 Exemplo: `projects`.
 
-1. **Tabela:** `packages/infra/database/src/schemas/projects.ts`, com os schemas do drizzle-zod, exportada em `src/schemas/index.ts`; uma tabela de organização usa `tenantTable` (veja o README do pacote). Rode `bun run db:generate`.
-2. **Domínio:** `packages/core/projects/`, no formato de `users`: `src/contract.ts` (os schemas de cada porta, recortados da tabela, com os tipos inferidos ao lado), `src/repository.ts` com funções `(db, input)` e testes sobre `createTestDb()`; o manifesto `{ "family": "projects", "kind": "domain" }`.
-3. **api:** `apps/api/src/modules/projects/` com `index.ts`, `service.ts` e `model.ts`, e `.use(projectsModule(db))` em `app.ts`.
+1. **Domínio:** `packages/core/projects/`, no formato de `tasks` (uma tabela de organização) ou de `users`:
+   - `src/contract.ts`: os schemas de cada porta, escritos à mão, com os tipos inferidos ao lado.
+   - `src/gateway.ts`: a porta, o que o domínio precisa do banco.
+   - `src/rules.ts`: as regras puras, se houver.
+   - `src/use-cases.ts`: funções `(porta, input)`.
+   - Testes sobre uma porta em memória; o manifesto `{ "family": "projects", "kind": "domain" }`, só com `zod`.
+2. **Tabela e store:**
+   - `packages/infra/database/src/schemas/projects.ts`, exportada em `src/schemas/index.ts`. Uma tabela de organização usa `tenantTable` (veja o README do pacote). Rode `bun run db:generate`.
+   - `src/stores/projects.ts` com `createProjectStore(db)`, que implementa a porta com `import type` do domínio, declarado em `devDependencies`.
+   - Testes em `test/stores/` com os use-cases reais, e o contrato em `test/contracts.test.ts`.
+3. **api:** `apps/api/src/features/projects/` com `index.ts` e `model.ts`; o `app.ts` monta `createProjectStore(db)` e faz `.use(projectsModule(projects, auth))`.
 4. **admin:** `apps/admin/src/features/projects/` e as rotas. O client do api fica na feature que o usa, e vai para `features/core/` quando a terceira feature precisar dele (`REACT-ARCH-08`).
 5. Rode `bun install`, `bun run lint:generate` e `bun run check`.

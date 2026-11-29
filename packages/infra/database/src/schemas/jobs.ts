@@ -1,6 +1,5 @@
 import { sql } from 'drizzle-orm'
 import { index, integer, jsonb, pgEnum, text, timestamp, uniqueIndex } from 'drizzle-orm/pg-core'
-import { createInsertSchema, createSelectSchema } from 'drizzle-zod'
 import { tenantTable } from './tenancy'
 import { users } from './users'
 
@@ -33,6 +32,3 @@ export const jobs = tenantTable(
     index('jobs_created_by_idx').on(table.createdByUserId),
   ],
 )
-
-export const jobSelectSchema = createSelectSchema(jobs)
-export const jobInsertSchema = createInsertSchema(jobs)

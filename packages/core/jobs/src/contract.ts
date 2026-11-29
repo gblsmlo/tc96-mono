@@ -1,35 +1,43 @@
-import { jobInsertSchema, jobSelectSchema } from '@tc96/database/schemas'
 import { z } from 'zod'
+
+// The jobs contract, written by hand (ADR-0011): its test/contracts.test.ts in @tc96/database fails when it and the
+// `jobs` table drift apart.
 
 export const jobKind = z.string().regex(/^[a-z]+(-[a-z]+)*$/, 'Write the kind in kebab-case, as `send-digest`')
 
-export const enqueueJobInput = jobInsertSchema
-  .pick({ organizationId: true, dedupeKey: true, runAfter: true, createdByUserId: true })
-  .extend({ kind: jobKind, payload: z.record(z.string(), z.unknown()).default({}) })
+export const jobState = z.enum(['queued', 'running', 'done', 'failed', 'dead'])
+
+export const enqueueJobInput = z
+  .object({
+    organizationId: z.number().int(),
+    kind: jobKind,
+    payload: z.record(z.string(), z.unknown()).default({}),
+    dedupeKey: z.string().nullable().optional(),
+    runAfter: z.date().optional(),
+    createdByUserId: z.number().int().nullable().optional(),
+  })
   .strict()
 
-// drizzle-zod reads a jsonb column as JSON; the queue stores and returns whatever the job's kind puts there.
-export const jobRecord = jobSelectSchema
-  .pick({
-    id: true,
-    kind: true,
-    organizationId: true,
-    payload: true,
-    state: true,
-    dedupeKey: true,
-    attempts: true,
-    runAfter: true,
-    leaseUntil: true,
-    lastError: true,
-    result: true,
-    createdByUserId: true,
-    startedAt: true,
-    finishedAt: true,
-    createdAt: true,
-  })
-  .extend({ payload: z.unknown(), result: z.unknown() })
+// The queue stores and returns whatever the job's kind puts in `payload` and `result`.
+export const jobRecord = z.object({
+  id: z.number().int(),
+  kind: z.string(),
+  organizationId: z.number().int(),
+  payload: z.unknown(),
+  state: jobState,
+  dedupeKey: z.string().nullable(),
+  attempts: z.number().int(),
+  runAfter: z.date(),
+  leaseUntil: z.date().nullable(),
+  lastError: z.string().nullable(),
+  result: z.unknown(),
+  createdByUserId: z.number().int().nullable(),
+  startedAt: z.date().nullable(),
+  finishedAt: z.date().nullable(),
+  createdAt: z.date(),
+})
 
 export type JobKind = z.infer<typeof jobKind>
+export type JobState = z.infer<typeof jobState>
 export type EnqueueJobInput = z.input<typeof enqueueJobInput>
 export type Job = z.infer<typeof jobRecord>
-export type JobState = Job['state']

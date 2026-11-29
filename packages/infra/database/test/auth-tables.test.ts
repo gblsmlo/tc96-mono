@@ -19,6 +19,7 @@ describe('updated_at', () => {
     expect(withUpdatedAt.map((table) => getTableName(table)).sort()).toEqual([
       'accounts',
       'sessions',
+      'tasks',
       'users',
       'verifications',
     ])

@@ -1,5 +1,7 @@
-import { activityEventInsertSchema, activityEventSelectSchema } from '@tc96/database/schemas'
 import { z } from 'zod'
+
+// The activity contract, written by hand (ADR-0011): its test/contracts.test.ts in @tc96/database fails when it and the
+// `activity_events` table drift apart.
 
 // Each domain names its own records (`task`, `invoice_line`); the table holds them as text, checked by the same pattern.
 export const activityEntityType = z.string().regex(/^[a-z]+(_[a-z]+)*$/, 'Write the entity type in snake_case')
@@ -15,10 +17,10 @@ export const activityChange = z
   })
   .strict()
 
-export const recordActivityInput = activityEventInsertSchema
-  .pick({ entityId: true })
-  .extend({
+export const recordActivityInput = z
+  .object({
     organizationId: z.number().int().positive(),
+    entityId: z.number().int(),
     entityType: activityEntityType,
     // Null is the system acting.
     actorUserId: z.number().int().positive().nullable(),
@@ -27,15 +29,18 @@ export const recordActivityInput = activityEventInsertSchema
   })
   .strict()
 
-// Decides which columns leave: the repository reads only its keys, the actor joined from users. Hide a
+// Decides which columns leave: the store reads only its keys, the actor joined from users. Hide a
 // column with `.omit()`; test/public-fields.test.ts pins the list.
-export const activityEventResponse = activityEventSelectSchema
-  .pick({ id: true, entityId: true, action: true, actorType: true, occurredAt: true })
-  .extend({
-    entityType: activityEntityType,
-    actor: z.object({ id: z.number().int(), name: z.string() }).nullable(),
-    changes: z.array(activityChange),
-  })
+export const activityEventResponse = z.object({
+  id: z.number().int(),
+  entityId: z.number().int(),
+  action: z.string(),
+  actorType: z.enum(['user', 'system']),
+  occurredAt: z.date(),
+  entityType: activityEntityType,
+  actor: z.object({ id: z.number().int(), name: z.string() }).nullable(),
+  changes: z.array(activityChange),
+})
 
 export const listActivityQuery = z
   .object({

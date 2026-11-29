@@ -1,0 +1,9 @@
+---
+import { vocabulary } from '../../config/vocabulary'
+import { TaskSinglePage } from '../../features/tasks'
+import AppLayout from '../../layouts/app-layout.astro'
+---
+
+<AppLayout title={vocabulary.tasks.title}>
+  <TaskSinglePage client:load />
+</AppLayout>

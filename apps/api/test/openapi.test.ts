@@ -41,6 +41,10 @@ describe('OpenAPI document', () => {
       'GET /users/{id}': 'getUser',
       'PATCH /users/{id}': 'updateUser',
       'DELETE /users/{id}': 'removeUserFromOrganization',
+      'POST /tasks': 'createTask',
+      'GET /tasks': 'listTasks',
+      'GET /tasks/{id}': 'getTask',
+      'PATCH /tasks/{id}': 'updateTask',
     })
   })
 
@@ -56,6 +60,10 @@ describe('OpenAPI document', () => {
       'GET /users/{id}': ['200', '401', '403', '404', '422'],
       'PATCH /users/{id}': ['200', '400', '401', '403', '404', '422'],
       'DELETE /users/{id}': ['204', '401', '403', '404', '409', '422'],
+      'POST /tasks': ['201', '400', '401', '403', '422'],
+      'GET /tasks': ['200', '401', '403', '422'],
+      'GET /tasks/{id}': ['200', '401', '403', '404', '422'],
+      'PATCH /tasks/{id}': ['200', '400', '401', '403', '404', '422'],
     })
   })
 

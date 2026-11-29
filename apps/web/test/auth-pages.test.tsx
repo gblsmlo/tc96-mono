@@ -90,7 +90,7 @@ describe('the sign-in page', () => {
     type(/^E-mail/, ' ana@example.com ')
     type(/^Senha/, 'senha-forte-1')
     await submit(/^Entrar$/)
-    expect(authClient.signIn.email).toHaveBeenCalledWith({ email: 'ana@example.com', password: 'senha-forte-1' })
+    expect(authClient.signIn.email).toHaveBeenCalledWith({ email: 'ana@example.com', password: 'senha-forte-1' }) // gitleaks:allow
     // The page never navigates by itself (#93): the session store sees the new session and the hook leaves, once.
     expect(assign).not.toHaveBeenCalled()
     session = SIGNED_IN
@@ -132,7 +132,7 @@ describe('the sign-up page', () => {
     expect(authClient.signUp.email).toHaveBeenCalledWith({
       name: 'Ana',
       email: 'ana@example.com',
-      password: 'senha-forte-1',
+      password: 'senha-forte-1', // gitleaks:allow
       callbackURL: HOME,
     })
     expect(assign).not.toHaveBeenCalled()

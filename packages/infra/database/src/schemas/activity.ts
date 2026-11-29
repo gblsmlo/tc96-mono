@@ -1,6 +1,5 @@
 import { sql } from 'drizzle-orm'
 import { check, index, integer, jsonb, pgEnum, text, timestamp } from 'drizzle-orm/pg-core'
-import { createInsertSchema, createSelectSchema } from 'drizzle-zod'
 import { tenantTable } from './tenancy'
 import { users } from './users'
 
@@ -43,6 +42,3 @@ export const activityEvents = tenantTable(
     index('activity_events_actor_user_idx').on(table.actorUserId),
   ],
 )
-
-export const activityEventSelectSchema = createSelectSchema(activityEvents)
-export const activityEventInsertSchema = createInsertSchema(activityEvents)

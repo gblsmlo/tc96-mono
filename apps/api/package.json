@@ -31,6 +31,7 @@
     "@tc96/database": "workspace:*",
     "@tc96/env": "workspace:*",
     "@tc96/observability": "workspace:*",
+    "@tc96/tasks": "workspace:*",
     "@tc96/users": "workspace:*",
     "better-auth": "catalog:",
     "elysia": "catalog:",

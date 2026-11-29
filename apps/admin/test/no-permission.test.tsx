@@ -1,19 +1,29 @@
 import { describe, expect, test } from 'bun:test'
 import { renderToStaticMarkup } from 'react-dom/server'
+import { vocabulary } from '../src/config/vocabulary'
 import { NoPermission } from '../src/features/users/components/no-permission'
 
-// The 403 state of the users screens (AUTHZ-01), rendered to HTML: the admin has no DOM preload, and the state has no
-// effect to run. What it must say, per reason, and that it is the page's content, not an alert.
+// The 403 content of the users and tasks screens (AUTHZ-01), rendered to HTML: the admin has no DOM preload, and the
+// content has no effect to run. What it must say, per reason, and that it is the screen's content, not an alert. The
+// title is the error page's, through its workspace layout (test/pages.test.tsx).
 
 const render = (reason: Parameters<typeof NoPermission>[0]['reason'], onCheckAgain?: () => void) =>
-  renderToStaticMarkup(<NoPermission reason={reason} onCheckAgain={onCheckAgain} />)
+  renderToStaticMarkup(
+    <NoPermission
+      onCheckAgain={onCheckAgain}
+      reason={reason}
+      statement={vocabulary.users.forbidden}
+      subject={vocabulary.users.subject}
+    />,
+  )
 
 describe('NoPermission', () => {
-  test('is a page of its own: a main with its h1 and a status, never an alert', () => {
+  test('is the content of an error page: a status, never an alert, and no title or main of its own', () => {
     const html = render('missing-permission')
-    expect(html).toStartWith('<main data-testid="no-permission"><h1>Sem permissão</h1>')
     expect(html).toContain('<p role="status">Você não tem permissão para gerenciar usuários.</p>')
     expect(html).not.toContain('role="alert"')
+    expect(html).not.toContain('<h1')
+    expect(html).not.toContain('<main')
   })
 
   test('no-organization: asks for an invitation, and offers to check again', () => {
@@ -28,6 +38,18 @@ describe('NoPermission', () => {
     const html = render('missing-permission', () => {})
     expect(html).toContain('O seu papel na organização ativa não permite gerenciar usuários.')
     expect(html).not.toContain('Verificar de novo')
+  })
+
+  test('says what the screen protects: the tasks screen names its own act', () => {
+    const html = renderToStaticMarkup(
+      <NoPermission
+        reason="missing-permission"
+        statement={vocabulary.tasks.forbidden}
+        subject={vocabulary.tasks.subject}
+      />,
+    )
+    expect(html).toContain('Você não tem permissão para ver as tasks desta organização.')
+    expect(html).toContain('O seu papel na organização ativa não permite ver as tasks.')
   })
 
   test('every reason tells an older session to sign out and in again', () => {

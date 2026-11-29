@@ -11,6 +11,7 @@ import {
 } from '../src/access'
 
 const USER_ACTIONS = ['list', 'read', 'create', 'update', 'delete'] as const
+const TASK_ACTIONS = ['list', 'read', 'create', 'update'] as const
 
 describe('ROLES and roleSchema', () => {
   test('are owner, admin and member, and the schema refuses anything else', () => {
@@ -36,6 +37,10 @@ describe('STATEMENTS and ROLE_GRANTS', () => {
     expect(STATEMENTS.user).toEqual(USER_ACTIONS)
   })
 
+  test('the task resource has the four actions of the tasks routes (TASKS-01)', () => {
+    expect(STATEMENTS.task).toEqual(TASK_ACTIONS)
+  })
+
   test('every grant is a resource of STATEMENTS and one of its actions', () => {
     for (const role of ROLES) {
       for (const [resource, actions] of Object.entries(ROLE_GRANTS[role])) {
@@ -55,6 +60,10 @@ describe('roleCan', () => {
       expect(roleCan('admin', 'user', action)).toBe(true)
       expect(roleCan('member', 'user', action)).toBe(false)
     }
+  })
+
+  test('every role holds every task action, member included (TASKS-01)', () => {
+    for (const role of ROLES) for (const action of TASK_ACTIONS) expect(roleCan(role, 'task', action)).toBe(true)
   })
 
   test('only the owner deletes the organization; member only reads the access control', () => {

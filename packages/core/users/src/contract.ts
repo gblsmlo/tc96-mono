@@ -1,34 +1,40 @@
-import { userInsertSchema, userSelectSchema, userUpdateSchema } from '@tc96/database/schemas'
 import { z } from 'zod'
 
-// The users contract: the Zod schemas of every door (api routes, admin server functions) and the
-// types inferred from them. Business rules are added here, on top of the table's schemas.
+// The users contract: the Zod schemas of every door (api routes, admin server functions) and the types inferred from
+// them. Written here, by hand (ADR-0011): the table lives in @tc96/database, and its test/contracts.test.ts fails when
+// this contract and the table drift apart.
 
-// `.extend()` replaces the base field, nullability included: a nullable column needs `.nullable()`.
 const userFieldRules = {
   name: z.string().trim().min(2).max(120),
   email: z.string().trim().toLowerCase().pipe(z.email()),
 }
 
-export const createUserBody = userInsertSchema.pick({ name: true, email: true }).extend(userFieldRules).strict()
+export const createUserBody = z.object(userFieldRules).strict()
 
 // The name only. The email is left out on purpose (AUTHZ-01, gap L3b): the row is one identity shared by every
 // organization of the user, so an organization's operator who changed it, plus a password reset, would take over the
 // account in the other organizations. Only the person changes their own email, through Better Auth's verified
 // `changeEmail`. `.strict()` refuses an `email` key with a 422.
-// `{}` is refused here, before `set()` throws "No values to set". `.refine()` goes last: Zod 4
-// refuses `.pick()` on a refined schema.
-export const updateUserBody = userUpdateSchema
-  .pick({ name: true })
-  .extend({ name: userFieldRules.name })
+// `{}` is refused here, before the store has nothing to write. `.refine()` goes last.
+export const updateUserBody = z
+  .object({ name: userFieldRules.name })
   .partial()
   .strict()
   .refine((body) => Object.keys(body).length > 0, { message: 'Send at least one field' })
 
-// Decides which columns leave: the repository reads only its keys. Hide a column with `.omit()`;
-// test/public-fields.test.ts pins the list. Never `.strict()`: Elysia would answer an extra field
-// with a 422 that echoes the row.
-export const userResponse = userSelectSchema
+// Decides which columns leave: the store selects exactly these keys (its type is `Record<keyof User, column>`).
+// test/public-fields.test.ts pins the list, and a new column of the table stays private until someone adds it here.
+// The email is a plain string: a stricter format would refuse rows written before it. Never `.strict()`: Elysia would
+// answer an extra field with a 422 that echoes the row.
+export const userResponse = z.object({
+  id: z.number().int(),
+  name: z.string(),
+  email: z.string(),
+  emailVerified: z.boolean(),
+  image: z.string().nullable(),
+  createdAt: z.date(),
+  updatedAt: z.date(),
+})
 
 export const listUsersQuery = z
   .object({

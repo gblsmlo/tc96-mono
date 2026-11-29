@@ -1,10 +1,31 @@
 # @tc96/web
 
-Site público, em Astro. Roda em :3000.
+Site público, em Astro, com ilhas React: as páginas de auth e as telas de tasks. Roda em :3000.
 
 ```bash
 bun run dev
 ```
+
+## Estrutura
+
+```
+src/
+  pages/        as rotas do Astro: um layout de documento e a página da feature; sem lógica
+  layouts/      os layouts: auth-layout.astro e app-layout.astro (documentos), workspace-layout.tsx (a moldura das telas
+                com sessão, que provê o store do workspace por contexto) e workspace-store.ts (zustand)
+  features/     uma pasta por capacidade (auth, tasks, form-example), cada uma com pages/, components/, hooks/, lib/ e o
+                index.ts, que exporta as páginas que as rotas montam
+  hooks/        hooks que não conhecem capacidade
+  config/       constants.ts (valores fixos e rotas), vocabulary.ts (as palavras das telas) e outra configuração estática
+  components/   componentes sem capacidade, usados por duas ou mais features
+  env.ts        a única leitura do ambiente
+```
+
+O que vai em cada pasta, e por quê, está em [`docs/ARCHITECTURE.md`](../../docs/ARCHITECTURE.md), seção 7.
+
+## Telas de tasks
+
+`/tasks` e `/tasks/detail?id=<id>` montam `TasksPage` e `TaskSinglePage` (`src/features/tasks`) dentro do `app-layout.astro`. Cada estado é uma página que envolve o `WorkspaceLayout`: `tasks-page` (a lista), `task-single-page` (uma task), `tasks-empty-page` (nenhuma ainda) e `task-error-page` (sem sessão, sem organização, task de outra organização, ou a api fora). A feature chama a api pelo Eden, com o cookie da sessão (`credentials: 'include'`).
 
 ## Env
 

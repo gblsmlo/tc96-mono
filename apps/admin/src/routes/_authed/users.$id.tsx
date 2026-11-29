@@ -1,22 +1,15 @@
-import { createFileRoute, notFound, useRouter } from '@tanstack/react-router'
-import { getUserFn, isForbidden, NoPermission, UserEditForm } from '../../features/users'
+import { createFileRoute } from '@tanstack/react-router'
+import { getUserFn, UserErrorPage, UserSinglePage } from '../../features/users'
 
 export const Route = createFileRoute('/_authed/users/$id')({
-  loader: async ({ params }) => {
-    const user = await getUserFn({ data: { id: Number(params.id) } })
-    if (!user) throw notFound()
-    return user
+  loader: ({ params }) => {
+    const id = Number(params.id)
+    return Number.isSafeInteger(id) && id > 0 ? getUserFn({ data: { id } }) : null
   },
-  component: UserPage,
-  notFoundComponent: () => <p data-testid="not-found">Usuário não encontrado.</p>,
-  errorComponent: () => <p role="alert">Não foi possível carregar o usuário.</p>,
+  component: UserRoute,
+  errorComponent: () => <UserErrorPage failure="failed" />,
 })
 
-function UserPage() {
-  const user = Route.useLoaderData()
-  const router = useRouter()
-  // A 403 of the api (no active organization, or a role without `user:read`) is a state, not an error. A 404 also
-  // covers a user who is not a member of the active organization.
-  if (isForbidden(user)) return <NoPermission reason={user.reason} onCheckAgain={() => void router.invalidate()} />
-  return <UserEditForm user={user} />
+function UserRoute() {
+  return <UserSinglePage result={Route.useLoaderData()} />
 }

@@ -1,6 +1,6 @@
 # @tc96/jobs
 
-Fila de tarefas em segundo plano no Postgres. A tabela `jobs` e os schemas Zod gerados dela são do `@tc96/database`; este pacote os estreita e acrescenta as regras. Não conhece HTTP, nenhuma app nem o que cada tarefa faz: quem a roda é o worker da app.
+Fila de tarefas em segundo plano no Postgres. A tabela `jobs` é do `@tc96/database`, que também tem o store que implementa a porta deste pacote (`createJobStore`); o contrato é escrito aqui à mão (ADR-0011). Não conhece HTTP, nenhuma app nem o que cada tarefa faz: quem a roda é o worker da app.
 
 ## Regras
 

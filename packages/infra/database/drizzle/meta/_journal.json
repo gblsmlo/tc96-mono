@@ -43,6 +43,20 @@
       "when": 1795560849736,
       "tag": "0005_activity_and_jobs_force_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1795938907862,
+      "tag": "0006_tasks",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1795938911848,
+      "tag": "0007_tasks_force_rls",
+      "breakpoints": true
     }
   ]
 }

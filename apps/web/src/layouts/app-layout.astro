@@ -1,0 +1,25 @@
+---
+import '../styles/globals.css'
+
+/**
+ * The document of the web's signed-in screens: the `<html>`, the head and the body. The screen itself is a React
+ * island whose page wraps `WorkspaceLayout`, which draws the brand, the title and the notice and provides the
+ * workspace store. The auth screens use `auth-layout.astro` instead.
+ */
+interface Props {
+  title: string
+}
+
+const { title } = Astro.props
+---
+
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title} · tc96</title>
+  </head>
+  <body class="bg-background text-foreground">
+    <slot />
+  </body>
+</html>

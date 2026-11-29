@@ -10,6 +10,8 @@ import { Checkbox } from '@tc96/ui/checkbox'
 import { Field, FieldDescription, FieldError, FieldLabel } from '@tc96/ui/field'
 import { Input } from '@tc96/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@tc96/ui/select'
+import { FIRST_PAGE } from '../../../config/constants'
+import { vocabulary } from '../../../config/vocabulary'
 import { isForbidden } from '../api/forbidden'
 import { updateUserFn } from '../api/update-user'
 
@@ -64,9 +66,7 @@ export function UserEditForm({ user }: { user: User }) {
   })
 
   return (
-    <main data-testid="user-edit-form">
-      <h1>Editar usuário</h1>
-
+    <div data-testid="user-edit-form">
       {submitState.status === 'error' && <p role="alert">{submitState.message}</p>}
       {submitState.status === 'success' && <p role="status">Usuário atualizado.</p>}
 
@@ -232,10 +232,10 @@ export function UserEditForm({ user }: { user: User }) {
         <SubmitButton form={form} />
       </form>
 
-      <Link to="/users" search={{ limit: 20, offset: 0 }}>
-        Voltar para a lista
+      <Link to="/users" search={FIRST_PAGE}>
+        {vocabulary.users.back}
       </Link>
-    </main>
+    </div>
   )
 }
 
