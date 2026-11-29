@@ -10,11 +10,19 @@ apps/                         kind app: what runs (between apps, only `import ty
   admin/                      @tc96/admin   TanStack Start, :4000; talks to the api through Eden (`type App`)
   web/                        @tc96/web     Astro, :3000; the public site and the auth pages
 packages/
-  core/users/                 @tc96/users   domain (family users): contract and repository of an entity
+  core/                       kind domain, one family per folder
+    users/                    @tc96/users     contract and repository of an entity
+    activity/                 @tc96/activity  the append-only trail of what happened to a record, diffFields
+    jobs/                     @tc96/jobs      the Postgres job queue: enqueue, claim, retry, purge
   infra/                      kind infra: technical, no business rule
-    database/                 @tc96/database       the tables (users and the six auth tables), migrations, seeds, createDb, the test db
+    database/                 @tc96/database       the tables (users, the six auth tables, activity_events, jobs), migrations, seeds, createDb, the test db
     env/                      @tc96/env            createEnv and the env shapes
     observability/            @tc96/observability  logging, traces, audit
+    helpers/                  @tc96/helpers        pure functions, imported by file (dates, money, CPF/CNPJ, cipher)
+    vocabulary/               @tc96/vocabulary     the pt-BR texts of dates and due dates, imported by file
+    resend/                   @tc96/resend         the Resend client over fetch
+    storage/                  @tc96/storage        the Cloudflare R2 client over Bun.S3Client
+    ai/                       @tc96/ai             the model gateway over the AI SDK; ./testing: createMockAi
   auth/                       the auth family, as source
     schemas/                  @tc96/auth-schemas   contract  ./validators, ./env, ./access (isomorphic): the roles and the permission matrix
     config/                   @tc96/auth-config    sdk       . (server): createAuth, authEnv, accessControl, accessRoles
@@ -30,6 +38,9 @@ packages/
     package-checks/           @tc96/package-checks  kit: the manifest reader, the import and platform scans, checkEntries
     test-kit/                 @tc96/test-kit        kit: createPgliteDb, the happy-dom and Testing Library preloads
     template/                 @tc96/template        runner: template:init and template:check
+    env-leak-check/           @tc96/env-leak-check  runner: builds admin and web and fails on a server variable in the client bundle
+    dev-proxy/                @tc96/dev-proxy       runner: the production host layout on tc96.localhost for local dev
+    lint-rules/               @tc96/lint-rules      kit: the oxlint plugin of the repository's own rules
 ```
 
 The root `package.json` lists `apps/*`, `packages/auth/*`, `packages/config`, `packages/core/*`, `packages/infra/*`, `packages/tooling/*`, `packages/ui` and `packages/utils` in `workspaces`; every `apps/*/package.json` and `packages/**/package.json` must be one of them. There is no `scripts/` folder: repository tooling is a workspace in `packages/tooling/*`.

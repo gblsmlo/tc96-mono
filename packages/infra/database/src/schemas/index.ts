@@ -1,3 +1,5 @@
 // No driver here: the admin bundle reaches these schemas through the core contracts.
 export * from './users'
 export * from './auth'
+export * from './activity'
+export * from './jobs'

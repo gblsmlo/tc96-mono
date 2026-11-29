@@ -29,6 +29,20 @@
       "when": 1793584832544,
       "tag": "0003_app_role",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1795560849484,
+      "tag": "0004_activity_and_jobs",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1795560849736,
+      "tag": "0005_activity_and_jobs_force_rls",
+      "breakpoints": true
     }
   ]
 }
