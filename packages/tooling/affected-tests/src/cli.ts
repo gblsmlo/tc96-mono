@@ -4,7 +4,7 @@ import { readWorkspaces, selectWorkspaces, testCommand, type Workspace } from '.
 /**
  * The entry of `@tc96/affected-tests`, run by its file path from the repository root (`bun run test:affected`):
  *   bun packages/tooling/affected-tests/src/cli.ts [--base <ref>] [--dry-run]
- * It tests only the workspaces a change touches and their dependents. The change is `git diff <base>...HEAD` plus the
+ * It tests only the workspaces a change touches, their dependents, and the workspaces whose tests read the change. The change is `git diff <base>...HEAD` plus the
  * staged, unstaged and untracked files. It is a fast check for the edit loop and the pull request; the gate is still
  * `bun run check`, which runs every test.
  */
@@ -57,7 +57,7 @@ export const main = async (args: string[], io: CliIo): Promise<number> => {
   }
   const selection = selectWorkspaces(files, await io.workspaces(io.root))
   io.log(
-    `base ${parsed.base}: ${files.length} changed file(s), ${selection.all ? 'a file outside every workspace, so all of them' : `touched ${selection.touched.join(', ') || 'none'}`}`,
+    `base ${parsed.base}: ${files.length} changed file(s), ${selection.all ? 'a file outside every workspace, so all of them' : `touched ${selection.withDependents.join(', ') || 'none'}; readers ${selection.alone.join(', ') || 'none'}`}`,
   )
   const command = testCommand(selection)
   if (!command) {

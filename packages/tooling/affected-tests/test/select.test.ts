@@ -39,7 +39,7 @@ describe('ownerOf', () => {
 })
 
 describe('selectWorkspaces', () => {
-  test('each changed file marks its workspace once, with the repository-wide workspaces, sorted by name', () => {
+  test('each changed workspace runs once with its dependents, and the repository-wide workspaces run alone', () => {
     expect(
       selectWorkspaces(
         [
@@ -49,7 +49,11 @@ describe('selectWorkspaces', () => {
         ],
         WORKSPACES,
       ),
-    ).toEqual({ all: false, touched: [...new Set([...REPOSITORY_WIDE, '@tc96/tasks', '@tc96/vocabulary'])].sort() })
+    ).toEqual({
+      all: false,
+      withDependents: ['@tc96/tasks', '@tc96/vocabulary'],
+      alone: [...REPOSITORY_WIDE].sort(),
+    })
   })
 
   test('a root config or the lockfile selects every workspace', () => {
@@ -60,26 +64,34 @@ describe('selectWorkspaces', () => {
 
   test('a root document alone selects nothing', () => {
     expect(selectWorkspaces(['README.md', 'AGENTS.md', '.specs/adr/0001-x.md', 'docs/TESTING.md'], WORKSPACES)).toEqual(
-      { all: false, touched: [] },
+      { all: false, withDependents: [], alone: [] },
     )
   })
 
   test('a file only some tests read from the root selects only them', () => {
     expect(selectWorkspaces(['CHANGELOG.md', '.tc96-template.json'], WORKSPACES)).toEqual({
       all: false,
-      touched: ['@tc96/template'],
+      withDependents: [],
+      alone: ['@tc96/template'],
     })
   })
 
   test('a document name inside a workspace still marks that workspace', () => {
     expect(selectWorkspaces(['packages/core/tasks/README.md'], WORKSPACES)).toEqual({
       all: false,
-      touched: [...new Set([...REPOSITORY_WIDE, '@tc96/tasks'])].sort(),
+      withDependents: ['@tc96/tasks'],
+      alone: [...REPOSITORY_WIDE].sort(),
     })
   })
 
   test('no changed file selects nothing', () => {
-    expect(selectWorkspaces([], WORKSPACES)).toEqual({ all: false, touched: [] })
+    expect(selectWorkspaces([], WORKSPACES)).toEqual({ all: false, withDependents: [], alone: [] })
+  })
+
+  test('a repository-wide workspace the change touches runs once, with its dependents', () => {
+    const selection = selectWorkspaces(['apps/api/src/app.ts'], WORKSPACES)
+    expect(selection).toMatchObject({ withDependents: ['@tc96/api'] })
+    expect(selection.all === false && selection.alone).not.toContain('@tc96/api')
   })
 })
 
@@ -120,8 +132,10 @@ describe('the repository-wide lists hold for this repository', () => {
 })
 
 describe('testCommand', () => {
-  test('runs the touched workspaces with their dependents, in parallel, past the first failure', () => {
-    expect(testCommand({ all: false, touched: ['@tc96/tasks', '@tc96/vocabulary'] })).toEqual([
+  test('runs the touched workspaces with their dependents and the readers alone, in parallel, past a failure', () => {
+    expect(
+      testCommand({ all: false, withDependents: ['@tc96/tasks', '@tc96/vocabulary'], alone: ['@tc96/boundaries'] }),
+    ).toEqual([
       'bun',
       'run',
       '--parallel',
@@ -130,6 +144,8 @@ describe('testCommand', () => {
       '...@tc96/tasks',
       '--filter',
       '...@tc96/vocabulary',
+      '--filter',
+      '@tc96/boundaries',
       'test',
     ])
   })
@@ -147,13 +163,12 @@ describe('testCommand', () => {
   })
 
   test('never narrows a workspace with --changed', () => {
-    expect(testCommand({ all: false, touched: ['@tc96/tasks'] })?.some((arg) => arg.startsWith('--changed'))).toBe(
-      false,
-    )
+    const command = testCommand({ all: false, withDependents: ['@tc96/tasks'], alone: [] })
+    expect(command?.some((arg) => arg.startsWith('--changed'))).toBe(false)
   })
 
   test('has no command when nothing changed', () => {
-    expect(testCommand({ all: false, touched: [] })).toBeNull()
+    expect(testCommand({ all: false, withDependents: [], alone: [] })).toBeNull()
   })
 })
 

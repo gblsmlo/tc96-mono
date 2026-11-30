@@ -4,7 +4,7 @@ A versão mais nova primeiro. Cada versão é uma seção `## <semver> — <data
 
 ## 2.1.0 — 2026-11-29
 
-- `@tc96/affected-tests`: `bun run test:affected` roda só os testes dos workspaces que a mudança toca e dos que dependem deles (`bun run --parallel --no-exit-on-error --filter '...<workspace>' test`), contra `main` ou `--base <ref>`. Os workspaces cujos testes leem o repositório inteiro entram sempre; um documento da raiz sozinho não roda nada; um arquivo de configuração da raiz roda todos. Não substitui `bun run check`.
+- `@tc96/affected-tests`: `bun run test:affected` roda só os testes dos workspaces que a mudança toca e dos que dependem deles (`bun run --parallel --no-exit-on-error --filter '...<workspace>' test`), contra `main` ou `--base <ref>`. Os workspaces cujos testes leem o repositório inteiro entram sempre, sem os dependentes; um documento da raiz sozinho não roda nada; um arquivo de configuração da raiz roda todos. Não substitui `bun run check`.
 
 ## 2.0.0 — 2026-11-28
 

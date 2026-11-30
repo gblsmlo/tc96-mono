@@ -43,7 +43,7 @@ describe('main', () => {
     expect(runs[0]?.cwd).toBe('/repo')
     expect(runs[0]?.command.slice(0, 4)).toEqual(['bun', 'run', '--parallel', '--no-exit-on-error'])
     expect(runs[0]?.command).toContain('...@tc96/tasks')
-    for (const name of REPOSITORY_WIDE) expect(runs[0]?.command).toContain(`...${name}`)
+    for (const name of REPOSITORY_WIDE) expect(runs[0]?.command).toContain(name)
     expect(runs[0]?.command.at(-1)).toBe('test')
   })
 
