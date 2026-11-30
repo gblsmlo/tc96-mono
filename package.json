@@ -27,6 +27,7 @@
     "typecheck": "bun run --parallel --filter '*' typecheck",
     "test": "bun run --filter '*' --filter '!./packages/tooling/*' test",
     "test:tooling": "bun run --filter './packages/tooling/*' test",
+    "test:affected": "bun packages/tooling/affected-tests/src/cli.ts",
     "test:e2e": "bun run --filter '@tc96/e2e' e2e",
     "test:e2e:install": "bun run --filter '@tc96/e2e' e2e:install",
     "format": "bun fmt",

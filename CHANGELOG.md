@@ -2,6 +2,10 @@
 
 A versão mais nova primeiro. Cada versão é uma seção `## <semver> — <data>`, com uma linha por mudança e uma linha `Ação no projeto:` quando o projeto nascido do template precisa portar algo à mão. O major sobe quando uma mudança exige ação do projeto. Um projeto guarda em `.tc96-template.json` a versão de que nasceu, e `bun run template:check` lista as entradas posteriores a ela.
 
+## 2.1.0 — 2026-11-29
+
+- `@tc96/affected-tests`: `bun run test:affected` roda só os testes dos workspaces que a mudança toca e dos que dependem deles (`bun run --parallel --no-exit-on-error --filter '...<workspace>' test`), contra `main` ou `--base <ref>`. Os workspaces cujos testes leem o repositório inteiro entram sempre, sem os dependentes; um documento da raiz sozinho não roda nada; um arquivo de configuração da raiz roda todos. Não substitui `bun run check`.
+
 ## 2.0.0 — 2026-11-28
 
 - Ports and adapters (ADR-0011): o domínio declara as portas (`src/gateway.ts`), as regras puras (`src/rules.ts`) e os casos de uso (`src/use-cases.ts`, no formato `(porta, input)`), e não importa mais a infra. Os stores de `@tc96/database/stores` (`createUserStore`, `createTaskStore`) implementam as portas, e o `apps/api/src/app.ts` os monta e entrega aos módulos. Saem `repository.ts` e os `service.ts` do api; nenhum módulo abre transação ou chama `withOrganization`.

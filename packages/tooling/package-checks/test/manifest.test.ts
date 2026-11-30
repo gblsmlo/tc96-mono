@@ -65,6 +65,7 @@ describe('the tc96 manifests of the repository', () => {
       'packages/infra/resend': { family: null, kind: 'infra' },
       'packages/infra/storage': { family: null, kind: 'infra' },
       'packages/infra/vocabulary': { family: null, kind: 'infra' },
+      'packages/tooling/affected-tests': { family: null, kind: 'runner' },
       'packages/tooling/boundaries': { family: null, kind: 'runner' },
       'packages/tooling/dev-proxy': { family: null, kind: 'runner' },
       'packages/tooling/e2e': { family: null, kind: 'runner' },
