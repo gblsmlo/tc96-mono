@@ -2,4 +2,5 @@
 export * from './ci'
 export * from './cli'
 export * from './plan'
+export * from './review'
 export * from './select'

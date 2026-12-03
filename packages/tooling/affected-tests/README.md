@@ -53,3 +53,17 @@ bun run ci:unit --scope affected       # all | affected | none
 - `.github/workflows/ci.yml` roda um job por item do plano, em paralelo, e o job `ci-ok` junta os resultados: é o único check a marcar como obrigatório, porque um job pulado por `if:` conta como sucesso e um workflow pulado por `paths:` deixaria o check pendente.
 - `ci:workflows` precisa de `actionlint` e `zizmor` no PATH (`brew install actionlint zizmor`); o job do CI instala as versões fixadas.
 - Testar o YAML com o `act`: os eventos falsos ficam em `.github/ci/events/`. O `act` não lê um worktree do git com `extensions.worktreeConfig`; rode-o num clone comum. Com `-n` ele não avalia os `if:` que leem as saídas do job `plan`; rode sem `-n`.
+
+## Review por agente
+
+Colocar um label `review:<tipo>` num pull request roda aquela revisão uma vez (`.github/workflows/agent-review.yml`); no fim o label sai, e colocá-lo de novo roda outra vez. Nada roda a cada push.
+
+```sh
+bun run ci:review --label review:backend --pr 12 --repository gblsmlo/tc96-mono --base origin/main
+bun run ci:review-labels    # cria ou atualiza os labels no GitHub, pelo gh
+```
+
+- Os tipos ficam em `.github/agent-review/reviews.json`: o prompt, o modelo, o limite de turnos e, quando há, os caminhos. Um tipo com caminhos só roda se algum arquivo mudado casa com eles; senão o workflow comenta o motivo no PR.
+- Os prompts ficam em `.github/agent-review/prompts/`: `common.md` (escopo, regras do repositório, formato dos comentários) e um arquivo por tipo. Os agentes julgam pelas regras deste repositório (`AGENTS.md`, `docs/`, `.specs/adr/`), porque o CI não vê os agentes nem os skills da máquina de ninguém.
+- Precisa do secret `CLAUDE_CODE_OAUTH_TOKEN` (gerado com `claude setup-token`). PR de fork não roda revisão.
+- No `act`, o passo pago é pulado (`ACT=true`): `.github/ci/events/pr-labeled-review-*.json` prova o roteamento sem custo.

@@ -2,6 +2,11 @@
 
 A versão mais nova primeiro. Cada versão é uma seção `## <semver> — <data>`, com uma linha por mudança e uma linha `Ação no projeto:` quando o projeto nascido do template precisa portar algo à mão. O major sobe quando uma mudança exige ação do projeto. Um projeto guarda em `.tc96-template.json` a versão de que nasceu, e `bun run template:check` lista as entradas posteriores a ela.
 
+## 2.3.0 — 2026-12-03
+
+- Review por agente com label: `review:code`, `review:backend`, `review:frontend`, `review:tests` (Sonnet 5.5), `review:security` e `review:deep` (Opus 5.5). O label roda a revisão uma vez e sai; uma revisão com caminhos só roda quando a mudança os toca. `bun run ci:review` decide, `bun run ci:review-labels` cria os labels; os tipos ficam em `.github/agent-review/reviews.json` e os prompts em `.github/agent-review/prompts/`.
+- Ação no projeto: copiar `.github/agent-review/` e `.github/workflows/agent-review.yml`, ajustar os caminhos e os prompts às regras do projeto, cadastrar o secret `CLAUDE_CODE_OAUTH_TOKEN`, rodar `bun run ci:review-labels` e remover o workflow de review que rodava a cada push.
+
 ## 2.2.0 — 2026-12-03
 
 - CI por plano: `bun run ci:plan` (modo novo de `@tc96/affected-tests`) decide os jobs de cada mudança, e `.github/workflows/ci.yml` roda `static`, `typecheck`, `unit` (afetados no PR, todos em `main`), `env-leak` e `workflows` em paralelo, com `ci-ok` como único check obrigatório. `bun run ci:local` roda o mesmo plano na máquina. Sai `.github/workflows/check.yml`.

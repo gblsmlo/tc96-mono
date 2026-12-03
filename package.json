@@ -41,6 +41,8 @@
     "ci:unit": "bun packages/tooling/affected-tests/src/ci.ts unit",
     "ci:env-leak": "bun run --filter '@tc96/env-leak-check' check",
     "ci:workflows": "actionlint && zizmor --min-severity medium .github",
+    "ci:review": "bun packages/tooling/affected-tests/src/ci.ts review",
+    "ci:review-labels": "bun packages/tooling/affected-tests/src/ci.ts review-labels",
     "db:generate": "bun run --filter '@tc96/database' db:generate",
     "db:migrate": "bun run --filter '@tc96/database' db:migrate",
     "db:seed": "bun run --filter '@tc96/database' db:seed",

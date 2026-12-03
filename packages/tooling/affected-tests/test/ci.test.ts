@@ -6,11 +6,25 @@ const WORKSPACES: Workspace[] = [
   { dir: 'packages/core/tasks', name: '@tc96/tasks' },
 ]
 
-type Setup = { files?: string[] | { error: string }; config?: unknown; githubOutput?: string; exitCodes?: number[] }
+type Setup = {
+  files?: string[] | { error: string }
+  config?: unknown
+  reviewConfig?: unknown
+  githubOutput?: string
+  exitCodes?: number[]
+}
+
+const REVIEWS = {
+  labels: {
+    'review:code': { prompt: 'code.md', model: 'claude-sonnet-5-5', maxTurns: 30 },
+    'review:frontend': { prompt: 'frontend.md', model: 'claude-sonnet-5-5', maxTurns: 30, paths: ['apps/admin/**'] },
+  },
+}
 
 const io = ({
   files = [],
   config = { jobs: { 'env-leak': ['apps/admin/**'] } },
+  reviewConfig = REVIEWS,
   githubOutput,
   exitCodes = [],
 }: Setup) => {
@@ -33,6 +47,7 @@ const io = ({
     },
     workspaces: async () => WORKSPACES,
     readConfig: async () => config,
+    readReviewConfig: async () => reviewConfig,
     githubOutput,
     appendOutput: async (path, text) => {
       outputs.push({ path, text })
@@ -157,5 +172,89 @@ describe('ci arguments', () => {
       expect(await ciMain(args, t.cli)).toBe(1)
       expect(t.err.at(-1)).toBe(CI_USAGE)
     }
+  })
+})
+
+describe('ci review', () => {
+  const args = (label: string) => ['review', '--label', label, '--pr', '7', '--repository', 'acme/app']
+
+  test('writes the prompt, the model and the turn budget of a review the change asks for', async () => {
+    const t = io({ files: ['apps/admin/src/app.tsx'], githubOutput: '/runner/output' })
+    expect(await ciMain([...args('review:frontend'), '--base', 'origin/main', '--github-output'], t.cli)).toBe(0)
+    expect(t.bases).toEqual(['origin/main'])
+    expect(t.outputs).toEqual([
+      {
+        path: '/runner/output',
+        text: [
+          'run=true',
+          'prompt=REPO: acme/app. PR NUMBER: 7. Read .github/agent-review/prompts/common.md, then .github/agent-review/prompts/frontend.md, and review this pull request as they say.',
+          'model=claude-sonnet-5-5',
+          'max_turns=30',
+          '',
+        ].join('\n'),
+      },
+    ])
+  })
+
+  test('writes run=false and the reason when no changed file is under the review paths', async () => {
+    const t = io({ files: ['packages/core/tasks/src/rules.ts'], githubOutput: '/runner/output' })
+    expect(await ciMain([...args('review:frontend'), '--github-output'], t.cli)).toBe(0)
+    expect(t.outputs[0]!.text).toBe(
+      'run=false\nreason=review:frontend skipped: no changed file matches apps/admin/**\n',
+    )
+  })
+
+  test('an unknown label starts nothing', async () => {
+    const t = io({ files: ['apps/admin/src/app.tsx'] })
+    expect(await ciMain(args('review:everything'), t.cli)).toBe(0)
+    expect(JSON.parse(t.out[0]!)).toEqual({
+      run: false,
+      reason: 'review:everything is not a review label of this repository',
+    })
+  })
+
+  test('refuses a value that would break out of its output line', async () => {
+    const t = io({ files: ['apps/admin/src/app.tsx'], githubOutput: '/runner/output' })
+    expect(await ciMain([...args('review:x\nrun=true'), '--github-output'], t.cli)).toBe(1)
+    expect(t.outputs).toEqual([])
+    expect(t.err).toEqual(['a step output cannot hold a line break'])
+  })
+
+  test('needs the label, a pull request number and the repository', async () => {
+    for (const bad of [
+      ['review', '--pr', '7', '--repository', 'acme/app'],
+      ['review', '--label', 'review:code', '--pr', 'seven', '--repository', 'acme/app'],
+      ['review', '--label', 'review:code', '--pr', '7'],
+    ]) {
+      const t = io({})
+      expect(await ciMain(bad, t.cli)).toBe(1)
+      expect(t.err).toEqual(['review needs --label, --pr <number> and --repository <owner/repo>'])
+    }
+  })
+
+  test('a broken review config names the file and the problem', async () => {
+    const t = io({ reviewConfig: { labels: { bug: {} } } })
+    expect(await ciMain(args('review:code'), t.cli)).toBe(1)
+    expect(t.err).toEqual(['.github/agent-review/reviews.json: "bug" is not a review label: review:<lowercase name>'])
+  })
+})
+
+describe('ci review-labels', () => {
+  test('creates or updates one label per review through gh', async () => {
+    const t = io({})
+    expect(await ciMain(['review-labels'], t.cli)).toBe(0)
+    expect(t.runs).toEqual(
+      ['review:code', 'review:frontend'].map((label) => [
+        'gh',
+        'label',
+        'create',
+        label,
+        '--force',
+        '--color',
+        '5319e7',
+        '--description',
+        'Agent review (claude-sonnet-5-5); removed once it has run',
+      ]),
+    )
   })
 })
