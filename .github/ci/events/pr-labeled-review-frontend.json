@@ -1,0 +1,12 @@
+{
+  "action": "labeled",
+  "label": { "name": "review:frontend" },
+  "pull_request": {
+    "number": 999,
+    "draft": false,
+    "head": { "ref": "ci/sandbox", "repo": { "full_name": "gblsmlo/tc96-mono" } },
+    "base": { "ref": "main" },
+    "labels": [{ "name": "review:frontend" }]
+  },
+  "repository": { "full_name": "gblsmlo/tc96-mono" }
+}
