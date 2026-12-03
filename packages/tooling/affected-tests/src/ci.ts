@@ -1,0 +1,159 @@
+import { appendFile } from 'node:fs/promises'
+import { join, resolve } from 'node:path'
+import { type CliIo, DEFAULT_BASE, gitChangedFiles, main as affectedMain, type Run } from './cli'
+import { parseConfig, type Plan, planJobs } from './plan'
+import { readWorkspaces } from './select'
+
+/**
+ * The CI entry of `@tc96/affected-tests`, the same on a dev machine and on GitHub Actions:
+ *   ci.ts plan  [--base <ref>] [--event <name>] [--draft true|false] [--github-output]
+ *   ci.ts unit  --scope all|affected|none [--base <ref>]
+ *   ci.ts local [--base <ref>]
+ * `plan` prints which jobs a change runs; `unit` runs the unit tests of a scope; `local` runs, in order, every job the
+ * plan of the current change selects, so a workflow can be proven before it is pushed.
+ */
+export const CI_USAGE = [
+  'Usage: bun packages/tooling/affected-tests/src/ci.ts plan [--base <ref>] [--event <name>] [--draft true|false] [--github-output]',
+  '       bun packages/tooling/affected-tests/src/ci.ts unit --scope all|affected|none [--base <ref>]',
+  '       bun packages/tooling/affected-tests/src/ci.ts local [--base <ref>]',
+].join('\n')
+
+export const CONFIG_PATH = '.github/ci/plan.json'
+
+export type CiIo = CliIo & {
+  readConfig: (root: string) => Promise<unknown>
+  /** The file GitHub Actions reads step outputs from (`GITHUB_OUTPUT`), when the run is on Actions. */
+  githubOutput: string | undefined
+  appendOutput: (path: string, text: string) => Promise<void>
+}
+
+type Args = { base: string; event: string; draft: boolean; scope?: string; githubOutput: boolean }
+
+const VALUE_FLAGS = ['--base', '--event', '--draft', '--scope'] as const
+
+const parseArgs = (args: string[]): Args | string => {
+  const parsed: Args = { base: DEFAULT_BASE, event: 'pull_request', draft: false, githubOutput: false }
+  for (let i = 0; i < args.length; i++) {
+    const arg = args[i]!
+    if (arg === '--github-output') {
+      parsed.githubOutput = true
+      continue
+    }
+    if (!(VALUE_FLAGS as readonly string[]).includes(arg)) return `unknown argument: ${arg}`
+    const value = args[++i]
+    if (value === undefined || value.startsWith('--')) return `${arg} needs a value`
+    if (arg === '--base') parsed.base = value
+    else if (arg === '--event') parsed.event = value
+    else if (arg === '--scope') parsed.scope = value
+    else if (value === 'true' || value === 'false') parsed.draft = value === 'true'
+    else return '--draft takes true or false'
+  }
+  return parsed
+}
+
+const computePlan = async (args: Args, io: CiIo): Promise<Plan | number> => {
+  const config = parseConfig(await io.readConfig(io.root))
+  if (typeof config === 'string') {
+    io.error(`${CONFIG_PATH}: ${config}`)
+    return 1
+  }
+  const files = await io.changedFiles(args.base, io.root)
+  if (!Array.isArray(files)) {
+    io.error(`cannot list the change against ${args.base}: ${files.error}`)
+    return 2
+  }
+  return planJobs({ files, event: args.event, draft: args.draft }, await io.workspaces(io.root), config)
+}
+
+/** Runs each command even after one fails, so every failure shows, and returns the first non-zero exit code. */
+const runAll = async (commands: string[][], run: Run, root: string): Promise<number> => {
+  let exitCode = 0
+  for (const command of commands) {
+    const code = await run(command, root)
+    if (exitCode === 0) exitCode = code
+  }
+  return exitCode
+}
+
+const plan = async (args: Args, io: CiIo): Promise<number> => {
+  const result = await computePlan(args, io)
+  if (typeof result === 'number') return result
+  io.log(JSON.stringify(result))
+  if (!args.githubOutput) return 0
+  if (!io.githubOutput) {
+    io.error('--github-output needs GITHUB_OUTPUT, which only GitHub Actions sets')
+    return 1
+  }
+  await io.appendOutput(io.githubOutput, `jobs=${JSON.stringify(result.jobs)}\nscope=${result.scope}\n`)
+  return 0
+}
+
+const unit = async (args: Args, io: CiIo): Promise<number> => {
+  if (args.scope === 'all')
+    return runAll(
+      [
+        ['bun', 'run', 'test'],
+        ['bun', 'run', 'test:tooling'],
+      ],
+      io.run,
+      io.root,
+    )
+  if (args.scope === 'affected') return affectedMain(['--base', args.base], io)
+  if (args.scope === 'none') {
+    io.log('no unit test for this change')
+    return 0
+  }
+  io.error('unit needs --scope all, affected or none')
+  return 1
+}
+
+const local = async (args: Args, io: CiIo): Promise<number> => {
+  const result = await computePlan(args, io)
+  if (typeof result === 'number') return result
+  io.log(`plan: ${result.jobs.join(', ')} (unit ${result.scope}; ${result.reason})`)
+  const outcomes: string[] = []
+  let exitCode = 0
+  for (const job of result.jobs) {
+    const command =
+      job === 'unit'
+        ? ['bun', 'run', 'ci:unit', '--scope', result.scope, '--base', args.base]
+        : ['bun', 'run', `ci:${job}`]
+    const code = await io.run(command, io.root)
+    outcomes.push(`${job}: ${code === 0 ? 'passed' : `failed (exit ${code})`}`)
+    if (exitCode === 0) exitCode = code
+  }
+  for (const line of outcomes) io.log(line)
+  return exitCode
+}
+
+const COMMANDS = { plan, unit, local } as const
+
+/** Exit codes: the jobs' own; 1 for bad arguments or a bad config; 2 when git cannot list the change. */
+export const ciMain = async (args: string[], io: CiIo): Promise<number> => {
+  const [name, ...rest] = args
+  const command = name !== undefined && Object.hasOwn(COMMANDS, name) ? COMMANDS[name as keyof typeof COMMANDS] : null
+  const parsed = parseArgs(rest)
+  if (!command || typeof parsed === 'string') {
+    if (typeof parsed === 'string') io.error(parsed)
+    io.error(CI_USAGE)
+    return 1
+  }
+  return command(parsed, io)
+}
+
+const spawnRun: Run = async (command, cwd) => Bun.spawn(command, { cwd, stdout: 'inherit', stderr: 'inherit' }).exited
+
+if (import.meta.main)
+  process.exit(
+    await ciMain(Bun.argv.slice(2), {
+      root: resolve(import.meta.dir, '../../../..'),
+      log: console.log,
+      error: console.error,
+      run: spawnRun,
+      changedFiles: gitChangedFiles,
+      workspaces: readWorkspaces,
+      readConfig: (root) => Bun.file(join(root, CONFIG_PATH)).json(),
+      githubOutput: process.env.GITHUB_OUTPUT,
+      appendOutput: appendFile,
+    }),
+  )
