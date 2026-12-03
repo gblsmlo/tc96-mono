@@ -32,7 +32,24 @@ Medido no tc96-mono em 2026-11-29 (Bun 1.4.4-canary.1):
 
 ## Limites
 
-- Não é o gate. `bun run check` roda todos os testes, e o CI roda o `check`.
+- No pull request, o CI roda só os testes afetados; um push em `main` roda todos (veja o modo CI abaixo). Antes de abrir o PR, `bun run check` continua sendo a prova completa.
 - A detecção de testes que leem a raiz olha só `resolve(...)` e `join(...)` a partir de `import.meta.dir` com trechos entre aspas simples. Um caminho montado de outro jeito escapa dela.
 - Um arquivo de configuração da raiz roda tudo, mesmo quando a mudança não afeta teste nenhum.
 - Não roda o `typecheck` nem o Playwright (`bun run test:e2e`).
+
+## Modo CI
+
+O mesmo runner decide o que o CI roda (`src/ci.ts`, regras em `src/plan.ts`):
+
+```sh
+bun run ci:plan --base origin/main     # quais jobs a mudança roda, em JSON
+bun run ci:local --base origin/main    # roda esses jobs na ordem, pelos mesmos scripts ci:<job> do CI
+bun run ci:unit --scope affected       # all | affected | none
+```
+
+- Os jobs fixos são `static` (`format:check`), `typecheck` e `unit`. Os do repositório ficam em `.github/ci/plan.json`, cada um com os globs que o ligam: aqui, `env-leak` (os apps de cliente e o que eles importam) e `workflows` (`actionlint` e `zizmor` sobre `.github`).
+- Pull request em rascunho, ou só com documentos: só `static`. Arquivo fora de todo workspace (lockfile, config da raiz, `.github/`): todos os jobs e todos os testes. Caso contrário: os jobs fixos com os testes afetados, mais cada job do repositório cujos globs casam com um arquivo mudado.
+- Push em `main`, `workflow_dispatch`, `schedule` e `merge_group`: todos os jobs e todos os testes.
+- `.github/workflows/ci.yml` roda um job por item do plano, em paralelo, e o job `ci-ok` junta os resultados: é o único check a marcar como obrigatório, porque um job pulado por `if:` conta como sucesso e um workflow pulado por `paths:` deixaria o check pendente.
+- `ci:workflows` precisa de `actionlint` e `zizmor` no PATH (`brew install actionlint zizmor`); o job do CI instala as versões fixadas.
+- Testar o YAML com o `act`: os eventos falsos ficam em `.github/ci/events/`. O `act` não lê um worktree do git com `extensions.worktreeConfig`; rode-o num clone comum. Com `-n` ele não avalia os `if:` que leem as saídas do job `plan`; rode sem `-n`.

@@ -1,0 +1,120 @@
+name: ci
+
+# The plan job decides which jobs a change runs (`bun run ci:plan`, rules in .github/ci/plan.json); each job calls the
+# same `bun run ci:<job>` a dev machine runs (`bun run ci:local`). Only `ci-ok` is meant to be a required check: a job
+# skipped by `if:` counts as passing, while a workflow skipped by `paths:` would leave a required check pending.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  # Every commit on main keeps its own result; a new push to a pull request replaces the run in progress.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      jobs: ${{ steps.plan.outputs.jobs }}
+      scope: ${{ steps.plan.outputs.scope }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - id: plan
+        env:
+          BASE: ${{ github.base_ref || 'main' }}
+          EVENT: ${{ github.event_name }}
+          DRAFT: ${{ github.event.pull_request.draft || false }}
+        run: bun run ci:plan --base "origin/$BASE" --event "$EVENT" --draft "$DRAFT" --github-output
+
+  static:
+    needs: plan
+    if: contains(fromJSON(needs.plan.outputs.jobs), 'static')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - run: bun run ci:static
+
+  typecheck:
+    needs: plan
+    if: contains(fromJSON(needs.plan.outputs.jobs), 'typecheck')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - run: bun run ci:typecheck
+
+  unit:
+    needs: plan
+    if: contains(fromJSON(needs.plan.outputs.jobs), 'unit')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - env:
+          BASE: ${{ github.base_ref || 'main' }}
+          SCOPE: ${{ needs.plan.outputs.scope }}
+        run: bun run ci:unit --scope "$SCOPE" --base "origin/$BASE"
+
+  env-leak:
+    needs: plan
+    if: contains(fromJSON(needs.plan.outputs.jobs), 'env-leak')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - run: bun run ci:env-leak
+
+  workflows:
+    needs: plan
+    if: contains(fromJSON(needs.plan.outputs.jobs), 'workflows')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - name: Install actionlint 1.7.12 and zizmor 1.32.0
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/actionlint.tar.gz" https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz
+          echo "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8  $RUNNER_TEMP/actionlint.tar.gz" | sha256sum -c
+          tar -xzf "$RUNNER_TEMP/actionlint.tar.gz" -C "$RUNNER_TEMP" actionlint
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+          pipx install zizmor==1.32.0
+      - run: bun run ci:workflows
+
+  ci-ok:
+    needs: [plan, static, typecheck, unit, env-leak, workflows]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: echo "$NEEDS" | jq -e 'all(.[]; .result == "success" or .result == "skipped")'
