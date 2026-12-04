@@ -1,7 +1,7 @@
 import { signUpWithEmail } from '@tc96/auth-actions'
 import { useRedirectSignedIn } from '@tc96/auth-hooks'
 import { MIN_PASSWORD_LENGTH } from '@tc96/auth-schemas/validators'
-import { Signup6, type Signup6Values } from '@tc96/ui/blocks/application/auth/signup-6'
+import { Signup6, type Signup6Values } from '@tc96/ui/blocks/auth/signup-6'
 import { useState } from 'react'
 import { AuthMedia } from '../components/auth-media'
 import { CheckEmail } from '../components/check-email'

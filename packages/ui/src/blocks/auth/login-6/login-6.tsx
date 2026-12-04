@@ -18,6 +18,12 @@ import type { Login6Props, Login6Values } from './types'
 
 const defaultValues: Login6Values = { email: '', password: '' }
 
+/**
+ * Sign-in page in two panes: the form on one side and a free `media` on the
+ * other, hidden on small screens. Composed of `AuthSplitLayout` (Alert),
+ * `AuthSplitProviders`, `AuthPasswordField`, and a Form with Field, Input and
+ * Button. It never authenticates.
+ */
 export function Login6({
   error,
   fieldErrors,

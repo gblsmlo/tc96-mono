@@ -1,6 +1,6 @@
 import { signInWithEmail } from '@tc96/auth-actions'
 import { useRedirectSignedIn } from '@tc96/auth-hooks'
-import { Login6, type Login6Values } from '@tc96/ui/blocks/application/auth/login-6'
+import { Login6, type Login6Values } from '@tc96/ui/blocks/auth/login-6'
 import { useState } from 'react'
 import { AuthMedia } from '../components/auth-media'
 import { SessionCheck } from '../components/session-check'

@@ -1,5 +1,5 @@
 import { requestPasswordReset } from '@tc96/auth-actions'
-import { ForgotPassword6, type ForgotPassword6Values } from '@tc96/ui/blocks/application/auth/forgot-password-6'
+import { ForgotPassword6, type ForgotPassword6Values } from '@tc96/ui/blocks/auth/forgot-password-6'
 import { useState } from 'react'
 import { AuthMedia } from '../components/auth-media'
 import { authClient } from '../lib/auth-client'

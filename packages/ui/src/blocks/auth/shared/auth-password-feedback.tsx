@@ -14,8 +14,11 @@ const suggestionLabelKeys = {
 } as const satisfies Record<AuthPasswordSuggestion, keyof AuthNewPasswordLabels>
 
 export interface AuthPasswordFeedbackProps {
+  /** Labels of the checklist, already resolved with their defaults. */
   labels: AuthNewPasswordLabels
+  /** Current value of the password field. */
   password: string
+  /** Character types the password is checked against. */
   suggestions: readonly AuthPasswordSuggestion[]
 }
 
@@ -24,6 +27,11 @@ interface FeedbackState {
   met: readonly AuthPasswordSuggestion[]
 }
 
+/**
+ * Live feedback under a new-password field: the checklist of character types
+ * met or still missing, announced to screen readers when it changes. Composed
+ * of FieldDescription.
+ */
 export function AuthPasswordFeedback({
   labels,
   password,
@@ -50,7 +58,7 @@ export function AuthPasswordFeedback({
     <>
       <FieldDescription className="flex flex-col gap-1.5" render={<div />}>
         {suggestions.length ? (
-          <ul className="flex gap-x-3 whitespace-nowrap text-xs">
+          <ul className="flex flex-wrap gap-x-3 gap-y-1 whitespace-nowrap text-xs">
             {suggestions.map((suggestion) => {
               const isMet = met.includes(suggestion)
               return (

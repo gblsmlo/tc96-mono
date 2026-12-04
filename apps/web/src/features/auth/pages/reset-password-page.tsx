@@ -1,6 +1,6 @@
 import { redirectTo, resetPassword } from '@tc96/auth-actions'
 import { MIN_PASSWORD_LENGTH, validateResetToken } from '@tc96/auth-schemas/validators'
-import { ResetPassword6, type ResetPassword6Values } from '@tc96/ui/blocks/application/auth/reset-password-6'
+import { ResetPassword6, type ResetPassword6Values } from '@tc96/ui/blocks/auth/reset-password-6'
 import { useState } from 'react'
 import { AuthMedia } from '../components/auth-media'
 import { useResetLink } from '../hooks/use-reset-link'
