@@ -59,7 +59,7 @@ As famílias se compõem no consumidor, por injeção (como `authSchema({ users 
 
 Fora de qualquer fase por enquanto: provedores sociais, 2FA e passkeys na família auth; E2E com navegador no CI; i18n das mensagens dos validadores e dos rótulos dos formulários.
 
-E2E com navegador (#79): existe localmente, `bun run test:e2e` (`packages/tooling/e2e`, Playwright sob Bun, banco `tc96_e2e`), fora do `bun run check`. No CI é opt-in: `.github/workflows/e2e.yml` roda só por `workflow_dispatch` ou com o label `e2e` no pull request; o que segue fora de fase é o E2E obrigatório no CI. As jornadas de auth são a #80.
+E2E com navegador (#79): existe localmente, `bun run test:e2e` (`apps/playwright`, Playwright sob Bun, banco `tc96_e2e`), fora do `bun run check`. No CI é opt-in: `.github/workflows/e2e.yml` roda só por `workflow_dispatch` ou com o label `e2e` no pull request; o que segue fora de fase é o E2E obrigatório no CI. As jornadas de auth são a #80.
 
 ## 4. Fase 1 em detalhe
 
