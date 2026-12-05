@@ -2,6 +2,17 @@
 
 A versão mais nova primeiro. Cada versão é uma seção `## <semver> — <data>`, com uma linha por mudança e uma linha `Ação no projeto:` quando o projeto nascido do template precisa portar algo à mão. O major sobe quando uma mudança exige ação do projeto. Um projeto guarda em `.tc96-template.json` a versão de que nasceu, e `bun run template:check` lista as entradas posteriores a ela.
 
+## 3.0.0 — 2026-12-05
+
+- A suíte de navegador sai de `packages/tooling/e2e` para `apps/playwright`, com o nome `@tc96/playwright` (ADR-0012). O kind continua `runner`; o `test/` dela passa a rodar em `bun run test`. Os specs ficam em `src/e2e/<capacidade>/`.
+- Admin: cada feature separa `server/` (as server functions, a única porta do navegador para o servidor do admin, que validam a entrada) de `api/` (as funções que chamam o `apps/api`). O sign-out vira a server function `signOutFn`, que encerra a sessão no api e repassa o `Set-Cookie`; sai a rota `/api/auth/*` do admin e o `proxyAuthRequest` dela.
+- Admin: as rotas privadas usam a forma de pasta (`_authed/route.tsx`, `tasks/index.tsx`, `tasks/$id.tsx`), e `test/routes.test.ts` falha para um nome com ponto. As palavras de cada capacidade vão para `features/<c>/vocabulary.ts`; o `config/vocabulary.ts` guarda só as que layouts e features dividem. Entram a `SessionErrorPage` e o `SessionAccount`.
+- `test-cases/<área>/<feature>.md`: os cenários que precisam ser verdade, cada um com a prova, e o comando de cada camada no README.
+- Ação no projeto:
+  - `git mv packages/tooling/e2e apps/playwright`, trocar `@tc96/e2e` por `@tc96/playwright` no manifesto e nos scripts da raiz, corrigir os caminhos até a raiz em `src/global-setup.ts` e `src/web-servers.ts` (um nível a menos), mover o `.env` da suíte e os caminhos de artefato do `.github/workflows/e2e.yml`.
+  - No admin, trocar o proxy `/api/auth/*` pelo `signOutFn`, separar `server/` de `api/` em cada feature e renomear as rotas de `_authed/` para a forma de pasta.
+  - Por último, `bun install`, `bun run lint:generate` e `bun run check`.
+
 ## 2.3.0 — 2026-12-03
 
 - Review por agente com label: `review:code`, `review:backend`, `review:frontend`, `review:tests` (Sonnet 5.5), `review:security` e `review:deep` (Opus 5.5). O label roda a revisão uma vez e sai; uma revisão com caminhos só roda quando a mudança os toca. `bun run ci:review` decide, `bun run ci:review-labels` cria os labels; os tipos ficam em `.github/agent-review/reviews.json` e os prompts em `.github/agent-review/prompts/`.
