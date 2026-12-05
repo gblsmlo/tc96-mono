@@ -5,7 +5,7 @@ import { MAIL_OUTBOX_FILE } from './mailbox'
 
 type WebServer = Extract<NonNullable<PlaywrightTestConfig['webServer']>, readonly unknown[]>[number]
 
-const REPOSITORY_ROOT = join(import.meta.dirname, '..', '..', '..', '..')
+const REPOSITORY_ROOT = join(import.meta.dirname, '..', '..', '..')
 
 /**
  * The three apps on the e2e ports, each with the env it reads, so a developer's `.env` and dev servers (3000, 3001,

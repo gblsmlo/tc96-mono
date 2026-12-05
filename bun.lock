@@ -67,6 +67,23 @@
         "typescript": "catalog:",
       },
     },
+    "apps/playwright": {
+      "name": "@tc96/playwright",
+      "version": "0.0.0",
+      "dependencies": {
+        "@playwright/test": "1.65.1",
+        "@tc96/auth-schemas": "workspace:*",
+        "@tc96/database": "workspace:*",
+        "@tc96/env": "workspace:*",
+        "drizzle-orm": "catalog:",
+        "zod": "catalog:",
+      },
+      "devDependencies": {
+        "@tc96/config": "workspace:*",
+        "@types/bun": "catalog:",
+        "typescript": "catalog:",
+      },
+    },
     "apps/web": {
       "name": "@tc96/web",
       "version": "0.0.0",
@@ -380,23 +397,6 @@
       "version": "0.0.0",
       "dependencies": {
         "@tc96/env": "workspace:*",
-        "zod": "catalog:",
-      },
-      "devDependencies": {
-        "@tc96/config": "workspace:*",
-        "@types/bun": "catalog:",
-        "typescript": "catalog:",
-      },
-    },
-    "packages/tooling/e2e": {
-      "name": "@tc96/e2e",
-      "version": "0.0.0",
-      "dependencies": {
-        "@playwright/test": "1.65.1",
-        "@tc96/auth-schemas": "workspace:*",
-        "@tc96/database": "workspace:*",
-        "@tc96/env": "workspace:*",
-        "drizzle-orm": "catalog:",
         "zod": "catalog:",
       },
       "devDependencies": {
@@ -1057,8 +1057,6 @@
 
     "@tc96/dev-proxy": ["@tc96/dev-proxy@workspace:packages/tooling/dev-proxy"],
 
-    "@tc96/e2e": ["@tc96/e2e@workspace:packages/tooling/e2e"],
-
     "@tc96/env": ["@tc96/env@workspace:packages/infra/env"],
 
     "@tc96/env-leak-check": ["@tc96/env-leak-check@workspace:packages/tooling/env-leak-check"],
@@ -1072,6 +1070,8 @@
     "@tc96/observability": ["@tc96/observability@workspace:packages/infra/observability"],
 
     "@tc96/package-checks": ["@tc96/package-checks@workspace:packages/tooling/package-checks"],
+
+    "@tc96/playwright": ["@tc96/playwright@workspace:apps/playwright"],
 
     "@tc96/resend": ["@tc96/resend@workspace:packages/infra/resend"],
 

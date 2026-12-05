@@ -1,4 +1,4 @@
-# @tc96/e2e
+# @tc96/playwright
 
 A suíte de navegador do template (kind `runner`, privado): Playwright rodando sob Bun (`bun --bun playwright test`), contra a api, a web e o admin de verdade, num banco só seu. Fica fora do `bun run check`; no CI roda só sob demanda (`.github/workflows/e2e.yml`).
 
@@ -36,7 +36,7 @@ test/
 ```sh
 bun install
 docker compose up -d --wait db                                       # Postgres; o init cria o role tc96_api
-cp packages/tooling/e2e/.env.example packages/tooling/e2e/.env       # banco tc96_e2e, portas 3200, 3201 e 3202
+cp apps/playwright/.env.example apps/playwright/.env       # banco tc96_e2e, portas 3200, 3201 e 3202
 bun run test:e2e:install                                             # Chromium (com --with-deps: pode pedir sudo)
 bun run test:e2e                                                     # sobe os três apps, recria o banco, roda os specs
 ```
@@ -61,7 +61,7 @@ Um volume do Postgres criado antes do `init-roles.sql` não tem o `tc96_api`: ro
 | Repetir, para caçar flake | `bun run test:e2e -- --repeat-each=3` |
 | Um arquivo | `bun run test:e2e -- src/e2e/smoke/sign-in-page.e2e.ts` |
 | UI mode | `bun run test:e2e -- --ui` (sem watch sob Bun: rode de novo à mão) |
-| Ver o relatório | `bunx playwright show-report packages/tooling/e2e/playwright-report` |
+| Ver o relatório | `bunx playwright show-report apps/playwright/playwright-report` |
 
 Reaproveitar um servidor que já roda: fora do CI (`reuseExistingServer: !CI`), um app que já responde na porta e2e não sobe de novo. Deixe os três de pé num terminal com **todo** o env que o `src/web-servers.ts` passa a cada um, e rode a suíte em outro: ela pula o boot. Com os valores do `.env.example`, a api fica assim (o `src/web-servers.ts` é a fonte; confira lá antes de copiar):
 
@@ -70,7 +70,7 @@ NODE_ENV=test LOG_LEVEL=warn PORT=3201 \
   DATABASE_URL=postgres://tc96_api:tc96_api@localhost:5432/tc96_e2e \
   BETTER_AUTH_SECRET=e2e-only-secret-not-for-any-real-environment BETTER_AUTH_URL=http://localhost:3201 \
   WEB_URL=http://localhost:3200 ADMIN_URL=http://localhost:3202 \
-  MAIL_OUTBOX_FILE=$PWD/packages/tooling/e2e/.mail/outbox.jsonl bun run dev:api
+  MAIL_OUTBOX_FILE=$PWD/apps/playwright/.mail/outbox.jsonl bun run dev:api
 ```
 
 A web roda `bun --bun astro dev --port 3200 --ignore-lock` em `apps/web` com `PUBLIC_API_URL` e `PUBLIC_ADMIN_URL`; o admin, `bun run dev:admin -- --port 3202` com `API_URL`, `WEB_URL` e `ADMIN_URL`. Uma api reaproveitada em outro banco não passa despercebida: o setup confere, pelo `findUser`, que o sign-up dela caiu no banco e2e, e falha. Mas a linha do sign-up (`e2e+session@example.com`) fica no banco em que essa api escreve: apague-a lá, ou derrube a api e deixe o Playwright subir a dele. Os servidores de dev (3000, 3001, 4000) não atrapalham, porque o e2e usa as próprias portas e o `astro dev` sobe com `--ignore-lock`. O relatório HTML nunca abre sozinho, nem numa falha local: use `show-report`.

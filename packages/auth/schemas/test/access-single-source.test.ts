@@ -73,7 +73,7 @@ const SOURCES = ['apps/*/src/**/*.{ts,tsx,js,jsx,mjs,cjs,astro}', 'packages/**/s
 const ALLOWED: Record<string, string> = {
   'packages/infra/database/src/schemas/auth.ts':
     "the default of `members.role`, Better Auth's own default; an infra package may not import a contract",
-  'packages/tooling/e2e/src/web-servers.ts': 'the Playwright server named after the admin app, not a role',
+  'apps/playwright/src/web-servers.ts': 'the Playwright server named after the admin app, not a role',
   'packages/tooling/dev-proxy/src/main.ts': 'the upstream named after the admin app, not a role',
   'packages/tooling/boundaries/src/boundaries.ts': 'a key `member` meaning a workspace of the monorepo, not a role',
 }

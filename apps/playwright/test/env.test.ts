@@ -16,7 +16,9 @@ const parseEnvFile = (path: string) =>
 
 const example = parseEnvFile(join(WORKSPACE, '.env.example'))
 // The dev database's URL, as the database package commits it: the e2e runner must never accept it.
-const devDatabaseUrl = parseEnvFile(join(WORKSPACE, '..', '..', 'infra', 'database', '.env.example')).DATABASE_URL
+const devDatabaseUrl = parseEnvFile(
+  join(WORKSPACE, '..', '..', 'packages', 'infra', 'database', '.env.example'),
+).DATABASE_URL
 
 describe('readE2eEnv', () => {
   test('accepts the committed .env.example, with the apps on 3200, 3201 and 3202', () => {

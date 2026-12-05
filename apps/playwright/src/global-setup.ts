@@ -7,7 +7,7 @@ import { clusterUrlOf, migrateDatabase, openE2eDatabase, recreateDatabase } from
 import { childProcessEnv, readE2eEnv } from './env'
 import { resetMailbox } from './mailbox'
 
-const REPOSITORY_ROOT = join(import.meta.dirname, '..', '..', '..', '..')
+const REPOSITORY_ROOT = join(import.meta.dirname, '..', '..', '..')
 
 /** Opens a Bun SQL client on `url`, hands it to `run` and closes it. */
 const withClient = async (url: string, run: (client: SQL) => Promise<void>) => {

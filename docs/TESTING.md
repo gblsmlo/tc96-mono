@@ -102,7 +102,7 @@ Durante o trabalho, rode o menor conjunto que cobre a mudança. Antes do pull re
 
 ## Fora do portão
 
-- **Navegador:** a suíte Playwright de `@tc96/e2e` (`bun run test:e2e`) roda sob demanda, fora do `bun run check`.
+- **Navegador:** a suíte Playwright de `@tc96/playwright` (`apps/playwright`, `bun run test:e2e`) roda sob demanda, fora do `bun run check`.
 - **Tooling:** `bun run test:tooling` roda as regras do `@tc96/boundaries` sobre o repositório real e sobre fixtures que provam cada recusa. Ele faz parte do `bun run check`.
 
 ## Regras de escrita

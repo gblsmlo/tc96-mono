@@ -109,7 +109,7 @@ const isCiValue = (value: string | undefined) =>
   value !== undefined && !['', '0', 'false'].includes(value.trim().toLowerCase())
 
 /**
- * The runner's env, from `packages/tooling/e2e/.env` (Bun loads it from the cwd), validated once: both URLs must name
+ * The runner's env, from `apps/playwright/.env` (Bun loads it from the cwd), validated once: both URLs must name
  * the same e2e database on the same server. `source` defaults to `process.env`; the tests pass a plain object.
  */
 export const readE2eEnv = (source: Record<string, string | undefined> = process.env) => {

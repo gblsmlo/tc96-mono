@@ -59,7 +59,7 @@ Os nomes de camada do tc96-mono ficam; da ADR-0006 fica o que não colide. O kin
 | `sdk` | roda no processo da api | `@tc96/auth-config`, `@tc96/auth-api` | `contract`, `sdk` abaixo na família; `infra` só como tipo (`import type`, em `devDependencies`), e o teste de um `sdk` pode montar o `infra` que injeta |
 | `client` | fala com a api por HTTP | `@tc96/auth-actions` (`.` navegador, `./server` BFF), `-hooks`, `-forms` | `contract`, `client` abaixo na família |
 | `ui` | `packages/ui`, `packages/utils` | `@tc96/ui` (browser), `@tc96/utils` (isomorphic) | outro `ui` abaixo; só `app` importa um `ui` |
-| `runner` | `packages/tooling/*`, processo próprio | `@tc96/boundaries` | tudo; ninguém o importa |
+| `runner` | `packages/tooling/*`, processo próprio; a suíte de navegador em `apps/playwright` (ADR-0012) | `@tc96/boundaries`, `@tc96/playwright` | tudo; ninguém o importa |
 | `kit` | `packages/tooling/*`, `packages/config` | `@tc96/test-kit`, `@tc96/config` | `contract`, `kit`; só em `devDependencies` de quem não é tooling |
 
 Continuam valendo da ADR-0006: o manifesto `tc96` em todo `package.json` (com `family`, `kind`, `forbidden` e `platform` por entrada, este obrigatório em `contract`, `sdk` e `client`; o `@tc96/ui` fica sem `platform` porque os `exports` dele são curingas), as arestas como as dependências declaradas e acíclicas, `sdk` e `client` nunca se importam, nada de import entre famílias de domínio (a composição é no app, por injeção), e a plataforma por entrada (`isomorphic`, `browser`, `server`). A direção do template fica `app → domain/sdk/client → contract`, com a infra apontando para o domínio (ADR-0011): `infra ⇢ domain` só por tipo, e o app compõe os dois.
