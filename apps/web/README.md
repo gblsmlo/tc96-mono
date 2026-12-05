@@ -49,7 +49,7 @@ Em desenvolvimento os valores vêm de `apps/web/.env` (copie do `.env.example`);
 
 ## Páginas de auth
 
-`/sign-in`, `/sign-up`, `/forgot-password` e `/reset-password` (`src/features/auth`) renderizam os blocos `Login6`, `Signup6`, `ForgotPassword6` e `ResetPassword6` de `@tc96/ui/blocks/application/auth/*` e falam com o Better Auth do api. `Login6`, `Signup6` e `ResetPassword6` vêm do `@tc96/cli` (`components.json` na raiz); `ForgotPassword6` foi escrito aqui, no mesmo formato, até o tc96-ui publicar o bloco:
+`/sign-in`, `/sign-up`, `/forgot-password` e `/reset-password` (`src/features/auth`) renderizam os blocos `Login6`, `Signup6`, `ForgotPassword6` e `ResetPassword6` de `@tc96/ui/blocks/auth/*` e falam com o Better Auth do api. `Login6`, `Signup6` e `ResetPassword6` vêm do `@tc96/cli` (`components.json` na raiz); `ForgotPassword6` foi escrito aqui, no mesmo formato, até o tc96-ui publicar o bloco:
 
 - **Validação e chamadas vêm da família de auth.** `lib/auth-field-errors.ts` valida os valores do bloco com `@tc96/auth-schemas/validators`; as páginas chamam `signInWithEmail`, `signUpWithEmail` e `resetPassword` de `@tc96/auth-actions` sobre o cliente de `lib/auth-client.ts` (`createAuthClient` de `@tc96/auth-hooks`, em `PUBLIC_API_URL`). Os textos de erro são os da família.
 - **Nenhum `?redirect=`.** As páginas de auth não leem nem escrevem destino na URL. Depois do login, vão sempre para a home do admin (`lib/admin-home.ts`), e o admin volta para a página pedida pelo cookie de retorno (`RETURN_TO_COOKIE_NAME`), que só ele lê (veja o README do admin). Um `?redirect=` escrito na URL é ignorado.

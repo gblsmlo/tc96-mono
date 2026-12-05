@@ -36,9 +36,26 @@ export interface AuthNewPasswordLabels {
 }
 
 export interface AuthBaseProps<TLabels> {
+  /**
+   * Message shown in an error Alert above the form; the first invalid control
+   * or the alert takes focus when it appears.
+   */
   error?: string
+  /**
+   * Overrides the default (Portuguese) labels; a key left out keeps its
+   * default.
+   */
   labels?: Partial<TLabels>
+  /** Brand mark rendered above the title. */
   logo?: ReactNode
+  /**
+   * True while the consumer submits: disables the submit button with a loading
+   * state and ignores another submit.
+   */
   pending?: boolean
+  /**
+   * Renders a link to an href as the element a button or link uses (for the
+   * consumer's router); the default is a plain anchor.
+   */
   renderLink?: AuthRenderLink
 }
