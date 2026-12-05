@@ -1,6 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { listUsersQuery } from '@tc96/users/contract'
-import { listUsersFn, UserErrorPage, UsersPage } from '../../features/users'
+import { listUsersFn, UserErrorPage, UsersPage } from '../../../features/users'
 
 export const Route = createFileRoute('/_authed/users/')({
   validateSearch: listUsersQuery,

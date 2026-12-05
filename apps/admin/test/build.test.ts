@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test'
 
 const dir = `${import.meta.dir}/..`
 
-// What only the server may hold: the env and the server handlers of the auth feature. The feature's barrel re-exports
+// What only the server may hold: the env and the server code of the auth feature. The feature's barrel re-exports
 // them, so they stay out of the browser bundle only because the Start compiler and tree-shaking drop them; this pins
 // it. The client is minified, so identifiers (`createEnv`, `getRequestHeader`) would never match: the canaries are
 // strings that survive minification, the env keys and the messages of the server code.
@@ -13,9 +13,8 @@ const SERVER_ONLY = [
   'Invalid environment',
   'proxyAuthRequest:',
   'fetchSessionUser:',
-  'Bad Gateway',
-  'Gateway Timeout',
-  'Method Not Allowed',
+  'signOutOnApi:',
+  'the api could not be reached',
 ]
 
 const textOf = async (root: string, pattern: string) => {

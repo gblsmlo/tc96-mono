@@ -1,10 +1,10 @@
 import { Link } from '@tanstack/react-router'
 import type { Task } from '@tc96/tasks/contract'
 import { FIRST_PAGE } from '../../../config/constants'
-import { vocabulary } from '../../../config/vocabulary'
 import { WorkspaceLayout } from '../../../layouts/workspace-layout'
 import { type Forbidden, isForbidden } from '../../users'
 import { TaskCompletedToggle } from '../components/task-completed-toggle'
+import { tasksVocabulary } from '../vocabulary'
 import { TaskErrorPage } from './task-error-page'
 
 /**
@@ -18,10 +18,10 @@ export function TaskSinglePage({ result }: { result: Task | Forbidden | null }) 
     <WorkspaceLayout title={result.title}>
       <div className="flex items-center gap-3" data-testid="task">
         <TaskCompletedToggle task={result} />
-        <span>{result.completed ? vocabulary.tasks.completed : vocabulary.tasks.open}</span>
+        <span>{result.completed ? tasksVocabulary.completed : tasksVocabulary.open}</span>
       </div>
       <Link search={FIRST_PAGE} to="/tasks">
-        {vocabulary.tasks.back}
+        {tasksVocabulary.back}
       </Link>
     </WorkspaceLayout>
   )

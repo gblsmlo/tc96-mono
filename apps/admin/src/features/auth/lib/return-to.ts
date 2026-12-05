@@ -43,3 +43,22 @@ export function readReturnTo(name: string, cookieHeader: string | null | undefin
   const target = safeRedirect(value, adminUrl)
   return target === safeRedirect(null, adminUrl) ? null : target
 }
+
+/** Longer than any page of the admin needs; a longer `returnTo` falls back to the home. */
+const MAX_RETURN_TO_LENGTH = 2048
+
+/**
+ * `returnTo` made absolute on the admin's configured origin (`ADMIN_URL`), never on the request's `Host` or
+ * `X-Forwarded-*`, which the client controls. Only the path is kept, as it was asked (still encoded).
+ *
+ * Falls back to the admin's home (`ADMIN_URL/`) when the path is longer than 2048 characters or does not start with
+ * `/`. The rest is `safeRedirect` of `@tc96/auth-actions`, the same rule `readReturnTo` applies when it reads the cookie
+ * back: a control character or `\`, or a path any of whose percent-decoded forms (decoded until it stops changing, at
+ * most 4 times) resolves to another origin or to a pathname that starts with `//` or holds `\`, comes back home. So
+ * `//evil`, `/\evil`, `/<tab>/evil`, `/..//evil` (its pathname normalises to `//evil`), `/%2e%2e%2f%2fevil` and the
+ * double-encoded `/%252F%252Fevil` all come back home: no reader that decodes the URL again can find another host.
+ */
+export function absoluteReturnTo(returnTo: string, adminUrl: string): string {
+  if (returnTo.length > MAX_RETURN_TO_LENGTH || !returnTo.startsWith('/')) return safeRedirect(null, adminUrl)
+  return safeRedirect(returnTo, adminUrl)
+}

@@ -2,6 +2,7 @@ import { describe, expect, test } from 'bun:test'
 import { createMemoryHistory, createRootRoute, createRouter, RouterContextProvider } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
+import { SessionErrorPage } from '../src/features/auth/pages/session-error-page'
 import { TaskErrorPage } from '../src/features/tasks/pages/task-error-page'
 import { TaskSinglePage } from '../src/features/tasks/pages/task-single-page'
 import { TasksPage } from '../src/features/tasks/pages/tasks-page'
@@ -112,5 +113,15 @@ describe('UserSinglePage', () => {
     const html = inRouter(<UserSinglePage result={null} />)
     expect(html).toContain('Usuário não encontrado.')
     expect(html).toContain('Voltar para a lista')
+  })
+})
+
+describe('SessionErrorPage', () => {
+  test('a failure to read the session alerts and offers to try again, inside the workspace layout', () => {
+    const html = inRouter(<SessionErrorPage reset={() => {}} />)
+    expect(html).toContain('>Sessão</h1>')
+    expect(html).toContain('role="alert"')
+    expect(html).toContain('Não foi possível verificar a sessão.')
+    expect(html).toContain('Tentar de novo')
   })
 })

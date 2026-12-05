@@ -1,8 +1,8 @@
 import type { UserPage } from '@tc96/users/contract'
-import { vocabulary } from '../../../config/vocabulary'
 import { WorkspaceLayout } from '../../../layouts/workspace-layout'
 import { type Forbidden, isForbidden } from '../api/forbidden'
 import { UsersList } from '../components/users-list'
+import { usersVocabulary } from '../vocabulary'
 import { UserErrorPage } from './user-error-page'
 
 type UsersPageProps = {
@@ -18,7 +18,7 @@ type UsersPageProps = {
 export function UsersPage({ result, limit, offset }: UsersPageProps) {
   if (isForbidden(result)) return <UserErrorPage failure={result.reason} />
   return (
-    <WorkspaceLayout title={vocabulary.users.title}>
+    <WorkspaceLayout title={usersVocabulary.title}>
       <UsersList limit={limit} offset={offset} page={result} />
     </WorkspaceLayout>
   )

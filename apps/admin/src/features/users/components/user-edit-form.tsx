@@ -11,9 +11,9 @@ import { Field, FieldDescription, FieldError, FieldLabel } from '@tc96/ui/field'
 import { Input } from '@tc96/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@tc96/ui/select'
 import { FIRST_PAGE } from '../../../config/constants'
-import { vocabulary } from '../../../config/vocabulary'
 import { isForbidden } from '../api/forbidden'
-import { updateUserFn } from '../api/update-user'
+import { updateUserFn } from '../server/update-user'
+import { usersVocabulary } from '../vocabulary'
 
 type UserFormValues = {
   name: string
@@ -27,7 +27,7 @@ type UserFormValues = {
 const nameFormat = z.string().trim().min(2).max(120)
 const zipFormat = /^\d{4,10}$/
 
-const words = vocabulary.users.form
+const words = usersVocabulary.form
 
 /** The message of an expected refusal of `updateUserFn`, or `undefined` when it saved the user. */
 function refusalMessage(result: Awaited<ReturnType<typeof updateUserFn>>): string | undefined {
@@ -239,7 +239,7 @@ export function UserEditForm({ user }: { user: User }) {
       </form>
 
       <Link to="/users" search={FIRST_PAGE}>
-        {vocabulary.users.back}
+        {usersVocabulary.back}
       </Link>
     </div>
   )
@@ -253,9 +253,9 @@ export function UserEditForm({ user }: { user: User }) {
 export function UserEmail({ email }: { email: string }) {
   return (
     <dl data-testid="user-email">
-      <dt>{vocabulary.users.email.label}</dt>
+      <dt>{usersVocabulary.email.label}</dt>
       <dd>{email}</dd>
-      <dd>{vocabulary.users.email.note}</dd>
+      <dd>{usersVocabulary.email.note}</dd>
     </dl>
   )
 }

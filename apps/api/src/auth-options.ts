@@ -37,7 +37,7 @@ export const httpUrlSchema = z.url({ protocol: /^https?$/ })
 /**
  * The api's own auth keys, spread into its env after the family's `authEnv`: `WEB_URL` narrowed to http(s), and the
  * deployment choices of this api (not of the auth family), which `authOptionsFrom` reads:
- * - `ADMIN_URL`: the admin's origin, trusted by Better Auth because the admin proxies `/api/auth/*` (sign-out);
+ * - `ADMIN_URL`: the admin's origin, trusted by Better Auth because the admin's sign-out forwards the browser's `Origin`;
  * - `AUTH_COOKIE_DOMAIN`: the parent domain of web, admin and api in production; unset, the cookie is host-only.
  * - `AUTH_IP_ADDRESS_HEADERS`: the header the trusted proxy in front of the api sets with the client's IP, so the
  *   rate limit keeps one bucket per client; never set when the api is reached directly (a client could forge it).
@@ -62,8 +62,8 @@ export type AuthEnv = {
 /**
  * The options of `createAuth`, but the schema, read from the api's env:
  *
- * - `trustedOrigins`: the web, which signs in straight against the api, and the admin when set, whose `/api/auth/*`
- *   proxy forwards the browser's `Origin` (Better Auth refuses a cookie-carrying POST, as sign-out, from an origin it
+ * - `trustedOrigins`: the web, which signs in straight against the api, and the admin when set, whose sign-out server
+ *   function forwards the browser's `Origin` (Better Auth refuses a cookie-carrying POST, as sign-out, from an origin it
  *   does not trust). Better Auth compares origins exactly, so each URL is reduced to its origin: a trailing slash or
  *   a path (`http://localhost:4000/`, `https://example.com/admin`) would otherwise never match.
  * - `cookieDomain`: the parent domain web, admin and api share in production (`example.com`), so the session cookie

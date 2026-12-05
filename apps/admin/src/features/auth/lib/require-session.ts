@@ -1,5 +1,5 @@
 import { redirect } from '@tanstack/react-router'
-import type { SessionState } from './api/get-session'
+import type { SessionState } from '../api/read-session'
 
 /**
  * The guard of the private routes: without a user, throws a redirect to the web's sign-in, which comes back to the

@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { getTaskFn, TaskErrorPage, TaskSinglePage } from '../../features/tasks'
+import { getTaskFn, TaskErrorPage, TaskSinglePage } from '../../../features/tasks'
 
 export const Route = createFileRoute('/_authed/tasks/$id')({
   loader: ({ params }) => {

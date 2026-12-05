@@ -17,8 +17,7 @@ export const serverEnvShape = {
 }
 
 /**
- * The admin's server env, validated on each call: `API_URL`, the api the server functions and the `/api/auth/*`
- * proxy call; `WEB_URL`, whose `/sign-in` the guard sends a visitor without a session to; and `ADMIN_URL`, the
+ * The admin's server env, validated on each call: `API_URL`, the api the server functions call; `WEB_URL`, whose `/sign-in` the guard sends a visitor without a session to; and `ADMIN_URL`, the
  * admin's own public origin, which the sign-in comes back to (never the request's `Host`, which the client sets).
  *
  * A function, not a module constant, called only inside server handlers, and wrapped in `createServerOnlyFn`: the

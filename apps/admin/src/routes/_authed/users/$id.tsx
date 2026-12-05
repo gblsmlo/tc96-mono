@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { getUserFn, UserErrorPage, UserSinglePage } from '../../features/users'
+import { getUserFn, UserErrorPage, UserSinglePage } from '../../../features/users'
 
 export const Route = createFileRoute('/_authed/users/$id')({
   loader: ({ params }) => {

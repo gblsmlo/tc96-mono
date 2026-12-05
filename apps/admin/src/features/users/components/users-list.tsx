@@ -1,6 +1,6 @@
 import { Link } from '@tanstack/react-router'
 import type { UserPage } from '@tc96/users/contract'
-import { vocabulary } from '../../../config/vocabulary'
+import { usersVocabulary } from '../vocabulary'
 
 type UsersListProps = { page: UserPage; limit: number; offset: number }
 
@@ -12,7 +12,7 @@ export function UsersList({ page, limit, offset }: UsersListProps) {
   return (
     <section className="space-y-4">
       <p className="text-muted-foreground text-sm" data-testid="users-total">
-        {vocabulary.users.total(page.total)}
+        {usersVocabulary.total(page.total)}
       </p>
       <ul className="space-y-2" data-testid="users">
         {page.items.map((user) => (
@@ -27,12 +27,12 @@ export function UsersList({ page, limit, offset }: UsersListProps) {
       <nav className="flex gap-3">
         {offset > 0 ? (
           <Link search={{ limit, offset: Math.max(0, offset - limit) }} to="/users">
-            {vocabulary.users.previous}
+            {usersVocabulary.previous}
           </Link>
         ) : null}
         {page.hasMore ? (
           <Link search={{ limit, offset: offset + limit }} to="/users">
-            {vocabulary.users.next}
+            {usersVocabulary.next}
           </Link>
         ) : null}
       </nav>

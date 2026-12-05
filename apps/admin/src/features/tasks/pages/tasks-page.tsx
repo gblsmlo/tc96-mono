@@ -1,9 +1,9 @@
 import type { TaskPage } from '@tc96/tasks/contract'
-import { vocabulary } from '../../../config/vocabulary'
 import { WorkspaceLayout, WorkspaceProvider } from '../../../layouts/workspace-layout'
 import { type Forbidden, isForbidden } from '../../users'
 import { TaskCreateForm } from '../components/task-create-form'
 import { TasksList } from '../components/tasks-list'
+import { tasksVocabulary } from '../vocabulary'
 import { TaskErrorPage } from './task-error-page'
 import { TasksEmptyPage } from './tasks-empty-page'
 
@@ -32,7 +32,7 @@ function TasksScreen({ result, limit, offset }: TasksPageProps) {
   if (isForbidden(result)) return <TaskErrorPage failure={result.reason} />
   if (result.total === 0) return <TasksEmptyPage />
   return (
-    <WorkspaceLayout description={vocabulary.tasks.description} title={vocabulary.tasks.title}>
+    <WorkspaceLayout description={tasksVocabulary.description} title={tasksVocabulary.title}>
       <TaskCreateForm />
       <TasksList limit={limit} offset={offset} page={result} />
     </WorkspaceLayout>
