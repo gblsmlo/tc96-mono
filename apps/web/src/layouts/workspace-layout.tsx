@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 import { ROUTES } from '../config/constants'
 import { vocabulary } from '../config/vocabulary'
 
-export { useWorkspace } from '@tc96/ui/layouts/workspace-layout'
+export { useWorkspace, WorkspaceProvider } from '@tc96/ui/layouts/workspace-layout'
 
 type WorkspaceLayoutProps = {
   title: string

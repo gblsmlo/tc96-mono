@@ -27,10 +27,12 @@ type UserFormValues = {
 const nameFormat = z.string().trim().min(2).max(120)
 const zipFormat = /^\d{4,10}$/
 
-/** The pt-BR message of an expected refusal of `updateUserFn`, or `undefined` when it saved the user. */
+const words = vocabulary.users.form
+
+/** The message of an expected refusal of `updateUserFn`, or `undefined` when it saved the user. */
 function refusalMessage(result: Awaited<ReturnType<typeof updateUserFn>>): string | undefined {
-  if (result === 'not-found') return 'Este usuário não faz mais parte da sua organização.'
-  if (isForbidden(result)) return 'Você não tem permissão para alterar usuários desta organização.'
+  if (result === 'not-found') return words.notMember
+  if (isForbidden(result)) return words.forbidden
   return undefined
 }
 
@@ -38,6 +40,11 @@ function emptyAddress() {
   return { label: '', street: '', city: '', zip: '' }
 }
 
+/**
+ * Renames a member of the active organization. Only the name is saved: the preferences and the addresses show how the
+ * template builds a richer form (a select, checkboxes, a list of groups with its own validation) and never reach the
+ * api. Every outcome of a save shows a message, so the button never just stops.
+ */
 export function UserEditForm({ user }: { user: User }) {
   const [submitState, setSubmitState] = useState<{ status: 'idle' | 'success' | 'error'; message?: string }>({
     status: 'idle',
@@ -60,7 +67,7 @@ export function UserEditForm({ user }: { user: User }) {
         const refusal = refusalMessage(result)
         setSubmitState(refusal ? { status: 'error', message: refusal } : { status: 'success' })
       } catch {
-        setSubmitState({ status: 'error', message: 'Não foi possível salvar o usuário. Tente de novo.' })
+        setSubmitState({ status: 'error', message: words.failed })
       }
     },
   })
@@ -68,7 +75,7 @@ export function UserEditForm({ user }: { user: User }) {
   return (
     <div data-testid="user-edit-form">
       {submitState.status === 'error' && <p role="alert">{submitState.message}</p>}
-      {submitState.status === 'success' && <p role="status">Usuário atualizado.</p>}
+      {submitState.status === 'success' && <p role="status">{words.saved}</p>}
 
       <form
         onSubmit={(event) => {
@@ -80,15 +87,14 @@ export function UserEditForm({ user }: { user: User }) {
         <form.Field
           name="name"
           validators={{
-            onChange: ({ value }) =>
-              nameFormat.safeParse(value).success ? undefined : 'Nome deve ter de 2 a 120 caracteres.',
+            onChange: ({ value }) => (nameFormat.safeParse(value).success ? undefined : words.name.invalid),
           }}
         >
           {(field) => {
             const error = field.state.meta.errors[0]
             return (
               <Field invalid={Boolean(error)}>
-                <FieldLabel>Nome</FieldLabel>
+                <FieldLabel>{words.name.label}</FieldLabel>
                 <Input
                   value={field.state.value}
                   onChange={(event) => field.handleChange(event.target.value)}
@@ -97,7 +103,7 @@ export function UserEditForm({ user }: { user: User }) {
                 {error ? (
                   <FieldError match>{String(error)}</FieldError>
                 ) : (
-                  <FieldDescription>Nome completo, de 2 a 120 caracteres.</FieldDescription>
+                  <FieldDescription>{words.name.hint}</FieldDescription>
                 )}
               </Field>
             )
@@ -109,7 +115,7 @@ export function UserEditForm({ user }: { user: User }) {
         <form.Field name="preferences.theme">
           {(field) => (
             <Field>
-              <FieldLabel>Tema</FieldLabel>
+              <FieldLabel>{words.theme.label}</FieldLabel>
               <Select
                 value={field.state.value}
                 onValueChange={(value) => {
@@ -120,9 +126,9 @@ export function UserEditForm({ user }: { user: User }) {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="light">Claro</SelectItem>
-                  <SelectItem value="dark">Escuro</SelectItem>
-                  <SelectItem value="system">Sistema</SelectItem>
+                  <SelectItem value="light">{words.theme.light}</SelectItem>
+                  <SelectItem value="dark">{words.theme.dark}</SelectItem>
+                  <SelectItem value="system">{words.theme.system}</SelectItem>
                 </SelectContent>
               </Select>
             </Field>
@@ -134,7 +140,7 @@ export function UserEditForm({ user }: { user: User }) {
             <Field>
               <FieldLabel className="flex items-center gap-2">
                 <Checkbox checked={field.state.value} onCheckedChange={(checked) => field.handleChange(checked)} />
-                Notificações por email
+                {words.notifications.email}
               </FieldLabel>
             </Field>
           )}
@@ -145,7 +151,7 @@ export function UserEditForm({ user }: { user: User }) {
             <Field>
               <FieldLabel className="flex items-center gap-2">
                 <Checkbox checked={field.state.value} onCheckedChange={(checked) => field.handleChange(checked)} />
-                Notificações por SMS
+                {words.notifications.sms}
               </FieldLabel>
             </Field>
           )}
@@ -154,14 +160,14 @@ export function UserEditForm({ user }: { user: User }) {
         <form.Field name="addresses" mode="array">
           {(field) => (
             <fieldset>
-              <legend>Endereços</legend>
+              <legend>{words.addresses.legend}</legend>
 
               {field.state.value.map((_, index) => (
                 <div key={index}>
                   <form.Field name={`addresses[${index}].label`}>
                     {(subField) => (
                       <Field>
-                        <FieldLabel>Rótulo</FieldLabel>
+                        <FieldLabel>{words.addresses.label}</FieldLabel>
                         <Input
                           value={subField.state.value}
                           onChange={(event) => subField.handleChange(event.target.value)}
@@ -173,7 +179,7 @@ export function UserEditForm({ user }: { user: User }) {
                   <form.Field name={`addresses[${index}].street`}>
                     {(subField) => (
                       <Field>
-                        <FieldLabel>Rua</FieldLabel>
+                        <FieldLabel>{words.addresses.street}</FieldLabel>
                         <Input
                           value={subField.state.value}
                           onChange={(event) => subField.handleChange(event.target.value)}
@@ -185,7 +191,7 @@ export function UserEditForm({ user }: { user: User }) {
                   <form.Field name={`addresses[${index}].city`}>
                     {(subField) => (
                       <Field>
-                        <FieldLabel>Cidade</FieldLabel>
+                        <FieldLabel>{words.addresses.city}</FieldLabel>
                         <Input
                           value={subField.state.value}
                           onChange={(event) => subField.handleChange(event.target.value)}
@@ -197,14 +203,14 @@ export function UserEditForm({ user }: { user: User }) {
                   <form.Field
                     name={`addresses[${index}].zip`}
                     validators={{
-                      onChange: ({ value }) => (zipFormat.test(value) ? undefined : 'CEP deve ter de 4 a 10 dígitos.'),
+                      onChange: ({ value }) => (zipFormat.test(value) ? undefined : words.addresses.zipInvalid),
                     }}
                   >
                     {(subField) => {
                       const error = subField.state.meta.errors[0]
                       return (
                         <Field invalid={Boolean(error)}>
-                          <FieldLabel>CEP</FieldLabel>
+                          <FieldLabel>{words.addresses.zip}</FieldLabel>
                           <Input
                             value={subField.state.value}
                             onChange={(event) => subField.handleChange(event.target.value)}
@@ -216,13 +222,13 @@ export function UserEditForm({ user }: { user: User }) {
                   </form.Field>
 
                   <Button type="button" variant="outline" onClick={() => field.removeValue(index)}>
-                    Remover
+                    {words.addresses.remove}
                   </Button>
                 </div>
               ))}
 
               <Button type="button" variant="outline" onClick={() => field.pushValue(emptyAddress())}>
-                Adicionar endereço
+                {words.addresses.add}
               </Button>
             </fieldset>
           )}
@@ -247,9 +253,9 @@ export function UserEditForm({ user }: { user: User }) {
 export function UserEmail({ email }: { email: string }) {
   return (
     <dl data-testid="user-email">
-      <dt>E-mail</dt>
+      <dt>{vocabulary.users.email.label}</dt>
       <dd>{email}</dd>
-      <dd>O e-mail só pode ser trocado pela própria pessoa.</dd>
+      <dd>{vocabulary.users.email.note}</dd>
     </dl>
   )
 }
@@ -261,7 +267,7 @@ function SubmitButton({ form }: { form: AnyFormApi }) {
 
   return (
     <Button type="submit" disabled={!canSubmit || isSubmitting} aria-disabled={!canSubmit || isSubmitting}>
-      {isSubmitting ? 'Salvando…' : 'Salvar'}
+      {isSubmitting ? words.submitting : words.submit}
     </Button>
   )
 }
@@ -272,9 +278,5 @@ function DirtyFieldsIndicator({ form }: { form: AnyFormApi }) {
     (state) => Object.values(state.fieldMeta).filter((meta) => meta?.isDirty).length,
   )
 
-  return (
-    <p aria-live="polite">
-      {dirtyCount} {dirtyCount === 1 ? 'alteração não salva' : 'alterações não salvas'}
-    </p>
-  )
+  return <p aria-live="polite">{words.unsaved(dirtyCount)}</p>
 }

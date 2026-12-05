@@ -2,7 +2,7 @@ import { WorkspaceLayout as SharedWorkspaceLayout } from '@tc96/ui/layouts/works
 import type { ReactNode } from 'react'
 import { vocabulary } from '../config/vocabulary'
 
-export { useWorkspace } from '@tc96/ui/layouts/workspace-layout'
+export { useWorkspace, WorkspaceProvider } from '@tc96/ui/layouts/workspace-layout'
 
 type WorkspaceLayoutProps = {
   title: ReactNode
