@@ -39,15 +39,15 @@ describe('web hygiene', () => {
   test('every auth page sends no Referer, so neither a reset token nor any query leaves the page', () => {
     const layout = readFileSync(join(src, 'layouts/auth-layout.astro'), 'utf8')
     expect(layout).toContain('<meta name="referrer" content="no-referrer" />')
-    const authPages = sourceFiles.filter(
-      (file) => file.startsWith('pages/') && file.endsWith('.astro') && !file.startsWith('pages/tasks/'),
+    // Every page is an auth page but the home, the form example and the signed-in screens of a capability
+    // (pages/tasks/), which carry no token in their address and mount the app's document, AppLayout.
+    const pages = sourceFiles.filter((file) => file.startsWith('pages/') && file.endsWith('.astro'))
+    const signedIn = pages.filter((file) => file.startsWith('pages/tasks/'))
+    const authPages = pages.filter(
+      (file) => !['pages/index.astro', 'pages/form-example.astro'].includes(file) && !signedIn.includes(file),
     )
-    const withoutLayout = authPages.filter(
-      (file) =>
-        !['pages/index.astro', 'pages/form-example.astro'].includes(file) &&
-        !readFileSync(join(src, file), 'utf8').includes('AuthLayout'),
-    )
-    expect(withoutLayout).toEqual([])
+    expect(authPages.filter((file) => !readFileSync(join(src, file), 'utf8').includes('AuthLayout'))).toEqual([])
+    expect(signedIn.filter((file) => !readFileSync(join(src, file), 'utf8').includes('AppLayout'))).toEqual([])
   })
 
   test('the web does not declare better-auth', () => {

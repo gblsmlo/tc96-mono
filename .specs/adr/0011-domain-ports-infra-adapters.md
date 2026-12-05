@@ -59,7 +59,7 @@ apps/api (composição)  ──►  @tc96/users, @tc96/tasks      domain: contra
 - **Comportamento.** As rotas da api não mudam: os testes da api passam sem mudança de asserção.
 - **Custo.** Cada entidade nova escreve uma porta e um store, e o contrato à mão pode divergir da tabela. O teste de drift pega a divergência de chave, tipo e nulidade, não a de regra.
 - **Tasks.** Uma `withOrganization` por chamada impede um use-case de tasks com várias operações atômicas. Quando um aparecer, tasks ganha um `transaction` como o de users.
-- **Projetos nascidos do template.** Precisam portar à mão: é a versão 1.0.0 do `CHANGELOG.md`.
+- **Projetos nascidos do template.** Precisam portar à mão: é a versão 2.0.0 do `CHANGELOG.md`.
 
 ## Open questions
 

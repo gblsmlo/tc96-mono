@@ -25,11 +25,15 @@ A versão mais nova primeiro. Cada versão é uma seção `## <semver> — <data
 - Os testes com banco de `users` vão para `packages/infra/database/test/stores/`, com os casos de uso reais; um teste novo prova o `for update` em ordem de `members.id` pelo SQL capturado. O domínio testa as regras e os casos de uso sem banco.
 - `@tc96/activity` e `@tc96/jobs` seguem a ADR-0011: contrato à mão, portas em `src/gateway.ts`, casos de uso `(porta, input)`, e os stores `createActivityStore` e `createJobStore` em `@tc96/database/stores`. As migrations de tasks passam a `0006` e `0007`, depois das de activity e jobs.
 - `tasks` (TASKS-01): a capacidade de tasks da organização, o domínio de referência para uma tabela de tenant. Inclui o recurso `task` (todo papel), as rotas `GET /tasks`, `POST /tasks`, `PATCH /tasks/:id`, a página `/tasks` do admin e o `managesSomething` do `@tc96/auth-config` ignorando `task`.
+- O api agrupa o código por capacidade em `src/features/<c>/`, como os clientes (era `src/modules/`), com o mesmo vocabulário. Entra `GET /tasks/:id`, com `task:read`.
+- Estrutura de cliente, na web e no admin: a rota só monta a página; `features/<c>/pages/` tem uma página por estado (a lista, uma, a vazia, a de erro), e cada página envolve um layout; o layout provê um store (zustand) por contexto, lido com `useWorkspace(seletor)`; `config/` guarda `constants.ts`, `vocabulary.ts` e, no admin, `navigation.ts`; `hooks/` guarda o que não conhece capacidade. O `WorkspaceLayout` e o `WorkspaceProvider` moram em `@tc96/ui/layouts`, e cada app tem um layout fino que os envolve. O admin ganha um shell na rota `_authed` e a tela `/tasks/$id`; a web ganha `/tasks` e `/tasks/detail?id=`.
+- `docs/ARCHITECTURE.md` define a arquitetura e `docs/TESTING.md`, onde mora cada teste, o alvo, a regressão e o que rodar. O `AGENTS.md` ganha a regra de comentários: JSDoc com a definição da feature, nada de comentário simples entre propriedades, nenhum código de catálogo de fora.
 - Ação no projeto: portar a ADR-0011 em cada domínio do projeto.
   - Escrever o contrato à mão, a partir dos schemas que ele derivava.
   - Mover o SQL do `repository.ts` para um store em `@tc96/database/src/stores/`, que implementa uma porta nova em `src/gateway.ts`.
   - Passar as regras para `src/rules.ts` e as funções para `src/use-cases.ts`, com a porta como primeiro argumento.
   - No api, montar o store no `app.ts` e passá-lo ao módulo no lugar do `db`, e apagar o `service.ts`.
+  - Renomear `apps/api/src/modules/` para `src/features/`. Nos clientes, a estrutura de páginas, layouts e `config/` é opcional: adote quando a tela for mexida.
   - Tirar `drizzle-zod` do database, mover os testes com banco do domínio para `test/stores/` do database e copiar `test/contracts.test.ts`.
   - Por último, `bun install`, `bun run lint:generate` e `bun run check`. O tasks é opcional: porte se o produto quiser a capacidade.
 
