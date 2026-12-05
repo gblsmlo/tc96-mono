@@ -1,10 +1,4 @@
-import { createServerFn } from '@tanstack/react-start'
-import { z } from 'zod'
 import { createApiClient, forbiddenFrom } from '../../users'
-
-export const getTaskFn = createServerFn({ method: 'GET' })
-  .validator(z.object({ id: z.number().int().positive() }))
-  .handler(async ({ data }) => getTask(data.id))
 
 /**
  * One task of the active organization, read from the api: the task, `null` when the api answers 404 (an unknown id, or

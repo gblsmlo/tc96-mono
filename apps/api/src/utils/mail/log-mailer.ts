@@ -11,7 +11,7 @@ export type MailSenders = {
 
 /**
  * One message the log mailer handed out: what it logs, and one JSON line of the outbox file. The e2e runner
- * (`@tc96/e2e`) reads this shape from the file, so a change here changes its `mailbox` fixture too.
+ * (`@tc96/playwright`) reads this shape from the file, so a change here changes its `mailbox` fixture too.
  */
 export type OutboxMessage =
   | { kind: 'verification' | 'reset'; to: string; url: string; token: string }

@@ -38,6 +38,7 @@ describe('the tc96 manifests of the repository', () => {
         kind: 'app',
         forbidden: ['@tc96/auth-actions', '@tc96/auth-hooks', '@tc96/ui'],
       },
+      'apps/playwright': { family: null, kind: 'runner' },
       'apps/web': {
         family: null,
         kind: 'app',
@@ -68,7 +69,6 @@ describe('the tc96 manifests of the repository', () => {
       'packages/tooling/affected-tests': { family: null, kind: 'runner' },
       'packages/tooling/boundaries': { family: null, kind: 'runner' },
       'packages/tooling/dev-proxy': { family: null, kind: 'runner' },
-      'packages/tooling/e2e': { family: null, kind: 'runner' },
       'packages/tooling/env-leak-check': { family: null, kind: 'runner' },
       'packages/tooling/lint-rules': { family: null, kind: 'kit' },
       'packages/tooling/package-checks': { family: null, kind: 'kit' },

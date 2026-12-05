@@ -1,0 +1,43 @@
+/** The words of the users screens, in pt-BR. */
+export const usersVocabulary = {
+  title: 'Usuários',
+  edit: 'Editar usuário',
+  total: (count: number) => `${count} usuários`,
+  previous: 'Anterior',
+  next: 'Próxima',
+  forbidden: 'Você não tem permissão para gerenciar usuários.',
+  subject: 'gerenciar usuários',
+  notFound: 'Usuário não encontrado.',
+  failed: 'Não foi possível carregar os usuários. Confira a busca ou tente de novo.',
+  back: 'Voltar para a lista',
+  form: {
+    name: {
+      label: 'Nome',
+      hint: 'Nome completo, de 2 a 120 caracteres.',
+      invalid: 'Nome deve ter de 2 a 120 caracteres.',
+    },
+    theme: { label: 'Tema', light: 'Claro', dark: 'Escuro', system: 'Sistema' },
+    notifications: { email: 'Notificações por email', sms: 'Notificações por SMS' },
+    addresses: {
+      legend: 'Endereços',
+      label: 'Rótulo',
+      street: 'Rua',
+      city: 'Cidade',
+      zip: 'CEP',
+      zipInvalid: 'CEP deve ter de 4 a 10 dígitos.',
+      remove: 'Remover',
+      add: 'Adicionar endereço',
+    },
+    unsaved: (count: number) => (count === 1 ? '1 alteração não salva' : `${count} alterações não salvas`),
+    submit: 'Salvar',
+    submitting: 'Salvando…',
+    saved: 'Usuário atualizado.',
+    notMember: 'Este usuário não faz mais parte da sua organização.',
+    forbidden: 'Você não tem permissão para alterar usuários desta organização.',
+    failed: 'Não foi possível salvar o usuário. Tente de novo.',
+  },
+  email: {
+    label: 'E-mail',
+    note: 'O e-mail só pode ser trocado pela própria pessoa.',
+  },
+} as const

@@ -4,6 +4,7 @@ import { FIRST_PAGE } from '../../../config/constants'
 import { vocabulary } from '../../../config/vocabulary'
 import { WorkspaceLayout } from '../../../layouts/workspace-layout'
 import { type ForbiddenReason, NoPermission } from '../../users'
+import { tasksVocabulary } from '../vocabulary'
 
 /** Why a tasks screen has nothing to show: a 403 of the api (with its reason), a task that is not there, or a failure. */
 export type TasksFailure = ForbiddenReason | 'not-found' | 'failed'
@@ -26,21 +27,21 @@ export function TaskErrorPage({ failure }: { failure: TasksFailure }) {
         <NoPermission
           onCheckAgain={reload}
           reason={failure}
-          statement={vocabulary.tasks.forbidden}
-          subject={vocabulary.tasks.subject}
+          statement={tasksVocabulary.forbidden}
+          subject={tasksVocabulary.subject}
         />
       </WorkspaceLayout>
     )
   }
 
   return (
-    <WorkspaceLayout title={vocabulary.tasks.title}>
+    <WorkspaceLayout title={tasksVocabulary.title}>
       <p data-testid="task-error" role="alert">
-        {failure === 'not-found' ? vocabulary.tasks.notFound : vocabulary.tasks.failed}
+        {failure === 'not-found' ? tasksVocabulary.notFound : tasksVocabulary.failed}
       </p>
       {failure === 'not-found' ? (
         <Link search={FIRST_PAGE} to="/tasks">
-          {vocabulary.tasks.back}
+          {tasksVocabulary.back}
         </Link>
       ) : (
         <Button onClick={reload} type="button" variant="outline">

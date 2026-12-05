@@ -2,10 +2,10 @@ import { useRouter } from '@tanstack/react-router'
 import type { Task } from '@tc96/tasks/contract'
 import { Checkbox } from '@tc96/ui/checkbox'
 import { useState } from 'react'
-import { vocabulary } from '../../../config/vocabulary'
 import { useWorkspace } from '../../../layouts/workspace-layout'
 import { isForbidden } from '../../users'
-import { updateTaskFn } from '../api/update-task'
+import { updateTaskFn } from '../server/update-task'
+import { tasksVocabulary } from '../vocabulary'
 
 /**
  * Marks a task done or not done. A saved change posts a notice to the workspace layout and reloads the route, so the
@@ -20,19 +20,19 @@ export function TaskCompletedToggle({ task }: { task: Task }) {
     setFailure(undefined)
     try {
       const result = await updateTaskFn({ data: { id: task.id, patch: { completed } } })
-      if (result === 'not-found') return setFailure(vocabulary.tasks.notFound)
-      if (isForbidden(result)) return setFailure(vocabulary.tasks.forbidden)
-      notify(vocabulary.tasks.toggled(result.completed))
+      if (result === 'not-found') return setFailure(tasksVocabulary.notFound)
+      if (isForbidden(result)) return setFailure(tasksVocabulary.forbidden)
+      notify(tasksVocabulary.toggled(result.completed))
       await router.invalidate()
     } catch {
-      setFailure(vocabulary.tasks.saveFailed)
+      setFailure(tasksVocabulary.saveFailed)
     }
   }
 
   return (
     <span className="flex items-center gap-2">
       <Checkbox
-        aria-label={task.completed ? vocabulary.tasks.completed : vocabulary.tasks.open}
+        aria-label={task.completed ? tasksVocabulary.completed : tasksVocabulary.open}
         checked={task.completed}
         onCheckedChange={(checked) => void toggle(checked)}
       />

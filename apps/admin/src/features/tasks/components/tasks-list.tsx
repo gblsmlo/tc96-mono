@@ -1,6 +1,6 @@
 import { Link } from '@tanstack/react-router'
 import type { TaskPage } from '@tc96/tasks/contract'
-import { vocabulary } from '../../../config/vocabulary'
+import { tasksVocabulary } from '../vocabulary'
 import { TaskCompletedToggle } from './task-completed-toggle'
 
 type TasksListProps = { page: TaskPage; limit: number; offset: number }
@@ -13,7 +13,7 @@ export function TasksList({ page, limit, offset }: TasksListProps) {
   return (
     <section className="space-y-4">
       <p className="text-muted-foreground text-sm" data-testid="tasks-total">
-        {vocabulary.tasks.total(page.total)}
+        {tasksVocabulary.total(page.total)}
       </p>
       <ul className="space-y-2" data-testid="tasks">
         {page.items.map((task) => (
@@ -32,12 +32,12 @@ export function TasksList({ page, limit, offset }: TasksListProps) {
       <nav className="flex gap-3">
         {offset > 0 ? (
           <Link search={{ limit, offset: Math.max(0, offset - limit) }} to="/tasks">
-            {vocabulary.tasks.previous}
+            {tasksVocabulary.previous}
           </Link>
         ) : null}
         {page.hasMore ? (
           <Link search={{ limit, offset: offset + limit }} to="/tasks">
-            {vocabulary.tasks.next}
+            {tasksVocabulary.next}
           </Link>
         ) : null}
       </nav>

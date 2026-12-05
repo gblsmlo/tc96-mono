@@ -10,7 +10,7 @@ type AdminShellProps = {
 /**
  * The frame that stays while the person moves between the admin's signed-in screens: the brand, the sections and the
  * account (who is signed in, the way out) above the screen. It knows no capability: the private layout route
- * (`routes/_authed.tsx`) passes each part, and each screen draws its own title inside, through `WorkspaceLayout`.
+ * (`routes/_authed/route.tsx`) passes each part, and each screen draws its own title inside, through `WorkspaceLayout`.
  */
 export function AdminShell({ brand, navigation, account, children }: AdminShellProps) {
   return (

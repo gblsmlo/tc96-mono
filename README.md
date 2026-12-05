@@ -84,7 +84,7 @@ packages/
 ## O caminho de um pedido
 
 ```
- navegador ─► apps/admin  routes/_authed/users.index.tsx  validateSearch: listUsersQuery
+ navegador ─► apps/admin  routes/_authed/users/index.tsx  validateSearch: listUsersQuery
                           │ _authed: beforeLoad → GET /me do api   ✗ sem sessão → /sign-in da web
                           │ loader → server function (valida de novo)
                           │ treaty<App do api>(API_URL, cookie do visitante).users.get({ query })
@@ -111,7 +111,7 @@ bun run db:seed             # dados de desenvolvimento (recusa NODE_ENV=producti
 bun run check               # o gate: format:check, typecheck, test e test:tooling (o CI roda este)
 bun run test                # os testes de todos os workspaces fora de packages/tooling; o banco em PGlite
 bun run test:tooling        # os kits, os runners e as regras de dependência sobre o repositório real
-bun run test:e2e            # a suíte de navegador (Playwright sob Bun), fora do gate: veja packages/tooling/e2e/README.md
+bun run test:e2e            # a suíte de navegador (Playwright sob Bun), fora do gate: veja apps/playwright/README.md
 bun run format              # bun fmt
 bun run lint:generate       # regenera a região [lint] do bunfig.toml depois de mudar um manifesto
 ```

@@ -1,7 +1,7 @@
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from '@tc96/ui/empty'
-import { vocabulary } from '../../../config/vocabulary'
 import { WorkspaceLayout } from '../../../layouts/workspace-layout'
 import { TaskCreateForm } from '../components/task-create-form'
+import { tasksVocabulary } from '../vocabulary'
 
 /**
  * The screen of an organization with no task yet, inside the workspace layout: what the screen is for, and the form to
@@ -9,11 +9,11 @@ import { TaskCreateForm } from '../components/task-create-form'
  */
 export function TasksEmptyPage() {
   return (
-    <WorkspaceLayout description={vocabulary.tasks.description} title={vocabulary.tasks.title}>
+    <WorkspaceLayout description={tasksVocabulary.description} title={tasksVocabulary.title}>
       <Empty data-testid="tasks-empty">
         <EmptyHeader>
-          <EmptyTitle>{vocabulary.tasks.empty.title}</EmptyTitle>
-          <EmptyDescription>{vocabulary.tasks.empty.description}</EmptyDescription>
+          <EmptyTitle>{tasksVocabulary.empty.title}</EmptyTitle>
+          <EmptyDescription>{tasksVocabulary.empty.description}</EmptyDescription>
         </EmptyHeader>
         <EmptyContent>
           <TaskCreateForm />

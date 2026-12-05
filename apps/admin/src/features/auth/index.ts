@@ -1,8 +1,8 @@
-// The public API of the auth feature: routes import it only from here (B15). `export *`, never a named re-export
-// (AGENTS.md).
-export * from './api/auth-proxy'
-export * from './api/get-session'
-export * from './api/return-to'
-export * from './components/sign-out-button'
-export * from './require-session'
-export * from './sign-out'
+export * from './api/read-session'
+export * from './components/session-account'
+export * from './hooks/use-sign-out'
+export * from './lib/require-session'
+export * from './lib/return-to'
+export * from './pages/session-error-page'
+export * from './server/get-session'
+export * from './server/take-return-to'

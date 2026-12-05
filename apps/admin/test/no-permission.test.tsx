@@ -1,7 +1,8 @@
 import { describe, expect, test } from 'bun:test'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { vocabulary } from '../src/config/vocabulary'
+import { tasksVocabulary } from '../src/features/tasks/vocabulary'
 import { NoPermission } from '../src/features/users/components/no-permission'
+import { usersVocabulary } from '../src/features/users/vocabulary'
 
 // The 403 content of the users and tasks screens (AUTHZ-01), rendered to HTML: the admin has no DOM preload, and the
 // content has no effect to run. What it must say, per reason, and that it is the screen's content, not an alert. The
@@ -12,8 +13,8 @@ const render = (reason: Parameters<typeof NoPermission>[0]['reason'], onCheckAga
     <NoPermission
       onCheckAgain={onCheckAgain}
       reason={reason}
-      statement={vocabulary.users.forbidden}
-      subject={vocabulary.users.subject}
+      statement={usersVocabulary.forbidden}
+      subject={usersVocabulary.subject}
     />,
   )
 
@@ -44,8 +45,8 @@ describe('NoPermission', () => {
     const html = renderToStaticMarkup(
       <NoPermission
         reason="missing-permission"
-        statement={vocabulary.tasks.forbidden}
-        subject={vocabulary.tasks.subject}
+        statement={tasksVocabulary.forbidden}
+        subject={tasksVocabulary.subject}
       />,
     )
     expect(html).toContain('Você não tem permissão para ver as tasks desta organização.')

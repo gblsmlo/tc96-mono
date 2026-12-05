@@ -5,10 +5,10 @@ import { Button } from '@tc96/ui/button'
 import { Field, FieldDescription, FieldError, FieldLabel } from '@tc96/ui/field'
 import { Input } from '@tc96/ui/input'
 import { useState } from 'react'
-import { vocabulary } from '../../../config/vocabulary'
 import { useWorkspace } from '../../../layouts/workspace-layout'
 import { isForbidden } from '../../users'
-import { createTaskFn } from '../api/create-task'
+import { createTaskFn } from '../server/create-task'
+import { tasksVocabulary } from '../vocabulary'
 
 /** The first message of a field: a Standard Schema issue (`{ message }`) or a string. */
 const firstMessage = (errors: readonly unknown[]) => {
@@ -35,12 +35,12 @@ export function TaskCreateForm() {
       setFailure(undefined)
       try {
         const result = await createTaskFn({ data: value })
-        if (isForbidden(result)) return setFailure(vocabulary.tasks.forbidden)
+        if (isForbidden(result)) return setFailure(tasksVocabulary.forbidden)
         formApi.reset()
-        notify(vocabulary.tasks.create.done)
+        notify(tasksVocabulary.create.done)
         await router.invalidate()
       } catch {
-        setFailure(vocabulary.tasks.create.failed)
+        setFailure(tasksVocabulary.create.failed)
       }
     },
   })
@@ -60,7 +60,7 @@ export function TaskCreateForm() {
           const error = firstMessage(field.state.meta.errors)
           return (
             <Field invalid={Boolean(error)}>
-              <FieldLabel>{vocabulary.tasks.create.label}</FieldLabel>
+              <FieldLabel>{tasksVocabulary.create.label}</FieldLabel>
               <Input
                 onBlur={field.handleBlur}
                 onChange={(event) => field.handleChange(event.target.value)}
@@ -69,7 +69,7 @@ export function TaskCreateForm() {
               {error ? (
                 <FieldError match>{error}</FieldError>
               ) : (
-                <FieldDescription>{vocabulary.tasks.create.hint}</FieldDescription>
+                <FieldDescription>{tasksVocabulary.create.hint}</FieldDescription>
               )}
             </Field>
           )
@@ -78,7 +78,7 @@ export function TaskCreateForm() {
       <form.Subscribe selector={(state) => state.isSubmitting}>
         {(isSubmitting) => (
           <Button disabled={isSubmitting} type="submit">
-            {vocabulary.tasks.create.submit}
+            {tasksVocabulary.create.submit}
           </Button>
         )}
       </form.Subscribe>

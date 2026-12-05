@@ -10,50 +10,67 @@ O que vai em cada pasta, e por quê, está em [`docs/ARCHITECTURE.md`](../../doc
 src/
   routes/
     __root.tsx              o documento
-    _authed.tsx             a rota privada: beforeLoad lê a sessão e chama requireSession; monta o AdminShell
     _authed/
-      index.tsx             redireciona para /users
-      users.index.tsx       carrega a lista e monta UsersPage
-      users.$id.tsx         carrega o usuário e monta UserSinglePage
-      tasks.index.tsx       carrega a lista e monta TasksPage
-      tasks.$id.tsx         carrega a task e monta TaskSinglePage
-    api/auth/$.ts           rota de servidor: /api/auth/* repassado ao Better Auth do api (proxyToApi)
+      route.tsx             a rota privada: beforeLoad lê a sessão e chama requireSession; monta o AdminShell com SessionAccount, e SessionErrorPage como errorComponent
+      index.tsx             redireciona para a página guardada, ou /users
+      users/
+        index.tsx           carrega a lista e monta UsersPage
+        $id.tsx             carrega o usuário e monta UserSinglePage
+      tasks/
+        index.tsx           carrega a lista e monta TasksPage
+        $id.tsx             carrega a task e monta TaskSinglePage
   layouts/
     admin-shell.tsx         a moldura entre as telas: marca, seções (config/navigation.ts) e conta
     workspace-layout.tsx    o WorkspaceLayout do @tc96/ui com as palavras do admin: título, aviso e o store por contexto
   config/
     constants.ts            FIRST_PAGE: a busca com que uma lista abre
     navigation.ts           as seções do AdminShell
-    vocabulary.ts           as palavras das telas
+    vocabulary.ts           as palavras que layouts e features dividem: o shell, a navegação, o acesso negado
   server/
     env.ts                  serverEnv(): API_URL, WEB_URL, ADMIN_URL e RETURN_TO_COOKIE_NAME, validados por createEnv; só no servidor
   features/
     auth/
+      server/
+        get-session.ts      getSessionFn: a sessão para o beforeLoad; sem usuário, grava o cookie da página pedida; no-store
+        take-return-to.ts   takeReturnToFn: lê o cookie da página pedida uma vez e o apaga
+        sign-out.ts         signOutFn: encerra a sessão no api e devolve o Set-Cookie que a apaga
       api/
-        auth-proxy.ts       authProxyHandlers: GET, HEAD (vai ao api como GET, sem corpo) e POST pelo proxyAuthRequest; 502 se o api cair, 504 no timeout, 405 com Allow nos outros
+        read-session.ts     readSession: o usuário do GET /me do api com o cookie do visitante, e a URL de login
+        sign-out.ts         signOutOnApi: POST /api/auth/sign-out no api com os cabeçalhos do visitante (proxyAuthRequest)
         upstream.ts         upstreamFetch: o fetch ao api com timeout de 10 s (UPSTREAM_TIMEOUT_MS) e a falha dele como UpstreamError
-        get-session.ts      server function: o usuário do GET /me do api com o cookie do visitante, e a URL de login
+      hooks/
+        use-sign-out.ts     useSignOut: o estado do botão (idle, pending, failed) e signOutAndLeave (signOutFn, depois a URL de login)
+      lib/
+        require-session.ts  a guarda: sem usuário, redirect para a URL de login; com usuário, o contexto da rota
+        return-to.ts        o cookie da página pedida e absoluteReturnTo, a regra do destino sobre ADMIN_URL
       components/
-        sign-out-button.tsx o botão Sair
-      require-session.ts    a guarda: sem usuário, redirect para a URL de login; com usuário, o contexto da rota
-      sign-out.ts           signOutAndLeave: signOutThroughProxy e depois a URL de login
-      index.ts              a porta da feature
+        sign-out-button.tsx o botão Sair, com as palavras de authVocabulary
+        session-account.tsx a conta no AdminShell: o nome e o botão Sair
+      pages/
+        session-error-page.tsx o error boundary de _authed: a sessão não pôde ser lida, com "Tentar de novo"
+      vocabulary.ts         authVocabulary: as palavras do botão Sair e da página de erro da sessão
+      index.ts              a porta: o que as rotas montam e chamam
     users/
+      server/               list-users, get-user, update-user: as server functions
       api/                  api-client.ts (treaty<App do api>, só no servidor), list-users, get-user, update-user, forbidden
       components/           users-list, no-permission (o conteúdo de um 403), user-edit-form
       pages/                users-page, user-single-page, user-error-page
+      vocabulary.ts         usersVocabulary: as palavras das telas de users
       index.ts              a porta: as páginas, as server functions das rotas, e o que tasks reusa
     tasks/
-      api/                  list-tasks, get-task, create-task, update-task
+      server/               list-tasks, get-task, create-task, update-task: as server functions
+      api/                  list-tasks, get-task, create-task, update-task: as chamadas ao api
       components/           tasks-list, task-create-form, task-completed-toggle
       pages/                tasks-page, task-single-page, tasks-empty-page, task-error-page
+      vocabulary.ts         tasksVocabulary: as palavras das telas de tasks
       index.ts              a porta: as páginas e as server functions das rotas
   router.tsx
 ```
 
 - **A rota só carrega e monta.** O loader chama a server function, e o componente da rota monta a página da feature com o que veio. A página escolhe o estado (lista, uma, vazia, erro) e envolve o `WorkspaceLayout`. A `TasksPage` envolve os estados num `WorkspaceProvider`, para o aviso da página vazia continuar quando a rota recarrega e a lista toma o lugar dela.
+- **`server/` é a porta do navegador, `api/` fala com o `apps/api`.** Uma server function (`createServerFn`) mora em `features/<c>/server/`: valida a própria entrada, grava os cabeçalhos da resposta e chama uma função de `api/`. Em `api/` ficam funções comuns, sem `createServerFn`, que chamam o api pelo Eden ou por `fetch` e traduzem a resposta (um 403 vira `Forbidden`, um 404 vira `null` ou `'not-found'`). Componentes e hooks chamam `server/`, nunca uma função de `api/`; o que eles importam de `api/` é só o leitor puro do 403 (`isForbidden`).
 - **A rota importa a feature só pela porta** (`index.ts`); o `@tc96/boundaries` recusa um import fundo.
-- **As palavras vêm de `config/vocabulary.ts`**, e a busca de uma lista, de `config/constants.ts`. O `UserEditForm` ainda tem os próprios rótulos e passa para o vocabulário quando for mexido de novo.
+- **As palavras de uma capacidade vêm do `vocabulary.ts` da feature** (`tasksVocabulary`, `usersVocabulary`, `authVocabulary`), interno a ela e fora do `index.ts`; o `src/config/vocabulary.ts` guarda só as que layouts e features dividem (o shell, a navegação, o acesso negado). A busca de uma lista vem de `config/constants.ts`.
 - **Os tipos vêm de dois lugares, sem nenhum escrito à mão:**
   - as respostas, do `type App` do api;
   - os de usuário e de task, de `@tc96/users/contract` e `@tc96/tasks/contract`.
@@ -64,13 +81,13 @@ src/
 
 1. O visitante entra na web (`/sign-in`), que fala direto com o api. O Better Auth grava o cookie de sessão no host do api (ou no domínio pai, com `AUTH_COOKIE_DOMAIN`; veja abaixo).
 2. Uma rota de `_authed/` roda o `beforeLoad` do layout: a server function `getSessionFn` chama `fetchSessionUser` (`GET /me` do api) com o cookie do visitante. Na primeira carga isso roda no SSR; nas navegações, por RPC, no servidor do admin.
-3. Sem sessão (401), `requireSession` lança `redirect({ href })` para `loginUrl(WEB_URL)`: `/sign-in`, sem nada da página pedida na URL. A página pedida fica num cookie do próprio admin, cujo nome vem de `RETURN_TO_COOKIE_NAME` (`HttpOnly`, `SameSite=Lax`, `Secure` em https, 10 minutos), que o `getSessionFn` grava (`src/features/auth/api/return-to.ts`); assim ela não aparece no histórico, nos logs de acesso nem no `Referer`. O valor é montado no servidor só com o caminho da página, sobre a origem configurada em `ADMIN_URL`; o `Host` e os `X-Forwarded-*` do pedido, que o cliente controla, nunca entram nele. Um caminho que pode ser lido como outro host vira a home do admin (`ADMIN_URL/`): `//evil`, `/\evil`, caractere de controle, `/..//evil` (que normaliza para `//evil`) e o mesmo em percent-encoding, uma ou mais vezes (`/%2F%2Fevil`, `/%2e%2e%2f%2fevil`, `/%252F%252Fevil`): o caminho é decodificado até parar de mudar (no máximo 4 vezes) e cada forma precisa resolver na origem do admin, com `pathname` sem `//` no início e sem `\`. Um caminho com mais de 2048 caracteres também vira a home. Depois do login, a web manda sempre para a home do admin; a rota `_authed/index.tsx` chama `takeReturnToFn`, que lê o cookie uma vez, passa o valor de novo por `safeRedirect` (o cookie também é entrada do cliente), apaga o cookie e volta para a página guardada, ou vai para `/users` sem ela. A regra tem uma fonte só, `safeRedirect` de `@tc96/auth-actions`.
+3. Sem sessão (401), `requireSession` lança `redirect({ href })` para `loginUrl(WEB_URL)`: `/sign-in`, sem nada da página pedida na URL. A página pedida fica num cookie do próprio admin, cujo nome vem de `RETURN_TO_COOKIE_NAME` (`HttpOnly`, `SameSite=Lax`, `Secure` em https, 10 minutos), que o `getSessionFn` grava (`src/features/auth/lib/return-to.ts`); assim ela não aparece no histórico, nos logs de acesso nem no `Referer`. O valor é montado no servidor só com o caminho da página, sobre a origem configurada em `ADMIN_URL`; o `Host` e os `X-Forwarded-*` do pedido, que o cliente controla, nunca entram nele. Um caminho que pode ser lido como outro host vira a home do admin (`ADMIN_URL/`): `//evil`, `/\evil`, caractere de controle, `/..//evil` (que normaliza para `//evil`) e o mesmo em percent-encoding, uma ou mais vezes (`/%2F%2Fevil`, `/%2e%2e%2f%2fevil`, `/%252F%252Fevil`): o caminho é decodificado até parar de mudar (no máximo 4 vezes) e cada forma precisa resolver na origem do admin, com `pathname` sem `//` no início e sem `\`. Um caminho com mais de 2048 caracteres também vira a home. Depois do login, a web manda sempre para a home do admin; a rota `_authed/index.tsx` chama `takeReturnToFn`, que lê o cookie uma vez, passa o valor de novo por `safeRedirect` (o cookie também é entrada do cliente), apaga o cookie e volta para a página guardada, ou vai para `/users` sem ela. A regra tem uma fonte só, `safeRedirect` de `@tc96/auth-actions`.
 4. Com sessão, o contexto da rota recebe `{ user, signInUrl }`, e cada server function chama o api com `createApiClient()`, que repassa o mesmo cookie. As rotas de `/users` do api pedem a permissão `user:<ação>` na organização ativa da sessão (AUTHZ-01), que `owner` e `admin` têm e `member` não, e só alcançam os membros dessa organização (um usuário de outra responde 404, como um que não existe). Um 403 do api não é erro: `listUsersFn`, `getUserFn` e `updateUserFn` o devolvem como `Forbidden`, com o motivo lido do campo `reason` do Problem Details (`no-organization`, `missing-permission`, ou `unknown` para um corpo que o admin não conhece, `null` incluído), nunca do texto do `detail`. A tela mostra **Sem permissão** dentro do `<main>`, com o `<h1>`, o motivo e o que fazer, como `role="status"` (é o conteúdo da página, não um alerta). **Verificar de novo** (`router.invalidate()`) aparece só para quem não tem organização: depois de aceitar um convite, recarregar resolve. Um papel só muda por ato de outra pessoa, e uma sessão antiga (de antes desta versão, ou que perdeu a organização ativa) volta a funcionar saindo e entrando de novo, o que a tela diz. No formulário de edição, cada resultado aparece com `role="alert"`: o usuário que saiu da organização (404), sem permissão (403), e qualquer outra falha, por um `try/catch` no envio. O e-mail aparece só como texto, com a nota "O e-mail só pode ser trocado pela própria pessoa.": o `PATCH /users/:id` não aceita e-mail (lacuna L3b da AUTHZ-01), e a própria pessoa o troca pelo `changeEmail` do Better Auth, com verificação (ligado pela #71; a tela dela é um passo seguinte). O admin ainda não cria, escolhe nem troca de organização, nem convida (lacuna L1 da AUTHZ-01).
 5. Qualquer outra falha do api (500, rede, mais de 10 s sem resposta) vai para o `errorComponent` do layout, sem redirecionar, com um botão **Tentar de novo** (`reset()` e `router.invalidate()`). A resposta do `getSessionFn` sai com `Cache-Control: no-store`.
-6. **Sair:** o botão faz `POST /api/auth/sign-out` no próprio admin (`signOutThroughProxy`); a rota `api/auth/$.ts` repassa ao api com `proxyAuthRequest`, o `Set-Cookie` que apaga a sessão volta na origem do admin, e o navegador vai para a URL de login. Voltando da web pelo histórico (bfcache), o botão volta ao estado inicial no `pageshow`.
-7. **Toda página fica em `routes/_authed/`.** O `test/routes.test.ts` falha para um arquivo de rota fora de `_authed/`, `api/`, `__root.tsx` e `_authed.tsx`; uma página pública entra na lista `PUBLIC` dele, com o motivo.
+6. **Sair:** o botão chama a server function `signOutFn`. O servidor do admin faz `POST /api/auth/sign-out` no api com os cabeçalhos do visitante (`signOutOnApi`, pelo `proxyAuthRequest`), devolve ao navegador o `Set-Cookie` que apaga a sessão, e o navegador vai para a URL de login. O admin não tem rota `/api/auth/*`: o navegador só fala com as server functions dele. Voltando da web pelo histórico (bfcache), o botão volta ao estado inicial no `pageshow`.
+7. **Toda página fica em `routes/_authed/`.** O `test/routes.test.ts` falha para um arquivo de rota fora de `_authed/`, `api/` e `__root.tsx`, e para um nome na forma plana (`tasks.index.tsx`, ou `_authed.tsx` ao lado de `_authed/`): cada nível é uma pasta, o layout dela é `route.tsx`; uma página pública entra na lista `PUBLIC` dele, com o motivo.
 
-O api precisa confiar na origem do admin (`ADMIN_URL` no `.env` do api), porque o proxy repassa o `Origin` do navegador e o Better Auth recusa um `POST` com cookie vindo de origem desconhecida.
+O api precisa confiar na origem do admin (`ADMIN_URL` no `.env` do api), porque o `signOutFn` repassa o `Origin` do navegador e o Better Auth recusa um `POST` com cookie vindo de origem desconhecida.
 
 ## Deploying on subdomains
 

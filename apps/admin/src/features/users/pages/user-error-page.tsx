@@ -5,6 +5,7 @@ import { vocabulary } from '../../../config/vocabulary'
 import { WorkspaceLayout } from '../../../layouts/workspace-layout'
 import type { ForbiddenReason } from '../api/forbidden'
 import { NoPermission } from '../components/no-permission'
+import { usersVocabulary } from '../vocabulary'
 
 /** Why a users screen has nothing to show: a 403 of the api (with its reason), a user who is not there, or a failure. */
 export type UsersFailure = ForbiddenReason | 'not-found' | 'failed'
@@ -28,21 +29,21 @@ export function UserErrorPage({ failure }: { failure: UsersFailure }) {
         <NoPermission
           onCheckAgain={reload}
           reason={failure}
-          statement={vocabulary.users.forbidden}
-          subject={vocabulary.users.subject}
+          statement={usersVocabulary.forbidden}
+          subject={usersVocabulary.subject}
         />
       </WorkspaceLayout>
     )
   }
 
   return (
-    <WorkspaceLayout title={vocabulary.users.title}>
+    <WorkspaceLayout title={usersVocabulary.title}>
       <p data-testid="user-error" role="alert">
-        {failure === 'not-found' ? vocabulary.users.notFound : vocabulary.users.failed}
+        {failure === 'not-found' ? usersVocabulary.notFound : usersVocabulary.failed}
       </p>
       {failure === 'not-found' ? (
         <Link search={FIRST_PAGE} to="/users">
-          {vocabulary.users.back}
+          {usersVocabulary.back}
         </Link>
       ) : (
         <Button onClick={reload} type="button" variant="outline">
