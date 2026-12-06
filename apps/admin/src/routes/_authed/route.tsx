@@ -1,8 +1,6 @@
-import { createFileRoute, Link, Outlet } from '@tanstack/react-router'
-import { FIRST_PAGE } from '../../config/constants'
-import { NAVIGATION } from '../../config/navigation'
-import { vocabulary } from '../../config/vocabulary'
-import { getSessionFn, requireSession, SessionAccount, SessionErrorPage } from '../../features/auth'
+import { createFileRoute, Outlet } from '@tanstack/react-router'
+import { NAVIGATION, SETTINGS_BACK, SETTINGS_NAVIGATION } from '../../config/navigation'
+import { getSessionFn, requireSession, SessionErrorPage, SignOutAlert, useSignOut } from '../../features/auth'
 import { AdminShell } from '../../layouts/admin-shell'
 
 /**
@@ -16,22 +14,17 @@ export const Route = createFileRoute('/_authed')({
   errorComponent: SessionErrorPage,
 })
 
-/** The shell of the private screens: the brand, the sections of `NAVIGATION` and the signed-in account. */
+/** The shell of the private screens: the sections of `NAVIGATION`, the settings and the signed-in account. */
 function AuthedLayout() {
   const { user, signInUrl } = Route.useRouteContext()
+  const { state, signOut } = useSignOut(signInUrl)
   return (
     <AdminShell
-      account={<SessionAccount signInUrl={signInUrl} user={user} />}
-      brand={
-        <Link className="font-semibold" search={FIRST_PAGE} to="/users">
-          {vocabulary.shell.brand}
-        </Link>
-      }
-      navigation={NAVIGATION.map((section) => (
-        <Link key={section.to} search={section.search} to={section.to}>
-          {section.label}
-        </Link>
-      ))}
+      notice={<SignOutAlert state={state} />}
+      onSignOut={() => void signOut()}
+      sections={NAVIGATION}
+      settings={{ sections: SETTINGS_NAVIGATION, backTo: SETTINGS_BACK }}
+      user={user}
     >
       <Outlet />
     </AdminShell>

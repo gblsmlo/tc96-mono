@@ -1,8 +1,21 @@
-import { FIRST_PAGE } from './constants'
+import { CheckSquareIcon, FileTextIcon, type Icon, UsersIcon } from '@phosphor-icons/react'
 import { vocabulary } from './vocabulary'
 
-/** The sections of the signed-in admin, in the order the shell shows them, each opening on its first page. */
-export const NAVIGATION = [
-  { to: '/users', label: vocabulary.navigation.users, search: FIRST_PAGE },
-  { to: '/tasks', label: vocabulary.navigation.tasks, search: FIRST_PAGE },
-] as const
+/** One entry of the sidebar: the page it opens, its name and its icon. */
+export type AdminSection = { to: string; label: string; icon: Icon }
+
+/** The sections of the signed-in admin, in the order the sidebar shows them. */
+export const NAVIGATION: readonly AdminSection[] = [
+  { to: '/tasks', label: vocabulary.navigation.tasks, icon: CheckSquareIcon },
+  { to: '/documents', label: vocabulary.navigation.documents, icon: FileTextIcon },
+]
+
+/**
+ * The settings of the organization. A page under one of these sections turns the sidebar into the settings
+ * navigation, whose back button leads to `SETTINGS_BACK`; the account menu opens the first one.
+ */
+export const SETTINGS_NAVIGATION: readonly AdminSection[] = [
+  { to: '/users', label: vocabulary.navigation.members, icon: UsersIcon },
+]
+
+export const SETTINGS_BACK = '/tasks'

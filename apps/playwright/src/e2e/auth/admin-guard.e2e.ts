@@ -1,7 +1,8 @@
 import type { Page } from '@playwright/test'
 import {
   type Account,
-  adminUsersPage,
+  adminAccountMenu,
+  adminTasksPage,
   documentUrl,
   expect,
   hydrated,
@@ -55,7 +56,7 @@ test(
     await signInOnTheWeb(page, account)
     await landedOn(page).toBe(asked)
     await expect(page.getByRole('heading', { level: 1, name: 'Usuários' })).toBeVisible()
-    await expect(page.getByRole('banner')).toContainText(account.name)
+    await expect(adminAccountMenu(page, account.name)).toBeVisible()
     // Read once: the admin's home dropped the cookie on the way.
     const left = (await page.context().cookies(env.adminUrl)).find((cookie) => cookie.name === env.returnToCookie)
     expect(left).toBeUndefined()
@@ -83,9 +84,9 @@ for (const redirect of ['//evil.example', 'https://evil.example']) {
     await expect(page.getByRole('link', { name: 'Criar conta' })).toHaveAttribute('href', '/sign-up')
     await signInOnTheWeb(page, account)
 
-    // The admin's home (`/`) sends a signed-in visitor to its users list.
-    await landedOn(page).toMatch(adminUsersPage(env))
-    await expect(page.getByRole('heading', { level: 1, name: 'Usuários' })).toBeVisible()
+    // The admin's home (`/`) sends a signed-in visitor to its tasks list.
+    await landedOn(page).toMatch(adminTasksPage(env))
+    await expect(page.getByRole('heading', { level: 1, name: 'Tasks' })).toBeVisible()
     expect(navigations.requested.filter(isForeign), 'a navigation targeted another origin').toEqual([])
   })
 }
