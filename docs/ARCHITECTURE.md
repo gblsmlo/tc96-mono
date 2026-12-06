@@ -466,7 +466,7 @@ O passo a passo de decisão é o da `/tc96:arch-monorepo` (nomear a capacidade, 
 
 ## 12. Como a arquitetura é verificada
 
-Uma fronteira que ninguém verifica é uma convenção, e convenção falha com o tempo. O `bun run check` é o portão local, e o CI (`.github/workflows/ci.yml`) roda em todo pull request os jobs que o plano da mudança escolhe (`AGENTS.md`, "Commands and PRs"). Onde cada teste mora e o que ele prova está em [`TESTING.md`](TESTING.md); o resumo:
+Uma fronteira que ninguém verifica é uma convenção, e convenção falha com o tempo. O `bun run check` é o portão local, e o CI (`.github/workflows/ci.yml`) roda em todo pull request os jobs que o plano da mudança escolhe ([`CI.md`](CI.md)). Onde cada teste mora e o que ele prova está em [`TESTING.md`](TESTING.md); o resumo:
 
 | O que é provado | Por quem |
 | --- | --- |

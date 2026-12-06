@@ -6,6 +6,7 @@ A versão mais nova primeiro. Cada versão é uma seção `## <semver> — <data
 
 - `docs/ARCHITECTURE.md` passa a ser a fonte única da arquitetura: recebe do `AGENTS.md` o mapa do repositório, a matriz dos kinds, as plataformas e "onde vai um código novo", ganha a anatomia de feature de cliente (com `features/auth` como referência) e a ponte com as skills `/tc96:arch-monorepo` e `/tc96:arch-app`, e corrige os caminhos das rotas do admin. O `AGENTS.md` só aponta para ele e guarda o operacional; os prompts de revisão por agente leem a arquitetura dali.
 - `AGENTS.md` e `docs/ARCHITECTURE.md` deixam de citar o `check.yml`, que saiu na 2.2.0: o CI é o `ci.yml`, com o plano por mudança e o `ci-ok`.
+- `docs/CI.md` define o que pretendemos do CI (uma porta só, o plano por mudança, o mesmo comando na máquina, o caro só sob demanda) e as lacunas de hoje; o `AGENTS.md` aponta para ele.
 
 ## 4.0.0 — 2026-12-05
 
