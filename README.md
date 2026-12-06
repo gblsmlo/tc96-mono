@@ -116,7 +116,7 @@ bun run format              # bun fmt
 bun run lint:generate       # regenera a região [lint] do bunfig.toml depois de mudar um manifesto
 ```
 
-Tudo em containers, depois do `template:init` (o compose lê o segredo de `apps/api/.env`) e de ligar um provedor de e-mail no `apps/api/src/index.ts` (a api do compose roda com `NODE_ENV=production` e não sobe sem provedor; veja `apps/api/AGENTS.md`, seção E-mail): `docker compose up -d --build` (api em :3001, admin em :4000). Traces no Jaeger: `docker compose up -d jaeger` e http://localhost:16686.
+Tudo em containers, depois do `template:init` (o compose lê o segredo de `apps/api/.env`): `docker compose up -d --build` (api em :3001, admin em :4000). A api do compose roda com `NODE_ENV=development`, sem provedor de e-mail: os links de verificação e de redefinição saem em `docker compose logs api`. Traces no Jaeger: `docker compose up -d jaeger` e http://localhost:16686.
 
 ## Acrescentando uma entidade
 

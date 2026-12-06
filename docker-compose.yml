@@ -39,8 +39,10 @@ services:
       # Not the owner: RLS applies to it. The migrations run as the owner.
       DATABASE_URL: postgres://tc96_api:tc96_api@db:5432/tc96
       OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318
-      # The image's default, as before the env_file: the .env says development, for `bun run dev`.
-      NODE_ENV: production
+      # Over the image's production default: compose runs on localhost with no email provider, and in production the
+      # api refuses to boot without one. Development gives it the log mailer (`docker compose logs api` shows each link)
+      # and leaves the rate limit off.
+      NODE_ENV: development
       BETTER_AUTH_URL: http://localhost:3001
       WEB_URL: http://localhost:3000
       # The admin proxies /api/auth/* and forwards the browser's Origin, so Better Auth must trust it.
