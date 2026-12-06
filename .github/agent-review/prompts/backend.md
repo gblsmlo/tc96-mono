@@ -1,6 +1,6 @@
 # Review focus: backend
 
-Read the dependency rules of `AGENTS.md` ("Kinds and where new code goes") and `docs/ARCHITECTURE.md` first; a crossed boundary can make the findings inside it moot, so check it before anything else.
+Read the dependency rules of `docs/ARCHITECTURE.md` (section 4, the kinds and where new code goes) first; a crossed boundary can make the findings inside it moot, so check it before anything else.
 
 - Boundaries: a domain package imports only its contract; infra imports a domain only with `import type`; an app imports another app only with `import type`; nothing imports a runner.
 - Domain: rules are pure functions in `src/rules.ts`; use-cases take the port as their first argument (ADR-0011) and never open a transaction or reach the database themselves.
