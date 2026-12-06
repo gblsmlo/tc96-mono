@@ -105,7 +105,7 @@ export type TaskChanges = {
 
 ## Commands and PRs
 
-- `bun run check` is the gate, and CI (`.github/workflows/check.yml`) runs it after `bun install --frozen-lockfile` on every pull request and on push to `main`, with the Bun of `packageManager` (`bun@1.4.4`, also in the three Dockerfiles): `format:check` (`bun fmt --check`), `typecheck`, `test`, `test:tooling`.
+- `bun run check` is the local gate: `format:check` (`bun fmt --check`), `typecheck`, `test`, `test:tooling`. CI (`.github/workflows/ci.yml`) runs on every pull request and on push to `main`, after `bun install --frozen-lockfile` with the Bun of `packageManager` (`bun@1.4.4`, also in the three Dockerfiles): `bun run ci:plan` decides which jobs a change runs (`static`, `typecheck`, `unit`, `env-leak`, `workflows`; `unit` runs the affected tests on a pull request and all of them on `main`), and `ci-ok` is meant to be the only required check. `bun run ci:local` runs the same plan on a dev machine.
 - `bun run format` (`bun fmt`) fixes the formatting. Code, comments and this file are in English; the README and `.specs/` are in pt-BR.
 - `bun run lint:generate` regenerates the `[lint]` region of `bunfig.toml`; `bun run template:init <scope>` and `bun run template:check` are the template's.
 - PR title format: `[<project_name>] <Title>` (for example `[admin] Rename web to admin`). Run `bun run check` before committing.
