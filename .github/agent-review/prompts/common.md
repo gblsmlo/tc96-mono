@@ -11,8 +11,8 @@ You review one pull request of this repository. You never edit files, push, appr
 
 The repository states its own rules; read the parts that match the change before judging it:
 
-- `AGENTS.md`: layout, the kinds of workspace and what each may import, comments, environment variables, tests, commands.
-- `docs/ARCHITECTURE.md`: capabilities, ports and adapters, the boundaries and why.
+- `docs/ARCHITECTURE.md`: the single source of the architecture: the layout, the kinds of workspace and what each may import, where new code goes, capabilities, ports and adapters, the apps and their feature anatomy, the boundaries and why.
+- `AGENTS.md`: packages and dependencies, comments, environment variables, tests, commands.
 - `docs/TESTING.md`: where each test lives and what it must prove.
 - `.specs/adr/`: the decisions in force. Name an ADR by its number when a finding rests on it.
 

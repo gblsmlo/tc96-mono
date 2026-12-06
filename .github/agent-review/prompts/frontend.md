@@ -1,6 +1,6 @@
 # Review focus: frontend
 
-Read `AGENTS.md` (the `client` and `ui` kinds, the auth packages) and `docs/ARCHITECTURE.md` first; a file in the wrong layer or an import across a boundary can make the findings inside it moot.
+Read `docs/ARCHITECTURE.md` (the `client` and `ui` kinds in section 4, the client apps and the feature anatomy in section 7) first; a file in the wrong layer or an import across a boundary can make the findings inside it moot.
 
 - Structure: a client gets its UI by injection; only an app imports a `ui` package; a call to the Better Auth client goes through an action in `@tc96/auth-actions` first.
 - React: no side effect during render; every effect that touches an external system undoes it in its cleanup (the tests render under StrictMode); state lives with the component that owns it; lists have stable keys.

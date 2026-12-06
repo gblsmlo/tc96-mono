@@ -2,6 +2,10 @@
 
 A versão mais nova primeiro. Cada versão é uma seção `## <semver> — <data>`, com uma linha por mudança e uma linha `Ação no projeto:` quando o projeto nascido do template precisa portar algo à mão. O major sobe quando uma mudança exige ação do projeto. Um projeto guarda em `.tc96-template.json` a versão de que nasceu, e `bun run template:check` lista as entradas posteriores a ela.
 
+## 4.0.1 — 2026-12-05
+
+- `docs/ARCHITECTURE.md` passa a ser a fonte única da arquitetura: recebe do `AGENTS.md` o mapa do repositório, a matriz dos kinds, as plataformas e "onde vai um código novo", ganha a anatomia de feature de cliente (com `features/auth` como referência) e a ponte com as skills `/tc96:arch-monorepo` e `/tc96:arch-app`, e corrige os caminhos das rotas do admin. O `AGENTS.md` só aponta para ele e guarda o operacional; os prompts de revisão por agente leem a arquitetura dali.
+
 ## 4.0.0 — 2026-12-05
 
 - Admin: toda chamada ao api pelo `createApiClient` passa pelo `upstreamFetch`, com o timeout de 10 s (`UPSTREAM_TIMEOUT_MS`). Um api lento ou fora do ar vira a página de erro da rota em vez de prender o loader. O `upstream.ts` sai de `features/auth/api/` para `src/server/`, porque users e tasks também o usam.
