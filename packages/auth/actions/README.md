@@ -6,7 +6,7 @@ It imports only `@tc96/auth-schemas/validators` from the family, and only as a t
 
 | Entry | Platform | Exports |
 | --- | --- | --- |
-| `@tc96/auth-actions` | browser (`src/index.ts`) | `signInWithEmail`, `signUpWithEmail`, `requestPasswordReset`, `resetPassword`, `signOut`, `signOutThroughProxy`, `redirectTo`, `loginUrl`, `safeRedirect`, `AUTH_ERROR_MESSAGES`, `EMAIL_TAKEN_CODE`, `INVALID_TOKEN_CODE`, `NETWORK_ERROR_MESSAGE`, `authErrorMessage`, `authFeedback` |
+| `@tc96/auth-actions` | browser (`src/index.ts`) | `signInWithEmail`, `signUpWithEmail`, `requestPasswordReset`, `resetPassword`, `signOut`, `redirectTo`, `loginUrl`, `safeRedirect`, `AUTH_ERROR_MESSAGES`, `EMAIL_TAKEN_CODE`, `INVALID_TOKEN_CODE`, `NETWORK_ERROR_MESSAGE`, `authErrorMessage`, `authFeedback` |
 | `@tc96/auth-actions/server` | server (`src/server.ts`) | `proxyAuthRequest`, `fetchSessionUser`, `loginUrl`, `safeRedirect` |
 
 `loginUrl` and `safeRedirect` are in both, from one source each: each bundle carries its own copy, so the two are equal in behavior but not the same function object.
@@ -99,16 +99,15 @@ It answers `value` made absolute on `appUrl`'s origin, still encoded as it was a
 
 ## Server handlers
 
-For an app (an admin on TanStack Start, for example) that keeps the api URL off the browser and serves `/api/auth/*` on its own origin. `proxyAuthRequest` and `fetchSessionUser` come from `@tc96/auth-actions/server` (they run in the app's server, never in the browser); `signOutThroughProxy` runs in the browser and comes from `@tc96/auth-actions`; `loginUrl` is in both:
+For an app (an admin on TanStack Start, for example) that keeps the api URL off the browser and serves `/api/auth/*` on its own origin. `proxyAuthRequest` and `fetchSessionUser` come from `@tc96/auth-actions/server` (they run in the app's server, never in the browser); `loginUrl` is in both:
 
 | Function | Usage |
 | --- | --- |
 | `proxyAuthRequest(request, apiUrl)` | In the `/api/auth/$` route, one handler for both methods (sign-in and sign-up are `POST`, the session read is `GET`): `const handler = ({ request }) => proxyAuthRequest(request, process.env.API_URL)` and `handlers: { GET: handler, POST: handler }`. `apiUrl` is the api's origin (scheme and host, no path, such as `http://localhost:3001`): an `apiUrl` with a path throws instead of dropping it, and a request path starting with `//` throws instead of reaching another host. Keeps method, path, query and body, drops the hop-by-hop headers of RFC 9110 §7.6.1 (`connection`, `keep-alive`, `proxy-authenticate`, `proxy-authorization`, `te`, `trailer`, `transfer-encoding`, `upgrade`) with `host` and `content-length`, never follows a redirect (`redirect: 'manual'`), and answers without `connection`, `keep-alive`, `transfer-encoding`, `content-encoding` and `content-length` (every `set-cookie` is kept). A network failure of the api propagates: the route decides its status. |
 | `fetchSessionUser<TUser>(apiUrl, cookie, { path, fetch })` | `const user = await fetchSessionUser<User>(process.env.API_URL, getRequestHeader('cookie'))`: `GET /me` (or `path`) with the cookie; `null` only on 401, and any other failed status throws an `Error` naming it. |
-| `signOutThroughProxy(proxyBase, fetch)` | `await signOutThroughProxy(); redirectTo(loginUrl(webUrl))`: `POST ${proxyBase}/sign-out` (`/api/auth` by default), throws when it fails, and never navigates. |
 | `loginUrl(webUrl, { returnTo, path })` | `throw redirect({ href: loginUrl(webUrl, { returnTo: location.href }) })`: `path` on `webUrl` (`/sign-in` by default), with `returnTo` in `?redirect=`. |
 
-`proxyAuthRequest` and `fetchSessionUser` take an optional `{ fetch }` and `signOutThroughProxy` a `fetch` argument (`globalThis.fetch` by default), so a test passes a double instead of reaching the network.
+`proxyAuthRequest` and `fetchSessionUser` take an optional `{ fetch }` (`globalThis.fetch` by default), so a test passes a double instead of reaching the network.
 
 ## Development
 

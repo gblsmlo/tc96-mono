@@ -2,6 +2,12 @@
 
 A versão mais nova primeiro. Cada versão é uma seção `## <semver> — <data>`, com uma linha por mudança e uma linha `Ação no projeto:` quando o projeto nascido do template precisa portar algo à mão. O major sobe quando uma mudança exige ação do projeto. Um projeto guarda em `.tc96-template.json` a versão de que nasceu, e `bun run template:check` lista as entradas posteriores a ela.
 
+## 4.0.0 — 2026-12-05
+
+- Admin: toda chamada ao api pelo `createApiClient` passa pelo `upstreamFetch`, com o timeout de 10 s (`UPSTREAM_TIMEOUT_MS`). Um api lento ou fora do ar vira a página de erro da rota em vez de prender o loader. O `upstream.ts` sai de `features/auth/api/` para `src/server/`, porque users e tasks também o usam.
+- `@tc96/auth-actions` não exporta mais `signOutThroughProxy`: o admin sai pela server function `signOutFn` desde a 3.0.0, e nada mais o chamava.
+- Ação no projeto: passar `fetcher: upstreamFetch()` ao `treaty` do `createApiClient` do admin. Quem ainda usa `signOutThroughProxy` mantém a própria cópia ou migra para uma server function de sign-out.
+
 ## 3.0.0 — 2026-12-05
 
 - A suíte de navegador sai de `packages/tooling/e2e` para `apps/playwright`, com o nome `@tc96/playwright` (ADR-0012). O kind continua `runner`; o `test/` dela passa a rodar em `bun run test`. Os specs ficam em `src/e2e/<capacidade>/`.

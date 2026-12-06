@@ -3,6 +3,7 @@ import { forbiddenFrom, isForbidden } from '../src/features/users/api/forbidden'
 import { getUser } from '../src/features/users/api/get-user'
 import { listUsers } from '../src/features/users/api/list-users'
 import { updateUser } from '../src/features/users/api/update-user'
+import { UpstreamError } from '../src/server/upstream'
 import { inRequest, visitorRequest } from './start-request'
 
 // The two server functions under test, run as the server runs them: inside a request of a signed-in visitor, with
@@ -51,6 +52,17 @@ describe('listUsers', () => {
       (error: { status: number }) => error,
     )
     expect(failure).toMatchObject({ status: 500 })
+  })
+
+  test('throws when the api cannot be reached, so the route shows its error page instead of waiting', async () => {
+    spyOn(globalThis, 'fetch').mockImplementation((async () => {
+      throw new TypeError('fetch failed')
+    }) as unknown as typeof fetch)
+    const failure = await asVisitor(() => listUsers({ limit: 20, offset: 0 })).catch(
+      (error: { status: number; value: unknown }) => error,
+    )
+    expect(failure).toMatchObject({ status: 503 })
+    expect((failure as { value: unknown }).value).toBeInstanceOf(UpstreamError)
   })
 })
 

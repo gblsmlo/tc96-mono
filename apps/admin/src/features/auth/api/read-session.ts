@@ -3,7 +3,7 @@ import { fetchSessionUser, loginUrl } from '@tc96/auth-actions/server'
 import type { User } from '@tc96/users/contract'
 import { serverEnv } from '../../../server/env'
 import { absoluteReturnTo } from '../lib/return-to'
-import { upstreamFetch } from './upstream'
+import { upstreamFetch } from '../../../server/upstream'
 
 /**
  * What the guard needs: the signed-in user, or `null`, and the web's sign-in. Without a user, `returnTo` is the page

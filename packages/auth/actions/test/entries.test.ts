@@ -31,7 +31,6 @@ checkEntries({
         'safeRedirect',
         'signInWithEmail',
         'signOut',
-        'signOutThroughProxy',
         'signUpWithEmail',
       ],
       bundled: [],
