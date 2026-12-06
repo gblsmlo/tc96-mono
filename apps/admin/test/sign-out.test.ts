@@ -1,7 +1,7 @@
 import { describe, expect, mock, test } from 'bun:test'
 import type { AuthFetch } from '@tc96/auth-actions'
 import { signOutAndLeave } from '../src/features/auth'
-import { UpstreamError } from '../src/features/auth/api/upstream'
+import { UpstreamError } from '../src/server/upstream'
 import { signOutOnApi } from '../src/features/auth/api/sign-out'
 
 // Sign-out from the admin: the browser calls the admin's server function, whose server ends the session on the api and

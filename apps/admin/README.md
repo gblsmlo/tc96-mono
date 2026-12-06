@@ -28,6 +28,7 @@ src/
     vocabulary.ts           as palavras que layouts e features dividem: o shell, a navegação, o acesso negado
   server/
     env.ts                  serverEnv(): API_URL, WEB_URL, ADMIN_URL e RETURN_TO_COOKIE_NAME, validados por createEnv; só no servidor
+    upstream.ts             upstreamFetch: o fetch ao api com timeout de 10 s (UPSTREAM_TIMEOUT_MS) e a falha dele como UpstreamError; toda chamada ao api passa por ele
   features/
     auth/
       server/
@@ -37,7 +38,6 @@ src/
       api/
         read-session.ts     readSession: o usuário do GET /me do api com o cookie do visitante, e a URL de login
         sign-out.ts         signOutOnApi: POST /api/auth/sign-out no api com os cabeçalhos do visitante (proxyAuthRequest)
-        upstream.ts         upstreamFetch: o fetch ao api com timeout de 10 s (UPSTREAM_TIMEOUT_MS) e a falha dele como UpstreamError
       hooks/
         use-sign-out.ts     useSignOut: o estado do botão (idle, pending, failed) e signOutAndLeave (signOutFn, depois a URL de login)
       lib/
@@ -52,7 +52,7 @@ src/
       index.ts              a porta: o que as rotas montam e chamam
     users/
       server/               list-users, get-user, update-user: as server functions
-      api/                  api-client.ts (treaty<App do api>, só no servidor), list-users, get-user, update-user, forbidden
+      api/                  api-client.ts (treaty<App do api> sobre o upstreamFetch, só no servidor), list-users, get-user, update-user, forbidden
       components/           users-list, no-permission (o conteúdo de um 403), user-edit-form
       pages/                users-page, user-single-page, user-error-page
       vocabulary.ts         usersVocabulary: as palavras das telas de users

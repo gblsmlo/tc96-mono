@@ -1,7 +1,7 @@
 import type { AuthFetch } from '@tc96/auth-actions'
 import { proxyAuthRequest } from '@tc96/auth-actions/server'
 import { serverEnv } from '../../../server/env'
-import { upstreamFetch } from './upstream'
+import { upstreamFetch } from '../../../server/upstream'
 
 /**
  * Ends the visitor's session on the api's Better Auth (`POST /api/auth/sign-out`), within `UPSTREAM_TIMEOUT_MS`, and

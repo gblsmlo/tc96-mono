@@ -1,6 +1,6 @@
 import { describe, expect, mock, test } from 'bun:test'
 import type { AuthFetch } from '@tc96/auth-actions'
-import { UPSTREAM_TIMEOUT_MS, UpstreamError, upstreamFetch } from '../src/features/auth/api/upstream'
+import { UPSTREAM_TIMEOUT_MS, UpstreamError, upstreamFetch } from '../src/server/upstream'
 
 // The call to the api: a timeout, and its own failure told apart from any other error.
 
