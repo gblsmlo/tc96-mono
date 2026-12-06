@@ -112,9 +112,10 @@ test(
     await page.getByRole('button', { name: 'Enviar link' }).click()
     await expect(page.getByText(neutral(nobody))).toBeVisible()
 
-    // A "no mail" check proves nothing alone: the sender may not have run yet. So a known mail follows, on the same
-    // page ("Usar outro e-mail"), and only once it is in the outbox is the outbox read for `nobody`.
-    await page.getByRole('button', { name: 'Usar outro e-mail' }).click()
+    // A "no mail" check proves nothing alone: the sender may not have run yet. So a known mail follows, from a fresh
+    // form, and only once it is in the outbox is the outbox read for `nobody`.
+    await page.goto('/forgot-password')
+    await hydrated(page)
     await page.getByRole('textbox', { name: 'E-mail' }).fill(account.email)
     await page.getByRole('button', { name: 'Enviar link' }).click()
     await expect(page.getByText(neutral(account.email))).toBeVisible()

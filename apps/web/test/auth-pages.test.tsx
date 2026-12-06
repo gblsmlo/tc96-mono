@@ -206,17 +206,24 @@ describe('the forgot password page', () => {
       redirectTo: `${WEB}/reset-password`,
     })
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Confira seu e-mail')
-    expect(screen.getByText(/ana@example\.com/)).toBeTruthy()
+    expect(
+      screen.getByText('Se houver uma conta com ana@example.com, enviamos um link para redefinir a senha.'),
+    ).toBeTruthy()
   })
 
-  test('"Usar outro e-mail" goes back to the form', async () => {
+  test('"Reenviar e-mail" asks for the link again for the same address', async () => {
     render(<ForgotPasswordPage />)
-    type(/^E-mail/, 'ana@example.com')
+    type(/^E-mail/, ' ana@example.com ')
     await submit(/^Enviar link$/)
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Usar outro e-mail' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Reenviar e-mail' }))
     })
-    expect(screen.getByRole('button', { name: /^Enviar link$/ })).toBeTruthy()
+    expect(authClient.requestPasswordReset).toHaveBeenCalledTimes(2)
+    expect(authClient.requestPasswordReset).toHaveBeenLastCalledWith({
+      email: 'ana@example.com',
+      redirectTo: `${WEB}/reset-password`,
+    })
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Confira seu e-mail')
   })
 
   test('a failed request shows the message and stays on the form', async () => {
