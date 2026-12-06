@@ -26,7 +26,7 @@ describe('the rate limit of a password reset, in production', () => {
   test(
     'with ipAddressHeaders, each client IP gets its own bucket',
     async () => {
-      const result = await run('x-real-ip')
+      const result = await run('reset', 'x-real-ip')
       expect(result.nodeEnv).toBe('production')
       expect(result.clientA).toEqual([200, 200, 200, 429])
       expect(result.clientB).toBe(200)
@@ -37,10 +37,23 @@ describe('the rate limit of a password reset, in production', () => {
   test(
     'without it, the header is not read and every client shares one bucket',
     async () => {
-      const result = await run()
+      const result = await run('reset')
       expect(result.clientA).toEqual([200, 200, 200, 429])
       expect(result.clientB).toBe(429)
       expect(result.output).toContain('could not determine a client IP')
+    },
+    { timeout: 60_000 },
+  )
+})
+
+describe('the rate limit of a sign-in, in production', () => {
+  test(
+    'the fourth attempt within ten seconds from one IP answers 429, and another IP still signs in',
+    async () => {
+      const result = await run('sign-in', 'x-real-ip')
+      expect(result.nodeEnv).toBe('production')
+      expect(result.clientA).toEqual([401, 401, 401, 429])
+      expect(result.clientB).toBe(401)
     },
     { timeout: 60_000 },
   )

@@ -27,7 +27,7 @@ src/
     openapi/index.ts      apiDocs(): o plugin @elysia/openapi (GET /openapi e /openapi/json), as tags, o cookie de sessão
                           como esquema de segurança e a conversão de Date e do 204 para JSON Schema
     problem/index.ts      Problem Details (RFC 9457)
-    mail/log-mailer.ts    devMailer(env, log): o mailer de desenvolvimento, que escreve os links no log; nenhum em produção
+    mail/log-mailer.ts    devMailer(env, log): o mailer de desenvolvimento, que escreve os links no log; em produção, lança
 test/
   users.test.ts           o app inteiro em processo, sobre o createTestDb do @tc96/database, chamado por Eden com sessão
   tasks.test.ts           as rotas de tasks pelos três papéis e por duas organizações (TASKS-01)
@@ -36,11 +36,10 @@ test/
   openapi.test.ts         o documento lista as rotas, os status de cada uma e o cookie de sessão; /openapi responde sem sessão
   account-takeover.test.ts a regressão da L3b com o reset: o admin de uma organização não troca o e-mail do dono de outra
                           (422), e a cadeia troca-de-e-mail + reset não toma a conta
-  compose-auth.test.ts    composeAuth: o log mailer fora de produção, nenhum sender em produção, o provedor que vence,
-                          os avisos de boot, o token do link de reset fora do log de requisição e do span, AUTH_IP_ADDRESS_HEADERS,
+  compose-auth.test.ts    composeAuth: o log mailer fora de produção, o boot recusado em produção sem provedor, o provedor
+                          que vence, o cadastro que responde igual a um e-mail novo e a um que já tem conta, os avisos de boot, o token do link de reset fora do log de requisição e do span, AUTH_IP_ADDRESS_HEADERS,
                           e o rate limit ligado com NODE_ENV sem valor (rate-limit-unset-process.ts, num processo à parte)
-  mail.test.ts            o log mailer fora de produção (log e outbox); em produção nenhum sender, o aviso no boot e nenhum
-                          link de reset em log
+  mail.test.ts            o log mailer fora de produção (log e outbox); em produção, o devMailer e o log mailer lançam
   no-verified-bypass.test.ts nenhum src/** do repositório marca emailVerified à mão, fora da allowlist (seeds)
   auth-options.test.ts    authOptionsFrom: Domain=example.com com AUTH_COOKIE_DOMAIN, cookie host-only sem ele; trustedOrigins por origem; a checagem de origem com NODE_ENV=development
   origin-check-process.ts o processo à parte que esse teste roda (não é um *.test.ts)
@@ -107,7 +106,7 @@ O Better Auth vem da família de auth do repositório (`packages/auth/*`): o `in
 O `createAuth` recebe três senders injetados (`sendVerificationEmail`, `sendResetPassword`, `sendInvitationEmail`; o README do `@tc96/auth-config` diz o que cada um recebe e o que liga). A api os compõe pelo `composeAuth(db, env, log, mail?)` de `src/auth-options.ts`, chamado no `src/index.ts`, e o provedor entra só lá, como o quarto argumento:
 
 - **Fora de produção** (`NODE_ENV` `development` ou `test`), o `devMailer` injeta o log mailer: nenhum e-mail sai, e cada link (verificação, reset) e cada convite vão para o log em `info` (`mail (dev, not sent): verification for <email>`, com `to` e `url` no contexto). Abra o link do terminal. Com `MAIL_OUTBOX_FILE`, cada mensagem também vira uma linha JSON nesse arquivo: é por onde o `@tc96/playwright` lê os links.
-- **Em produção sem provedor** (`NODE_ENV=production`, o padrão quando a variável falta), nenhum sender e um aviso no boot: o e-mail não é verificado, o reset responde 400 e nenhum convite pode ser aceito. O log mailer lança se for criado com `NODE_ENV=production`, então um link de reset nunca chega ao log de produção (`test/mail.test.ts`). `MAIL_OUTBOX_FILE` é ignorado, com um aviso no boot.
+- **Em produção sem provedor** (`NODE_ENV=production`, o padrão quando a variável falta), a api não sobe: o `devMailer` lança no boot (decisão do dono, 2026-12-06). Sem o sender de verificação, o Better Auth cadastra um e-mail novo na hora e responde 422 a um que já tem conta, o que diz a qualquer um se o e-mail está cadastrado; com ele, o cadastro responde igual nos dois casos (`test/compose-auth.test.ts`). O `docker compose up` roda a api com `NODE_ENV=development`, então usa o log mailer (os links saem em `docker compose logs api`) e não precisa de provedor. O log mailer também lança se for criado com `NODE_ENV=production`, então um link de reset nunca chega ao log de produção (`test/mail.test.ts`). `MAIL_OUTBOX_FILE` é ignorado, com um aviso no boot.
 - **Nenhum token em trace ou log de requisição.** O link de reset é `GET /api/auth/reset-password/<token>`, a única rota do Better Auth com segredo no caminho; o nome do span, o `url.path` e a `route` do log de requisição passam pelo `redactPath` do `@tc96/observability` e saem com `/api/auth/reset-password/[redacted]` (`test/compose-auth.test.ts`). No caminho decodificado, tudo depois do segmento secreto vira `/[redacted]`, qualquer que seja o separador, então um link mutilado (`reset-password//<token>`, `reset-password%2F<token>`, `reset-password;x=1/<token>`) também não vaza. O link de verificação leva o token na query, que nenhum span nem log lê.
 - Com o sender de verificação, o sign-up não abre sessão e o login responde 403 `EMAIL_NOT_VERIFIED` até o link ser aberto; o link verifica e já entra.
 
@@ -130,7 +129,7 @@ const resendSenders = (resend: Resend): MailSenders => {
   }
 }
 
-// Without a key, composeAuth falls back to the log mailer outside production, and to no sender (and a warning) in it.
+// Without a key, composeAuth falls back to the log mailer outside production, and refuses to boot in it.
 const mail = env.RESEND_API_KEY ? resendSenders(new Resend(env.RESEND_API_KEY)) : undefined
 const auth = composeAuth(db, env, logEvent, mail)
 ```
