@@ -22,6 +22,7 @@
   "dependencies": {
     "@base-ui/react": "catalog:",
     "@elysia/eden": "catalog:",
+    "@phosphor-icons/react": "catalog:",
     "@tanstack/react-form": "catalog:",
     "@tanstack/react-query": "5.107.1",
     "@tanstack/react-router": "1.170.46",
