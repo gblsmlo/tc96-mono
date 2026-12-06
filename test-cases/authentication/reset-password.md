@@ -14,10 +14,9 @@ Origin: `.specs/features/AUTH-03-email-delivery/spec.md` (AC-3, AC-7); `.specs/f
 | AUTH-RESET-08 | Sem token, a página diz que o link é inválido sem chamar o api | apps/web/README.md § `/reset-password` | automated | integration | high | regression | `apps/web/test/auth-pages.test.tsx::the reset password page > without a token says the link is invalid and never calls the api` |
 | AUTH-RESET-09 | Um link que o api recusa mostra a mensagem pt-BR de link inválido | AUTH-04 AC-2 | automated | unit | high | regression | `packages/auth/actions/test/reset-password.test.ts::resetPassword > an expired or already used token resolves with INVALID_TOKEN and its pt-BR message` |
 | AUTH-RESET-10 | Uma senha nova com menos de 8 caracteres é recusada antes de chegar ao api | AUTH-04 AC-4 | automated | integration | high | regression | `apps/web/test/auth-field-errors.test.ts::the field errors of the auth blocks > a new password shorter than the minimum fails on sign-up and on reset` |
-| AUTH-RESET-11 | Um link com mais de 1 h é recusado | proposed | automated | integration | high | security | |
+| AUTH-RESET-11 | Um link com mais de 1 h é recusado | decisão do dono, 2026-12-06 | automated | integration | high | security | `packages/auth/config/test/email.test.ts::link and invitation lifetimes > a reset link works one second before its hour ends, and is refused one second after` |
 
 ## Lacunas
 
 - AUTH-RESET-04: provado só em e2e (`password-reset.e2e.ts:69`, `/me` responde 401 depois do reset). Inferência: o teste de `packages/auth/config/test/email.test.ts` já tem a sessão e o token, então provaria a regra em integração, rodando no gate. Decide: dono do repositório.
-- AUTH-RESET-09: a prova é a tradução do código `INVALID_TOKEN` com um cliente falso; a recusa de verdade de um link usado é AUTH-RESET-03. Um link expirado de verdade não tem prova (AUTH-RESET-11).
-- AUTH-RESET-11: sem prova nem critério. Precisa de um relógio controlado ou de mudar o `expiresAt` da linha em `verifications` no teste. Decide: dono do repositório.
+- AUTH-RESET-09: a prova é a tradução do código `INVALID_TOKEN` com um cliente falso; a recusa de verdade de um link usado é AUTH-RESET-03, e a de um link expirado é AUTH-RESET-11.

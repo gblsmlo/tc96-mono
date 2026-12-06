@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, setSystemTime, test } from 'bun:test'
 import { and, eq } from 'drizzle-orm'
 import { createAuth, type AuthOptions, type InvitationEmailSender } from '../src'
 import * as schema from '@tc96/database/schemas'
@@ -336,6 +336,115 @@ describe('without senders', () => {
       // And nobody can verify the address: there is no sender to hand the link to.
       const send = await call(plain, '/send-verification-email', { body: { email: recipient.email } })
       expect(send.status).toBe(400)
+    },
+    SLOW,
+  )
+})
+
+// Better Auth 1.7.14's defaults, which createAuth does not override: a reset link and a verification link last one
+// hour, an invitation 48 hours. Every check reads `new Date()` or `Date.now()`, so `setSystemTime` moves them.
+describe('link and invitation lifetimes', () => {
+  const HOUR = 60 * 60 * 1000
+  const SECOND = 1000
+  const start = new Date(Math.floor(Date.now() / SECOND) * SECOND)
+  const at = (offset: number) => setSystemTime(new Date(start.getTime() + offset))
+
+  beforeEach(() => at(0))
+  afterEach(() => setSystemTime())
+
+  test(
+    'a reset link works one second before its hour ends, and is refused one second after',
+    async () => {
+      const early = account()
+      const late = account()
+      await signUpVerified(early)
+      await signUpVerified(late)
+      await call(auth, '/request-password-reset', { body: { email: early.email } })
+      await call(auth, '/request-password-reset', { body: { email: late.email } })
+      const newPassword = 'a brand new passphrase'
+
+      at(HOUR - SECOND)
+      const inTime = await call(auth, '/reset-password', {
+        body: { token: mail.lastLink('reset', early.email).token, newPassword },
+      })
+      expect(inTime.status).toBe(200)
+
+      at(HOUR + SECOND)
+      const expired = await call(auth, '/reset-password', {
+        body: { token: mail.lastLink('reset', late.email).token, newPassword },
+      })
+      expect(expired.status).toBe(400)
+      expect(await errorCode(expired)).toBe('INVALID_TOKEN')
+      expect((await signIn(auth, late)).status).toBe(200)
+      expect((await signIn(auth, { ...late, password: newPassword })).status).toBe(401)
+    },
+    SLOW,
+  )
+
+  test(
+    'a verification link works one second before its hour ends, and verifies nothing one second after',
+    async () => {
+      const early = account()
+      const late = account()
+      await call(auth, '/sign-up/email', { body: early })
+      await call(auth, '/sign-up/email', { body: late })
+
+      at(HOUR - SECOND)
+      expect(cookieOf(await open(auth, mail.lastLink('verification', early.email).url))).toContain(
+        'better-auth.session_token=',
+      )
+      expect((await signIn(auth, early)).status).toBe(200)
+
+      at(HOUR + SECOND)
+      const expired = await open(auth, mail.lastLink('verification', late.email).url)
+      expect(cookieOf(expired)).not.toContain('session_token')
+      const [row] = await db.select().from(users).where(eq(users.email, late.email))
+      expect(row?.emailVerified).toBe(false)
+      expect((await signIn(auth, late)).status).toBe(403)
+    },
+    SLOW,
+  )
+
+  test(
+    'an invitation is accepted one second before its 48 hours end, and refused one second after',
+    async () => {
+      const owner = account()
+      const early = account()
+      const late = account()
+      const ownerCookie = await signUpVerified(owner)
+      const earlyCookie = await signUpVerified(early)
+      const lateCookie = await signUpVerified(late)
+      const created = await call(auth, '/organization/create', {
+        body: { name: `Org ${serial}`, slug: `org-${serial}` },
+        cookie: ownerCookie,
+      })
+      const organizationId = String(((await created.json()) as { id: string | number }).id)
+      const invite = async (email: string) => {
+        const res = await call(auth, '/organization/invite-member', {
+          body: { email, role: 'member', organizationId },
+          cookie: ownerCookie,
+        })
+        expect(res.status).toBe(200)
+        return String(((await res.json()) as { id: string | number }).id)
+      }
+      const earlyInvitation = await invite(early.email)
+      const lateInvitation = await invite(late.email)
+
+      at(48 * HOUR - SECOND)
+      const inTime = await call(auth, '/organization/accept-invitation', {
+        body: { invitationId: earlyInvitation },
+        cookie: earlyCookie,
+      })
+      expect(inTime.status).toBe(200)
+
+      at(48 * HOUR + SECOND)
+      const expired = await call(auth, '/organization/accept-invitation', {
+        body: { invitationId: lateInvitation },
+        cookie: lateCookie,
+      })
+      expect(expired.status).toBe(400)
+      expect(await errorCode(expired)).toBe('INVITATION_NOT_FOUND')
+      expect(await db.$count(members, eq(members.organizationId, Number(organizationId)))).toBe(2)
     },
     SLOW,
   )
