@@ -2,7 +2,7 @@
 
 A versão mais nova primeiro. Cada versão é uma seção `## <semver> — <data>`, com uma linha por mudança e uma linha `Ação no projeto:` quando o projeto nascido do template precisa portar algo à mão. O major sobe quando uma mudança exige ação do projeto. Um projeto guarda em `.tc96-template.json` a versão de que nasceu, e `bun run template:check` lista as entradas posteriores a ela.
 
-## 3.0.1 — 2026-12-05
+## 4.0.0 — 2026-12-05
 
 - Admin: toda chamada ao api pelo `createApiClient` passa pelo `upstreamFetch`, com o timeout de 10 s (`UPSTREAM_TIMEOUT_MS`). Um api lento ou fora do ar vira a página de erro da rota em vez de prender o loader. O `upstream.ts` sai de `features/auth/api/` para `src/server/`, porque users e tasks também o usam.
 - `@tc96/auth-actions` não exporta mais `signOutThroughProxy`: o admin sai pela server function `signOutFn` desde a 3.0.0, e nada mais o chamava.
