@@ -9,6 +9,13 @@ test-cases/
   authentication/
     admin-session.md      AUTH-SESSION: a guarda das rotas privadas do admin
     return-to.md          AUTH-RETURN: a página pedida, guardada e devolvida depois do login
+    sign-in.md            AUTH-SIGNIN: entrar pela web
+    sign-up.md            AUTH-SIGNUP: criar conta
+    email-verification.md AUTH-VERIFY: verificar o e-mail
+    forgot-password.md    AUTH-FORGOT: pedir o link de redefinição
+    reset-password.md     AUTH-RESET: definir a senha nova com o link
+    invitation.md         AUTH-INVITE: convite para uma organização
+    abuse.md              AUTH-ABUSE: limite de tentativas, token fora da telemetria, e-mail em produção
   authorization/
     admin-permissions.md  AUTHZ-DENY: o 403 como estado da tela, nunca como redirect
   navigation/
