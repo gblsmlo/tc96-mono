@@ -60,18 +60,15 @@ export const createLogMailer = ({ nodeEnv, log, outboxFile }: LogMailerOptions):
 export type DevMailerEnv = { NODE_ENV: LogMailerOptions['nodeEnv']; MAIL_OUTBOX_FILE?: string }
 
 /**
- * The senders the api injects when it has no provider: the log mailer outside production; in production none, with a
- * warning at boot, so `createAuth` keeps its behaviour without senders (no verification, no reset, invitations that
- * cannot be accepted) and no link ever reaches the log.
+ * The senders the api injects when it has no provider: the log mailer outside production. In production it throws,
+ * so the api never boots without a provider: without a verification sender, Better Auth signs a new email up at once
+ * and answers 422 to one that has an account, which tells anyone whether an email is registered.
  */
-export const devMailer = (env: DevMailerEnv, log: Log): MailSenders | undefined => {
+export const devMailer = (env: DevMailerEnv, log: Log): MailSenders => {
   if (env.NODE_ENV === 'production') {
-    log({
-      level: 'warn',
-      message:
-        'No email sender: emails are not verified, password reset answers 400 and invitations cannot be accepted. Wire a provider in apps/api/src/index.ts.',
-    })
-    return undefined
+    throw new Error(
+      'No email provider: with NODE_ENV=production the api needs one, or sign-up would tell whether an email has an account and password reset would not work. Wire a provider in apps/api/src/index.ts (see apps/api/AGENTS.md).',
+    )
   }
   return createLogMailer({ nodeEnv: env.NODE_ENV, log, outboxFile: env.MAIL_OUTBOX_FILE })
 }

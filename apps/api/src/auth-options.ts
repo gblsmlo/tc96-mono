@@ -83,7 +83,7 @@ export type ComposeAuthEnv = AuthEnv & DevMailerEnv
 /**
  * Better Auth as `src/index.ts` composes it: the options of `authOptionsFrom(env)`, plus the email senders. `mail`
  * is where a real provider comes in (`src/index.ts` passes it, see the README); without it, the log mailer outside
- * production and no sender in production (`devMailer`). In production it also warns at boot about what the env
+ * production, and in production the boot fails (`devMailer`). In production it also warns at boot about what the env
  * leaves unsafe or ignored: no `AUTH_IP_ADDRESS_HEADERS` (one rate-limit bucket for every client) and a
  * `MAIL_OUTBOX_FILE` (never written there). Better Auth's rate limit follows the api's `NODE_ENV`: on in production,
  * even when the variable is unset (the env's default), off outside it.
@@ -92,7 +92,7 @@ export const composeAuth = (
   db: Database,
   env: ComposeAuthEnv,
   log: (event: LogEvent) => void,
-  mail: MailSenders | undefined = devMailer(env, log),
+  mail: MailSenders = devMailer(env, log),
 ) => {
   if (env.NODE_ENV === 'production') {
     if (!env.AUTH_IP_ADDRESS_HEADERS) {

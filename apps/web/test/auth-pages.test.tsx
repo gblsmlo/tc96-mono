@@ -153,12 +153,13 @@ describe('the sign-up page', () => {
     expect(assign).not.toHaveBeenCalled()
   })
 
-  test('an email already taken shows on the email field', async () => {
+  test('a refused sign-up shows the alert and never marks the email field, so it never tells an email has an account', async () => {
     authClient.signUp.email.mockResolvedValueOnce({ error: { code: 'USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL' } })
     render(<SignUpPage />)
     fill()
     await submit(/^Criar conta$/)
-    expect(screen.getByLabelText(/^E-mail/).getAttribute('aria-invalid')).toBe('true')
+    expect(screen.getByRole('alert')).toBeTruthy()
+    expect(screen.getByLabelText(/^E-mail/).getAttribute('aria-invalid')).not.toBe('true')
     expect(assign).not.toHaveBeenCalled()
   })
 })

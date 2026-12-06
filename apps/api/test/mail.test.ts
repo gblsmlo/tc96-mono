@@ -1,18 +1,12 @@
-import { afterAll, afterEach, beforeAll, describe, expect, spyOn, test } from 'bun:test'
-import { createAuth } from '@tc96/auth-config'
-import { createTestDb } from '@tc96/database/testing'
-import * as schema from '@tc96/database/schemas'
-import { verifications } from '@tc96/database/schemas'
+import { afterEach, describe, expect, test } from 'bun:test'
 import type { LogEvent } from '@tc96/observability'
-import { like } from 'drizzle-orm'
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { createApiApp } from '../src/app'
 import { createLogMailer, devMailer, type OutboxMessage } from '../src/utils/mail/log-mailer'
 
-// The email senders the api injects (AUTH-03): the log mailer outside production, nothing in production (with a
-// warning at boot), and never a reset link in a production log.
+// The email senders the api injects (AUTH-03): the log mailer outside production; in production, a provider or no
+// boot at all, so a reset link never reaches a production log.
 
 const user = {
   id: '1',
@@ -22,12 +16,6 @@ const user = {
   createdAt: new Date(),
   updatedAt: new Date(),
 }
-
-let db: Awaited<ReturnType<typeof createTestDb>>
-beforeAll(async () => {
-  db = await createTestDb()
-})
-afterAll(() => db.$client.close())
 
 const capture = () => {
   const events: LogEvent[] = []
@@ -83,57 +71,17 @@ describe('devMailer outside production', () => {
 })
 
 describe('in production', () => {
-  test('devMailer injects no sender and warns at boot', () => {
+  test('devMailer refuses to boot without a provider, and names where one goes', () => {
     const { events, log } = capture()
-    expect(devMailer({ NODE_ENV: 'production', MAIL_OUTBOX_FILE: '/tmp/ignored.jsonl' }, log)).toBeUndefined()
-    expect(events).toHaveLength(1)
-    expect(events[0]).toMatchObject({ level: 'warn' })
-    expect(events[0]?.message).toContain('No email sender')
-    expect(events[0]?.message).toContain('apps/api/src/index.ts')
+    expect(() => devMailer({ NODE_ENV: 'production', MAIL_OUTBOX_FILE: '/tmp/ignored.jsonl' }, log)).toThrow(
+      /No email provider.*apps\/api\/src\/index\.ts/,
+    )
+    expect(events).toEqual([])
   })
 
   test('the log mailer refuses to be built', () => {
     expect(() => createLogMailer({ nodeEnv: 'production', log: capture().log })).toThrow(
       /never use it with NODE_ENV=production/,
     )
-  })
-
-  test('a password reset request writes no reset link to any log, and creates no reset token', async () => {
-    const { events, log } = capture()
-    const consoleLines: unknown[][] = []
-    const spies = (['log', 'info', 'warn', 'error', 'debug'] as const).map((method) =>
-      spyOn(console, method).mockImplementation((...args: unknown[]) => void consoleLines.push(args)),
-    )
-    try {
-      const auth = createAuth(db, {
-        schema,
-        secret: 'test-secret-at-least-32-characters-long',
-        baseURL: 'http://localhost:3000',
-        ...devMailer({ NODE_ENV: 'production' }, log),
-      })
-      const app = createApiApp({ db, auth, log })
-      const post = (path: string, body: unknown) =>
-        app.handle(
-          new Request(`http://localhost${path}`, {
-            method: 'POST',
-            headers: { 'content-type': 'application/json', origin: 'http://localhost:3000' },
-            body: JSON.stringify(body),
-          }),
-        )
-
-      expect(
-        (await post('/api/auth/sign-up/email', { name: 'Ada', email: user.email, password: 'correct horse battery' }))
-          .status,
-      ).toBe(200)
-      const reset = await post('/api/auth/request-password-reset', { email: user.email })
-      expect(reset.status).toBe(400)
-    } finally {
-      for (const spy of spies) spy.mockRestore()
-    }
-
-    const everything = JSON.stringify([events, consoleLines])
-    expect(everything).not.toContain('reset-password/')
-    expect(everything).not.toContain('mail (dev')
-    expect(await db.$count(verifications, like(verifications.identifier, 'reset-password:%'))).toBe(0)
   })
 })
