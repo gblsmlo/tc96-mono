@@ -42,7 +42,7 @@ Cada comando roda uma camada de um escopo. Escopo = um workspace e, dentro dele,
 | --- | --- | --- |
 | `unit` e `integration` do admin | `bun test ./test/session.test.ts` (um arquivo) | `bun run --filter '@tc96/admin' test` |
 | `integration` da api | `bun test ./test/users.test.ts` | `bun run --filter '@tc96/api' test` |
-| `e2e` de uma capacidade | `bun --bun playwright test src/e2e/auth/` (em `apps/playwright`) | `bun run test:e2e` |
+| `e2e` de uma capacidade | `bun run test:e2e:scope auth` (da raiz; imprime os indicadores) ou `bun --bun playwright test src/e2e/auth/` (em `apps/playwright`) | `bun run test:e2e` |
 | `e2e` por tag | `bun --bun playwright test --grep @smoke` | |
 | Listar sem rodar | `bun --bun playwright test --list src/e2e/auth/` | |
 

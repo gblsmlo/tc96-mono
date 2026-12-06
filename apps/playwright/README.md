@@ -15,6 +15,8 @@ src/
                           signUpThroughApi e verifyEmail; uniqueEmail, newAccount, waitForMail, hydrated (ilhas Astro),
                           reactHydrated (admin), recordNavigations, documentUrl e landedOn
   session-user.ts         o usuário da sessão salva e o caminho de .auth/user.json
+  test-scope.ts           o escopo: uma pasta de src/e2e, o filtro terminado em / e os indicadores do relatório JSON
+  test-scope-cli.ts       bun run test:e2e:scope <escopo> [--deps] [--list]
   e2e/                    os specs, *.e2e.ts
     auth.setup.e2e.ts     projeto setup: cria a conta e a organização dela pela api, entra pela web, salva .auth/user.json
     auth.teardown.e2e.ts  teardown do setup: remove o usuário da sessão
@@ -29,6 +31,8 @@ test/
   e2e-database.test.ts    cada passo destrutivo para antes de qualquer comando se a guarda recusa (cliente falso)
   fake-sql.ts             o cliente Bun SQL falso desses testes
   collect.test.ts         o bun test não coleta nenhum *.e2e.ts
+  test-scope.test.ts      o mapa scopes.json, a derivação do escopo, o filtro que não pega vizinhos, o --deps e os indicadores
+scopes.json               só os dependentes de cada escopo (o resto deriva do nome da pasta)
 ```
 
 ## Passos, num clone limpo
@@ -62,6 +66,21 @@ Um volume do Postgres criado antes do `init-roles.sql` não tem o `tc96_api`: ro
 | Um arquivo | `bun run test:e2e -- src/e2e/smoke/sign-in-page.e2e.ts` |
 | UI mode | `bun run test:e2e -- --ui` (sem watch sob Bun: rode de novo à mão) |
 | Ver o relatório | `bunx playwright show-report apps/playwright/playwright-report` |
+| Um escopo (uma pasta de `src/e2e`) | `bun run test:e2e:scope auth` |
+| Um escopo e os dependentes dele | `bun run test:e2e:scope auth --deps` |
+| Listar o que um escopo seleciona | `bun run test:e2e:scope auth --list` (não sobe servidor nem navegador) |
+
+### Rodar por escopo
+
+`bun run test:e2e:scope <escopo>` roda os specs de uma pasta de `src/e2e` enquanto ela está sendo escrita; a suíte inteira continua com `bun run test:e2e` e com o CI.
+
+- O escopo é o nome da pasta, aninhada ou não (`auth`, ou `auth/<subpasta>` quando houver uma). O runner deriva o filtro `src/e2e/<escopo>/`, terminado em `/`, porque o Playwright lê o argumento como regex em qualquer ponto do caminho: sem a barra, `src/e2e/auth` pegaria também o `auth.setup.e2e.ts` e uma pasta vizinha `auth-admin/`.
+- Roda o `bun fmt --check` da pasta e o Playwright com `--project=chromium --workers=1`; o projeto `setup` e o teardown dele entram sempre, então a coluna `files` do e2e conta dois arquivos a mais que a pasta.
+- Uma pasta sem spec pula o passo e diz `no spec`: o Playwright nunca recebe um filtro vazio, que rodaria a suíte inteira.
+- Imprime, por passo, tempo, arquivos, testes, aprovados, falhas e pulados, lidos do relatório JSON do Playwright (`PLAYWRIGHT_JSON_OUTPUT_FILE`), e guarda o relatório e a tabela fora do repositório (`$TC96_TEST_SCOPE_DIR`, ou `tc96-test-scope/` no diretório temporário). Sai com 1 quando um passo falha.
+- `scopes.json` guarda só o que o nome da pasta não diz: os `dependents`, os escopos cujas jornadas passam por este em tempo de execução. O `--deps` os roda também, e os dependentes deles, parando num ciclo. Hoje o mapa está vazio. Declare um dependente só depois de ler o spec dele e achar a jornada que passa pelo escopo.
+- Não há modo watch: o Playwright sob Bun não observa arquivos (veja o UI mode acima).
+- Como o `bun run test:e2e`, precisa do `.env` da suíte e de nenhum outro e2e rodando na máquina: os dois dividem as portas e o banco `tc96_e2e`, que o global setup apaga.
 
 Reaproveitar um servidor que já roda: fora do CI (`reuseExistingServer: !CI`), um app que já responde na porta e2e não sobe de novo. Deixe os três de pé num terminal com **todo** o env que o `src/web-servers.ts` passa a cada um, e rode a suíte em outro: ela pula o boot. Com os valores do `.env.example`, a api fica assim (o `src/web-servers.ts` é a fonte; confira lá antes de copiar):
 

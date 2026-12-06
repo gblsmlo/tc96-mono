@@ -30,6 +30,7 @@
     "test:affected": "bun packages/tooling/affected-tests/src/cli.ts",
     "test:e2e": "bun run --filter '@tc96/playwright' e2e",
     "test:e2e:install": "bun run --filter '@tc96/playwright' e2e:install",
+    "test:e2e:scope": "bun apps/playwright/src/test-scope-cli.ts",
     "format": "bun fmt",
     "format:check": "bun fmt --check",
     "lint:generate": "bun packages/tooling/boundaries/src/cli.ts --write-lint",
