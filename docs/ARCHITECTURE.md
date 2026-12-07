@@ -311,18 +311,20 @@ apps/admin/src/features/auth/                apps/web/src/features/auth/
 ├── functions/    auth.functions,            ├── lib/          auth-client, auth-field-errors,
 │                 auth.server                │                 admin-home, password-reset-links
 ├── hooks/        use-sign-out               ├── pages/        sign-in-page, sign-up-page,
-├── lib/          require-session, return-to │                 forgot-password-page, reset-password-page
-├── route/        session-error-page         └── index.ts
+├── lib/          require-session,           │                 forgot-password-page, reset-password-page
+│                 return-to, leave-for-home  └── index.ts
+├── route/        session-guard,
+│                 session-error-page
 ├── vocabulary.ts
 └── index.ts
 ```
 
 | Parte | O que guarda | Em auth |
 | --- | --- | --- |
-| `route/` (admin) ou `pages/` (web) | uma página por estado, cada uma envolvendo um layout; em `route/`, também a página de rota (`*-route-page.tsx`), que lê o router e o cache, e o `search.ts` | admin: `SessionErrorPage`; web: as quatro páginas de auth, que renderizam os blocos de `@tc96/ui/blocks/auth/*` |
+| `route/` (admin) ou `pages/` (web) | uma página por estado, cada uma envolvendo um layout; em `route/`, também o resto do que o arquivo de rota encaixa: a página de rota (`*-route-page.tsx`), que lê o router e o cache, o `search.ts` e a guarda (`*-guard.ts`), o `beforeLoad` que lê o servidor e passa a resposta à decisão pura de `lib/` | admin: `authedGuard`, `homeGuard`, `SessionErrorPage`; web: as quatro páginas de auth, que renderizam os blocos de `@tc96/ui/blocks/auth/*` |
 | `components/` | as peças de tela que só esta capacidade usa | `SessionAccount`, o botão de sair; `CheckEmail`, `SessionCheck` |
 | `hooks/` | o estado de uma ação que passa de um componente (seção 7.4) | `useSignOut`; `useResetLink` |
-| `lib/` | funções de apoio sem React: guardas, cookies, o client da família, o mapa de erros; no admin, também as opções de query e de mutation da capacidade (`<capacidade>-queries.ts`, `<capacidade>-mutations.ts`) | `requireSession`, o cookie de retorno; `auth-client.ts` (o `createAuthClient` de `@tc96/auth-hooks`), `auth-field-errors.ts`; `tasks-queries.ts`, `tasks-mutations.ts` |
+| `lib/` | funções de apoio sem React: guardas, cookies, o client da família, o mapa de erros; no admin, também as opções de query e de mutation da capacidade (`<capacidade>-queries.ts`, `<capacidade>-mutations.ts`) | `requireSession` e `leaveForHome` (as decisões das guardas), o cookie de retorno; `auth-client.ts` (o `createAuthClient` de `@tc96/auth-hooks`), `auth-field-errors.ts`; `tasks-queries.ts`, `tasks-mutations.ts` |
 | `functions/` (admin) | o código cujo ambiente importa, um sufixo por ambiente: `<capacidade>.functions.ts` (as server functions), `<capacidade>.server.ts` (as chamadas a `apps/api` e o que lê o pedido ou põe um header da resposta) e `<capacidade>.client.ts` (o que só roda no navegador). Os três casos de uso estão na seção 7.4, em "A pasta `functions/`" | `auth.functions.ts`: `getSessionFn`, `takeReturnToFn`, `signOutFn`; `auth.server.ts`: `readSession` (`GET /me`), `signOutOnApi`, e `sessionOfRequest`, `signOutOfRequest` e `takeReturnTo`, que põem os headers da resposta |
 | `vocabulary.ts` (admin) | as palavras da capacidade, exportadas como `<capacidade>Vocabulary` (`authVocabulary`, `tasksVocabulary`), ao lado do `index.ts` e fora dele | a web guarda todas as palavras em `src/config/vocabulary.ts`, por enquanto |
 | `index.ts` | a porta da feature: o que as rotas e as outras features usam, com `export *` | as páginas, a guarda e as server functions que as rotas chamam |
@@ -338,8 +340,8 @@ apps/admin/src/
 ├── routes/                    as rotas do TanStack Router, na forma de pasta: o loader e a página que a rota monta
 │   ├── __root.tsx             o documento
 │   └── _authed/
-│       ├── route.tsx          a rota privada: beforeLoad lê a sessão (getSessionFn) e chama requireSession; monta o AdminShell
-│       ├── index.tsx          a home: volta para a página guardada no cookie de retorno, ou /users
+│       ├── route.tsx          a rota privada: beforeLoad é o authedGuard de auth (lê a sessão e chama requireSession); monta o AdminShell
+│       ├── index.tsx          a home, só redirect: beforeLoad é o homeGuard (a página guardada no cookie de retorno, ou /users)
 │       ├── users/             index.tsx (a lista), $id.tsx (um)
 │       └── tasks/             index.tsx, $id.tsx
 ├── layouts/
@@ -373,7 +375,7 @@ apps/admin/src/
 
   | Peça | Faz | Nunca |
   | --- | --- | --- |
-  | Arquivo de rota | o contrato da URL (`validateSearch`, `loaderDeps`), o loader que preenche o cache, `errorComponent` e `component` | guarda estado, decide, escreve palavra, devolve os dados |
+  | Arquivo de rota | o contrato da URL (`validateSearch`, `loaderDeps`), a guarda da feature no `beforeLoad`, o loader que preenche o cache, `errorComponent` e `component` | guarda estado, decide, escreve palavra, devolve os dados |
   | Página de rota (`route/*-route-page.tsx`) | lê o router e o cache, com as mesmas opções do loader, e passa props simples | escolhe o estado ou desenha |
   | Página de um estado | escolhe o estado pelas props e desenha na moldura | lê o router ou o cache |
   | Componente | desenha; o controle que salva chama `useMutation` com as opções da feature | lê o router, chama um `.server.ts`, escreve uma chave ou um `mutationFn` |

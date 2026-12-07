@@ -51,7 +51,7 @@ Cada comando roda uma camada de um escopo. Escopo = um workspace e, dentro dele,
 | Listar sem rodar | `bun --bun playwright test --list src/tasks/` | |
 | Tasks no admin | `bun test ./test/tasks.test.ts ./test/tasks-lib.test.ts ./test/pages.test.tsx` (em `apps/admin`) | `bun run --filter '@tc96/admin' test` |
 | Users no admin | `bun test ./test/users.test.ts ./test/users-lib.test.ts ./test/user-edit-form.test.tsx ./test/pages.test.tsx` (em `apps/admin`) | `bun run --filter '@tc96/admin' test` |
-| Auth no admin | `bun test ./test/session.test.ts ./test/sign-out.test.ts ./test/return-to.test.ts ./test/auth-request.test.ts` (em `apps/admin`) | `bun run --filter '@tc96/admin' test` |
+| Auth no admin | `bun test ./test/session.test.ts ./test/sign-out.test.ts ./test/return-to.test.ts ./test/auth-request.test.ts ./test/leave-for-home.test.ts` (em `apps/admin`) | `bun run --filter '@tc96/admin' test` |
 
 O que foi medido no Bun 1.4.5, e por que os comandos acima têm essa forma:
 
