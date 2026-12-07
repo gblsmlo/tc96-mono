@@ -1,4 +1,4 @@
-import { expect, hydrated, test } from '../../fixtures'
+import { expect, hydrated, test } from '../fixtures'
 
 // Journey 8 (#80): in forced colors, the focus of the "Criar conta" link stays visible from the keyboard (#75: the ring
 // is a box-shadow, which forced colors drop, so the outline must not be `none`).

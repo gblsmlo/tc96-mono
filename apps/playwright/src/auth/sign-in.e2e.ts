@@ -7,7 +7,7 @@ import {
   newAccount,
   recordNavigations,
   test,
-} from '../../fixtures'
+} from '../fixtures'
 
 // Journey 2 (#80): sign-in on the web, with valid and with invalid credentials.
 test.use({ storageState: { cookies: [], origins: [] } })

@@ -1,5 +1,5 @@
 import type { APIRequestContext } from '@playwright/test'
-import { expect, newAccount, test } from '../../fixtures'
+import { expect, newAccount, test } from '../fixtures'
 
 // Journey 6 (#80): the api without a cookie, from a request context of its own. Its `storageState` is empty on
 // purpose: under the test runner, `playwright.request.newContext()` inherits the project's `use` options, so without

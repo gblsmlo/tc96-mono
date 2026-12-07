@@ -7,7 +7,7 @@ import {
   reactHydrated,
   test,
   webSignInPage,
-} from '../../fixtures'
+} from '../fixtures'
 
 // Journey 5 (#80): signing out of the admin ends the session, on the server too.
 test.use({ storageState: { cookies: [], origins: [] } })

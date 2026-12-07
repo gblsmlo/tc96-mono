@@ -8,8 +8,8 @@ import {
   test,
   uniqueEmail,
   waitForMail,
-} from '../../fixtures'
-import { readMailbox } from '../../mailbox'
+} from '../fixtures'
+import { readMailbox } from '../mailbox'
 
 // Journey (#71): a visitor who forgot the password asks for a link on the web, opens the link the api sent (read from
 // its log mailer's outbox), sets a new password, and signs in with it; the old password no longer signs in, and the

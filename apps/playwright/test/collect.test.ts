@@ -20,7 +20,7 @@ const write = (path: string, body: string) => {
 // `bun test` would import a Playwright spec and fail on it (its `test` runs only under Playwright's runner), so every
 // spec is named `*.e2e.ts`. This replays Bun's discovery on stubs at the same paths, next to two files it must collect.
 test('bun test collects no *.e2e.ts of this workspace', async () => {
-  expect(specs).toContain('src/e2e/smoke/sign-in-page.e2e.ts')
+  expect(specs).toContain('src/smoke/sign-in-page.e2e.ts')
   // A stub that ran would fail the run.
   for (const spec of specs) write(spec, ` throw new Error('collected')`)
   write('control/collected.test.ts', '')

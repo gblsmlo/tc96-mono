@@ -1,4 +1,4 @@
-import { type Account, adminUsersPage, expect, landedOn, newAccount, test } from '../../fixtures'
+import { type Account, adminUsersPage, expect, landedOn, newAccount, test } from '../fixtures'
 
 // Journey 3 (#80): a visitor who already has a session opens an auth page and is sent to the admin, and the form
 // never shows, not even for a frame.

@@ -1,5 +1,5 @@
-import { adminUsersPage, expect, hydrated, landedOn, test as setup } from '../fixtures'
-import { SESSION_FILE, sessionUser } from '../session-user'
+import { adminUsersPage, expect, hydrated, landedOn, test as setup } from './fixtures'
+import { SESSION_FILE, sessionUser } from './session-user'
 
 // The session every `chromium` spec starts from: the account comes from the api (no UI to wait for), owns an
 // organization made through the api (AUTHZ-01: the users routes answer 403 to a user with none), the sign-in goes

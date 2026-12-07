@@ -8,7 +8,8 @@ import { webServers } from './src/web-servers'
 const env = readE2eEnv()
 
 export default defineConfig({
-  testDir: 'src/e2e',
+  // One folder per capability, `src/<capability>/` (ADR-0013); the setup and teardown sit at the root of `src/`.
+  testDir: 'src',
   // `*.e2e.ts`, never `*.spec.ts` nor `*.test.ts`: `bun test` collects those (test/collect.test.ts proves it skips these).
   testMatch: /.*\.e2e\.ts$/,
   outputDir: 'test-results',

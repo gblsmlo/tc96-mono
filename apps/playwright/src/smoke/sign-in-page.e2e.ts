@@ -1,4 +1,4 @@
-import { expect, hydrated, test } from '../../fixtures'
+import { expect, hydrated, test } from '../fixtures'
 
 // A visitor without a session: a signed-in one may be sent away from /sign-in.
 test.use({ storageState: { cookies: [], origins: [] } })

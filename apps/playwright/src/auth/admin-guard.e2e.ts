@@ -10,7 +10,7 @@ import {
   recordNavigations,
   test,
   webSignInPage,
-} from '../../fixtures'
+} from '../fixtures'
 
 // Journey 4 (#80): an admin route without a session goes to the web's sign-in, and the admin comes back to it through
 // its own return-to cookie, never through the URL; a `?redirect=` someone writes on the sign-in is ignored.

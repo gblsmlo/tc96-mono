@@ -4,17 +4,17 @@ Origin: `.specs/features/AUTH-02-safe-redirect/spec.md` (AC-1, AC-3); `AGENTS.md
 
 | ID | Scenario | Origin | Type | Level | Priority | Tags | Proof |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| AUTH-RETURN-01 | A página pedida sem sessão é a página aberta depois do login | AGENTS.md § Auth (admin) | automated | e2e | critical | smoke | `apps/playwright/src/e2e/auth/admin-guard.e2e.ts::an admin route without a session goes to sign-in and comes back to it` |
-| AUTH-RETURN-02 | A URL do sign-in não carrega nada da página pedida | AGENTS.md § Auth (admin) | automated | e2e | high | security | `apps/playwright/src/e2e/auth/admin-guard.e2e.ts::an admin route without a session goes to sign-in and comes back to it` |
+| AUTH-RETURN-01 | A página pedida sem sessão é a página aberta depois do login | AGENTS.md § Auth (admin) | automated | e2e | critical | smoke | `apps/playwright/src/auth/admin-guard.e2e.ts::an admin route without a session goes to sign-in and comes back to it` |
+| AUTH-RETURN-02 | A URL do sign-in não carrega nada da página pedida | AGENTS.md § Auth (admin) | automated | e2e | high | security | `apps/playwright/src/auth/admin-guard.e2e.ts::an admin route without a session goes to sign-in and comes back to it` |
 | AUTH-RETURN-03 | O cookie é `HttpOnly`, `SameSite=Lax`, `Path=/`, com `Max-Age=600` | AGENTS.md § Auth (admin) | automated | unit | high | security | `apps/admin/test/return-to.test.ts::the return-to cookie > keeps the page HttpOnly, SameSite=Lax, on every path, for ten minutes` |
 | AUTH-RETURN-04 | O cookie é `Secure` quando o admin é servido em https | AGENTS.md § Auth (admin) | automated | unit | high | security | `apps/admin/test/return-to.test.ts::the return-to cookie > is Secure when the admin is served over https` |
 | AUTH-RETURN-05 | Um caminho que pode ser lido como outro host vira a home do admin | AUTH-02 AC-1, AC-3 | automated | unit | critical | smoke, security | `apps/admin/test/session.test.ts::returnTo > a path another host could be read from falls back to the admin home` |
 | AUTH-RETURN-06 | Acima de 2048 caracteres, o caminho pedido vira a home | AGENTS.md § Auth (admin) | automated | unit | normal | regression | `apps/admin/test/session.test.ts::returnTo > keeps an encoded path that stays on the admin as it was asked` |
-| AUTH-RETURN-07 | O cookie é lido uma vez: depois da home, ele não existe mais | AGENTS.md § Auth (admin) | automated | e2e | high | regression | `apps/playwright/src/e2e/auth/admin-guard.e2e.ts::an admin route without a session goes to sign-in and comes back to it` |
+| AUTH-RETURN-07 | O cookie é lido uma vez: depois da home, ele não existe mais | AGENTS.md § Auth (admin) | automated | e2e | high | regression | `apps/playwright/src/auth/admin-guard.e2e.ts::an admin route without a session goes to sign-in and comes back to it` |
 | AUTH-RETURN-08 | O cookie de outro projeto no mesmo host não é lido como a página | AGENTS.md § Auth (admin) | automated | unit | normal | security | `apps/admin/test/return-to.test.ts::the return-to cookie > reads only the cookie of its own name: another project's on the same host is not its page` |
 | AUTH-RETURN-09 | Um cookie que o visitante escreveu apontando para outro host vira a home | AUTH-02 AC-1 | automated | unit | critical | security | `apps/admin/test/return-to.test.ts::the return-to cookie > a cookie the visitor wrote to another host falls back to the home` |
 | AUTH-RETURN-10 | Sem página guardada, a home vai para `/users` na primeira página | proposed | automated | unit | normal | regression | |
-| AUTH-RETURN-11 | Um `?redirect=` para outro host no sign-in é ignorado | AUTH-02 AC-4 | automated | e2e | critical | security | `apps/playwright/src/e2e/auth/admin-guard.e2e.ts::?redirect=${redirect} is ignored and lands on the admin's home` |
+| AUTH-RETURN-11 | Um `?redirect=` para outro host no sign-in é ignorado | AUTH-02 AC-4 | automated | e2e | critical | security | `apps/playwright/src/auth/admin-guard.e2e.ts::?redirect=${redirect} is ignored and lands on the admin's home` |
 
 ## Lacunas
 

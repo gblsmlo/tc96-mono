@@ -10,7 +10,7 @@ import {
   test,
   waitForMail,
   webSignInPage,
-} from '../../fixtures'
+} from '../fixtures'
 
 // Journey 1 (#80): a visitor creates an account on the web, which opens no session until the email is verified
 // (AUTH-03): the web shows its "Confira seu e-mail" screen and stays. A sign-in before the link is opened is refused

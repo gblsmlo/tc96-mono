@@ -15,11 +15,17 @@ src/
                           signUpThroughApi e verifyEmail; uniqueEmail, newAccount, waitForMail, hydrated (ilhas Astro),
                           reactHydrated (admin), recordNavigations, documentUrl e landedOn
   session-user.ts         o usuário da sessão salva e o caminho de .auth/user.json
-  e2e/                    os specs, *.e2e.ts
-    auth.setup.e2e.ts     projeto setup: cria a conta e a organização dela pela api, entra pela web, salva .auth/user.json
-    auth.teardown.e2e.ts  teardown do setup: remove o usuário da sessão
-    smoke/                @smoke: a fiação de ponta a ponta
-    auth/                 @auth: as jornadas de auth da #80 e a redefinição de senha da #71, um arquivo por jornada,
+  tasks/                  @tasks: as telas de tasks do admin, uma conta e uma organização novas por teste
+    tasks-fixtures.ts     owner (dono de uma organização sem task), outsider (sem organização), createTask (pela api),
+                          taskTitle (um título por teste)
+    create-task.e2e.ts    o formulário cria a task, que a lista mostra (TASKS-ADMIN-06)
+    complete-task.e2e.ts  a caixa conclui a task (TASKS-ADMIN-07)
+    open-task.e2e.ts      o link abre a tela da task (TASKS-ADMIN-10)
+    no-organization.e2e.ts  "Sem permissão" sem organização, e o "Verificar de novo" (TASKS-ADMIN-11 e 12)
+  auth.setup.e2e.ts       projeto setup: cria a conta e a organização dela pela api, entra pela web, salva .auth/user.json
+  auth.teardown.e2e.ts    teardown do setup: remove o usuário da sessão
+  smoke/                  @smoke: a fiação de ponta a ponta
+  auth/                   @auth: as jornadas de auth da #80 e a redefinição de senha da #71, um arquivo por jornada,
                           sobre os blocos Login6, Signup6, ForgotPassword6 e ResetPassword6 da web, com a volta à
                           página pedida pelo cookie de retorno do admin (e2e_return_to) e a navegação única depois de entrar (#93)
 test/
@@ -57,9 +63,10 @@ Um volume do Postgres criado antes do `init-roles.sql` não tem o `tc96_api`: ro
 | --- | --- |
 | Instalar o navegador | `bun run test:e2e:install` |
 | Rodar tudo | `bun run test:e2e` |
-| Uma tag | `bun run test:e2e -- --grep @smoke` (ou `@auth`) |
+| Uma tag | `bun run test:e2e -- --grep @smoke` (ou `@auth`, `@tasks`) |
 | Repetir, para caçar flake | `bun run test:e2e -- --repeat-each=3` |
-| Um arquivo | `bun run test:e2e -- src/e2e/smoke/sign-in-page.e2e.ts` |
+| Uma capacidade | `bun run test:e2e -- src/tasks/` (a pasta termina em `/`; liste antes com `--list`) |
+| Um arquivo | `bun run test:e2e -- src/smoke/sign-in-page.e2e.ts` |
 | UI mode | `bun run test:e2e -- --ui` (sem watch sob Bun: rode de novo à mão) |
 | Ver o relatório | `bunx playwright show-report apps/playwright/playwright-report` |
 
@@ -95,7 +102,7 @@ A web roda `bun --bun astro dev --port 3200 --ignore-lock` em `apps/web` com `PU
 - **Chegada:** depois de um clique que troca de app, `await landedOn(page).toMatch(adminUsersPage(env))` (ou `webSignInPage(env)`, ou `.toBe(url)`), que lê a URL do próprio documento (`documentUrl`) por até 15 s, o tempo de um servidor de dev compilar a página na primeira request. Nunca `page.waitForURL` nem `toHaveURL`: hoje a web navega duas vezes depois de entrar, a segunda aborta a primeira (`net::ERR_ABORTED`), o `waitForURL` falha nisso, e o `page.url()` do Playwright já ficou na página deixada com o admin na tela (uma vez em umas 30 chegadas). Quando a #93 for corrigida (a web navegando uma vez só, com o `fixme` dela ligado e verde), esta regra pode ser revista e o `toHaveURL` voltar.
 - **Redirecionamento aberto:** para provar que nenhuma navegação sai dos três apps, registre os pedidos de navegação (`recordNavigations(page).requested`, que inclui os abortados), não o `framenavigated`: uma navegação para outro host que começa e é abortada por outra nunca faz commit. O `auth/admin-guard.e2e.ts` também aborta, por `context.route`, qualquer navegação para fora, para o teste falhar na asserção e não num erro de DNS.
 - **Falhas:** trace (`retain-on-failure`) e screenshot (`only-on-failure`) em `test-results/`, relatório HTML em `playwright-report/`; os dois, e `.auth/`, estão no `.gitignore` do workspace. Um worker só: os specs dividem um banco e uma sessão.
-- **Nomes:** `*.e2e.ts` em `src/e2e/**`. O `bun test` coleta `*.test.*` e `*.spec.*`, então um `*.spec.ts` cairia no `bun run test:tooling`; o `test/collect.test.ts` prova que nenhum `*.e2e.ts` é coletado. Em `src/`, o `@tc96/boundaries` confere os imports dos specs como os de qualquer runner.
+- **Nomes:** `*.e2e.ts` em `src/<capacidade>/`, uma pasta por capacidade, como nos apps (ADR-0013; o `testDir` é `src`). O setup e o teardown ficam na raiz de `src/`. O `bun test` coleta `*.test.*` e `*.spec.*`, então um `*.spec.ts` cairia no `bun run test:tooling`; o `test/collect.test.ts` prova que nenhum `*.e2e.ts` é coletado. Em `src/`, o `@tc96/boundaries` confere os imports dos specs como os de qualquer runner.
 
 ## Limites do Bun (Playwright 1.65)
 

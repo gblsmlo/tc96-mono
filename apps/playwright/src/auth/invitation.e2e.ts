@@ -1,5 +1,5 @@
 import { roleSchema } from '@tc96/auth-schemas/access'
-import { type Account, expect, newAccount, test, waitForMail } from '../../fixtures'
+import { type Account, expect, newAccount, test, waitForMail } from '../fixtures'
 
 // Journey 7 (#80): an organization invites an email, and the invitation reaches the api's mail sender; the recipient
 // cannot sign in before verifying the address, so can neither list nor accept it; after opening the verification link
