@@ -1,29 +1,28 @@
-import { useRouter } from '@tanstack/react-router'
+import { useMutation } from '@tanstack/react-query'
 import type { Task } from '@tc96/tasks/contract'
 import { Checkbox } from '@tc96/ui/checkbox'
 import { useState } from 'react'
 import { useWorkspace } from '../../../layouts/workspace-layout'
-import { isForbidden } from '../../users'
-import { updateTaskFn } from '../server/update-task'
+import { isForbidden } from '../../core'
+import { tasksMutations } from '../lib/tasks-mutations'
 import { tasksVocabulary } from '../vocabulary'
 
 /**
- * Marks a task done or not done. A saved change posts a notice to the workspace layout and reloads the route, so the
- * screen shows what the api holds; a refusal shows its reason beside the box.
+ * Marks a task done or not done. A saved change posts a notice to the workspace layout and invalidates the tasks
+ * queries, so the screen shows what the api holds; a refusal shows its reason beside the box.
  */
 export function TaskCompletedToggle({ task }: { task: Task }) {
-  const router = useRouter()
   const notify = useWorkspace((state) => state.notify)
   const [failure, setFailure] = useState<string>()
+  const update = useMutation(tasksMutations.update)
 
   const toggle = async (completed: boolean) => {
     setFailure(undefined)
     try {
-      const result = await updateTaskFn({ data: { id: task.id, patch: { completed } } })
+      const result = await update.mutateAsync({ id: task.id, patch: { completed } })
       if (result === 'not-found') return setFailure(tasksVocabulary.notFound)
       if (isForbidden(result)) return setFailure(tasksVocabulary.forbidden)
       notify(tasksVocabulary.toggled(result.completed))
-      await router.invalidate()
     } catch {
       setFailure(tasksVocabulary.saveFailed)
     }

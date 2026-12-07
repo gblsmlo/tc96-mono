@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, spyOn, test } from 'bun:test'
-import { createApiClient } from '../src/features/users/api/api-client'
+import { createApiClient } from '../src/features/core/api/api-client'
 import { UpstreamError } from '../src/server/upstream'
 import { inRequest, visitorRequest } from './start-request'
 

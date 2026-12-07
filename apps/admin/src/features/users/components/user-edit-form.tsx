@@ -11,7 +11,7 @@ import { Field, FieldDescription, FieldError, FieldLabel } from '@tc96/ui/field'
 import { Input } from '@tc96/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@tc96/ui/select'
 import { FIRST_PAGE } from '../../../config/constants'
-import { isForbidden } from '../api/forbidden'
+import { isForbidden } from '../../core'
 import { updateUserFn } from '../server/update-user'
 import { usersVocabulary } from '../vocabulary'
 

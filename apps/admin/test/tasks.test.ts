@@ -1,8 +1,5 @@
 import { afterEach, describe, expect, spyOn, test } from 'bun:test'
-import { createTask } from '../src/features/tasks/api/create-task'
-import { getTask } from '../src/features/tasks/api/get-task'
-import { listTasks } from '../src/features/tasks/api/list-tasks'
-import { updateTask } from '../src/features/tasks/api/update-task'
+import { createTask, getTask, listTasks, updateTask } from '../src/features/tasks/functions/tasks.server'
 import { inRequest, visitorRequest } from './start-request'
 
 // The tasks server functions run as the server runs them: inside a request of a signed-in visitor, with the real api

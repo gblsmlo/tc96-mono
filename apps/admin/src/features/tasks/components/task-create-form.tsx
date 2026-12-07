@@ -1,13 +1,13 @@
 import { useForm } from '@tanstack/react-form'
-import { useRouter } from '@tanstack/react-router'
+import { useMutation } from '@tanstack/react-query'
 import { createTaskBody } from '@tc96/tasks/contract'
 import { Button } from '@tc96/ui/button'
 import { Field, FieldDescription, FieldError, FieldLabel } from '@tc96/ui/field'
 import { Input } from '@tc96/ui/input'
 import { useState } from 'react'
 import { useWorkspace } from '../../../layouts/workspace-layout'
-import { isForbidden } from '../../users'
-import { createTaskFn } from '../server/create-task'
+import { isForbidden } from '../../core'
+import { tasksMutations } from '../lib/tasks-mutations'
 import { tasksVocabulary } from '../vocabulary'
 
 /** The first message of a field: a Standard Schema issue (`{ message }`) or a string. */
@@ -21,12 +21,12 @@ const firstMessage = (errors: readonly unknown[]) => {
 /**
  * Creates a task in the active organization. The contract's `createTaskBody` validates on submit, the same rule the
  * api applies; the field repeats the title rule on change for earlier feedback. A created task posts a notice to the
- * workspace layout and reloads the route, so the list shows it.
+ * workspace layout and invalidates the tasks queries, so the list shows it.
  */
 export function TaskCreateForm() {
-  const router = useRouter()
   const notify = useWorkspace((state) => state.notify)
   const [failure, setFailure] = useState<string>()
+  const create = useMutation(tasksMutations.create)
 
   const form = useForm({
     defaultValues: { title: '' },
@@ -34,11 +34,10 @@ export function TaskCreateForm() {
     onSubmit: async ({ value, formApi }) => {
       setFailure(undefined)
       try {
-        const result = await createTaskFn({ data: value })
+        const result = await create.mutateAsync(value)
         if (isForbidden(result)) return setFailure(tasksVocabulary.forbidden)
         formApi.reset()
         notify(tasksVocabulary.create.done)
-        await router.invalidate()
       } catch {
         setFailure(tasksVocabulary.create.failed)
       }

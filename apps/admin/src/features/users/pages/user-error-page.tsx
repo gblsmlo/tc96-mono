@@ -3,8 +3,7 @@ import { Button } from '@tc96/ui/button'
 import { FIRST_PAGE } from '../../../config/constants'
 import { vocabulary } from '../../../config/vocabulary'
 import { WorkspaceLayout } from '../../../layouts/workspace-layout'
-import type { ForbiddenReason } from '../api/forbidden'
-import { NoPermission } from '../components/no-permission'
+import { type ForbiddenReason, NoPermission } from '../../core'
 import { usersVocabulary } from '../vocabulary'
 
 /** Why a users screen has nothing to show: a 403 of the api (with its reason), a user who is not there, or a failure. */

@@ -1,12 +1,12 @@
 /**
- * Why the api refused a users route with 403 (AUTHZ-01), read from the `reason` extension member of its Problem
+ * Why the api refused a route with 403 (AUTHZ-01), read from the `reason` extension member of its Problem
  * Details: the session has no active organization (a user who just signed up belongs to none), or the role in it
- * lacks the `user` permission (a `member`). `unknown` is any other body: an api of another version, a proxy's page.
+ * lacks the route's permission (a `member` on the users routes). `unknown` is any other body: an api of another version, a proxy's page.
  */
 export type ForbiddenReason = 'no-organization' | 'missing-permission' | 'unknown'
 
 /**
- * What a users server function returns, instead of throwing, when the api answers 403: the route shows the
+ * What a server function returns, instead of throwing, when the api answers 403: the route shows the
  * no-permission state, not its error screen.
  */
 export type Forbidden = { forbidden: true; reason: ForbiddenReason }

@@ -1,6 +1,6 @@
 import type { User } from '@tc96/users/contract'
 import { WorkspaceLayout } from '../../../layouts/workspace-layout'
-import { type Forbidden, isForbidden } from '../api/forbidden'
+import { type Forbidden, isForbidden } from '../../core'
 import { UserEditForm } from '../components/user-edit-form'
 import { usersVocabulary } from '../vocabulary'
 import { UserErrorPage } from './user-error-page'

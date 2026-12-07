@@ -1,9 +1,11 @@
+import { useQueryClient } from '@tanstack/react-query'
 import { Link, useRouter } from '@tanstack/react-router'
 import { Button } from '@tc96/ui/button'
 import { FIRST_PAGE } from '../../../config/constants'
 import { vocabulary } from '../../../config/vocabulary'
 import { WorkspaceLayout } from '../../../layouts/workspace-layout'
-import { type ForbiddenReason, NoPermission } from '../../users'
+import { type ForbiddenReason, NoPermission } from '../../core'
+import { tasksQueries } from '../lib/tasks-queries'
 import { tasksVocabulary } from '../vocabulary'
 
 /** Why a tasks screen has nothing to show: a 403 of the api (with its reason), a task that is not there, or a failure. */
@@ -19,7 +21,12 @@ const isForbiddenReason = (failure: TasksFailure): failure is ForbiddenReason =>
  */
 export function TaskErrorPage({ failure }: { failure: TasksFailure }) {
   const router = useRouter()
-  const reload = () => void router.invalidate()
+  const queryClient = useQueryClient()
+  // Not `router.invalidate()` alone: the loader would serve the cached 403 again while the query is fresh.
+  const reload = async () => {
+    await queryClient.invalidateQueries({ queryKey: tasksQueries.all, refetchType: 'none' })
+    await router.invalidate()
+  }
 
   if (isForbiddenReason(failure)) {
     return (

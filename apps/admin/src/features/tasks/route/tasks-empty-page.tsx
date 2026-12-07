@@ -5,7 +5,7 @@ import { tasksVocabulary } from '../vocabulary'
 
 /**
  * The screen of an organization with no task yet, inside the workspace layout: what the screen is for, and the form to
- * create the first task. Creating one reloads the route, and the list takes this screen's place.
+ * create the first task. Creating one invalidates the tasks reads, and the list takes this screen's place.
  */
 export function TasksEmptyPage() {
   return (

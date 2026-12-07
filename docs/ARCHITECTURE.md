@@ -292,8 +292,8 @@ apps/api/src/
 
 O admin e a web seguem a mesma forma (`/tc96:arch-app`):
 
-- **A rota só monta.** O arquivo do router (`src/pages/` na web, `src/routes/` no admin) monta um layout de documento e uma página da feature, sem decisão. No admin, o loader chama uma server function e a rota passa o resultado à página.
-- **Uma página por estado.** Uma tela é uma página por estado em `features/<capacidade>/pages/` (`tasks-page`, `task-single-page`, `tasks-empty-page`, `task-error-page`), cada uma envolvendo um layout. A resposta decide: um 403 é a página de erro com o motivo (AUTHZ-01), o que não existe é a página de não encontrado, uma lista vazia é a página vazia, e o resto é a tela. Uma falha que o loader lança vira a página de erro com "Tentar de novo" (`router.invalidate()`), pelo `errorComponent` da rota.
+- **A rota só monta.** O arquivo do router (`src/pages/` na web, `src/routes/` no admin) monta um layout de documento e uma página da feature, sem decisão. No admin, o loader põe os dados no cache do TanStack Query e a rota monta a página de rota da feature, que lê esse cache (seção 7.4).
+- **Uma página por estado.** Uma tela é uma página por estado (`tasks-page`, `task-single-page`, `tasks-empty-page`, `task-error-page`), cada uma envolvendo um layout: em `features/<capacidade>/route/` no admin (tasks; users e auth ficam em `pages/`) e em `features/<capacidade>/pages/` na web. A resposta decide: um 403 é a página de erro com o motivo (AUTHZ-01), o que não existe é a página de não encontrado, uma lista vazia é a página vazia, e o resto é a tela. Uma falha que o loader lança vira a página de erro com "Tentar de novo", pelo `errorComponent` da rota; em tasks, o "Tentar de novo" marca as queries da feature como velhas e depois chama `router.invalidate()`.
 - **O layout desenha a moldura e provê o store por contexto.** Ele cria o store dele quando monta (zustand), nunca um store de módulo, então duas ilhas ou dois testes nunca dividem estado. Não conhece capacidade: o que a moldura mostra chega da página, por prop. Mora em `src/layouts/`, ou no `@tc96/ui` quando um segundo app o usa: foi o que aconteceu com o `WorkspaceLayout` (`@tc96/ui/layouts/workspace-layout`), e cada app mantém em `src/layouts/workspace-layout.tsx` um layout fino com a própria marca e o próprio vocabulário.
 - **O store que atravessa os estados.** Quando um estado toma o lugar de outro com a pessoa na tela (a lista que substitui a página vazia depois da primeira task), a página que escolhe o estado envolve as páginas num `WorkspaceProvider`, e todo `WorkspaceLayout` dentro dele usa esse store. O aviso postado num estado (`useWorkspace(seletor)`) aparece no próximo.
 - **`src/hooks/`** guarda o hook que não conhece capacidade (`use-hydrated`), mesmo com um consumidor só; um hook que lê dados ou regras de uma capacidade fica na feature dela.
@@ -302,7 +302,7 @@ O admin e a web seguem a mesma forma (`/tc96:arch-app`):
 
 ### 7.3 A feature de cliente: a anatomia de auth
 
-`features/auth/` é a referência de como uma capacidade se organiza dentro de um app cliente. Cada subpasta nasce com o primeiro arquivo dela; nenhuma é criada vazia. Tasks e users seguem a mesma forma.
+`features/auth/` é a referência de como uma capacidade se organiza dentro de um app cliente. Cada subpasta nasce com o primeiro arquivo dela; nenhuma é criada vazia. Users segue a mesma forma. Tasks troca `server/` e `api/` por `functions/` e `pages/` por `route/` (as linhas abaixo).
 
 ```
 apps/admin/src/features/auth/                apps/web/src/features/auth/
@@ -320,12 +320,13 @@ apps/admin/src/features/auth/                apps/web/src/features/auth/
 
 | Parte | O que guarda | Em auth |
 | --- | --- | --- |
-| `pages/` | uma página por estado, cada uma envolvendo um layout | admin: `SessionErrorPage`; web: as quatro páginas de auth, que renderizam os blocos de `@tc96/ui/blocks/auth/*` |
+| `pages/` ou `route/` | uma página por estado, cada uma envolvendo um layout; em `route/`, também a página de rota (`*-route-page.tsx`), que lê o router e o cache, e o `search.ts` | admin: `SessionErrorPage`; web: as quatro páginas de auth, que renderizam os blocos de `@tc96/ui/blocks/auth/*` |
 | `components/` | as peças de tela que só esta capacidade usa | `SessionAccount`, o botão de sair; `CheckEmail`, `SessionCheck` |
-| `hooks/` | o estado React da capacidade | `useSignOut`; `useResetLink` |
-| `lib/` | funções de apoio sem React: guardas, cookies, o client da família, o mapa de erros | `requireSession`, o cookie de retorno; `auth-client.ts` (o `createAuthClient` de `@tc96/auth-hooks`), `auth-field-errors.ts` |
+| `hooks/` | o estado de uma ação que passa de um componente (seção 7.4) | `useSignOut`; `useResetLink` |
+| `lib/` | funções de apoio sem React: guardas, cookies, o client da família, o mapa de erros; no admin, também as opções de query e de mutation da capacidade (`<capacidade>-queries.ts`, `<capacidade>-mutations.ts`) | `requireSession`, o cookie de retorno; `auth-client.ts` (o `createAuthClient` de `@tc96/auth-hooks`), `auth-field-errors.ts`; `tasks-queries.ts`, `tasks-mutations.ts` |
 | `server/` (admin) | as server functions: a única porta do navegador para o servidor do admin, que validam a entrada e põem os headers da resposta | `getSessionFn`, `takeReturnToFn`, `signOutFn` |
 | `api/` (admin) | as funções simples que chamam `apps/api` (Eden ou `fetch`); só uma server function as chama, nunca o navegador | `readSession` (`GET /me`), o sign-out no api |
+| `functions/` (admin, tasks) | o código cujo ambiente importa, um sufixo por ambiente: `<capacidade>.functions.ts` (as server functions), `<capacidade>.server.ts` (as chamadas a `apps/api`) e `<capacidade>.client.ts` (o que só roda no navegador). Os três casos de uso estão na seção 7.4, em "A pasta `functions/`" | `tasks.functions.ts` e `tasks.server.ts`; auth e users seguem em `server/` e `api/` |
 | `vocabulary.ts` (admin) | as palavras da capacidade, exportadas como `<capacidade>Vocabulary` (`authVocabulary`, `tasksVocabulary`), ao lado do `index.ts` e fora dele | a web guarda todas as palavras em `src/config/vocabulary.ts`, por enquanto |
 | `index.ts` | a porta da feature: o que as rotas e as outras features usam, com `export *` | as páginas, a guarda e as server functions que as rotas chamam |
 
@@ -348,6 +349,8 @@ apps/admin/src/
 │   ├── admin-shell.tsx        a moldura entre as telas: marca, seções, conta; não conhece capacidade
 │   └── workspace-layout.tsx   o WorkspaceLayout do @tc96/ui com as palavras do admin, sem cabeçalho próprio
 ├── features/<capacidade>/     auth, users, tasks: a anatomia da seção 7.3
+├── features/core/             o que toda feature divide, pelo index.ts: o client da api, o leitor do 403, NoPermission
+├── router.tsx                 o router e o QueryClient dele (um por router, staleTime de 30 s)
 ├── config/
 │   ├── constants.ts           FIRST_PAGE, a busca com que uma lista abre
 │   ├── navigation.ts          as seções do AdminShell, na ordem em que aparecem
@@ -359,8 +362,43 @@ apps/admin/src/
 
 - **Rotas privadas em `routes/_authed/`,** na forma de pasta (`<capacidade>/index.tsx` para a lista, `<capacidade>/$id.tsx` para um, o layout de uma pasta no `route.tsx` dela), nunca um nome com ponto (`tasks.index.tsx`). Uma página pública fica fora de `_authed/`. O `test/routes.test.ts` falha para uma rota de página fora de `_authed/` e para um arquivo na forma plana.
 - **Shell e página.** O `_authed/route.tsx` monta o `AdminShell`, que fica enquanto a pessoa navega: a marca, as seções de `config/navigation.ts` e a conta (`SessionAccount`), com a `SessionErrorPage` como `errorComponent`. Cada rota filha só carrega os dados e monta a página da feature, que envolve o `WorkspaceLayout`.
-- **O client da api** (Eden, tipado por `type App`) é server-only, porque o endereço da api nunca vai ao navegador. Ele mora em `features/users/api/api-client.ts`, com o leitor do 403 (`forbidden.ts`) e o conteúdo de acesso negado (`NoPermission`), e tasks os importa pelo `index.ts` de users. Com um terceiro consumidor, eles vão para `features/core/` (seção 14).
+- **O client da api** (Eden, tipado por `type App`) é server-only, porque o endereço da api nunca vai ao navegador. Ele mora em `features/core/api/api-client.ts`, com o leitor do 403 (`forbidden.ts`) e o conteúdo de acesso negado (`components/no-permission.tsx`), e cada feature os importa pelo `index.ts` de core.
+- **O fluxo de dados: UI → Hook → Api.** A tela (página de rota, página de um estado, componente) lê e escreve por um hook do TanStack Query, que chama a server function (`functions/<capacidade>.functions.ts`), a única porta do navegador para o servidor do admin, que chama `functions/<capacidade>.server.ts`, o único lugar que fala com `apps/api`, pelo client de `features/core/`. Tasks segue esse fluxo; users passa o resultado do loader direto à página e mantém as duas camadas em `server/` e `api/`.
+
+  ```
+  URL ─► arquivo de rota   validateSearch · loader: await context.queryClient.query(tasksQueries.list(deps))
+      ─► página de rota    useSearch() + useSuspenseQuery(tasksQueries.list(search)) → props simples
+      ─► página do estado  escolhe: erro (403) · vazio · lista
+      ─► componentes       desenham; quem salva chama useMutation(tasksMutations.…)
+  lib/tasks-queries.ts · lib/tasks-mutations.ts ─► functions/tasks.functions.ts (createServerFn + .validator)
+                                               ─► functions/tasks.server.ts (Eden) ─► apps/api
+  ```
+
+  | Peça | Faz | Nunca |
+  | --- | --- | --- |
+  | Arquivo de rota | o contrato da URL (`validateSearch`, `loaderDeps`), o loader que preenche o cache, `errorComponent` e `component` | guarda estado, decide, escreve palavra, devolve os dados |
+  | Página de rota (`route/*-route-page.tsx`) | lê o router e o cache, com as mesmas opções do loader, e passa props simples | escolhe o estado ou desenha |
+  | Página de um estado | escolhe o estado pelas props e desenha na moldura | lê o router ou o cache |
+  | Componente | desenha; o controle que salva chama `useMutation` com as opções da feature | lê o router, chama `api/` ou um `.server.ts`, escreve uma chave ou um `mutationFn` |
+
+- **O TanStack Query.** O `QueryClient` nasce dentro de `getRouter` (um por pedido no SSR) com `staleTime` de 30 s, e o `setupRouterSsrQueryIntegration` o entrega ao navegador já preenchido. As leituras da capacidade ficam em `lib/<capacidade>-queries.ts` (uma chave e uma server function cada, todas sob `<capacidade>Queries.all`), as escritas em `lib/<capacidade>-mutations.ts`: o `onSuccess` de cada uma invalida `<capacidade>Queries.all` quando a mudança foi salva, e nada numa recusa (403, não encontrado). Toda escrita invalida, então os 30 s nunca atrasam o que a própria pessoa mudou.
+- **Os hooks.** Um hook da feature (`hooks/`) só existe quando o estado de uma ação passa de um componente (`useSignOut`). Uma leitura é `useSuspenseQuery` com as opções da feature, uma escrita é `useMutation` com as opções da feature, sem um hook que só embrulhe uma query.
 - **O ambiente** (`API_URL`, `WEB_URL`, `ADMIN_URL`, `RETURN_TO_COOKIE_NAME`) é lido só por `serverEnv()`, um `createServerOnlyFn`, dentro de handlers do servidor, então nunca chega ao bundle do navegador.
+
+#### A pasta `functions/`: os três casos de uso
+
+O TanStack Start compila o admin duas vezes, uma para o servidor e uma para o navegador. Em `features/<capacidade>/functions/`, o sufixo do arquivo diz em qual build o código entra, e os arquivos de uma capacidade têm o mesmo nome base (`tasks.functions.ts`, `tasks.server.ts`).
+
+| Caso de uso | Arquivo | Quando usar | No servidor | No navegador | Quem importa | Em tasks |
+| --- | --- | --- | --- | --- | --- | --- |
+| A tela pede algo ao servidor do admin | `<capacidade>.functions.ts` | toda leitura e toda escrita da tela: é a única porta do navegador para o servidor do admin | o handler inteiro: valida a entrada (`.validator`, com o schema do contrato) e chama o `.server.ts` | só a chamada RPC ao endpoint da server function: o compilador tira o handler e os imports que só ele usa | qualquer arquivo da feature: `lib/<capacidade>-queries.ts`, `lib/<capacidade>-mutations.ts`, um hook | `listTasksFn`, `getTaskFn`, `createTaskFn`, `updateTaskFn` |
+| O servidor do admin fala com `apps/api` ou lê um segredo | `<capacidade>.server.ts` | uma chamada Eden pelo `createApiClient()` de `features/core`, com a leitura do 403 (`forbiddenFrom`) e do 404 | tudo | nada: o build do navegador falha se um arquivo dele o importa | só o `.functions.ts` da capacidade, outro `.server.ts` e os testes | `listTasks`, `getTask`, `createTask`, `updateTask` |
+| Código que só existe no navegador | `<capacidade>.client.ts` | `window`, `localStorage` ou outra API do navegador, como o rascunho de um formulário | nada: o build do servidor falha se um arquivo o importa direto | tudo | só um arquivo que o lê dentro de `createClientOnlyFn`, que lança se rodar no servidor | não existe: nasce com o primeiro uso |
+
+- **Quem garante:** a proteção de import do Start, ligada por padrão, recusa `**/*.server.*` no build do navegador e `**/*.client.*` no build do servidor. `.functions.ts` é só uma convenção de nome: quem tira o handler do navegador é o compilador do `createServerFn` ([Import Protection](https://tanstack.com/start/latest/docs/framework/react/guide/import-protection), [Server Functions](https://tanstack.com/start/latest/docs/framework/react/guide/server-functions)).
+- **Provado no build** (2026-12-07, `@tanstack/react-start` 1.169.4): um componente que importa `tasks.server.ts` faz o `bun run build` falhar com `Import denied in client environment · Denied by file pattern: **/*.server.*`; um `.client.ts` importado direto falha com `Import denied in server environment · Denied by file pattern: **/*.client.*`; o mesmo arquivo lido dentro de `createClientOnlyFn` passa. Nenhum arquivo do navegador em `.output/public` contém `API_URL`.
+- **Regras:** um `createServerFn` só em `.functions.ts`; uma chamada a `apps/api` só em `.server.ts`; nem `.server.ts` nem `.client.ts` entram no `index.ts` da feature. Um arquivo que cresce se divide por ação, mantendo o par (`create-task.functions.ts` e `create-task.server.ts`). O client da api (`features/core/api/api-client.ts`) não tem sufixo: só um `.server.ts` o alcança.
+- **Users e auth** ainda usam a forma anterior, o mesmo par com outros nomes: `server/` guarda as server functions e `api/`, as chamadas à api.
 
 ### 7.5 web
 
@@ -373,7 +411,7 @@ apps/web/src/
 │   ├── auth-layout.astro      o documento das telas de auth (no-referrer)
 │   ├── app-layout.astro       o documento das telas com sessão
 │   └── workspace-layout.tsx   o WorkspaceLayout do @tc96/ui com a marca e as palavras da web
-├── features/<capacidade>/     auth, tasks, form-example: a anatomia da seção 7.3, sem server/ nem api/
+├── features/<capacidade>/     auth, tasks, form-example: a anatomia da seção 7.3, sem server/, api/ nem functions/
 ├── hooks/                     use-hydrated
 ├── config/
 │   ├── constants.ts           valores fixos: tamanho de página, rotas
@@ -426,7 +464,7 @@ Listar os usuários da organização no admin:
               Postgres
 ```
 
-Para uma capacidade de tenant, o store de `tasks` abre `withOrganization` antes do select, e a RLS confere a organização no banco.
+Para uma capacidade de tenant, o store de `tasks` abre `withOrganization` antes do select, e a RLS confere a organização no banco. Em tasks, o loader do admin não passa a resposta à página: ele a põe no cache do TanStack Query (`tasksQueries.list`), e a página de rota a lê dali (seção 7.4).
 
 ---
 
@@ -444,7 +482,7 @@ Para uma capacidade de tenant, o store de `tasks` abre `withOrganization` antes 
 | Permissão | `packages/auth/schemas/src/access/` | recurso `task` (`list`, `create`, `update`) para os três papéis |
 | Composição | `apps/api/src/app.ts` | `createTaskStore(db)` entregue ao módulo |
 | Rotas | `apps/api/src/features/tasks/` | `GET /tasks`, `GET /tasks/:id`, `POST /tasks`, `PATCH /tasks/:id` |
-| Tela do admin | `apps/admin/src/features/tasks/`, `src/routes/_authed/tasks/` | lista, criar, concluir |
+| Tela do admin | `apps/admin/src/features/tasks/` (`lib/tasks-queries.ts`, `lib/tasks-mutations.ts`, `route/`), `src/routes/_authed/tasks/` | lista, criar, concluir, pelo cache do TanStack Query |
 | Telas da web | `apps/web/src/features/tasks/pages/`, `src/pages/tasks/` | `tasks-page`, `task-single-page`, `tasks-empty-page`, `task-error-page`, no `WorkspaceLayout` |
 
 Ela tocou uma outra família num ponto: a matriz de permissões de auth, que é onde os recursos e os papéis moram. Nenhum pacote de `tasks` importa auth: o módulo da api declara a permissão, e o macro de auth resolve a organização.
@@ -505,7 +543,6 @@ As ADRs 0001, 0002 e 0005 são do modelo anterior, de pacotes publicados, substi
 
 - **Tasks, uma `withOrganization` por chamada.** Um caso de uso de tasks com várias operações atômicas ainda não cabe na porta. Quando aparecer, a porta ganha um `transaction`, como a de users.
 - **Todos os stores em `@tc96/database`.** Toda tabela já mora ali, então todo domínio aponta para o mesmo pacote. Um pacote de stores por domínio só vale quando houver uma responsabilidade nova que o justifique.
-- **O client da api do admin em `features/users/`.** Com dois consumidores, ele fica onde nasceu e é importado pelo `index.ts`; com o terceiro, sai para `features/core/`.
 - **Recursos de trabalho em auth.** A escolha da organização ativa numa sessão nova prefere a organização onde o papel gerencia algo, e ignora `task` por uma lista em `@tc96/auth-config`. Se surgirem mais recursos de trabalho, a lista pode virar um campo da matriz de permissões.
 - **O login da web volta para o admin.** A página de erro de tasks leva ao login sem sessão, mas o login só volta para o admin, então não volta sozinho para `/tasks` da web.
 - **Fronteiras dentro de um app.** O teste de fronteira cerca as features de topo dos três apps, mas ainda não `src/hooks/`, `src/lib/`, `src/utils/`, `src/layouts/` e `src/config/`, nem features aninhadas. Que um layout não conheça capacidade é, por enquanto, revisão.

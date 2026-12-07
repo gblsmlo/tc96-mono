@@ -1,20 +1,26 @@
 import { describe, expect, test } from 'bun:test'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { createMemoryHistory, createRootRoute, createRouter, RouterContextProvider } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { SessionErrorPage } from '../src/features/auth/pages/session-error-page'
-import { TaskErrorPage } from '../src/features/tasks/pages/task-error-page'
-import { TaskSinglePage } from '../src/features/tasks/pages/task-single-page'
-import { TasksPage } from '../src/features/tasks/pages/tasks-page'
+import { TaskErrorPage } from '../src/features/tasks/route/task-error-page'
+import { TaskSinglePage } from '../src/features/tasks/route/task-single-page'
+import { TasksPage } from '../src/features/tasks/route/tasks-page'
 import { UserSinglePage } from '../src/features/users/pages/user-single-page'
 import { UsersPage } from '../src/features/users/pages/users-page'
 
 // The admin's pages, one test per state, rendered to HTML (the admin has no DOM preload) inside a bare router, since
-// their links and their retry need one. Each page wraps the workspace layout, so each state has its title.
+// their links and their retry need one, and a query client, since the tasks forms and retry use one. Each page wraps
+// the workspace layout, so each state has its title.
 
 const inRouter = (page: ReactNode) => {
   const router = createRouter({ routeTree: createRootRoute(), history: createMemoryHistory() })
-  return renderToStaticMarkup(<RouterContextProvider router={router}>{page}</RouterContextProvider>)
+  return renderToStaticMarkup(
+    <QueryClientProvider client={new QueryClient()}>
+      <RouterContextProvider router={router}>{page}</RouterContextProvider>
+    </QueryClientProvider>,
+  )
 }
 
 const task = (id: number, title: string, completed = false) => ({
@@ -39,7 +45,10 @@ const page = <T,>(items: T[]) => ({ items, total: items.length, hasMore: false }
 describe('TasksPage', () => {
   test('lists the tasks under the title, each linking to its own screen', () => {
     const html = inRouter(
-      <TasksPage limit={20} offset={0} result={page([task(1, 'Escrever a spec'), task(2, 'Revisar o PR', true)])} />,
+      <TasksPage
+        search={{ limit: 20, offset: 0 }}
+        result={page([task(1, 'Escrever a spec'), task(2, 'Revisar o PR', true)])}
+      />,
     )
     expect(html).toContain('<h1 class="font-semibold text-lg">Tasks</h1>')
     expect(html).toContain('data-testid="task-create-form"')
@@ -48,14 +57,14 @@ describe('TasksPage', () => {
   })
 
   test('is the empty page when the organization has no task, with the form to create the first', () => {
-    const html = inRouter(<TasksPage limit={20} offset={0} result={page([])} />)
+    const html = inRouter(<TasksPage search={{ limit: 20, offset: 0 }} result={page([])} />)
     expect(html).toContain('data-testid="tasks-empty"')
     expect(html).toContain('Nenhuma task ainda')
     expect(html).toContain('data-testid="task-create-form"')
   })
 
   test('is the error page on a 403, with the reason and the check-again button for no organization', () => {
-    const html = inRouter(<TasksPage limit={20} offset={0} result={forbidden('no-organization')} />)
+    const html = inRouter(<TasksPage search={{ limit: 20, offset: 0 }} result={forbidden('no-organization')} />)
     expect(html).toContain('>Sem permissão</h1>')
     expect(html).toContain('Você não tem permissão para ver as tasks desta organização.')
     expect(html).toContain('Verificar de novo')

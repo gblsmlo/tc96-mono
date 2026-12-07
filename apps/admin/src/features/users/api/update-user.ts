@@ -1,5 +1,4 @@
-import { createApiClient } from './api-client'
-import { forbiddenFrom } from './forbidden'
+import { createApiClient, forbiddenFrom } from '../../core'
 
 /**
  * The updated user, or an expected refusal as a value: `'not-found'` on a 404 (the user is no longer a member of the

@@ -1,6 +1,5 @@
 import type { ListUsersQuery } from '@tc96/users/contract'
-import { createApiClient } from './api-client'
-import { forbiddenFrom } from './forbidden'
+import { createApiClient, forbiddenFrom } from '../../core'
 
 /** The page, or `Forbidden` when the api answers 403 (no active organization, or no `user:list`); any other failure throws. */
 export async function listUsers(query: ListUsersQuery) {

@@ -1,5 +1,4 @@
-import { createApiClient } from './api-client'
-import { forbiddenFrom } from './forbidden'
+import { createApiClient, forbiddenFrom } from '../../core'
 
 /**
  * One user, read from the api: the user, or `null` when the api answers 404, which the route
