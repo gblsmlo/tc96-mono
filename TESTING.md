@@ -9,7 +9,8 @@ The test rules an agent follows in this repository: where each test lives, how i
 | Domain | `packages/core/<capability>/test/` | the rules and use-cases, on an in-memory gateway that records its calls | database, network |
 | Store | `packages/infra/database/test/stores/` | the store under the domain's real use-cases | a real Postgres (PGlite instead) |
 | Api | `apps/api/test/*.test.ts` | each route's status by role and organization, the app in process over PGlite with a real Better Auth session, called through Eden | network |
-| Admin, api calls | `apps/admin/test/<capability>.test.ts` | each call to `apps/api` (`features/<capability>/functions/<capability>.server.ts`; `api/` in users and auth): the value, 403 → `Forbidden`, 404, any other status throws; inside `inRequest(visitorRequest(cookie))` with a spy on `fetch` | a running api |
+| Admin, request scope | `apps/admin/test/auth-request.test.ts` | what a `.server.ts` that reads the request or sets a response header answers, and the headers it set: `respondIn(request, run)` of `test/start-request.ts` | a running api |
+| Admin, api calls | `apps/admin/test/<capability>.test.ts` | each call to `apps/api` (`features/<capability>/functions/<capability>.server.ts`): the value, 403 → `Forbidden`, 404, any other status throws; inside `inRequest(visitorRequest(cookie))` with a spy on `fetch` | a running api |
 | Admin, query options | `apps/admin/test/<capability>-lib.test.ts` | the key of each read carries what changes the answer; each write's `onSuccess` invalidates the capability's reads when saved and nothing on a refusal, with a spied `QueryClient` | network |
 | Admin, pages | `apps/admin/test/pages.test.tsx` | each state of a page renders its title and its way out: `renderToStaticMarkup` inside a bare router and a `QueryClientProvider`, the data passed as props | a DOM (the admin has no DOM preload) |
 | Web | `apps/web/test/*.test.tsx` | each page per state, with Testing Library under `<StrictMode>` and a spy on `fetch` | a browser |
@@ -23,11 +24,11 @@ Pick the lowest layer that can prove the rule. A click in the admin has no proof
 
 ## Browser specs
 
-- The browser suite is `bun run test:e2e` (`@tc96/playwright` in `apps/playwright`: Playwright under Bun, `bun --bun playwright test`, on the database `tc96_e2e` and the ports 3200, 3201 and 3202; its README has the steps). It is not part of `bun run check`; CI runs it only on demand (`.github/workflows/e2e.yml`: `workflow_dispatch` or the `e2e` label). A spec is `src/<capability>/*.e2e.ts` (ADR-0013), never `*.spec.ts` (which `bun test` collects), tagged (`@smoke`, `@auth`, `@tasks`), with a unique email per test and its data removed through the fixtures (`cleanupUser`), never raw SQL.
+- The browser suite is `bun run test:e2e` (`@tc96/playwright` in `apps/playwright`: Playwright under Bun, `bun --bun playwright test`, on the database `tc96_e2e` and the ports 3200, 3201 and 3202; its README has the steps). It is not part of `bun run check`; CI runs it only on demand (`.github/workflows/e2e.yml`: `workflow_dispatch` or the `e2e` label). A spec is `src/<capability>/*.e2e.ts` (ADR-0013), never `*.spec.ts` (which `bun test` collects), tagged (`@smoke`, `@auth`, `@tasks`, `@users`), with a unique email per test and its data removed through the fixtures (`cleanupUser`), never raw SQL.
 - One folder per capability, with the apps' names (`src/auth/`, `src/tasks/`), and `src/smoke/` for the short list; the `setup` and `teardown` projects sit at the root of `src/` (ADR-0013). `playwright.config.ts` has `testDir: 'src'`.
 - A capability's own fixtures live beside its specs in `src/<capability>/<capability>-fixtures.ts`, extending `test` from `src/fixtures.ts`: an account per test (`owner`, signed in with a new organization; `outsider`, with none), its data created through the api (`createTask`), all removed after the test. A spec with its own account starts signed out: `test.use({ storageState: { cookies: [], origins: [] } })`.
 - Wait for hydration before the first click: `reactHydrated(locator)` in the admin, `hydrated(page)` in the web. After a click that changes apps, `await landedOn(page)`; never `waitForURL` nor `toHaveURL` (`apps/playwright/README.md`).
-- Tag each test with its capability (`@auth`, `@tasks`), `@regression` for the journey of a fixed defect, `@smoke` for the short list.
+- Tag each test with its capability (`@auth`, `@tasks`, `@users`), `@regression` for the journey of a fixed defect, `@smoke` for the short list.
 
 ## Running only what changed
 

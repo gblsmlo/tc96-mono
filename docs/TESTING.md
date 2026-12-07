@@ -41,7 +41,7 @@ Os testes dos stores rodam sobre um Postgres em memória (PGlite), montado com a
 ## Apps
 
 - **api:** o app inteiro roda em processo, sobre PGlite, com uma sessão real do Better Auth, chamado pelo Eden, o mesmo client que o admin usa. Os testes provam o status de cada rota por papel e por organização. O `route-inventory.test.ts` prova que toda rota exige sessão, salvo a lista pública.
-- **admin:** as funções que chamam a api (`api/` em users, `functions/tasks.server.ts` em tasks) rodam dentro de uma requisição de um visitante com sessão, com o client real da api e a resposta da api simulada por um spy no `fetch`. Os testes provam o que cada uma devolve no sucesso, no 403, no 404 e numa falha.
+- **admin:** as funções que chamam a api (`functions/<capacidade>.server.ts`) rodam dentro de uma requisição de um visitante com sessão, com o client real da api e a resposta da api simulada por um spy no `fetch`. Os testes provam o que cada uma devolve no sucesso, no 403, no 404 e numa falha.
   - Cada **página** é testada uma vez por estado (`test/pages.test.tsx`): a lista, a vazia, a task ou o usuário, não encontrado, o 403 com o motivo, a falha. O admin não tem DOM nos testes, então a página é renderizada em HTML (`renderToStaticMarkup`) dentro de um router vazio e de um `QueryClientProvider`, que os links, o "Tentar de novo" e os formulários pedem; os dados entram por prop, como a página de rota os entrega. A página de rota, que lê o router e o cache, é provada pela jornada.
   - As **opções de query e de mutation** de uma capacidade são testadas sem rede (`test/tasks-lib.test.ts`): a chave de cada leitura carrega o que muda a resposta, e o `onSuccess` de cada escrita, chamado com um `QueryClient` observado, invalida as leituras quando a mudança foi salva e nada numa recusa.
 - **web e as famílias que renderizam** (`hooks`): rodam com Testing Library sob `<StrictMode>`, que renderiza duas vezes e roda cada efeito duas vezes. Um efeito sem limpeza falha o teste que olha o efeito externo dele.
@@ -96,7 +96,7 @@ Durante o trabalho, rode o menor conjunto que cobre a mudança. Antes do pull re
 | um workspace | `bun run --filter '@tc96/<nome>' test` |
 | um arquivo | `bun test <caminho>`, de dentro do workspace |
 | testes pelo nome | `bun test -t "<parte do nome>"` |
-| a suíte de navegador por tag | `bun run test:e2e -- --grep @smoke` (ou `@auth`, `@tasks`, `@regression`) |
+| a suíte de navegador por tag | `bun run test:e2e -- --grep @smoke` (ou `@auth`, `@tasks`, `@users`, `@regression`) |
 | tudo, como o CI | `bun run check` |
 
 - **Nenhum `test.only` vai para o commit:** ele faz o resto do arquivo passar sem rodar.

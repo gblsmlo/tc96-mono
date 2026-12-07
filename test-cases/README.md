@@ -15,6 +15,8 @@ test-cases/
     route-errors.md       NAV-ERROR: o error boundary das rotas e o não encontrado
   tasks/
     admin-tasks.md        TASKS-ADMIN: a lista, a task, a criação e o concluir no admin
+  users/
+    admin-users.md        USERS-ADMIN: a lista, o membro e o salvar do nome no admin
 ```
 
 ## As camadas
@@ -48,6 +50,8 @@ Cada comando roda uma camada de um escopo. Escopo = um workspace e, dentro dele,
 | `e2e` por tag | `bun --bun playwright test --grep @smoke` | |
 | Listar sem rodar | `bun --bun playwright test --list src/tasks/` | |
 | Tasks no admin | `bun test ./test/tasks.test.ts ./test/tasks-lib.test.ts ./test/pages.test.tsx` (em `apps/admin`) | `bun run --filter '@tc96/admin' test` |
+| Users no admin | `bun test ./test/users.test.ts ./test/users-lib.test.ts ./test/user-edit-form.test.tsx ./test/pages.test.tsx` (em `apps/admin`) | `bun run --filter '@tc96/admin' test` |
+| Auth no admin | `bun test ./test/session.test.ts ./test/sign-out.test.ts ./test/return-to.test.ts ./test/auth-request.test.ts` (em `apps/admin`) | `bun run --filter '@tc96/admin' test` |
 
 O que foi medido no Bun 1.4.5, e por que os comandos acima têm essa forma:
 

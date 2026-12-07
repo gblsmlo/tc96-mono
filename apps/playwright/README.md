@@ -22,6 +22,11 @@ src/
     complete-task.e2e.ts  a caixa conclui a task (TASKS-ADMIN-07)
     open-task.e2e.ts      o link abre a tela da task (TASKS-ADMIN-10)
     no-organization.e2e.ts  "Sem permissão" sem organização, e o "Verificar de novo" (TASKS-ADMIN-11 e 12)
+  users/                  @users: as telas de users do admin, uma conta e uma organização novas por teste
+    users-fixtures.ts     owner (único membro de uma organização nova), outsider (sem organização)
+    open-user.e2e.ts      o link abre a tela do membro (USERS-ADMIN-08)
+    rename-user.e2e.ts    salvar o nome avisa, e a lista mostra o nome novo (USERS-ADMIN-07)
+    no-organization.e2e.ts  "Sem permissão" sem organização, e o "Verificar de novo" (USERS-ADMIN-09 e 10)
   auth.setup.e2e.ts       projeto setup: cria a conta e a organização dela pela api, entra pela web, salva .auth/user.json
   auth.teardown.e2e.ts    teardown do setup: remove o usuário da sessão
   smoke/                  @smoke: a fiação de ponta a ponta
@@ -63,7 +68,7 @@ Um volume do Postgres criado antes do `init-roles.sql` não tem o `tc96_api`: ro
 | --- | --- |
 | Instalar o navegador | `bun run test:e2e:install` |
 | Rodar tudo | `bun run test:e2e` |
-| Uma tag | `bun run test:e2e -- --grep @smoke` (ou `@auth`, `@tasks`) |
+| Uma tag | `bun run test:e2e -- --grep @smoke` (ou `@auth`, `@tasks`, `@users`) |
 | Repetir, para caçar flake | `bun run test:e2e -- --repeat-each=3` |
 | Uma capacidade | `bun run test:e2e -- src/tasks/` (a pasta termina em `/`; liste antes com `--list`) |
 | Um arquivo | `bun run test:e2e -- src/smoke/sign-in-page.e2e.ts` |
