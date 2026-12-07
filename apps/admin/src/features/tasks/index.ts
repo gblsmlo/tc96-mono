@@ -1,6 +1,6 @@
 export * from './lib/task-id'
 export * from './lib/tasks-queries'
 export * from './route/search'
-export * from './route/task-error-page'
+export * from './pages/task-error-page'
 export * from './route/task-route-page'
 export * from './route/tasks-route-page'

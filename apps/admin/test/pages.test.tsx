@@ -3,12 +3,12 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { createMemoryHistory, createRootRoute, createRouter, RouterContextProvider } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { SessionErrorPage } from '../src/features/auth/route/session-error-page'
-import { TaskErrorPage } from '../src/features/tasks/route/task-error-page'
-import { TaskSinglePage } from '../src/features/tasks/route/task-single-page'
-import { TasksPage } from '../src/features/tasks/route/tasks-page'
-import { UserSinglePage } from '../src/features/users/route/user-single-page'
-import { UsersPage } from '../src/features/users/route/users-page'
+import { SessionErrorPage } from '../src/features/auth/pages/session-error-page'
+import { TaskErrorPage } from '../src/features/tasks/pages/task-error-page'
+import { TaskSinglePage } from '../src/features/tasks/pages/task-single-page'
+import { TasksPage } from '../src/features/tasks/pages/tasks-page'
+import { UserSinglePage } from '../src/features/users/pages/user-single-page'
+import { UsersPage } from '../src/features/users/pages/users-page'
 
 // The admin's pages, one test per state, rendered to HTML (the admin has no DOM preload) inside a bare router, since
 // their links and their retry need one, and a query client, since the tasks forms and retry use one. Each page wraps

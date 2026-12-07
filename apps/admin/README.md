@@ -11,14 +11,14 @@ src/
   routes/
     __root.tsx              o documento
     _authed/
-      route.tsx             a rota privada: beforeLoad lê a sessão e chama requireSession; monta o AdminShell com SessionAccount, e SessionErrorPage como errorComponent
+      route.tsx             a rota privada: beforeLoad é o authedGuard; monta o AdminShell com SessionAccount, e SessionErrorPage como errorComponent
       index.tsx             redireciona para a página guardada, ou /users
       users/
-        index.tsx           carrega a lista e monta UsersPage
-        $id.tsx             carrega o usuário e monta UserSinglePage
+        index.tsx           põe a lista no cache e monta UsersRoutePage
+        $id.tsx             põe o usuário no cache e monta UserRoutePage
       tasks/
-        index.tsx           carrega a lista e monta TasksPage
-        $id.tsx             carrega a task e monta TaskSinglePage
+        index.tsx           põe a lista no cache e monta TasksRoutePage
+        $id.tsx             põe a task no cache e monta TaskRoutePage
   layouts/
     admin-shell.tsx         a moldura entre as telas: marca, seções (config/navigation.ts) e conta
     workspace-layout.tsx    o WorkspaceLayout do @tc96/ui com as palavras do admin: título, aviso e o store por contexto
@@ -30,51 +30,56 @@ src/
     env.ts                  serverEnv(): API_URL, WEB_URL, ADMIN_URL e RETURN_TO_COOKIE_NAME, validados por createEnv; só no servidor
     upstream.ts             upstreamFetch: o fetch ao api com timeout de 10 s (UPSTREAM_TIMEOUT_MS) e a falha dele como UpstreamError; toda chamada ao api passa por ele
   features/
+    core/
+      api/                  api-client.ts (treaty<App do api> sobre o upstreamFetch, só no servidor), forbidden.ts (o 403 como Forbidden e o leitor isForbidden)
+      components/           no-permission: o conteúdo de um 403
+      index.ts              a porta: o client do api, o 403 e o NoPermission, para as outras features
     auth/
-      server/
-        get-session.ts      getSessionFn: a sessão para o beforeLoad; sem usuário, grava o cookie da página pedida; no-store
-        take-return-to.ts   takeReturnToFn: lê o cookie da página pedida uma vez e o apaga
-        sign-out.ts         signOutFn: encerra a sessão no api e devolve o Set-Cookie que a apaga
-      api/
-        read-session.ts     readSession: o usuário do GET /me do api com o cookie do visitante, e a URL de login
-        sign-out.ts         signOutOnApi: POST /api/auth/sign-out no api com os cabeçalhos do visitante (proxyAuthRequest)
+      functions/
+        auth.functions.ts   getSessionFn (a sessão para o beforeLoad; no-store), takeReturnToFn, signOutFn: as server functions
+        auth.server.ts      readSession (GET /me com o cookie do visitante), signOutOnApi, e o que lê o pedido e põe os headers da resposta
       hooks/
         use-sign-out.ts     useSignOut: o estado do botão (idle, pending, failed) e signOutAndLeave (signOutFn, depois a URL de login)
       lib/
-        require-session.ts  a guarda: sem usuário, redirect para a URL de login; com usuário, o contexto da rota
+        require-session.ts  a decisão da guarda: sem usuário, redirect para a URL de login; com usuário, o contexto da rota
+        leave-for-home.ts   a decisão da guarda da raiz: a página guardada, ou /users
         return-to.ts        o cookie da página pedida e absoluteReturnTo, a regra do destino sobre ADMIN_URL
       components/
         sign-out-button.tsx o botão Sair, com as palavras de authVocabulary
         session-account.tsx a conta no AdminShell: o nome e o botão Sair
+      route/
+        session-guard.ts    authedGuard e homeGuard: o beforeLoad que lê o servidor e passa a resposta à decisão de lib/
       pages/
         session-error-page.tsx o error boundary de _authed: a sessão não pôde ser lida, com "Tentar de novo"
       vocabulary.ts         authVocabulary: as palavras do botão Sair e da página de erro da sessão
       index.ts              a porta: o que as rotas montam e chamam
     users/
-      server/               list-users, get-user, update-user: as server functions
-      api/                  api-client.ts (treaty<App do api> sobre o upstreamFetch, só no servidor), list-users, get-user, update-user, forbidden
-      components/           users-list, no-permission (o conteúdo de um 403), user-edit-form
+      functions/            users.functions.ts (listUsersFn, getUserFn, updateUserFn), users.server.ts (as chamadas ao api)
+      lib/                  user-id, users-queries, users-mutations: as opções de query e de mutation
+      components/           users-list, user-edit-form
+      route/                search, users-route-page, user-route-page: o que o arquivo de rota encaixa
       pages/                users-page, user-single-page, user-error-page
       vocabulary.ts         usersVocabulary: as palavras das telas de users
-      index.ts              a porta: as páginas, as server functions das rotas, e o que tasks reusa
+      index.ts              a porta: as páginas de rota, a busca, a página de erro e as queries
     tasks/
-      server/               list-tasks, get-task, create-task, update-task: as server functions
-      api/                  list-tasks, get-task, create-task, update-task: as chamadas ao api
+      functions/            tasks.functions.ts (listTasksFn, getTaskFn, createTaskFn, updateTaskFn), tasks.server.ts (as chamadas ao api)
+      lib/                  task-id, tasks-queries, tasks-mutations: as opções de query e de mutation
       components/           tasks-list, task-create-form, task-completed-toggle
+      route/                search, tasks-route-page, task-route-page: o que o arquivo de rota encaixa
       pages/                tasks-page, task-single-page, tasks-empty-page, task-error-page
       vocabulary.ts         tasksVocabulary: as palavras das telas de tasks
-      index.ts              a porta: as páginas e as server functions das rotas
+      index.ts              a porta: as páginas de rota, a busca, a página de erro e as queries
   router.tsx
 ```
 
-- **A rota só carrega e monta.** O loader chama a server function, e o componente da rota monta a página da feature com o que veio. A página escolhe o estado (lista, uma, vazia, erro) e envolve o `WorkspaceLayout`. A `TasksPage` envolve os estados num `WorkspaceProvider`, para o aviso da página vazia continuar quando a rota recarrega e a lista toma o lugar dela.
-- **`server/` é a porta do navegador, `api/` fala com o `apps/api`.** Uma server function (`createServerFn`) mora em `features/<c>/server/`: valida a própria entrada, grava os cabeçalhos da resposta e chama uma função de `api/`. Em `api/` ficam funções comuns, sem `createServerFn`, que chamam o api pelo Eden ou por `fetch` e traduzem a resposta (um 403 vira `Forbidden`, um 404 vira `null` ou `'not-found'`). Componentes e hooks chamam `server/`, nunca uma função de `api/`; o que eles importam de `api/` é só o leitor puro do 403 (`isForbidden`).
+- **A rota só carrega e monta.** O loader chama a server function, e o componente da rota monta a página da feature com o que veio. A página de rota (`route/`) lê o cache e passa props à página do estado (`pages/`), que escolhe o estado (lista, uma, vazia, erro) e envolve o `WorkspaceLayout`. A `TasksPage` envolve os estados num `WorkspaceProvider`, para o aviso da página vazia continuar quando a rota recarrega e a lista toma o lugar dela.
+- **`functions/` separa os ambientes.** `<c>.functions.ts` guarda só as server functions (`createServerFn`): validam a entrada e chamam `<c>.server.ts`, que fala com o `apps/api` pelo Eden, traduz a resposta (um 403 vira `Forbidden`, um 404 vira `null` ou `'not-found'`) e lê o pedido ou põe um header da resposta. Componentes e hooks chegam ao servidor só pelas opções de `lib/<c>-queries.ts` e `lib/<c>-mutations.ts`, nunca por um `.server.ts`.
 - **A rota importa a feature só pela porta** (`index.ts`); o `@tc96/boundaries` recusa um import fundo.
 - **As palavras de uma capacidade vêm do `vocabulary.ts` da feature** (`tasksVocabulary`, `usersVocabulary`, `authVocabulary`), interno a ela e fora do `index.ts`; o `src/config/vocabulary.ts` guarda só as que layouts e features dividem (o shell, a navegação, o acesso negado). A busca de uma lista vem de `config/constants.ts`.
 - **Os tipos vêm de dois lugares, sem nenhum escrito à mão:**
   - as respostas, do `type App` do api;
   - os de usuário e de task, de `@tc96/users/contract` e `@tc96/tasks/contract`.
-- **O client do api fica em `features/users`**, e tasks o importa pela porta de users, com o leitor do 403 e o `NoPermission`. Com uma terceira feature, eles vão para `features/core/`.
+- **O client do api fica em `features/core`**, com o leitor do 403 e o `NoPermission`, e as outras features o importam pela porta de core.
 - **O env é só do servidor.** `serverEnv()` e `createApiClient` são `createServerOnlyFn`: o compilador do Start troca o corpo deles por um stub no bundle do navegador, então nem a leitura do `API_URL`/`WEB_URL`/`ADMIN_URL` nem os valores chegam ao cliente. Nada no `src/` lê `process.env` direto. O barrel de `features/auth` reexporta os handlers do servidor; quem os tira do bundle do navegador é o compilador do Start com o tree-shaking, e o `test/build.test.ts` procura esses nomes em `.output/public` para provar.
 
 ## A sessão

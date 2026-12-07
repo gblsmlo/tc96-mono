@@ -1,6 +1,6 @@
 export * from './lib/user-id'
 export * from './lib/users-queries'
 export * from './route/search'
-export * from './route/user-error-page'
+export * from './pages/user-error-page'
 export * from './route/user-route-page'
 export * from './route/users-route-page'

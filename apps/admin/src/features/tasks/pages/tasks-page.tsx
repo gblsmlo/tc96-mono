@@ -6,7 +6,7 @@ import { TasksList } from '../components/tasks-list'
 import { tasksVocabulary } from '../vocabulary'
 import { TaskErrorPage } from './task-error-page'
 import { TasksEmptyPage } from './tasks-empty-page'
-import type { TasksSearch } from './search'
+import type { TasksSearch } from '../route/search'
 
 type TasksPageProps = {
   result: TaskPage | Forbidden

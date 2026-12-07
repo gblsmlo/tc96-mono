@@ -3,7 +3,7 @@ import { WorkspaceLayout } from '../../../layouts/workspace-layout'
 import { type Forbidden, isForbidden } from '../../core'
 import { UsersList } from '../components/users-list'
 import { usersVocabulary } from '../vocabulary'
-import type { UsersSearch } from './search'
+import type { UsersSearch } from '../route/search'
 import { UserErrorPage } from './user-error-page'
 
 type UsersPageProps = {

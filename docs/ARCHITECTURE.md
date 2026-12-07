@@ -293,7 +293,7 @@ apps/api/src/
 O admin e a web seguem a mesma forma (`/tc96:arch-app`):
 
 - **A rota só monta.** O arquivo do router (`src/pages/` na web, `src/routes/` no admin) monta um layout de documento e uma página da feature, sem decisão. No admin, o loader põe os dados no cache do TanStack Query e a rota monta a página de rota da feature, que lê esse cache (seção 7.4).
-- **Uma página por estado.** Uma tela é uma página por estado (`tasks-page`, `task-single-page`, `tasks-empty-page`, `task-error-page`), cada uma envolvendo um layout: em `features/<capacidade>/route/` no admin e em `features/<capacidade>/pages/` na web. A resposta decide: um 403 é a página de erro com o motivo (AUTHZ-01), o que não existe é a página de não encontrado, uma lista vazia é a página vazia, e o resto é a tela. Uma falha que o loader lança vira a página de erro com "Tentar de novo", pelo `errorComponent` da rota; no admin, o "Tentar de novo" de tasks e de users marca as queries da feature como velhas e depois chama `router.invalidate()`.
+- **Uma página por estado.** Uma tela é uma página por estado (`tasks-page`, `task-single-page`, `tasks-empty-page`, `task-error-page`), cada uma envolvendo um layout, em `features/<capacidade>/pages/`; no admin, a página de rota em `route/` lê o cache e passa props a ela. A resposta decide: um 403 é a página de erro com o motivo (AUTHZ-01), o que não existe é a página de não encontrado, uma lista vazia é a página vazia, e o resto é a tela. Uma falha que o loader lança vira a página de erro com "Tentar de novo", pelo `errorComponent` da rota; no admin, o "Tentar de novo" de tasks e de users marca as queries da feature como velhas e depois chama `router.invalidate()`.
 - **O layout desenha a moldura e provê o store por contexto.** Ele cria o store dele quando monta (zustand), nunca um store de módulo, então duas ilhas ou dois testes nunca dividem estado. Não conhece capacidade: o que a moldura mostra chega da página, por prop. Mora em `src/layouts/`, ou no `@tc96/ui` quando um segundo app o usa: foi o que aconteceu com o `WorkspaceLayout` (`@tc96/ui/layouts/workspace-layout`), e cada app mantém em `src/layouts/workspace-layout.tsx` um layout fino com a própria marca e o próprio vocabulário.
 - **O store que atravessa os estados.** Quando um estado toma o lugar de outro com a pessoa na tela (a lista que substitui a página vazia depois da primeira task), a página que escolhe o estado envolve as páginas num `WorkspaceProvider`, e todo `WorkspaceLayout` dentro dele usa esse store. O aviso postado num estado (`useWorkspace(seletor)`) aparece no próximo.
 - **`src/hooks/`** guarda o hook que não conhece capacidade (`use-hydrated`), mesmo com um consumidor só; um hook que lê dados ou regras de uma capacidade fica na feature dela.
@@ -313,15 +313,16 @@ apps/admin/src/features/auth/                apps/web/src/features/auth/
 ├── hooks/        use-sign-out               ├── pages/        sign-in-page, sign-up-page,
 ├── lib/          require-session,           │                 forgot-password-page, reset-password-page
 │                 return-to, leave-for-home  └── index.ts
-├── route/        session-guard,
-│                 session-error-page
+├── pages/        session-error-page
+├── route/        session-guard
 ├── vocabulary.ts
 └── index.ts
 ```
 
 | Parte | O que guarda | Em auth |
 | --- | --- | --- |
-| `route/` (admin) ou `pages/` (web) | uma página por estado, cada uma envolvendo um layout; em `route/`, também o resto do que o arquivo de rota encaixa: a página de rota (`*-route-page.tsx`), que lê o router e o cache, o `search.ts` e a guarda (`*-guard.ts`), o `beforeLoad` que lê o servidor e passa a resposta à decisão pura de `lib/` | admin: `authedGuard`, `homeGuard`, `SessionErrorPage`; web: as quatro páginas de auth, que renderizam os blocos de `@tc96/ui/blocks/auth/*` |
+| `pages/` | uma página por estado, cada uma envolvendo um layout; não lê o router nem o cache | admin: `SessionErrorPage`; web: as quatro páginas de auth, que renderizam os blocos de `@tc96/ui/blocks/auth/*` |
+| `route/` (admin) | o resto do que o arquivo de rota encaixa: a página de rota (`*-route-page.tsx`), que lê o router e o cache, o `search.ts` e a guarda (`*-guard.ts`), o `beforeLoad` que lê o servidor e passa a resposta à decisão pura de `lib/` | `authedGuard`, `homeGuard` |
 | `components/` | as peças de tela que só esta capacidade usa | `SessionAccount`, o botão de sair; `CheckEmail`, `SessionCheck` |
 | `hooks/` | o estado de uma ação que passa de um componente (seção 7.4) | `useSignOut`; `useResetLink` |
 | `lib/` | funções de apoio sem React: guardas, cookies, o client da família, o mapa de erros; no admin, também as opções de query e de mutation da capacidade (`<capacidade>-queries.ts`, `<capacidade>-mutations.ts`) | `requireSession` e `leaveForHome` (as decisões das guardas), o cookie de retorno; `auth-client.ts` (o `createAuthClient` de `@tc96/auth-hooks`), `auth-field-errors.ts`; `tasks-queries.ts`, `tasks-mutations.ts` |
@@ -480,7 +481,7 @@ Para uma capacidade de tenant, o store de `tasks` abre `withOrganization` antes 
 | Permissão | `packages/auth/schemas/src/access/` | recurso `task` (`list`, `create`, `update`) para os três papéis |
 | Composição | `apps/api/src/app.ts` | `createTaskStore(db)` entregue ao módulo |
 | Rotas | `apps/api/src/features/tasks/` | `GET /tasks`, `GET /tasks/:id`, `POST /tasks`, `PATCH /tasks/:id` |
-| Tela do admin | `apps/admin/src/features/tasks/` (`lib/tasks-queries.ts`, `lib/tasks-mutations.ts`, `route/`), `src/routes/_authed/tasks/` | lista, criar, concluir, pelo cache do TanStack Query |
+| Tela do admin | `apps/admin/src/features/tasks/` (`lib/tasks-queries.ts`, `lib/tasks-mutations.ts`, `route/`, `pages/`), `src/routes/_authed/tasks/` | lista, criar, concluir, pelo cache do TanStack Query |
 | Telas da web | `apps/web/src/features/tasks/pages/`, `src/pages/tasks/` | `tasks-page`, `task-single-page`, `tasks-empty-page`, `task-error-page`, no `WorkspaceLayout` |
 
 Ela tocou uma outra família num ponto: a matriz de permissões de auth, que é onde os recursos e os papéis moram. Nenhum pacote de `tasks` importa auth: o módulo da api declara a permissão, e o macro de auth resolve a organização.

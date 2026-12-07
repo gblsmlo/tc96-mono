@@ -1,7 +1,7 @@
 import { useSuspenseQuery } from '@tanstack/react-query'
 import { getRouteApi } from '@tanstack/react-router'
 import { usersQueries } from '../lib/users-queries'
-import { UsersPage } from './users-page'
+import { UsersPage } from '../pages/users-page'
 
 const route = getRouteApi('/_authed/users/')
 
