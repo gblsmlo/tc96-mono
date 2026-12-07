@@ -3,23 +3,23 @@ import { WorkspaceLayout } from '../../../layouts/workspace-layout'
 import { type Forbidden, isForbidden } from '../../core'
 import { UsersList } from '../components/users-list'
 import { usersVocabulary } from '../vocabulary'
+import type { UsersSearch } from './search'
 import { UserErrorPage } from './user-error-page'
 
 type UsersPageProps = {
   result: UserPage | Forbidden
-  limit: number
-  offset: number
+  search: UsersSearch
 }
 
 /**
  * The members of the active organization (`/users`), a page at a time, inside the workspace layout. A 403 is the error
  * page. There is no empty page: whoever may list the members is one of them.
  */
-export function UsersPage({ result, limit, offset }: UsersPageProps) {
+export function UsersPage({ result, search }: UsersPageProps) {
   if (isForbidden(result)) return <UserErrorPage failure={result.reason} />
   return (
     <WorkspaceLayout title={usersVocabulary.title}>
-      <UsersList limit={limit} offset={offset} page={result} />
+      <UsersList limit={search.limit} offset={search.offset} page={result} />
     </WorkspaceLayout>
   )
 }

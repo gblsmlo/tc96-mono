@@ -3,12 +3,12 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { createMemoryHistory, createRootRoute, createRouter, RouterContextProvider } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { SessionErrorPage } from '../src/features/auth/pages/session-error-page'
+import { SessionErrorPage } from '../src/features/auth/route/session-error-page'
 import { TaskErrorPage } from '../src/features/tasks/route/task-error-page'
 import { TaskSinglePage } from '../src/features/tasks/route/task-single-page'
 import { TasksPage } from '../src/features/tasks/route/tasks-page'
-import { UserSinglePage } from '../src/features/users/pages/user-single-page'
-import { UsersPage } from '../src/features/users/pages/users-page'
+import { UserSinglePage } from '../src/features/users/route/user-single-page'
+import { UsersPage } from '../src/features/users/route/users-page'
 
 // The admin's pages, one test per state, rendered to HTML (the admin has no DOM preload) inside a bare router, since
 // their links and their retry need one, and a query client, since the tasks forms and retry use one. Each page wraps
@@ -97,14 +97,16 @@ describe('TaskErrorPage', () => {
 
 describe('UsersPage', () => {
   test('lists the members under the title', () => {
-    const html = inRouter(<UsersPage limit={20} offset={0} result={page([user(1, 'Grace'), user(2, 'Ada')])} />)
+    const html = inRouter(
+      <UsersPage search={{ limit: 20, offset: 0 }} result={page([user(1, 'Grace'), user(2, 'Ada')])} />,
+    )
     expect(html).toContain('>Usuários</h1>')
     expect(html).toContain('2 usuários')
     expect(html).toContain('href="/users/2"')
   })
 
   test('is the error page on a 403 for a role without the user grant, with no check-again button', () => {
-    const html = inRouter(<UsersPage limit={20} offset={0} result={forbidden('missing-permission')} />)
+    const html = inRouter(<UsersPage search={{ limit: 20, offset: 0 }} result={forbidden('missing-permission')} />)
     expect(html).toContain('>Sem permissão</h1>')
     expect(html).toContain('O seu papel na organização ativa não permite gerenciar usuários.')
     expect(html).not.toContain('Verificar de novo')

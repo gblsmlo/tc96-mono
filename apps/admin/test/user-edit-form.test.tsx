@@ -1,10 +1,12 @@
 import { describe, expect, test } from 'bun:test'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { createMemoryHistory, createRootRoute, createRouter, RouterContextProvider } from '@tanstack/react-router'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { UserEditForm, UserEmail } from '../src/features/users/components/user-edit-form'
 
 // The edit form, rendered to HTML (the admin has no DOM preload): the email is text, never a field, since
-// PATCH /users/:id takes no email (AUTHZ-01, gap L3b). The form's Link needs a router, so a bare one is provided.
+// PATCH /users/:id takes no email (AUTHZ-01, gap L3b). The form's Link needs a router and its save a query client, so
+// a bare one of each is provided.
 
 const user = {
   id: 2,
@@ -19,9 +21,11 @@ const user = {
 const renderForm = () => {
   const router = createRouter({ routeTree: createRootRoute(), history: createMemoryHistory() })
   return renderToStaticMarkup(
-    <RouterContextProvider router={router}>
-      <UserEditForm user={user} />
-    </RouterContextProvider>,
+    <QueryClientProvider client={new QueryClient()}>
+      <RouterContextProvider router={router}>
+        <UserEditForm user={user} />
+      </RouterContextProvider>
+    </QueryClientProvider>,
   )
 }
 

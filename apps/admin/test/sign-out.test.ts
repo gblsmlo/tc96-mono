@@ -2,7 +2,7 @@ import { describe, expect, mock, test } from 'bun:test'
 import type { AuthFetch } from '@tc96/auth-actions'
 import { signOutAndLeave } from '../src/features/auth'
 import { UpstreamError } from '../src/server/upstream'
-import { signOutOnApi } from '../src/features/auth/api/sign-out'
+import { signOutOnApi } from '../src/features/auth/functions/auth.server'
 
 // Sign-out from the admin: the browser calls the admin's server function, whose server ends the session on the api and
 // relays the cleared cookies. That the api ends the session on this request is proven in apps/api/test/auth.test.ts.

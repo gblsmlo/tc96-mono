@@ -1,4 +1,5 @@
 import { useForm } from '@tanstack/react-form'
+import { useMutation } from '@tanstack/react-query'
 import type { AnyFormApi } from '@tanstack/react-form'
 import { useSelector } from '@tanstack/react-store'
 import { Link } from '@tanstack/react-router'
@@ -12,7 +13,8 @@ import { Input } from '@tc96/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@tc96/ui/select'
 import { FIRST_PAGE } from '../../../config/constants'
 import { isForbidden } from '../../core'
-import { updateUserFn } from '../server/update-user'
+import type { updateUserFn } from '../functions/users.functions'
+import { usersMutations } from '../lib/users-mutations'
 import { usersVocabulary } from '../vocabulary'
 
 type UserFormValues = {
@@ -46,6 +48,7 @@ function emptyAddress() {
  * api. Every outcome of a save shows a message, so the button never just stops.
  */
 export function UserEditForm({ user }: { user: User }) {
+  const update = useMutation(usersMutations.update)
   const [submitState, setSubmitState] = useState<{ status: 'idle' | 'success' | 'error'; message?: string }>({
     status: 'idle',
   })
@@ -63,7 +66,7 @@ export function UserEditForm({ user }: { user: User }) {
       // Every outcome shows something: the expected refusals by their message, any other failure (the api down, the
       // network) by a generic one, so the button never just stops.
       try {
-        const result = await updateUserFn({ data: { id: user.id, name: value.name } })
+        const result = await update.mutateAsync({ id: user.id, name: value.name })
         const refusal = refusalMessage(result)
         setSubmitState(refusal ? { status: 'error', message: refusal } : { status: 'success' })
       } catch {
