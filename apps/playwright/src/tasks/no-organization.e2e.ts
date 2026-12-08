@@ -29,7 +29,7 @@ test(
     await createOrganization(page.request)
     await checkAgain.click()
 
-    await expect(page.getByTestId('tasks-empty')).toBeVisible()
+    await expect(page.getByText('Nenhuma task ainda.')).toBeVisible()
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Tasks')
   },
 )

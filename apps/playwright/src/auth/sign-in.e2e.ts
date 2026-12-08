@@ -1,6 +1,7 @@
 import {
   type Account,
-  adminUsersPage,
+  adminAccountMenu,
+  adminTasksPage,
   expect,
   hydrated,
   landedOn,
@@ -34,9 +35,9 @@ test('valid credentials land on the admin', { tag: '@auth' }, async ({ page, env
   await page.getByLabel('Senha', { exact: true }).fill(account.password)
   await page.getByRole('button', { name: 'Entrar' }).click()
 
-  await landedOn(page).toMatch(adminUsersPage(env))
-  await expect(page.getByRole('heading', { level: 1, name: 'Usuários' })).toBeVisible()
-  await expect(page.getByRole('banner')).toContainText(account.name)
+  await landedOn(page).toMatch(adminTasksPage(env))
+  await expect(page.getByRole('heading', { level: 1, name: 'Tasks' })).toBeVisible()
+  await expect(adminAccountMenu(page, account.name)).toBeVisible()
 })
 
 test(
@@ -73,8 +74,8 @@ test('a successful sign-in navigates to the admin once', { tag: '@auth' }, async
   const navigations = recordNavigations(page)
   await page.getByRole('button', { name: 'Entrar' }).click()
 
-  await landedOn(page).toMatch(adminUsersPage(env))
-  await expect(page.getByRole('heading', { level: 1, name: 'Usuários' })).toBeVisible()
+  await landedOn(page).toMatch(adminTasksPage(env))
+  await expect(page.getByRole('heading', { level: 1, name: 'Tasks' })).toBeVisible()
   expect(navigations.failed).toEqual([])
   expect(navigations.requested.filter((url) => url === `${env.adminUrl}/`)).toHaveLength(1)
 })

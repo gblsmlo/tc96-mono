@@ -24,11 +24,14 @@ export const reactHydrated = (element: Locator) =>
   expect
     .poll(
       // Each attempt waits at most 1 s for the element, so a detached or missing one fails the attempt instead of
-      // hanging it (a locator's own wait has no limit here: `actionTimeout` is 0).
+      // hanging it (a locator's own wait has no limit here: `actionTimeout` is 0). `expect.poll` stops at a thrown
+      // error, so a timed-out attempt answers `false` and the next one runs.
       () =>
-        element.evaluate((node) => Object.keys(node).some((key) => key.startsWith('__reactProps$')), undefined, {
-          timeout: 1_000,
-        }),
+        element
+          .evaluate((node) => Object.keys(node).some((key) => key.startsWith('__reactProps$')), undefined, {
+            timeout: 1_000,
+          })
+          .catch(() => false),
       { message: 'React never hydrated the element', timeout: 15_000 },
     )
     .toBe(true)
@@ -39,7 +42,7 @@ export const documentUrl = (page: Page) =>
 
 /**
  * Where a journey lands after a click that changes apps, polled from the document itself for up to 15 s (a dev server
- * compiles a page on its first request): `await landedOn(page).toMatch(adminUsersPage(env))`. Neither `waitForURL`
+ * compiles a page on its first request): `await landedOn(page).toMatch(adminTasksPage(env))`. Neither `waitForURL`
  * nor `toHaveURL`: a successful sign-in on the web navigates twice and the second aborts the first (see the `fixme`
  * in `auth/sign-in.e2e.ts`), so `waitForURL` fails on the aborted one, and Playwright's own `page.url()` was seen
  * to stay on the page left while the admin was already showing (once in about 30 landings).
@@ -48,8 +51,11 @@ export const landedOn = (page: Page) => expect.poll(() => documentUrl(page), { t
 
 const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')
 
-/** The admin's users list, where its home (`/`) sends a signed-in visitor, whatever its query. */
-export const adminUsersPage = (env: E2eEnv) => new RegExp(`^${escapeRegExp(env.adminUrl)}/users(\\?.*)?$`)
+/** The admin's tasks list, where its home (`/`) sends a signed-in visitor, whatever its query. */
+export const adminTasksPage = (env: E2eEnv) => new RegExp(`^${escapeRegExp(env.adminUrl)}/tasks(\\?.*)?$`)
+
+/** The account menu of the admin's sidebar, named by the signed-in user: it opens "Configurações" and "Sair". */
+export const adminAccountMenu = (page: Page, name: string) => page.getByRole('button', { name })
 
 /** The web's sign-in page, whatever its `?redirect=`. */
 export const webSignInPage = (env: E2eEnv) => new RegExp(`^${escapeRegExp(env.webUrl)}/sign-in(\\?.*)?$`)

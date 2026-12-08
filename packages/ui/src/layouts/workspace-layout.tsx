@@ -57,7 +57,7 @@ export function WorkspaceLayout({ title, description, header, dismissLabel, chil
 }
 
 /** The notice of the workspace store, as a status the person may dismiss; nothing when there is none. */
-function WorkspaceNotice({ dismissLabel }: { dismissLabel: string }) {
+export function WorkspaceNotice({ dismissLabel }: { dismissLabel: string }) {
   const notice = useWorkspace((state) => state.notice)
   const dismiss = useWorkspace((state) => state.dismiss)
   if (notice === undefined) return null

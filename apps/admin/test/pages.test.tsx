@@ -4,6 +4,7 @@ import { createMemoryHistory, createRootRoute, createRouter, RouterContextProvid
 import type { ReactNode } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { SessionErrorPage } from '../src/features/auth/pages/session-error-page'
+import { DocumentsPage } from '../src/features/documents/pages/documents-page'
 import { TaskErrorPage } from '../src/features/tasks/pages/task-error-page'
 import { TaskSinglePage } from '../src/features/tasks/pages/task-single-page'
 import { TasksPage } from '../src/features/tasks/pages/tasks-page'
@@ -43,29 +44,32 @@ const forbidden = (reason: 'no-organization' | 'missing-permission') => ({ forbi
 const page = <T,>(items: T[]) => ({ items, total: items.length, hasMore: false })
 
 describe('TasksPage', () => {
-  test('lists the tasks under the title, each linking to its own screen', () => {
+  // The block's rows are virtualized, so a server render draws its frame and its pager, never a row.
+  test('shows the tasks block under the title and the Nova task button, in pt-BR, with its pager', () => {
     const html = inRouter(
       <TasksPage
         search={{ limit: 20, offset: 0 }}
         result={page([task(1, 'Escrever a spec'), task(2, 'Revisar o PR', true)])}
       />,
     )
-    expect(html).toContain('<h1 class="font-semibold text-lg">Tasks</h1>')
-    expect(html).toContain('data-testid="task-create-form"')
-    expect(html).toContain('2 tasks')
-    expect(html).toContain('href="/tasks/1"')
+    expect(html).toContain('>Tasks</span></h1>')
+    expect(html).toMatch(/<button[^>]*>.*Nova task<\/button>/)
+    expect(html).toContain('data-block="tasks"')
+    expect(html).toContain('aria-label="Todas as tasks"')
+    expect(html).toContain('1–2 de 2')
+    expect(html).not.toContain('All tasks')
   })
 
-  test('is the empty page when the organization has no task, with the form to create the first', () => {
+  test("shows the block's empty state when the organization has no task, with the Nova task button", () => {
     const html = inRouter(<TasksPage search={{ limit: 20, offset: 0 }} result={page([])} />)
-    expect(html).toContain('data-testid="tasks-empty"')
-    expect(html).toContain('Nenhuma task ainda')
-    expect(html).toContain('data-testid="task-create-form"')
+    expect(html).toContain('data-block="tasks"')
+    expect(html).toContain('Nenhuma task ainda.')
+    expect(html).toMatch(/<button[^>]*>.*Nova task<\/button>/)
   })
 
   test('is the error page on a 403, with the reason and the check-again button for no organization', () => {
     const html = inRouter(<TasksPage search={{ limit: 20, offset: 0 }} result={forbidden('no-organization')} />)
-    expect(html).toContain('>Sem permissão</h1>')
+    expect(html).toContain('>Sem permissão</span></h1>')
     expect(html).toContain('Você não tem permissão para ver as tasks desta organização.')
     expect(html).toContain('Verificar de novo')
   })
@@ -74,7 +78,7 @@ describe('TasksPage', () => {
 describe('TaskSinglePage', () => {
   test('shows the task with its title as the screen title', () => {
     const html = inRouter(<TaskSinglePage result={task(1, 'Escrever a spec')} />)
-    expect(html).toContain('>Escrever a spec</h1>')
+    expect(html).toContain('>Escrever a spec</span></h1>')
     expect(html).toContain('data-testid="task"')
     expect(html).toContain('Em aberto')
   })
@@ -95,19 +99,28 @@ describe('TaskErrorPage', () => {
   })
 })
 
+describe('DocumentsPage', () => {
+  test('is the documents block under its title, in pt-BR', () => {
+    const html = inRouter(<DocumentsPage />)
+    expect(html).toContain('>Documentos</span></h1>')
+    expect(html).toContain('data-block="documents"')
+    expect(html).toContain('>Exibição<')
+  })
+})
+
 describe('UsersPage', () => {
   test('lists the members under the title', () => {
     const html = inRouter(
       <UsersPage search={{ limit: 20, offset: 0 }} result={page([user(1, 'Grace'), user(2, 'Ada')])} />,
     )
-    expect(html).toContain('>Usuários</h1>')
+    expect(html).toContain('>Usuários</span></h1>')
     expect(html).toContain('2 usuários')
     expect(html).toContain('href="/users/2"')
   })
 
   test('is the error page on a 403 for a role without the user grant, with no check-again button', () => {
     const html = inRouter(<UsersPage search={{ limit: 20, offset: 0 }} result={forbidden('missing-permission')} />)
-    expect(html).toContain('>Sem permissão</h1>')
+    expect(html).toContain('>Sem permissão</span></h1>')
     expect(html).toContain('O seu papel na organização ativa não permite gerenciar usuários.')
     expect(html).not.toContain('Verificar de novo')
   })
@@ -116,7 +129,7 @@ describe('UsersPage', () => {
 describe('UserSinglePage', () => {
   test('shows the edit form under its title', () => {
     const html = inRouter(<UserSinglePage result={user(2, 'Ada')} />)
-    expect(html).toContain('>Editar usuário</h1>')
+    expect(html).toContain('>Editar usuário</span></h1>')
     expect(html).toContain('data-testid="user-edit-form"')
   })
 
@@ -130,7 +143,7 @@ describe('UserSinglePage', () => {
 describe('SessionErrorPage', () => {
   test('a failure to read the session alerts and offers to try again, inside the workspace layout', () => {
     const html = inRouter(<SessionErrorPage reset={() => {}} />)
-    expect(html).toContain('>Sessão</h1>')
+    expect(html).toContain('>Sessão</span></h1>')
     expect(html).toContain('role="alert"')
     expect(html).toContain('Não foi possível verificar a sessão.')
     expect(html).toContain('Tentar de novo')

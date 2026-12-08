@@ -306,8 +306,8 @@ O admin e a web seguem a mesma forma (`/tc96:arch-app`):
 
 ```
 apps/admin/src/features/auth/                apps/web/src/features/auth/
-├── components/   session-account,           ├── components/   auth-media, check-email, session-check
-│                 sign-out-button            ├── hooks/        use-reset-link
+├── components/   sign-out-alert             ├── components/   auth-media, check-email, session-check
+│                                            ├── hooks/        use-reset-link
 ├── functions/    auth.functions,            ├── lib/          auth-client, auth-field-errors,
 │                 auth.server                │                 admin-home, password-reset-links
 ├── hooks/        use-sign-out               ├── pages/        sign-in-page, sign-up-page,
@@ -323,7 +323,7 @@ apps/admin/src/features/auth/                apps/web/src/features/auth/
 | --- | --- | --- |
 | `pages/` | uma página por estado, cada uma envolvendo um layout; não lê o router nem o cache | admin: `SessionErrorPage`; web: as quatro páginas de auth, que renderizam os blocos de `@tc96/ui/blocks/auth/*` |
 | `route/` (admin) | o resto do que o arquivo de rota encaixa: a página de rota (`*-route-page.tsx`), que lê o router e o cache, o `search.ts` e a guarda (`*-guard.ts`), o `beforeLoad` que lê o servidor e passa a resposta à decisão pura de `lib/` | `authedGuard`, `homeGuard` |
-| `components/` | as peças de tela que só esta capacidade usa | `SessionAccount`, o botão de sair; `CheckEmail`, `SessionCheck` |
+| `components/` | as peças de tela que só esta capacidade usa | `SignOutAlert`, o aviso de que sair falhou; `CheckEmail`, `SessionCheck` |
 | `hooks/` | o estado de uma ação que passa de um componente (seção 7.4) | `useSignOut`; `useResetLink` |
 | `lib/` | funções de apoio sem React: guardas, cookies, o client da família, o mapa de erros; no admin, também as opções de query e de mutation da capacidade (`<capacidade>-queries.ts`, `<capacidade>-mutations.ts`) | `requireSession` e `leaveForHome` (as decisões das guardas), o cookie de retorno; `auth-client.ts` (o `createAuthClient` de `@tc96/auth-hooks`), `auth-field-errors.ts`; `tasks-queries.ts`, `tasks-mutations.ts` |
 | `functions/` (admin) | o código cujo ambiente importa, um sufixo por ambiente: `<capacidade>.functions.ts` (as server functions), `<capacidade>.server.ts` (as chamadas a `apps/api` e o que lê o pedido ou põe um header da resposta) e `<capacidade>.client.ts` (o que só roda no navegador). Os três casos de uso estão na seção 7.4, em "A pasta `functions/`" | `auth.functions.ts`: `getSessionFn`, `takeReturnToFn`, `signOutFn`; `auth.server.ts`: `readSession` (`GET /me`), `signOutOnApi`, e `sessionOfRequest`, `signOutOfRequest` e `takeReturnTo`, que põem os headers da resposta |
@@ -342,18 +342,19 @@ apps/admin/src/
 │   ├── __root.tsx             o documento
 │   └── _authed/
 │       ├── route.tsx          a rota privada: beforeLoad é o authedGuard de auth (lê a sessão e chama requireSession); monta o AdminShell
-│       ├── index.tsx          a home, só redirect: beforeLoad é o homeGuard (a página guardada no cookie de retorno, ou /users)
-│       ├── users/             index.tsx (a lista), $id.tsx (um)
-│       └── tasks/             index.tsx, $id.tsx
+│       ├── index.tsx          a home, só redirect: beforeLoad é o homeGuard (a página guardada no cookie de retorno, ou /tasks)
+│       ├── users/             index.tsx (a lista), $id.tsx (um); a área de configurações
+│       ├── tasks/             index.tsx, $id.tsx
+│       └── documents/         index.tsx
 ├── layouts/
-│   ├── admin-shell.tsx        a moldura entre as telas: marca, seções, conta; não conhece capacidade
+│   ├── admin-shell.tsx        a moldura entre as telas: o AppShellFloatingSidebar do @tc96/ui; não conhece capacidade
 │   └── workspace-layout.tsx   o WorkspaceLayout do @tc96/ui com as palavras do admin, sem cabeçalho próprio
-├── features/<capacidade>/     auth, users, tasks: a anatomia da seção 7.3
+├── features/<capacidade>/     auth, users, tasks, documents: a anatomia da seção 7.3
 ├── features/core/             o que toda feature divide, pelo index.ts: o client da api, o leitor do 403, NoPermission
 ├── router.tsx                 o router e o QueryClient dele (um por router, staleTime de 30 s)
 ├── config/
 │   ├── constants.ts           FIRST_PAGE, a busca com que uma lista abre
-│   ├── navigation.ts          as seções do AdminShell, na ordem em que aparecem
+│   ├── navigation.ts          as seções da sidebar e as de configurações, na ordem em que aparecem
 │   └── vocabulary.ts          só as palavras que layouts e features dividem: o shell, a navegação, o acesso negado
 └── server/
     ├── env.ts                 serverEnv(): a única leitura do ambiente, só dentro de handlers do servidor
@@ -361,7 +362,7 @@ apps/admin/src/
 ```
 
 - **Rotas privadas em `routes/_authed/`,** na forma de pasta (`<capacidade>/index.tsx` para a lista, `<capacidade>/$id.tsx` para um, o layout de uma pasta no `route.tsx` dela), nunca um nome com ponto (`tasks.index.tsx`). Uma página pública fica fora de `_authed/`. O `test/routes.test.ts` falha para uma rota de página fora de `_authed/` e para um arquivo na forma plana.
-- **Shell e página.** O `_authed/route.tsx` monta o `AdminShell`, que fica enquanto a pessoa navega: a marca, as seções de `config/navigation.ts` e a conta (`SessionAccount`), com a `SessionErrorPage` como `errorComponent`. Cada rota filha só carrega os dados e monta a página da feature, que envolve o `WorkspaceLayout`.
+- **Shell e página.** O `_authed/route.tsx` monta o `AdminShell`, que fica enquanto a pessoa navega: o `AppShellFloatingSidebar` de `@tc96/ui/blocks/shell` com as seções de `NAVIGATION` (`config/navigation.ts`) e o menu da conta (o nome, "Configurações" e "Sair", com o `SignOutAlert` no cabeçalho quando sair falha), e a `SessionErrorPage` como `errorComponent`. Numa página sob uma seção de `SETTINGS_NAVIGATION` (`/users`, "Membros") a sidebar vira a navegação de configurações, com o botão de voltar para `SETTINGS_BACK`. Cada rota filha só carrega os dados e monta a página da feature, que envolve o `WorkspaceLayout`.
 - **O client da api** (Eden, tipado por `type App`) é server-only, porque o endereço da api nunca vai ao navegador. Ele mora em `features/core/api/api-client.ts`, com o leitor do 403 (`forbidden.ts`) e o conteúdo de acesso negado (`components/no-permission.tsx`), e cada feature os importa pelo `index.ts` de core.
 - **O fluxo de dados: UI → Hook → Api.** A tela (página de rota, página de um estado, componente) lê e escreve por um hook do TanStack Query, que chama a server function (`functions/<capacidade>.functions.ts`), a única porta do navegador para o servidor do admin, que chama `functions/<capacidade>.server.ts`, o único lugar que fala com `apps/api`, pelo client de `features/core/`. Tasks e users seguem esse fluxo. Auth não passa pelo cache: o `beforeLoad` da rota privada lê a sessão a cada navegação, pelo `getSessionFn`.
 

@@ -33,8 +33,7 @@ export function SignUpPage() {
     }
     if (result.ok) return
     setPending(false)
-    if (result.field === 'email') setFieldErrors({ email: result.message })
-    else setError(result.message)
+    setError(result.message)
   }
 
   return (

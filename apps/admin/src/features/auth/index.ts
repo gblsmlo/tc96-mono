@@ -1,4 +1,4 @@
-export * from './components/session-account'
+export * from './components/sign-out-alert'
 export * from './functions/auth.functions'
 export * from './hooks/use-sign-out'
 export * from './lib/leave-for-home'

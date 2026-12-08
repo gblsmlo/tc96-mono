@@ -9,6 +9,13 @@ test-cases/
   authentication/
     admin-session.md      AUTH-SESSION: a guarda das rotas privadas do admin
     return-to.md          AUTH-RETURN: a página pedida, guardada e devolvida depois do login
+    sign-in.md            AUTH-SIGNIN: entrar pela web
+    sign-up.md            AUTH-SIGNUP: criar conta
+    email-verification.md AUTH-VERIFY: verificar o e-mail
+    forgot-password.md    AUTH-FORGOT: pedir o link de redefinição
+    reset-password.md     AUTH-RESET: definir a senha nova com o link
+    invitation.md         AUTH-INVITE: convite para uma organização
+    abuse.md              AUTH-ABUSE: limite de tentativas, token fora da telemetria, e-mail em produção
   authorization/
     admin-permissions.md  AUTHZ-DENY: o 403 como estado da tela, nunca como redirect
   navigation/
@@ -46,7 +53,7 @@ Cada comando roda uma camada de um escopo. Escopo = um workspace e, dentro dele,
 | --- | --- | --- |
 | `unit` e `integration` do admin | `bun test ./test/session.test.ts` (um arquivo) | `bun run --filter '@tc96/admin' test` |
 | `integration` da api | `bun test ./test/users.test.ts` | `bun run --filter '@tc96/api' test` |
-| `e2e` de uma capacidade | `bun --bun playwright test src/tasks/` (em `apps/playwright`) | `bun run test:e2e` |
+| `e2e` de uma capacidade | `bun run test:e2e:scope tasks` (da raiz; imprime os indicadores) ou `bun --bun playwright test src/tasks/` (em `apps/playwright`) | `bun run test:e2e` |
 | `e2e` por tag | `bun --bun playwright test --grep @smoke` | |
 | Listar sem rodar | `bun --bun playwright test --list src/tasks/` | |
 | Tasks no admin | `bun test ./test/tasks.test.ts ./test/tasks-lib.test.ts ./test/pages.test.tsx` (em `apps/admin`) | `bun run --filter '@tc96/admin' test` |

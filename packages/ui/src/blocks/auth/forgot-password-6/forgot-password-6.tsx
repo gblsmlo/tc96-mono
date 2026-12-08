@@ -17,6 +17,14 @@ function toForgotPassword6Values(values: Readonly<Record<string, unknown>>): For
   return { email: String(values.email ?? '') }
 }
 
+/**
+ * Forgot-password page in two panes: the e-mail form on one side and a free
+ * `media` on the other. When `sent` is true a confirmation replaces the form,
+ * with an optional resend countdown and the way back to sign in. Composed of
+ * `AuthSplitLayout` (Alert), a Form with an e-mail Field and Input, and
+ * Buttons. It never sends the e-mail or runs the countdown: the consumer does
+ * both.
+ */
 export function ForgotPassword6({
   destination,
   error,
@@ -25,10 +33,11 @@ export function ForgotPassword6({
   loginHref,
   logo,
   media,
-  onReset,
+  onResend,
   onSubmit,
   pending = false,
   renderLink = renderAnchor,
+  resendIn = 0,
   sent = false,
 }: Readonly<ForgotPassword6Props>): ReactElement {
   const labels = resolveAuthLabels(defaultForgotPassword6Labels, labelsProp)
@@ -37,6 +46,7 @@ export function ForgotPassword6({
   const titleRef = useRef<HTMLHeadingElement>(null)
   const errors = useMemo(() => toFormErrors(fieldErrors), [fieldErrors])
   const wasSent = useRef(sent)
+  const counting = resendIn > 0
 
   useFocusFirstInvalid({ alertRef, error, fieldErrors, formRef })
 
@@ -65,10 +75,23 @@ export function ForgotPassword6({
         title={labels.sentTitle}
         titleRef={titleRef}
       >
-        {onReset ? (
-          <Button className="w-full" disabled={pending} onClick={onReset} type="button" variant="outline">
-            {labels.useAnotherEmail}
-          </Button>
+        {onResend ? (
+          <div className="flex flex-wrap items-center gap-1 text-sm">
+            <span>{labels.didNotReceive}</span>
+            <Button
+              className="underline"
+              disabled={counting || pending}
+              onClick={() => {
+                if (counting || pending) return
+                onResend()
+              }}
+              size="sm"
+              type="button"
+              variant="link"
+            >
+              {counting ? labels.resendIn(resendIn) : labels.resend}
+            </Button>
+          </div>
         ) : null}
       </AuthSplitLayout>
     )

@@ -153,12 +153,13 @@ describe('the sign-up page', () => {
     expect(assign).not.toHaveBeenCalled()
   })
 
-  test('an email already taken shows on the email field', async () => {
+  test('a refused sign-up shows the alert and never marks the email field, so it never tells an email has an account', async () => {
     authClient.signUp.email.mockResolvedValueOnce({ error: { code: 'USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL' } })
     render(<SignUpPage />)
     fill()
     await submit(/^Criar conta$/)
-    expect(screen.getByLabelText(/^E-mail/).getAttribute('aria-invalid')).toBe('true')
+    expect(screen.getByRole('alert')).toBeTruthy()
+    expect(screen.getByLabelText(/^E-mail/).getAttribute('aria-invalid')).not.toBe('true')
     expect(assign).not.toHaveBeenCalled()
   })
 })
@@ -206,17 +207,24 @@ describe('the forgot password page', () => {
       redirectTo: `${WEB}/reset-password`,
     })
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Confira seu e-mail')
-    expect(screen.getByText(/ana@example\.com/)).toBeTruthy()
+    expect(
+      screen.getByText('Se houver uma conta com ana@example.com, enviamos um link para redefinir a senha.'),
+    ).toBeTruthy()
   })
 
-  test('"Usar outro e-mail" goes back to the form', async () => {
+  test('"Reenviar e-mail" asks for the link again for the same address', async () => {
     render(<ForgotPasswordPage />)
-    type(/^E-mail/, 'ana@example.com')
+    type(/^E-mail/, ' ana@example.com ')
     await submit(/^Enviar link$/)
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Usar outro e-mail' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Reenviar e-mail' }))
     })
-    expect(screen.getByRole('button', { name: /^Enviar link$/ })).toBeTruthy()
+    expect(authClient.requestPasswordReset).toHaveBeenCalledTimes(2)
+    expect(authClient.requestPasswordReset).toHaveBeenLastCalledWith({
+      email: 'ana@example.com',
+      redirectTo: `${WEB}/reset-password`,
+    })
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Confira seu e-mail')
   })
 
   test('a failed request shows the message and stays on the form', async () => {

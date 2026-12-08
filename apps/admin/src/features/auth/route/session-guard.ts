@@ -12,7 +12,7 @@ export async function authedGuard({ location }: { location: ParsedLocation }) {
   return requireSession(await getSessionFn({ data: { returnTo: location.href } }))
 }
 
-/** The `beforeLoad` of the admin's home (`_authed/`): a redirect-only route, to the kept page or the users list. */
+/** The `beforeLoad` of the admin's home (`_authed/`): a redirect-only route, to the kept page or the tasks list. */
 export async function homeGuard(): Promise<never> {
   return leaveForHome(await takeReturnToFn())
 }

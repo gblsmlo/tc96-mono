@@ -1,4 +1,4 @@
-import { adminUsersPage, expect, hydrated, landedOn, test as setup } from './fixtures'
+import { adminTasksPage, expect, hydrated, landedOn, test as setup } from './fixtures'
 import { SESSION_FILE, sessionUser } from './session-user'
 
 // The session every `chromium` spec starts from: the account comes from the api (no UI to wait for), owns an
@@ -21,8 +21,8 @@ setup(
     await page.getByLabel('Senha', { exact: true }).fill(sessionUser.password)
     await page.getByRole('button', { name: 'Entrar' }).click()
     // `landedOn`, not `waitForURL`: the web navigates twice after signing in, and the second aborts the first.
-    await landedOn(page).toMatch(adminUsersPage(env))
-    await expect(page.getByRole('heading', { level: 1, name: 'Usuários' })).toBeVisible()
+    await landedOn(page).toMatch(adminTasksPage(env))
+    await expect(page.getByRole('heading', { level: 1, name: 'Tasks' })).toBeVisible()
 
     // The cookie the api set while the visitor was on the web is what the next specs carry.
     const me = await page.request.get(`${env.apiUrl}/me`)

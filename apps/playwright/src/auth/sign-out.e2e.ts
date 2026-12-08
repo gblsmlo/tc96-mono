@@ -1,5 +1,6 @@
 import {
   type Account,
+  adminAccountMenu,
   documentUrl,
   expect,
   landedOn,
@@ -29,7 +30,7 @@ test(
   { tag: '@auth' },
   async ({ page, playwright, env }) => {
     await page.goto(`${env.adminUrl}/users`)
-    await expect(page.getByRole('banner')).toContainText(account.name)
+    await expect(adminAccountMenu(page, account.name)).toBeVisible()
     // A second client holding the cookies the browser has now: it opens the session until the sign-out.
     const replay = await playwright.request.newContext({
       storageState: { cookies: await page.context().cookies(env.apiUrl), origins: [] },
@@ -37,9 +38,11 @@ test(
     try {
       expect((await replay.get(`${env.apiUrl}/me`)).status()).toBe(200)
 
-      const signOut = page.getByRole('button', { name: 'Sair' })
-      await reactHydrated(signOut)
-      await signOut.click()
+      // "Sair" sits in the account menu of the sidebar.
+      const accountMenu = adminAccountMenu(page, account.name)
+      await reactHydrated(accountMenu)
+      await accountMenu.click()
+      await page.getByRole('menuitem', { name: 'Sair' }).click()
 
       // Out to the web's sign-in.
       await landedOn(page).toMatch(webSignInPage(env))

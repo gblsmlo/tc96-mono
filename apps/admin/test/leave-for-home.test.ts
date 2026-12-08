@@ -22,7 +22,7 @@ describe('leaveForHome', () => {
     })
   })
 
-  test('without one, redirects to the users list on its first page', () => {
-    expect(thrownBy(() => leaveForHome(null))).toMatchObject({ to: '/users', search: { limit: 20, offset: 0 } })
+  test('without one, redirects to the tasks list on its first page', () => {
+    expect(thrownBy(() => leaveForHome(null))).toMatchObject({ to: '/tasks', search: { limit: 20, offset: 0 } })
   })
 })

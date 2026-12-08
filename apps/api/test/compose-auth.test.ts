@@ -11,7 +11,8 @@ import { apiAuthEnv, type ComposeAuthEnv, composeAuth } from '../src/auth-option
 import type { MailSenders } from '../src/utils/mail/log-mailer'
 
 // `composeAuth`, the composition `src/index.ts` runs (AUTH-03): which email senders reach Better Auth for each
-// NODE_ENV, the boot warnings of production, and what the request logs keep of a reset link.
+// NODE_ENV, the boot of production (refused without a provider, warnings with one), a sign-up that never tells whether
+// an email has an account, and what the request logs keep of a reset link.
 
 const base: ComposeAuthEnv = {
   BETTER_AUTH_SECRET: 'test-secret-at-least-32-characters-long',
@@ -33,17 +34,25 @@ const account = () => {
   return { name: `Person ${serial}`, email: `compose${serial}@example.com`, password: `correct horse ${serial}` }
 }
 
-/** The api on `composeAuth(env)`, with every log event it writes, the composition's included. */
+let clientSerial = 0
+
+/**
+ * The api on `composeAuth(env)`, with every log event it writes, the composition's included. Each call of `compose` is
+ * one client IP (`x-real-ip`, read with `AUTH_IP_ADDRESS_HEADERS`): Better Auth keeps its rate-limit counters across
+ * instances, so the production tests would otherwise share one bucket.
+ */
 const compose = (env: ComposeAuthEnv, mail?: MailSenders) => {
   const events: LogEvent[] = []
   const log = (event: LogEvent) => void events.push(event)
   const auth = mail ? composeAuth(db, env, log, mail) : composeAuth(db, env, log)
   const app = createApiApp({ db, auth, log })
+  clientSerial += 1
+  const ip = `198.51.100.${clientSerial}`
   const call = async (path: string, body?: unknown) => {
     const res = await app.handle(
       new Request(`http://localhost${path}`, {
         method: body === undefined ? 'GET' : 'POST',
-        headers: { 'content-type': 'application/json', origin: base.WEB_URL },
+        headers: { 'content-type': 'application/json', origin: base.WEB_URL, 'x-real-ip': ip },
         body: body === undefined ? undefined : JSON.stringify(body),
       }),
     )
@@ -52,6 +61,12 @@ const compose = (env: ComposeAuthEnv, mail?: MailSenders) => {
     return res
   }
   return { events, call }
+}
+
+const silentProvider: MailSenders = {
+  sendVerificationEmail: async () => {},
+  sendResetPassword: async () => {},
+  sendInvitationEmail: async () => {},
 }
 
 const mailEvents = (events: LogEvent[]) => events.filter(({ message }) => message.startsWith('mail (dev, not sent)'))
@@ -76,16 +91,33 @@ describe('composeAuth', () => {
     30_000,
   )
 
-  test('with NODE_ENV=production, injects no sender: sign-up signs in at once, nothing is logged, a reset answers 400', async () => {
-    const { events, call } = compose({ ...base, NODE_ENV: 'production', AUTH_IP_ADDRESS_HEADERS: ['x-real-ip'] })
-    const person = account()
+  test('with NODE_ENV=production and no provider, refuses to boot', () => {
+    expect(() => compose({ ...base, NODE_ENV: 'production', AUTH_IP_ADDRESS_HEADERS: ['x-real-ip'] })).toThrow(
+      /No email provider/,
+    )
+  })
 
-    const signUp = await call('/api/auth/sign-up/email', person)
-    expect(signUp.status).toBe(200)
-    expect(signUp.headers.getSetCookie().join()).toContain('better-auth.session_token=')
-    expect((await call('/api/auth/request-password-reset', { email: person.email })).status).toBe(400)
-    expect(mailEvents(events)).toEqual([])
-    expect(warnings(events)).toEqual([expect.stringContaining('No email sender')])
+  test('in production, an email that has an account signs up with the same answer as a new one', async () => {
+    const { call } = compose(
+      { ...base, NODE_ENV: 'production', AUTH_IP_ADDRESS_HEADERS: ['x-real-ip'] },
+      silentProvider,
+    )
+    const taken = account()
+    await call('/api/auth/sign-up/email', taken)
+    const answer = async (res: Response) => {
+      const body = (await res.json()) as { token: unknown; user: Record<string, unknown> }
+      return {
+        status: res.status,
+        token: body.token,
+        userKeys: Object.keys(body.user).sort(),
+        session: res.headers.getSetCookie().join().includes('session_token'),
+      }
+    }
+
+    const fresh = await answer(await call('/api/auth/sign-up/email', account()))
+    const again = await answer(await call('/api/auth/sign-up/email', { ...taken, password: 'another passphrase' }))
+    expect(fresh).toEqual({ status: 200, token: null, userKeys: fresh.userKeys, session: false })
+    expect(again).toEqual(fresh)
   }, 30_000)
 
   test('a provider passed in wins over the log mailer, and production then warns about no sender', async () => {
@@ -107,9 +139,11 @@ describe('composeAuth', () => {
   })
 
   test('in production, warns at boot about a missing AUTH_IP_ADDRESS_HEADERS and an ignored MAIL_OUTBOX_FILE', () => {
-    const { events } = compose({ ...base, NODE_ENV: 'production', MAIL_OUTBOX_FILE: '/tmp/outbox.jsonl' })
+    const { events } = compose(
+      { ...base, NODE_ENV: 'production', MAIL_OUTBOX_FILE: '/tmp/outbox.jsonl' },
+      silentProvider,
+    )
     expect(warnings(events)).toEqual([
-      expect.stringContaining('No email sender'),
       expect.stringContaining('AUTH_IP_ADDRESS_HEADERS is unset'),
       expect.stringContaining('MAIL_OUTBOX_FILE is ignored in production'),
     ])

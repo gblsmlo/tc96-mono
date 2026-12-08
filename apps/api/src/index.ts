@@ -14,8 +14,8 @@ const tracing = initTracing({
 })
 const db = createDb(env.DATABASE_URL)
 // The email senders (AUTH-03) come in here and only here: a real provider is the fourth argument of `composeAuth`
-// (see the README). Without one, the log mailer writes each link to the log outside production; in production, no
-// sender and a warning at boot.
+// (see apps/api/AGENTS.md). Without one, the log mailer writes each link to the log outside production; in production,
+// the api refuses to boot.
 const auth = composeAuth(db, env, logEvent)
 const app = createApiApp({ db, auth, webUrl: env.WEB_URL }).listen(env.PORT)
 

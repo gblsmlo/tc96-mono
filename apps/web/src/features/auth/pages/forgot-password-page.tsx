@@ -1,10 +1,23 @@
 import { requestPasswordReset } from '@tc96/auth-actions'
-import { ForgotPassword6, type ForgotPassword6Values } from '@tc96/ui/blocks/auth/forgot-password-6'
+import {
+  ForgotPassword6,
+  type ForgotPassword6Labels,
+  type ForgotPassword6Values,
+} from '@tc96/ui/blocks/auth/forgot-password-6'
 import { useState } from 'react'
 import { AuthMedia } from '../components/auth-media'
 import { authClient } from '../lib/auth-client'
 import { type FieldErrors, forgotPasswordFieldErrors } from '../lib/auth-field-errors'
 import { resetPasswordUrl } from '../lib/password-reset-links'
+
+// The block's default confirmation says the link was sent, which tells whether the account exists.
+const neutralSentLabels: Partial<ForgotPassword6Labels> = {
+  sentDescription: (destination) =>
+    destination
+      ? `Se houver uma conta com ${destination}, enviamos um link para redefinir a senha.`
+      : 'Se houver uma conta com esse e-mail, enviamos um link para redefinir a senha.',
+  sentTitle: 'Confira seu e-mail',
+}
 
 export function ForgotPasswordPage() {
   const [pending, setPending] = useState(false)
@@ -31,9 +44,10 @@ export function ForgotPasswordPage() {
       destination={sentTo}
       error={error}
       fieldErrors={fieldErrors}
+      labels={neutralSentLabels}
       loginHref="/sign-in"
       media={<AuthMedia />}
-      onReset={() => setSentTo(undefined)}
+      onResend={sentTo === undefined ? undefined : () => void request({ email: sentTo })}
       onSubmit={(values) => void request(values)}
       pending={pending}
       sent={sentTo !== undefined}

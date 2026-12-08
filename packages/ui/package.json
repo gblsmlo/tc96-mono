@@ -24,7 +24,12 @@
     "./patterns/data-table/data-table-types": "./src/patterns/data-table/data-table-types.ts",
     "./patterns/data-table/use-data-table": "./src/patterns/data-table/use-data-table.ts",
     "./patterns/record-dialog/hooks/*": "./src/patterns/record-dialog/hooks/*.ts",
-    "./patterns/*": "./src/patterns/*.tsx"
+    "./patterns/*": "./src/patterns/*.tsx",
+    "./icon-frame": "./src/components/icon-frame/index.ts",
+    "./text": "./src/components/text/index.ts",
+    "./patterns/view-settings/components": "./src/patterns/view-settings/components/index.ts",
+    "./patterns/view-switcher/components": "./src/patterns/view-switcher/components/index.ts",
+    "./gauge": "./src/components/gauge/index.ts"
   },
   "tc96": {
     "family": null,
@@ -36,8 +41,15 @@
   },
   "dependencies": {
     "@daypicker/react": "10.0.2",
-    "@phosphor-icons/react": "2.1.10",
+    "@dnd-kit/abstract": "0.5.0",
+    "@dnd-kit/collision": "0.5.0",
+    "@dnd-kit/dom": "0.5.0",
+    "@dnd-kit/helpers": "0.5.0",
+    "@dnd-kit/react": "0.5.0",
+    "@phosphor-icons/react": "catalog:",
     "@tanstack/react-form": "catalog:",
+    "@tanstack/react-table": "9.2.4",
+    "@tanstack/react-virtual": "3.14.2",
     "@tc96/utils": "workspace:*",
     "class-variance-authority": "catalog:",
     "lucide-react": "catalog:",

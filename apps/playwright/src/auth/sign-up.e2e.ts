@@ -1,6 +1,7 @@
 import {
   type Account,
-  adminUsersPage,
+  adminAccountMenu,
+  adminTasksPage,
   expect,
   hydrated,
   landedOn,
@@ -74,21 +75,20 @@ test(
     const { url } = await waitForMail('verification', account.email)
     await page.goto(url)
 
-    // The admin's home sends a signed-in visitor to its users list, which answers 403 no-organization.
-    await landedOn(page).toMatch(adminUsersPage(env))
+    // The admin's home sends a signed-in visitor to its tasks list, which answers 403 no-organization.
+    await landedOn(page).toMatch(adminTasksPage(env))
     await expect(page.getByRole('heading', { level: 1, name: 'Sem permissão' })).toBeVisible()
     await expect(page.getByText('Sua conta ainda não faz parte de nenhuma organização.')).toBeVisible()
-    await expect(page.getByRole('banner')).toContainText(account.name)
+    await expect(adminAccountMenu(page, account.name)).toBeVisible()
 
     // The account creates an organization through the api, with the browser's own session (`page.request`): it owns
-    // it, and it is the session's active one. Checking again reloads the list.
+    // it, and it is the session's active one. Checking again reloads the tasks, none yet.
     await createOrganization(page.request)
     const checkAgain = page.getByRole('button', { name: 'Verificar de novo' })
     await reactHydrated(checkAgain)
     await checkAgain.click()
-    await expect(page.getByRole('heading', { level: 1, name: 'Usuários' })).toBeVisible()
-    await expect(page.getByRole('listitem').filter({ hasText: account.email })).toBeVisible()
-    await expect(page.getByRole('link', { name: account.name })).toBeVisible()
+    await expect(page.getByRole('heading', { level: 1, name: 'Tasks' })).toBeVisible()
+    await expect(page.getByText('Nenhuma task ainda.')).toBeVisible()
   },
 )
 

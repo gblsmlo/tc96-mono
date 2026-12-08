@@ -1,12 +1,14 @@
+import { PlusIcon } from '@phosphor-icons/react'
 import type { TaskPage } from '@tc96/tasks/contract'
-import { WorkspaceLayout, WorkspaceProvider } from '../../../layouts/workspace-layout'
+import { Button } from '@tc96/ui/button'
+import { useState } from 'react'
+import { WorkspaceLayout } from '../../../layouts/workspace-layout'
 import { type Forbidden, isForbidden } from '../../core'
-import { TaskCreateForm } from '../components/task-create-form'
+import { TaskCreateDialog } from '../components/task-create-dialog'
 import { TasksList } from '../components/tasks-list'
+import type { TasksSearch } from '../route/search'
 import { tasksVocabulary } from '../vocabulary'
 import { TaskErrorPage } from './task-error-page'
-import { TasksEmptyPage } from './tasks-empty-page'
-import type { TasksSearch } from '../route/search'
 
 type TasksPageProps = {
   result: TaskPage | Forbidden
@@ -14,27 +16,27 @@ type TasksPageProps = {
 }
 
 /**
- * The tasks of the active organization (`/tasks`): the form to create one and the list, a page at a time. The route's
- * answer decides the screen: a 403 is the error page, an organization with no task is the empty page, and anything else
- * is the list, inside the workspace layout. The states share one workspace store, so the notice the empty page posts
- * when the first task is created is still shown once the route reloads and the list takes its place.
+ * The tasks of the active organization (`/tasks`), laid out as the tc96 templates lay out a collection page: a
+ * `PageMain` whose header holds the title and the "Nova task" button, which opens `TaskCreateDialog`, and whose content
+ * is the `Tasks` block, a page at a time. A 403 is the error page; an organization with no task sees the block's own
+ * empty state.
  */
-export function TasksPage(props: TasksPageProps) {
-  return (
-    <WorkspaceProvider>
-      <TasksScreen {...props} />
-    </WorkspaceProvider>
-  )
-}
-
-/** The screen of the state the route's answer is in. */
-function TasksScreen({ result, search }: TasksPageProps) {
+export function TasksPage({ result, search }: TasksPageProps) {
+  const [creating, setCreating] = useState(false)
   if (isForbidden(result)) return <TaskErrorPage failure={result.reason} />
-  if (result.total === 0) return <TasksEmptyPage />
   return (
-    <WorkspaceLayout description={tasksVocabulary.description} title={tasksVocabulary.title}>
-      <TaskCreateForm />
+    <WorkspaceLayout
+      actions={
+        <Button onClick={() => setCreating(true)} size="sm">
+          <PlusIcon aria-hidden="true" />
+          {tasksVocabulary.create.label}
+        </Button>
+      }
+      description={tasksVocabulary.description}
+      title={tasksVocabulary.title}
+    >
       <TasksList limit={search.limit} offset={search.offset} page={result} />
+      <TaskCreateDialog onOpenChange={setCreating} open={creating} />
     </WorkspaceLayout>
   )
 }

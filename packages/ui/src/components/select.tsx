@@ -93,9 +93,11 @@ export function SelectPopup({
   alignOffset = 0,
   alignItemWithTrigger = true,
   anchor,
+  listProps,
   portalProps,
   ...props
 }: SelectPrimitive.Popup.Props & {
+  listProps?: Omit<SelectPrimitive.List.Props, 'children' | 'className'>
   portalProps?: SelectPrimitive.Portal.Props
   side?: SelectPrimitive.Positioner.Props['side']
   sideOffset?: SelectPrimitive.Positioner.Props['sideOffset']
@@ -131,6 +133,7 @@ export function SelectPopup({
             <SelectPrimitive.List
               className={cn('max-h-(--available-height) overflow-y-auto p-1', className)}
               data-slot="select-list"
+              {...listProps}
             >
               {children}
             </SelectPrimitive.List>
