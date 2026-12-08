@@ -7,16 +7,16 @@ test.use({ storageState: { cookies: [], origins: [] } })
 test(
   "a member's link opens the edit screen, with the name the api stored",
   { tag: '@users' },
-  async ({ page, env, owner, findUser }) => {
-    const stored = await findUser(owner.email)
+  async ({ page, env, orgOwner, findUser }) => {
+    const stored = await findUser(orgOwner.email)
     await page.goto(`${env.adminUrl}/users`)
 
-    const link = page.getByTestId('users').getByRole('link', { name: owner.name })
+    const link = page.getByTestId('users').getByRole('link', { name: orgOwner.name })
     await reactHydrated(link)
     await link.click()
 
     await landedOn(page).toBe(`${env.adminUrl}/users/${stored?.id}`)
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Editar usuário')
-    await expect(page.getByLabel('Nome')).toHaveValue(owner.name)
+    await expect(page.getByLabel('Nome')).toHaveValue(orgOwner.name)
   },
 )

@@ -6,13 +6,13 @@ type UsersFixtures = {
    * organization of which it is the only member, the session's active one. Removed after the test, with the
    * organization.
    */
-  owner: Account
+  orgOwner: Account
   /** A new account signed in on the page's browser context, member of no organization: the users routes answer it 403. */
   outsider: Account
 }
 
 export const test = base.extend<UsersFixtures>({
-  owner: async ({ page, signUpThroughApi, createOrganization, cleanupUser }, use) => {
+  orgOwner: async ({ page, signUpThroughApi, createOrganization, cleanupUser }, use) => {
     const account = newAccount()
     await signUpThroughApi(account, page.request)
     await createOrganization(page.request)

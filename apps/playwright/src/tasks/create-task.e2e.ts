@@ -7,7 +7,7 @@ test.use({ storageState: { cookies: [], origins: [] } })
 test(
   'the Nova task dialog creates the task, which the list shows from the api',
   { tag: '@tasks' },
-  async ({ page, env, owner: _owner, taskTitle }) => {
+  async ({ page, env, orgOwner: _orgOwner, taskTitle }) => {
     await page.goto(`${env.adminUrl}/tasks`)
     await expect(page.getByText('Nenhuma task ainda.')).toBeVisible()
 

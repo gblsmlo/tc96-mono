@@ -7,14 +7,14 @@ test.use({ storageState: { cookies: [], origins: [] } })
 test(
   'saving a new name shows the notice, and the list the visitor goes back to shows it',
   { tag: '@users' },
-  async ({ page, env, owner }) => {
+  async ({ page, env, orgOwner }) => {
     // The list is read first, so its answer sits in the cache when the visitor comes back to it.
     await page.goto(`${env.adminUrl}/users`)
-    const link = page.getByTestId('users').getByRole('link', { name: owner.name })
+    const link = page.getByTestId('users').getByRole('link', { name: orgOwner.name })
     await reactHydrated(link)
     await link.click()
 
-    const renamed = `${owner.name} Renomeada`
+    const renamed = `${orgOwner.name} Renomeada`
     const save = page.getByRole('button', { name: 'Salvar' })
     await reactHydrated(save)
     await page.getByLabel('Nome').fill(renamed)

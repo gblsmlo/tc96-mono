@@ -8,7 +8,7 @@ type TasksFixtures = {
    * organization with no task, the session's active one. Removed after the test, its organization and the
    * organization's tasks with it (the membership and the tasks cascade).
    */
-  owner: Account
+  orgOwner: Account
   /** A new account signed in on the page's browser context, member of no organization: the tasks routes answer it 403. */
   outsider: Account
   /** Creates a task in the owner's organization through the api, as the owner, and returns what the api stored. */
@@ -18,7 +18,7 @@ type TasksFixtures = {
 }
 
 export const test = base.extend<TasksFixtures>({
-  owner: async ({ page, signUpThroughApi, createOrganization, cleanupUser }, use) => {
+  orgOwner: async ({ page, signUpThroughApi, createOrganization, cleanupUser }, use) => {
     const account = newAccount()
     await signUpThroughApi(account, page.request)
     await createOrganization(page.request)
@@ -31,7 +31,7 @@ export const test = base.extend<TasksFixtures>({
     await use(account)
     await cleanupUser(account.email)
   },
-  createTask: async ({ page, env, owner: _owner }, use) => {
+  createTask: async ({ page, env, orgOwner: _orgOwner }, use) => {
     await use(async (title) => {
       const created = await page.request.post(`${env.apiUrl}/tasks`, { data: { title } })
       expect(created.status(), await created.text()).toBe(201)
