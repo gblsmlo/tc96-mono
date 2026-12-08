@@ -6,6 +6,6 @@ export const Route = createFileRoute('/_authed/')({
   beforeLoad: async () => {
     const target = await takeReturnToFn()
     if (target) throw redirect({ href: target })
-    throw redirect({ to: '/users', search: FIRST_PAGE })
+    throw redirect({ to: '/tasks', search: FIRST_PAGE })
   },
 })

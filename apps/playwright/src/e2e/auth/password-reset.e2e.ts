@@ -1,6 +1,6 @@
 import {
   type Account,
-  adminUsersPage,
+  adminTasksPage,
   expect,
   hydrated,
   landedOn,
@@ -71,8 +71,8 @@ test(
     await page.getByRole('textbox', { name: 'E-mail' }).fill(account.email)
     await page.getByLabel('Senha', { exact: true }).fill(newPassword)
     await page.getByRole('button', { name: 'Entrar' }).click()
-    await landedOn(page).toMatch(adminUsersPage(env))
-    await expect(page.getByRole('heading', { level: 1, name: 'Usuários' })).toBeVisible()
+    await landedOn(page).toMatch(adminTasksPage(env))
+    await expect(page.getByRole('heading', { level: 1, name: 'Tasks' })).toBeVisible()
 
     // The old password no longer signs in (a client with no cookie, so nothing of the browser's session helps).
     const api = await playwright.request.newContext({

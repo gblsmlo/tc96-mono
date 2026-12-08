@@ -1,5 +1,5 @@
 export * from './api/read-session'
-export * from './components/session-account'
+export * from './components/sign-out-alert'
 export * from './hooks/use-sign-out'
 export * from './lib/require-session'
 export * from './lib/return-to'

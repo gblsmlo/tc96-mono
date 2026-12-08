@@ -1,4 +1,4 @@
-import { type Account, adminUsersPage, expect, landedOn, newAccount, test } from '../../fixtures'
+import { type Account, adminAccountMenu, adminTasksPage, expect, landedOn, newAccount, test } from '../../fixtures'
 
 // Journey 3 (#80): a visitor who already has a session opens an auth page and is sent to the admin, and the form
 // never shows, not even for a frame.
@@ -60,8 +60,8 @@ for (const path of ['/sign-in', '/sign-up']) {
       await expect(page.getByRole('button', { name: /^(Entrar|Criar conta)$/ })).toHaveCount(0)
       releaseSession()
 
-      await landedOn(page).toMatch(adminUsersPage(env))
-      await expect(page.getByRole('banner')).toContainText(account.name)
+      await landedOn(page).toMatch(adminTasksPage(env))
+      await expect(adminAccountMenu(page, account.name)).toBeVisible()
       expect(formsSeen, 'the auth form showed before the redirect').toEqual([])
     },
   )

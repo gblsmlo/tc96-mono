@@ -13,7 +13,7 @@ Origin: `.specs/features/AUTH-02-safe-redirect/spec.md` (AC-1, AC-3); `AGENTS.md
 | AUTH-RETURN-07 | O cookie é lido uma vez: depois da home, ele não existe mais | AGENTS.md § Auth (admin) | automated | e2e | high | regression | `apps/playwright/src/e2e/auth/admin-guard.e2e.ts::an admin route without a session goes to sign-in and comes back to it` |
 | AUTH-RETURN-08 | O cookie de outro projeto no mesmo host não é lido como a página | AGENTS.md § Auth (admin) | automated | unit | normal | security | `apps/admin/test/return-to.test.ts::the return-to cookie > reads only the cookie of its own name: another project's on the same host is not its page` |
 | AUTH-RETURN-09 | Um cookie que o visitante escreveu apontando para outro host vira a home | AUTH-02 AC-1 | automated | unit | critical | security | `apps/admin/test/return-to.test.ts::the return-to cookie > a cookie the visitor wrote to another host falls back to the home` |
-| AUTH-RETURN-10 | Sem página guardada, a home vai para `/users` na primeira página | proposed | automated | unit | normal | regression | |
+| AUTH-RETURN-10 | Sem página guardada, a home vai para `/tasks` na primeira página | proposed | automated | unit | normal | regression | |
 | AUTH-RETURN-11 | Um `?redirect=` para outro host no sign-in é ignorado | AUTH-02 AC-4 | automated | e2e | critical | security | `apps/playwright/src/e2e/auth/admin-guard.e2e.ts::?redirect=${redirect} is ignored and lands on the admin's home` |
 
 ## Lacunas

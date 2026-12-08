@@ -7,10 +7,12 @@ export const vocabulary = {
   shell: {
     brand: 'tc96',
     dismiss: 'Fechar aviso',
+    settings: 'Configurações',
   },
   navigation: {
-    users: 'Usuários',
+    members: 'Membros',
     tasks: 'Tasks',
+    documents: 'Documentos',
   },
   access: {
     title: 'Sem permissão',

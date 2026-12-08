@@ -1,6 +1,6 @@
 # @tc96/admin
 
-TanStack Start, organizado por capacidade. Lê os usuários e as tasks do api por Eden, sempre de dentro de server functions, para que o endereço do api nunca chegue ao navegador. Toda tela pede sessão: sem ela, o admin manda o visitante para o `/sign-in` da web, que volta para a página pedida depois do login.
+TanStack Start, organizado por capacidade, com a sidebar flutuante do `@tc96/ui` (`AppShellFloatingSidebar`) em volta das telas. Lê os usuários e as tasks do api por Eden, sempre de dentro de server functions, para que o endereço do api nunca chegue ao navegador. Toda tela pede sessão: sem ela, o admin manda o visitante para o `/sign-in` da web, que volta para a página pedida depois do login.
 
 O que vai em cada pasta, e por quê, está em [`docs/ARCHITECTURE.md`](../../docs/ARCHITECTURE.md), seção 7.
 
@@ -11,20 +11,22 @@ src/
   routes/
     __root.tsx              o documento
     _authed/
-      route.tsx             a rota privada: beforeLoad lê a sessão e chama requireSession; monta o AdminShell com SessionAccount, e SessionErrorPage como errorComponent
-      index.tsx             redireciona para a página guardada, ou /users
-      users/
+      route.tsx             a rota privada: beforeLoad lê a sessão e chama requireSession; monta o AdminShell com useSignOut e SignOutAlert, e SessionErrorPage como errorComponent
+      index.tsx             redireciona para a página guardada, ou /tasks
+      users/                a área de configurações ("Membros"): a sidebar mostra a navegação de configurações
         index.tsx           carrega a lista e monta UsersPage
         $id.tsx             carrega o usuário e monta UserSinglePage
       tasks/
         index.tsx           carrega a lista e monta TasksPage
         $id.tsx             carrega a task e monta TaskSinglePage
+      documents/
+        index.tsx           monta DocumentsPage
   layouts/
-    admin-shell.tsx         a moldura entre as telas: marca, seções (config/navigation.ts) e conta
+    admin-shell.tsx         a moldura entre as telas: AppShellFloatingSidebar com as seções, o menu da conta (Configurações, Sair) e, sob uma seção de configurações, a navegação de configurações
     workspace-layout.tsx    o WorkspaceLayout do @tc96/ui com as palavras do admin: título, aviso e o store por contexto
   config/
     constants.ts            FIRST_PAGE: a busca com que uma lista abre
-    navigation.ts           as seções do AdminShell
+    navigation.ts           NAVIGATION (Tasks, Documentos), SETTINGS_NAVIGATION (Membros) e SETTINGS_BACK
     vocabulary.ts           as palavras que layouts e features dividem: o shell, a navegação, o acesso negado
   server/
     env.ts                  serverEnv(): API_URL, WEB_URL, ADMIN_URL e RETURN_TO_COOKIE_NAME, validados por createEnv; só no servidor
@@ -39,16 +41,15 @@ src/
         read-session.ts     readSession: o usuário do GET /me do api com o cookie do visitante, e a URL de login
         sign-out.ts         signOutOnApi: POST /api/auth/sign-out no api com os cabeçalhos do visitante (proxyAuthRequest)
       hooks/
-        use-sign-out.ts     useSignOut: o estado do botão (idle, pending, failed) e signOutAndLeave (signOutFn, depois a URL de login)
+        use-sign-out.ts     useSignOut: o estado de sair (idle, pending, failed) e signOutAndLeave (signOutFn, depois a URL de login)
       lib/
         require-session.ts  a guarda: sem usuário, redirect para a URL de login; com usuário, o contexto da rota
         return-to.ts        o cookie da página pedida e absoluteReturnTo, a regra do destino sobre ADMIN_URL
       components/
-        sign-out-button.tsx o botão Sair, com as palavras de authVocabulary
-        session-account.tsx a conta no AdminShell: o nome e o botão Sair
+        sign-out-alert.tsx  o aviso de que "Sair" falhou, no cabeçalho do AdminShell
       pages/
         session-error-page.tsx o error boundary de _authed: a sessão não pôde ser lida, com "Tentar de novo"
-      vocabulary.ts         authVocabulary: as palavras do botão Sair e da página de erro da sessão
+      vocabulary.ts         authVocabulary: as palavras de sair e da página de erro da sessão
       index.ts              a porta: o que as rotas montam e chamam
     users/
       server/               list-users, get-user, update-user: as server functions
@@ -60,14 +61,18 @@ src/
     tasks/
       server/               list-tasks, get-task, create-task, update-task: as server functions
       api/                  list-tasks, get-task, create-task, update-task: as chamadas ao api
-      components/           tasks-list, task-create-form, task-completed-toggle
-      pages/                tasks-page, task-single-page, tasks-empty-page, task-error-page
-      vocabulary.ts         tasksVocabulary: as palavras das telas de tasks
+      components/           tasks-list (o block Tasks do @tc96/ui, em lista e kanban, com a action bar da seleção), task-create-dialog (o RecordDialog), task-preview (o RecordPreview com RecordGroup), task-completed-toggle
+      pages/                tasks-page, task-single-page, task-error-page
+      vocabulary.ts         tasksVocabulary: as palavras das telas de tasks e os textos em pt-BR do block Tasks
       index.ts              a porta: as páginas e as server functions das rotas
+    documents/
+      pages/                documents-page: o block Documents do @tc96/ui, vazio enquanto nenhuma capacidade guarda documentos
+      vocabulary.ts         documentsVocabulary: as palavras da tela de documentos
+      index.ts              a porta: a página
   router.tsx
 ```
 
-- **A rota só carrega e monta.** O loader chama a server function, e o componente da rota monta a página da feature com o que veio. A página escolhe o estado (lista, uma, vazia, erro) e envolve o `WorkspaceLayout`. A `TasksPage` envolve os estados num `WorkspaceProvider`, para o aviso da página vazia continuar quando a rota recarrega e a lista toma o lugar dela.
+- **A rota só carrega e monta.** O loader chama a server function, e o componente da rota monta a página da feature com o que veio. A página escolhe o estado (lista, uma, erro) e envolve o `WorkspaceLayout`, que é o `PageMain` do `@tc96/ui`: o título, a descrição e as ações no cabeçalho, e o conteúdo rolando embaixo, como nos templates do tc96. Uma organização sem task vê o estado vazio do próprio block Tasks.
 - **`server/` é a porta do navegador, `api/` fala com o `apps/api`.** Uma server function (`createServerFn`) mora em `features/<c>/server/`: valida a própria entrada, grava os cabeçalhos da resposta e chama uma função de `api/`. Em `api/` ficam funções comuns, sem `createServerFn`, que chamam o api pelo Eden ou por `fetch` e traduzem a resposta (um 403 vira `Forbidden`, um 404 vira `null` ou `'not-found'`). Componentes e hooks chamam `server/`, nunca uma função de `api/`; o que eles importam de `api/` é só o leitor puro do 403 (`isForbidden`).
 - **A rota importa a feature só pela porta** (`index.ts`); o `@tc96/boundaries` recusa um import fundo.
 - **As palavras de uma capacidade vêm do `vocabulary.ts` da feature** (`tasksVocabulary`, `usersVocabulary`, `authVocabulary`), interno a ela e fora do `index.ts`; o `src/config/vocabulary.ts` guarda só as que layouts e features dividem (o shell, a navegação, o acesso negado). A busca de uma lista vem de `config/constants.ts`.
