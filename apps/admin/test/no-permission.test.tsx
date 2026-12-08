@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { tasksVocabulary } from '../src/features/tasks/vocabulary'
-import { NoPermission } from '../src/features/users/components/no-permission'
+import { NoPermission } from '../src/features/core/components/no-permission'
 import { usersVocabulary } from '../src/features/users/vocabulary'
 
 // The 403 content of the users and tasks screens (AUTHZ-01), rendered to HTML: the admin has no DOM preload, and the

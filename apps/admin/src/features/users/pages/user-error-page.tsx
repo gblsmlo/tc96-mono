@@ -1,10 +1,11 @@
+import { useQueryClient } from '@tanstack/react-query'
 import { Link, useRouter } from '@tanstack/react-router'
 import { Button } from '@tc96/ui/button'
 import { FIRST_PAGE } from '../../../config/constants'
 import { vocabulary } from '../../../config/vocabulary'
 import { WorkspaceLayout } from '../../../layouts/workspace-layout'
-import type { ForbiddenReason } from '../api/forbidden'
-import { NoPermission } from '../components/no-permission'
+import { type ForbiddenReason, NoPermission } from '../../core'
+import { usersQueries } from '../lib/users-queries'
 import { usersVocabulary } from '../vocabulary'
 
 /** Why a users screen has nothing to show: a 403 of the api (with its reason), a user who is not there, or a failure. */
@@ -21,7 +22,12 @@ const isForbiddenReason = (failure: UsersFailure): failure is ForbiddenReason =>
  */
 export function UserErrorPage({ failure }: { failure: UsersFailure }) {
   const router = useRouter()
-  const reload = () => void router.invalidate()
+  const queryClient = useQueryClient()
+  // Not `router.invalidate()` alone: the loader would serve the cached 403 again while the query is fresh.
+  const reload = async () => {
+    await queryClient.invalidateQueries({ queryKey: usersQueries.all, refetchType: 'none' })
+    await router.invalidate()
+  }
 
   if (isForbiddenReason(failure)) {
     return (

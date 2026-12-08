@@ -14,7 +14,7 @@ import {
 } from './test-scope'
 
 /**
- * `bun run test:e2e:scope <scope> [--deps] [--list]`: runs the browser specs of one folder under `src/e2e` while it is
+ * `bun run test:e2e:scope <scope> [--deps] [--list]`: runs the browser specs of one folder under `src` while it is
  * being written, and prints the indicators of each step. The whole suite stays with `bun run test:e2e` and CI.
  *
  * - `--deps` adds the scopes the map (`scopes.json`) declares as dependents, and theirs.

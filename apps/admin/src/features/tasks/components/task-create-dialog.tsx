@@ -1,4 +1,4 @@
-import { useRouter } from '@tanstack/react-router'
+import { useMutation } from '@tanstack/react-query'
 import { createTaskBody } from '@tc96/tasks/contract'
 import { RecordDialog } from '@tc96/ui/patterns/record-dialog/composition/record-dialog/record-dialog'
 import { RecordDialogCreateMore } from '@tc96/ui/patterns/record-dialog/composition/record-dialog/record-dialog-create-more'
@@ -6,8 +6,8 @@ import { RecordDialogHeadline } from '@tc96/ui/patterns/record-dialog/compositio
 import { RecordDialogRowShell } from '@tc96/ui/patterns/record-dialog/composition/record-dialog/record-dialog-shells'
 import { useState } from 'react'
 import { useWorkspace } from '../../../layouts/workspace-layout'
-import { isForbidden } from '../../users'
-import { createTaskFn } from '../server/create-task'
+import { isForbidden } from '../../core'
+import { tasksMutations } from '../lib/tasks-mutations'
 import { tasksVocabulary } from '../vocabulary'
 
 type TaskCreateDialogProps = { open: boolean; onOpenChange: (open: boolean) => void }
@@ -16,10 +16,10 @@ type TaskCreateDialogProps = { open: boolean; onOpenChange: (open: boolean) => v
  * Creates a task in the active organization, in the `RecordDialog` of `@tc96/ui`: the title as the headline and the
  * "Criar mais" switch, which keeps the dialog open for the next one. The contract's `createTaskBody` validates on
  * submit, the same rule the api applies, and its message shows above the footer. A created task posts a notice and
- * reloads the route, so the list shows it.
+ * invalidates the tasks reads, so the list shows it.
  */
 export function TaskCreateDialog({ open, onOpenChange }: TaskCreateDialogProps) {
-  const router = useRouter()
+  const create = useMutation(tasksMutations.create)
   const notify = useWorkspace((state) => state.notify)
   const [title, setTitle] = useState('')
   const [createMore, setCreateMore] = useState(false)
@@ -31,7 +31,7 @@ export function TaskCreateDialog({ open, onOpenChange }: TaskCreateDialogProps) 
     setFailure(null)
   }
 
-  const create = async () => {
+  const submit = async () => {
     setFailure(null)
     const parsed = createTaskBody.safeParse({ title })
     if (!parsed.success) {
@@ -39,7 +39,7 @@ export function TaskCreateDialog({ open, onOpenChange }: TaskCreateDialogProps) 
       return false
     }
     try {
-      const result = await createTaskFn({ data: parsed.data })
+      const result = await create.mutateAsync(parsed.data)
       if (isForbidden(result)) {
         setFailure(tasksVocabulary.forbidden)
         return false
@@ -49,7 +49,6 @@ export function TaskCreateDialog({ open, onOpenChange }: TaskCreateDialogProps) 
       return false
     }
     notify(dialog.done)
-    await router.invalidate()
     if (createMore) reset()
     return true
   }
@@ -66,7 +65,7 @@ export function TaskCreateDialog({ open, onOpenChange }: TaskCreateDialogProps) 
         onOpenChange(next)
         if (!next) reset()
       }}
-      onSubmit={create}
+      onSubmit={submit}
       open={open}
       submitDisabled={title.trim() === ''}
       submitLabel={dialog.submit}

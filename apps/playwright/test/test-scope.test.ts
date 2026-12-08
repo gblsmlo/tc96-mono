@@ -18,12 +18,12 @@ const fixture = mkdtempSync(join(tmpdir(), 'tc96-e2e-scope-'))
 afterAll(() => rmSync(fixture, { recursive: true, force: true }))
 
 for (const file of [
-  'src/e2e/root.setup.e2e.ts',
-  'src/e2e/alpha/one.e2e.ts',
-  'src/e2e/alpha-admin/two.e2e.ts',
-  'src/e2e/beta/three.e2e.ts',
-  'src/e2e/beta/nested/four.e2e.ts',
-  'src/e2e/empty/notes.ts',
+  'src/root.setup.e2e.ts',
+  'src/alpha/one.e2e.ts',
+  'src/alpha-admin/two.e2e.ts',
+  'src/beta/three.e2e.ts',
+  'src/beta/nested/four.e2e.ts',
+  'src/empty/notes.ts',
 ]) {
   mkdirSync(dirname(join(fixture, file)), { recursive: true })
   writeFileSync(join(fixture, file), '')
@@ -36,7 +36,7 @@ const map = await readScopes()
 
 describe('the map (scopes.json)', () => {
   for (const [name, entry] of Object.entries(map)) {
-    test(`${name} is a folder under src/e2e, and so is every dependent`, () => {
+    test(`${name} is a folder under src, and so is every dependent`, () => {
       expect(isScope(map, name)).toBe(true)
       for (const dependent of entry.dependents ?? []) expect(isScope(map, dependent)).toBe(true)
     })
@@ -50,10 +50,10 @@ describe('the map (scopes.json)', () => {
 describe('the real suite', () => {
   test('auth derives its folder and its specs, without the root setup', () => {
     const auth = resolveScope(map, 'auth')
-    expect(auth.dir).toBe('src/e2e/auth')
-    expect(auth.filter).toBe('src/e2e/auth/')
-    expect(auth.specs).toContain('src/e2e/auth/sign-in.e2e.ts')
-    expect(auth.specs).not.toContain('src/e2e/auth.setup.e2e.ts')
+    expect(auth.dir).toBe('src/auth')
+    expect(auth.filter).toBe('src/auth/')
+    expect(auth.specs).toContain('src/auth/sign-in.e2e.ts')
+    expect(auth.specs).not.toContain('src/auth.setup.e2e.ts')
   })
 
   test('lists each folder that holds a spec', () => {
@@ -65,22 +65,22 @@ describe('derivation', () => {
   test('a folder resolves to its filter, ending in /, and its nested specs', () => {
     expect(resolveScope({}, 'beta', fixture)).toEqual({
       name: 'beta',
-      dir: 'src/e2e/beta',
-      filter: 'src/e2e/beta/',
-      specs: ['src/e2e/beta/nested/four.e2e.ts', 'src/e2e/beta/three.e2e.ts'],
+      dir: 'src/beta',
+      filter: 'src/beta/',
+      specs: ['src/beta/nested/four.e2e.ts', 'src/beta/three.e2e.ts'],
       dependents: [],
     })
   })
 
   test('a nested folder is a scope of its own', () => {
-    expect(resolveScope({}, 'beta/nested', fixture).specs).toEqual(['src/e2e/beta/nested/four.e2e.ts'])
+    expect(resolveScope({}, 'beta/nested', fixture).specs).toEqual(['src/beta/nested/four.e2e.ts'])
   })
 
   test('the filter selects its folder only, never a sibling with the same prefix nor a root file', () => {
     const { filter } = resolveScope({}, 'alpha', fixture)
-    expect(playwrightSelects(filter, `${fixture}/src/e2e/alpha/one.e2e.ts`)).toBe(true)
-    expect(playwrightSelects(filter, `${fixture}/src/e2e/alpha-admin/two.e2e.ts`)).toBe(false)
-    expect(playwrightSelects(filter, `${fixture}/src/e2e/alpha.setup.e2e.ts`)).toBe(false)
+    expect(playwrightSelects(filter, `${fixture}/src/alpha/one.e2e.ts`)).toBe(true)
+    expect(playwrightSelects(filter, `${fixture}/src/alpha-admin/two.e2e.ts`)).toBe(false)
+    expect(playwrightSelects(filter, `${fixture}/src/alpha.setup.e2e.ts`)).toBe(false)
   })
 
   test('a folder with no spec resolves with no spec, so the runner skips the step', () => {

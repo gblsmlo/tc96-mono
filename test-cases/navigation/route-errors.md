@@ -11,7 +11,7 @@ Origin: `docs/ARCHITECTURE.md`, seção 7 ("Uma página por estado": uma falha q
 | NAV-ERROR-05 | "Tentar de novo" recarrega o loader pelo `router.invalidate()`, não só reseta o boundary | TSR-LOAD-10 | automated | e2e | normal | regression | |
 | NAV-ERROR-06 | Um erro numa tela mantém o `AdminShell` com a navegação | docs/ARCHITECTURE.md § 7 | automated | e2e | normal | regression | |
 | NAV-ERROR-07 | Uma task de outra organização mostra "não encontrada" com o link de volta para a lista | TASKS-01 AC-2 | automated | integration | high | security | `apps/admin/test/pages.test.tsx::TaskSinglePage > is the error page with the way back when the task is not of the organization` |
-| NAV-ERROR-08 | Um id que não é inteiro positivo (`abc`, `0`, `-1`) vira não encontrado sem chamar o api | docs/ARCHITECTURE.md § 7 | automated | unit | normal | regression | |
+| NAV-ERROR-08 | Um id que não é inteiro positivo (`abc`, `0`, `-1`) vira não encontrado sem chamar o api | docs/ARCHITECTURE.md § 7 | automated | unit | normal | regression | `apps/admin/test/tasks-lib.test.ts::parseTaskId > is null for %p`; `apps/admin/test/users-lib.test.ts::parseUserId > is null for %p` |
 | NAV-ERROR-09 | Um usuário que não é membro mostra "Usuário não encontrado." com o link de volta | AUTHZ-01 AC-6 | automated | integration | high | regression | `apps/admin/test/pages.test.tsx::UserSinglePage > is the error page with the way back when the user is not a member` |
 
 ## Lacunas
@@ -19,4 +19,3 @@ Origin: `docs/ARCHITECTURE.md`, seção 7 ("Uma página por estado": uma falha q
 - NAV-ERROR-01: hoje só o probe da skill (`tanstack-review/scripts/probes.sh`, R14) verifica isso, e fora do gate. O caminho é um teste em `apps/admin/test/routes.test.ts` que lê cada arquivo de rota com `loader:` e exige `errorComponent:`, como o teste de `_authed/` já faz. Decide: dono do repositório.
 - NAV-ERROR-02: depende da proposta (`defaultErrorComponent` em `apps/admin/src/router.tsx`, com uma página de erro sem capacidade). Decide: dono do repositório, ao aprovar a proposta.
 - NAV-ERROR-05 e NAV-ERROR-06: o clique e a moldura só são provados no navegador. O e2e precisa de uma falha controlada do api numa rota de tela. Decide: dono do repositório.
-- NAV-ERROR-08: a regra está no loader de `apps/admin/src/routes/_authed/tasks/$id.tsx:7` e de `users/$id.tsx`, sem teste. Extrair a leitura do id para uma função da feature deixa o cenário unitário. Decide: quem implementar a proposta.

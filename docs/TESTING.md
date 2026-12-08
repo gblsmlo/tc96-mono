@@ -41,8 +41,9 @@ Os testes dos stores rodam sobre um Postgres em memória (PGlite), montado com a
 ## Apps
 
 - **api:** o app inteiro roda em processo, sobre PGlite, com uma sessão real do Better Auth, chamado pelo Eden, o mesmo client que o admin usa. Os testes provam o status de cada rota por papel e por organização. O `route-inventory.test.ts` prova que toda rota exige sessão, salvo a lista pública.
-- **admin:** as server functions rodam dentro de uma requisição de um visitante com sessão, com o client real da api e a resposta da api simulada por um spy no `fetch`. Os testes provam o que cada uma devolve no sucesso, no 403, no 404 e numa falha.
-  - Cada **página** é testada uma vez por estado (`test/pages.test.tsx`): a lista, a vazia, a task ou o usuário, não encontrado, o 403 com o motivo, a falha. O admin não tem DOM nos testes, então a página é renderizada em HTML (`renderToStaticMarkup`) dentro de um router vazio, que os links e o "Tentar de novo" pedem; os dados entram por prop, como o loader da rota os entrega.
+- **admin:** as funções que chamam a api (`functions/<capacidade>.server.ts`) rodam dentro de uma requisição de um visitante com sessão, com o client real da api e a resposta da api simulada por um spy no `fetch`. Os testes provam o que cada uma devolve no sucesso, no 403, no 404 e numa falha.
+  - Cada **página** é testada uma vez por estado (`test/pages.test.tsx`): a lista, a vazia, a task ou o usuário, não encontrado, o 403 com o motivo, a falha. O admin não tem DOM nos testes, então a página é renderizada em HTML (`renderToStaticMarkup`) dentro de um router vazio e de um `QueryClientProvider`, que os links, o "Tentar de novo" e os formulários pedem; os dados entram por prop, como a página de rota os entrega. A página de rota, que lê o router e o cache, é provada pela jornada.
+  - As **opções de query e de mutation** de uma capacidade são testadas sem rede (`test/tasks-lib.test.ts`): a chave de cada leitura carrega o que muda a resposta, e o `onSuccess` de cada escrita, chamado com um `QueryClient` observado, invalida as leituras quando a mudança foi salva e nada numa recusa.
 - **web e as famílias que renderizam** (`hooks`): rodam com Testing Library sob `<StrictMode>`, que renderiza duas vezes e roda cada efeito duas vezes. Um efeito sem limpeza falha o teste que olha o efeito externo dele.
   - Cada **página** é testada uma vez por estado, com a api simulada por um spy no `fetch` que guarda as tasks e grava cada pedido (`test/tasks-pages.test.tsx`): a lista, nenhuma task ainda, cada falha (sem sessão, sem organização, a api fora), e o que um componente posta no layout.
   - O **layout** é testado com o store que ele provê (`test/workspace-layout.test.tsx`): o aviso que um componente posta aparece e some, dois layouts não dividem o store, sob um `WorkspaceProvider` o aviso sobrevive quando um layout toma o lugar de outro, e o hook lança fora do layout.
@@ -58,6 +59,7 @@ O alvo é a unidade que o teste exercita, e ele é sempre exercitado **pela port
 | Infra | um store | os casos de uso reais do domínio por cima dele, sobre PGlite |
 | api | uma rota | HTTP pelo Eden ou `app.handle(new Request(...))`, com sessão real |
 | admin | uma server function | a função exportada, dentro de uma requisição com sessão, com o `fetch` da api simulado |
+| admin | as opções de query e de mutation de uma capacidade | a chave e o `onSuccess` exportados, com um `QueryClient` observado |
 | web | uma página ou um componente de uma feature | o componente renderizado pelo Testing Library, com o `fetch` da api simulado |
 | Navegador | uma jornada de quem usa o produto | o Playwright, no app inteiro de pé |
 
@@ -94,7 +96,7 @@ Durante o trabalho, rode o menor conjunto que cobre a mudança. Antes do pull re
 | um workspace | `bun run --filter '@tc96/<nome>' test` |
 | um arquivo | `bun test <caminho>`, de dentro do workspace |
 | testes pelo nome | `bun test -t "<parte do nome>"` |
-| a suíte de navegador por tag | `bun run test:e2e -- --grep @smoke` (ou `@auth`, `@regression`) |
+| a suíte de navegador por tag | `bun run test:e2e -- --grep @smoke` (ou `@auth`, `@tasks`, `@users`, `@regression`) |
 | tudo, como o CI | `bun run check` |
 
 - **Nenhum `test.only` vai para o commit:** ele faz o resto do arquivo passar sem rodar.

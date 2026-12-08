@@ -1,15 +1,11 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { getUserFn, UserErrorPage, UserSinglePage } from '../../../features/users'
+import { parseUserId, UserErrorPage, UserRoutePage, usersQueries } from '../../../features/users'
 
 export const Route = createFileRoute('/_authed/users/$id')({
-  loader: ({ params }) => {
-    const id = Number(params.id)
-    return Number.isSafeInteger(id) && id > 0 ? getUserFn({ data: { id } }) : null
+  loader: async ({ context, params }) => {
+    const id = parseUserId(params.id)
+    if (id !== null) await context.queryClient.query(usersQueries.detail(id))
   },
-  component: UserRoute,
+  component: UserRoutePage,
   errorComponent: () => <UserErrorPage failure="failed" />,
 })
-
-function UserRoute() {
-  return <UserSinglePage result={Route.useLoaderData()} />
-}

@@ -1,8 +1,6 @@
 import { afterEach, describe, expect, spyOn, test } from 'bun:test'
-import { forbiddenFrom, isForbidden } from '../src/features/users/api/forbidden'
-import { getUser } from '../src/features/users/api/get-user'
-import { listUsers } from '../src/features/users/api/list-users'
-import { updateUser } from '../src/features/users/api/update-user'
+import { forbiddenFrom, isForbidden } from '../src/features/core/api/forbidden'
+import { getUser, listUsers, updateUser } from '../src/features/users/functions/users.server'
 import { UpstreamError } from '../src/server/upstream'
 import { inRequest, visitorRequest } from './start-request'
 

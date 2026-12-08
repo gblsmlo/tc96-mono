@@ -5,7 +5,7 @@ import { join } from 'node:path'
 export const WORKSPACE = join(import.meta.dirname, '..')
 
 /** The folder that holds the specs, relative to the workspace; a scope is one folder under it. */
-export const E2E_ROOT = 'src/e2e'
+export const E2E_ROOT = 'src'
 
 /** The map of what a folder name cannot say: only the dependents of a scope. */
 export const SCOPES_FILE = join(WORKSPACE, 'scopes.json')
@@ -41,9 +41,9 @@ export const specsUnder = (dir: string, workspace = WORKSPACE) =>
   [...new Bun.Glob('**/*.e2e.ts').scanSync({ cwd: join(workspace, dir) })].map((file) => `${dir}/${file}`).sort()
 
 /**
- * Derives a scope from its folder under `src/e2e`: `auth` is `src/e2e/auth/` and every spec below it. Playwright reads
+ * Derives a scope from its folder under `src`: `auth` is `src/auth/` and every spec below it. Playwright reads
  * each positional argument as a regular expression and matches it anywhere in the spec's absolute path, so the filter
- * is escaped and ends in `/`: `src/e2e/auth` would also select `auth.setup.e2e.ts` and a sibling `auth-admin/`.
+ * is escaped and ends in `/`: `src/auth` would also select `auth.setup.e2e.ts` and a sibling `auth-admin/`.
  * Throws when the name is not a folder there.
  */
 export const resolveScope = (map: ScopeMap, name: string, workspace = WORKSPACE): Scope => {
@@ -71,7 +71,7 @@ export const isScope = (map: ScopeMap, name: string, workspace = WORKSPACE) => {
   }
 }
 
-/** The scopes under `src/e2e` (one per folder that holds a spec, nested folders included), sorted. */
+/** The scopes under `src` (one per folder that holds a spec, nested folders included), sorted. */
 export const listScopes = (workspace = WORKSPACE) => {
   const names = new Set<string>()
   for (const spec of specsUnder(E2E_ROOT, workspace)) {

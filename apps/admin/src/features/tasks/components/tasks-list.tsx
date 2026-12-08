@@ -1,10 +1,11 @@
-import { useNavigate, useRouter } from '@tanstack/react-router'
+import { useMutation } from '@tanstack/react-query'
+import { useNavigate } from '@tanstack/react-router'
 import type { Task, TaskPage } from '@tc96/tasks/contract'
 import { Tasks, type TasksColumnId, type TasksGroupBy, type TasksMode, type TasksTask } from '@tc96/ui/blocks/tasks'
 import { useMemo, useState } from 'react'
 import { useWorkspace } from '../../../layouts/workspace-layout'
-import { isForbidden } from '../../users'
-import { updateTaskFn } from '../server/update-task'
+import { isForbidden } from '../../core'
+import { tasksMutations } from '../lib/tasks-mutations'
 import { tasksVocabulary } from '../vocabulary'
 import { TaskPreview } from './task-preview'
 
@@ -38,12 +39,12 @@ const toBlockTask = (task: Task): TasksTask => ({
  * state instead of four empty groups.
  * A task opens its quick view (`TaskPreview`), whose Expand leads to the task's own screen; selected tasks show the
  * block's action bar, whose Status marks them all done or open. It renders the page it receives; where the page comes
- * from is the route's business. A saved change posts a notice and reloads the route, so the screen shows what the api
- * holds; a refusal shows its reason above the tasks.
+ * from is the route's business. A saved change posts a notice and invalidates the tasks reads, so the screen shows what
+ * the api holds; a refusal shows its reason above the tasks.
  */
 export function TasksList({ page, limit, offset }: TasksListProps) {
   const navigate = useNavigate()
-  const router = useRouter()
+  const update = useMutation(tasksMutations.update)
   const notify = useWorkspace((state) => state.notify)
   const [failure, setFailure] = useState<string>()
   const [previewedId, setPreviewedId] = useState<string | null>(null)
@@ -56,12 +57,11 @@ export function TasksList({ page, limit, offset }: TasksListProps) {
     setFailure(undefined)
     try {
       const results = await Promise.all(
-        taskIds.map((id) => updateTaskFn({ data: { id: Number(id), patch: { completed } } })),
+        taskIds.map((id) => update.mutateAsync({ id: Number(id), patch: { completed } })),
       )
       if (results.includes('not-found')) setFailure(tasksVocabulary.notFound)
       else if (results.some(isForbidden)) setFailure(tasksVocabulary.forbidden)
       else notify(tasksVocabulary.toggled(completed, taskIds.length))
-      await router.invalidate()
     } catch {
       setFailure(tasksVocabulary.saveFailed)
     }

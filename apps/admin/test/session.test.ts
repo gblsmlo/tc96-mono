@@ -3,7 +3,8 @@ import { createEnv } from '@tc96/env'
 import { isRedirect } from '@tanstack/react-router'
 import type { AuthFetch } from '@tc96/auth-actions'
 import type { User } from '@tc96/users/contract'
-import { absoluteReturnTo, readSession, requireSession, sessionInput } from '../src/features/auth'
+import { absoluteReturnTo, requireSession, sessionInput } from '../src/features/auth'
+import { readSession } from '../src/features/auth/functions/auth.server'
 import { serverEnvShape } from '../src/server/env'
 
 // The guard of `_authed`: the session read on the server (`readSession`, with a fake fetch in place of the api) and

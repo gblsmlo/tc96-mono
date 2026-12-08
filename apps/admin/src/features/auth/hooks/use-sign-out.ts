@@ -1,6 +1,6 @@
 import { redirectTo } from '@tc96/auth-actions'
 import { useEffect, useState } from 'react'
-import { signOutFn } from '../server/sign-out'
+import { signOutFn } from '../functions/auth.functions'
 
 export type SignOutState = 'idle' | 'pending' | 'failed'
 

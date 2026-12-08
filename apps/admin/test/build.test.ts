@@ -2,8 +2,8 @@ import { describe, expect, test } from 'bun:test'
 
 const dir = `${import.meta.dir}/..`
 
-// What only the server may hold: the env and the server code of the auth feature. The feature's barrel re-exports
-// them, so they stay out of the browser bundle only because the Start compiler and tree-shaking drop them; this pins
+// What only the server may hold: the env and the server code of the features (`functions/*.server.ts`). Start's import
+// protection refuses a `.server.ts` in the browser build, and its compiler drops the handlers that call one; this pins
 // it. The client is minified, so identifiers (`createEnv`, `getRequestHeader`) would never match: the canaries are
 // strings that survive minification, the env keys and the messages of the server code.
 const SERVER_ONLY = [

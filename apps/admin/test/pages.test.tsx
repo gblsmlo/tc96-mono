@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { createMemoryHistory, createRootRoute, createRouter, RouterContextProvider } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
@@ -11,11 +12,16 @@ import { UserSinglePage } from '../src/features/users/pages/user-single-page'
 import { UsersPage } from '../src/features/users/pages/users-page'
 
 // The admin's pages, one test per state, rendered to HTML (the admin has no DOM preload) inside a bare router, since
-// their links and their retry need one. Each page wraps the workspace layout, so each state has its title.
+// their links and their retry need one, and a query client, since the tasks forms and retry use one. Each page wraps
+// the workspace layout, so each state has its title.
 
 const inRouter = (page: ReactNode) => {
   const router = createRouter({ routeTree: createRootRoute(), history: createMemoryHistory() })
-  return renderToStaticMarkup(<RouterContextProvider router={router}>{page}</RouterContextProvider>)
+  return renderToStaticMarkup(
+    <QueryClientProvider client={new QueryClient()}>
+      <RouterContextProvider router={router}>{page}</RouterContextProvider>
+    </QueryClientProvider>,
+  )
 }
 
 const task = (id: number, title: string, completed = false) => ({
@@ -41,7 +47,10 @@ describe('TasksPage', () => {
   // The block's rows are virtualized, so a server render draws its frame and its pager, never a row.
   test('shows the tasks block under the title and the Nova task button, in pt-BR, with its pager', () => {
     const html = inRouter(
-      <TasksPage limit={20} offset={0} result={page([task(1, 'Escrever a spec'), task(2, 'Revisar o PR', true)])} />,
+      <TasksPage
+        search={{ limit: 20, offset: 0 }}
+        result={page([task(1, 'Escrever a spec'), task(2, 'Revisar o PR', true)])}
+      />,
     )
     expect(html).toContain('>Tasks</span></h1>')
     expect(html).toMatch(/<button[^>]*>.*Nova task<\/button>/)
@@ -52,14 +61,14 @@ describe('TasksPage', () => {
   })
 
   test("shows the block's empty state when the organization has no task, with the Nova task button", () => {
-    const html = inRouter(<TasksPage limit={20} offset={0} result={page([])} />)
+    const html = inRouter(<TasksPage search={{ limit: 20, offset: 0 }} result={page([])} />)
     expect(html).toContain('data-block="tasks"')
     expect(html).toContain('Nenhuma task ainda.')
     expect(html).toMatch(/<button[^>]*>.*Nova task<\/button>/)
   })
 
   test('is the error page on a 403, with the reason and the check-again button for no organization', () => {
-    const html = inRouter(<TasksPage limit={20} offset={0} result={forbidden('no-organization')} />)
+    const html = inRouter(<TasksPage search={{ limit: 20, offset: 0 }} result={forbidden('no-organization')} />)
     expect(html).toContain('>Sem permissão</span></h1>')
     expect(html).toContain('Você não tem permissão para ver as tasks desta organização.')
     expect(html).toContain('Verificar de novo')
@@ -101,14 +110,16 @@ describe('DocumentsPage', () => {
 
 describe('UsersPage', () => {
   test('lists the members under the title', () => {
-    const html = inRouter(<UsersPage limit={20} offset={0} result={page([user(1, 'Grace'), user(2, 'Ada')])} />)
+    const html = inRouter(
+      <UsersPage search={{ limit: 20, offset: 0 }} result={page([user(1, 'Grace'), user(2, 'Ada')])} />,
+    )
     expect(html).toContain('>Usuários</span></h1>')
     expect(html).toContain('2 usuários')
     expect(html).toContain('href="/users/2"')
   })
 
   test('is the error page on a 403 for a role without the user grant, with no check-again button', () => {
-    const html = inRouter(<UsersPage limit={20} offset={0} result={forbidden('missing-permission')} />)
+    const html = inRouter(<UsersPage search={{ limit: 20, offset: 0 }} result={forbidden('missing-permission')} />)
     expect(html).toContain('>Sem permissão</span></h1>')
     expect(html).toContain('O seu papel na organização ativa não permite gerenciar usuários.')
     expect(html).not.toContain('Verificar de novo')

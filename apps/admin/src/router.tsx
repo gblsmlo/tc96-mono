@@ -6,7 +6,9 @@ import { routeTree } from './routeTree.gen'
 export type RouterContext = { queryClient: QueryClient }
 
 export function getRouter() {
-  const queryClient = new QueryClient()
+  // Without a freshness window, a query the server just rendered is stale on hydration and read again (TanStack
+  // Start's Query guide). A mutation invalidates what it changed, so the window only spares repeat reads.
+  const queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: 30_000 } } })
   const router = createRouter({
     routeTree,
     context: { queryClient } satisfies RouterContext,
