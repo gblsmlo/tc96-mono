@@ -1,8 +1,20 @@
-import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-/** The env files of the template: one per deployable app, plus the database's for drizzle-kit and the seed. */
+/** The env files `template:init` prepares: one per deployable app, plus the database's for drizzle-kit and the seed. */
 export const ENV_DIRS = ['apps/api', 'apps/admin', 'apps/web', 'packages/infra/database']
+
+/** Directories a copy must not enter: dependencies, build output, and a worktree's own copy of the tree. */
+const SKIPPED_DIRS = new Set([
+  'node_modules',
+  '.git',
+  'dist',
+  '.output',
+  '.tanstack',
+  '.astro',
+  '.test-output',
+  '.claude',
+])
 
 const SECRET_KEY = 'BETTER_AUTH_SECRET'
 const SECRET_LINE = new RegExp(`^${SECRET_KEY}=.*$`, 'm')
@@ -35,20 +47,54 @@ const withSecret = (text: string, secret: () => string): { text: string; note?: 
   }
 }
 
+const envLabel = (dir: string) => (dir === '' ? '.env' : `${dir}/.env`)
+
 /**
- * Copies each `<dir>/.env.example` to `<dir>/.env`, never over an existing `.env` (the write itself refuses one,
- * `flag: 'wx'`), readable by the owner only. In the api's new `.env`, a `BETTER_AUTH_SECRET` the example leaves out,
- * leaves empty or fills with a public placeholder gets a random secret, never printed. Returns one line per directory.
+ * Copies `<dir>/.env.example` to `<dir>/.env`. Never over an existing `.env` (the write itself refuses one,
+ * `flag: 'wx'`), and the new file is readable by the owner only. In `apps/api`, a `BETTER_AUTH_SECRET` the example
+ * leaves out, leaves empty or fills with a public placeholder gets a random secret, never printed. Returns the
+ * status line, or `undefined` when the directory has no `.env` and no `.env.example`.
+ */
+const copyEnvFile = (root: string, dir: string, secret: () => string): string | undefined => {
+  const example = join(root, dir, '.env.example')
+  const env = join(root, dir, '.env')
+  const label = envLabel(dir)
+  if (existsSync(env)) return `${label}: kept (it already exists)`
+  if (!existsSync(example)) return undefined
+
+  const { text, note } =
+    dir === 'apps/api' ? withSecret(readFileSync(example, 'utf8'), secret) : { text: readFileSync(example, 'utf8') }
+  writeFileSync(env, text, { flag: 'wx', mode: 0o600 })
+  return `${label}: created from .env.example${note ? `, ${note}` : ''}`
+}
+
+/** Every `.env.example` under `root`, relative and with `/` separators, outside `SKIPPED_DIRS`. */
+const envExamplesOf = (root: string, dir = ''): string[] =>
+  readdirSync(join(root, dir), { withFileTypes: true })
+    .sort((a, b) => a.name.localeCompare(b.name))
+    .flatMap((entry) => {
+      const path = dir === '' ? entry.name : `${dir}/${entry.name}`
+      if (entry.isDirectory()) return SKIPPED_DIRS.has(entry.name) ? [] : envExamplesOf(root, path)
+      return entry.isFile() && entry.name === '.env.example' ? [path] : []
+    })
+
+const dirOfExample = (example: string) => (example === '.env.example' ? '' : example.slice(0, -'/.env.example'.length))
+
+/**
+ * Copies each directory of `ENV_DIRS` from `.env.example` to `.env`, never over an existing `.env`. A directory
+ * with no example is reported as skipped. Returns one line per directory.
  */
 export const prepareEnvFiles = (root: string, secret: () => string = randomSecret): string[] =>
-  ENV_DIRS.map((dir) => {
-    const example = join(root, dir, '.env.example')
-    const env = join(root, dir, '.env')
-    if (existsSync(env)) return `${dir}/.env: kept (it already exists)`
-    if (!existsSync(example)) return `${dir}/.env: skipped (no .env.example)`
+  ENV_DIRS.map((dir) => copyEnvFile(root, dir, secret) ?? `${dir}/.env: skipped (no .env.example)`)
 
-    const { text, note } =
-      dir === 'apps/api' ? withSecret(readFileSync(example, 'utf8'), secret) : { text: readFileSync(example, 'utf8') }
-    writeFileSync(env, text, { flag: 'wx', mode: 0o600 })
-    return `${dir}/.env: created from .env.example${note ? `, ${note}` : ''}`
-  })
+/**
+ * Copies every `.env.example` in the tree to the `.env` beside it, never over an existing `.env`, with the same
+ * secret rule as `prepareEnvFiles` for `apps/api`. One line per file, or a single line when the tree has none.
+ */
+export const copyEnvExamples = (root: string, secret: () => string = randomSecret): string[] => {
+  const found = envExamplesOf(root)
+  if (found.length === 0) return ['no .env.example found']
+  return found.map(
+    (example) => copyEnvFile(root, dirOfExample(example), secret) ?? `${example}: skipped (no .env.example)`,
+  )
+}

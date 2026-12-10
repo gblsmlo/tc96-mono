@@ -4,6 +4,7 @@ The runner of the template's quick start (kind `runner`, private; item 9 of TPL-
 
 ```sh
 bun run template:init <scope> [--skip-db]          # bun packages/tooling/template/src/cli.ts init <scope>
+bun run env:copy                                   # bun packages/tooling/template/src/cli.ts env
 bun run template:check [--changelog <path or url>] # bun packages/tooling/template/src/cli.ts check
 ```
 
@@ -16,6 +17,8 @@ bun run template:check [--changelog <path or url>] # bun packages/tooling/templa
 5. `docker compose up -d --wait db` (it returns once the `db` healthcheck, `pg_isready`, passes), then `bun run db:migrate`. With `--skip-db` it skips this step.
 
 A failing step (`install`, `lint:generate`, `up`, `migrate`) stops `init` with exit 1, names the step and lists only what is still to run; a command that cannot start (not installed) counts as exit 127. Running `init` again with the same scope also finishes the job.
+
+`env` (`bun run env:copy`) copies every `.env.example` in the tree to the `.env` beside it, including the playwright runner, which `init` does not prepare. It never overwrites an existing `.env`, writes the new files readable by the owner only, and applies the same `BETTER_AUTH_SECRET` rule to `apps/api`. It does not enter `node_modules`, `.git`, build output or `.claude`. No argument; an extra one exits 1.
 
 `check` reads `.tc96-template.json` (`{ "source": "<owner>/<repo>", "version": "<semver>" }`), then the template's `CHANGELOG.md` from `--changelog`, `TC96_TEMPLATE_CHANGELOG` or the source's `main` on GitHub, and exits 0 when the project is on the newest version, 1 when it is behind (listing the newer entries), 2 when the version file or the changelog cannot be read. It is not part of `bun run check`: a template release must not break every project's gate.
 

@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { isAbsolute, join, resolve } from 'node:path'
 import { compareVersions, isVersion, latestEntry, parseChangelog } from './changelog'
-import { prepareEnvFiles, randomSecret } from './env-files'
+import { copyEnvExamples, prepareEnvFiles, randomSecret } from './env-files'
 import {
   filesToRename,
   normalizeScope,
@@ -15,6 +15,7 @@ import {
 /**
  * The entry of `@tc96/template` (item 9 of TPL-01), run by its file path from the repository root:
  *   bun packages/tooling/template/src/cli.ts init <scope> [--skip-db]   start a project from the template
+ *   bun packages/tooling/template/src/cli.ts env                                 copy every .env.example to .env
  *   bun packages/tooling/template/src/cli.ts check [--changelog <path or url>]   the drift check
  * The commands it runs (`bun install`, docker, the migrations) go through `run`, the changelog through `readSource`,
  * so a test drives both without a network, a container or an install.
@@ -22,6 +23,7 @@ import {
 
 export const USAGE = [
   'Usage: bun packages/tooling/template/src/cli.ts init <scope> [--skip-db]',
+  '       bun packages/tooling/template/src/cli.ts env',
   '       bun packages/tooling/template/src/cli.ts check [--changelog <path or url>]',
 ].join('\n')
 
@@ -215,9 +217,25 @@ export const check = async (args: string[], { root, log, error, readSource, env 
   return 1
 }
 
+/**
+ * `env`: copies every `.env.example` in the tree to the `.env` beside it, never over an existing one. The api's
+ * `BETTER_AUTH_SECRET` is generated when the example leaves it out, leaves it empty, or holds a public placeholder,
+ * and the value is never printed. No argument.
+ */
+export const copyEnv = (args: string[], { root, log, error, secret }: CliIo): number => {
+  const parsed = parseArgs(args, {})
+  if (typeof parsed === 'string' || parsed.positional.length > 0) {
+    error(`template env: ${typeof parsed === 'string' ? parsed : 'no argument expected'}\n${USAGE}`)
+    return 1
+  }
+  for (const line of copyEnvExamples(root, secret)) log(`env: ${line}`)
+  return 0
+}
+
 export const main = async (args: string[], io: CliIo): Promise<number> => {
   const [command, ...rest] = args
   if (command === 'init') return init(rest, io)
+  if (command === 'env') return copyEnv(rest, io)
   if (command === 'check') return check(rest, io)
   io.error(USAGE)
   return 1

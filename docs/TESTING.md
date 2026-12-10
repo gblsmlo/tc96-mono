@@ -1,10 +1,47 @@
-# Testes do tc96-mono
+# Testing
 
-Este documento define onde cada teste mora e o que ele prova, camada por camada. Os comandos, os preloads e o portão do CI ficam no [`AGENTS.md`](../AGENTS.md), seção "Tests". A arquitetura que os testes seguem está em [`ARCHITECTURE.md`](ARCHITECTURE.md).
+Este documento é a fonte das regras de teste: onde cada um mora, o que prova, como se escreve, o que rodar e como conferir a prova. Os cenários, com o que precisa ser verdade, ficam em [`test-cases/`](../test-cases/README.md). A arquitetura que os testes seguem está em [`ARCHITECTURE.md`](ARCHITECTURE.md). O [`AGENTS.md`](../AGENTS.md), seção "Tests", só aponta para cá.
 
-A regra que atravessa todas as camadas: **cada coisa é testada onde mora, e um teste falha se a regra que ele afirma for falsa.** Uma regra de negócio se prova no domínio; o SQL, na infra; o status HTTP, no app.
+A regra que atravessa todas as camadas: **cada coisa é testada onde mora, e um teste falha se a regra que ele afirma for falsa.** Uma regra de negócio se prova no domínio; o SQL, na infra; o status HTTP, no app. A camada é a mais baixa que consegue provar a regra. Uma regra sobre dados é integração; só o que precisa de um navegador de verdade (foco, navegação, sessão entre apps) é e2e. Um clique no admin não tem prova abaixo do navegador: vira spec de navegador ou lacuna em `test-cases/`, nunca um teste de render que passa.
 
-## Domínio
+## Sumário
+
+1. [Onde cada teste mora](#1-onde-cada-teste-mora)
+2. [Domínio](#2-domínio)
+3. [Infra](#3-infra)
+4. [Apps](#4-apps)
+5. [Alvo de um teste](#5-alvo-de-um-teste)
+6. [Testes de regressão](#6-testes-de-regressão)
+7. [Specs de navegador](#7-specs-de-navegador)
+8. [O que rodar](#8-o-que-rodar)
+9. [Como conferir uma prova](#9-como-conferir-uma-prova)
+10. [Regras de escrita](#10-regras-de-escrita)
+
+---
+
+## 1. Onde cada teste mora
+
+| Camada | Onde | Sem |
+| --- | --- | --- |
+| Domínio | `packages/core/<capacidade>/test/` | banco, rede |
+| Store | `packages/infra/database/test/stores/` | um Postgres de verdade (PGlite no lugar) |
+| Api | `apps/api/test/*.test.ts` | rede |
+| Admin, requisição | `apps/admin/test/auth-request.test.ts` | uma api rodando |
+| Admin, chamadas à api | `apps/admin/test/<capacidade>.test.ts` | uma api rodando |
+| Admin, opções de query | `apps/admin/test/<capacidade>-lib.test.ts` | rede |
+| Admin, páginas | `apps/admin/test/pages.test.tsx` | DOM (o admin não tem preload de DOM) |
+| Web | `apps/web/test/*.test.tsx` | navegador |
+| Navegador | `apps/playwright/src/<capacidade>/*.e2e.ts` | dublês |
+
+O que cada arquivo prova está nas seções 2 a 4 e na 7. A célula Proof de um cenário está na seção 9.
+
+A coluna de camada de um cenário usa três nomes. `unit` é uma função pura (a guarda, a leitura do 403, o cookie), sem rede, banco nem DOM. `integration` é uma peça com o vizinho trocado por um dublê, ou montada de verdade (a server function com `fetch` falso, a página no router, a rota da api sobre PGlite), sem navegador. `e2e` é a jornada, sem dublês.
+
+O `bun test` lê o `bunfig.toml` do diretório de onde roda, então o DOM chega só aos workspaces que renderizam: `hooks`, `forms` e a web (as páginas de auth, `apps/web/test/auth-pages.test.tsx`) precarregam `@tc96/test-kit/happy-dom` e `@tc96/test-kit/testing-library` do próprio `bunfig.toml`. Um app não declara plataforma, então o `@tc96/boundaries` permite. Os pacotes sem entrada de navegador testam sem DOM.
+
+As regras de hooks não têm linter enquanto o Bun não tem `bun lint` (ADR-0009): o preload `@tc96/test-kit/testing-library` chama `configure({ reactStrictMode: true })`, então cada `render` e `renderHook` de `hooks`, `forms` e da web roda sob `<StrictMode>` (o componente renderiza duas vezes, cada efeito roda setup, limpeza, setup). Um render impuro ou um efeito sem a limpeza correspondente roda duas vezes e falha o teste que afirma o efeito externo (a contagem exata de chamadas, os listeners que sobraram, o que foi escrito); um teste que não afirma isso ainda passa. `test/strict-mode.test.tsx` nos dois pacotes prova que o wrapper está ligado. Um efeito que toca um sistema externo cancela ou desfaz no cleanup (como `useRedirectSignedIn`), e o teste afirma esse sistema. Tirar uma chamada do modo com `reactStrictMode: false` só com um comentário que diga por quê. Um Hook depois de um return antecipado, uma dependência de efeito faltando, e todo hook do admin e da web fora das páginas de auth (que não têm teste de render) ainda só aparecem na revisão. Um teste da web espera uma tarefa (`setTimeout(…, 0)`) antes de contar os redirects de `useRedirectSignedIn`.
+
+## 2. Domínio
 
 **Os testes do domínio rodam sem banco, sobre uma porta em memória que grava as chamadas.**
 
@@ -25,7 +62,7 @@ O domínio não conhece tabela nem SQL, então o teste dele também não conhece
 
 Um teste de domínio nunca importa `@tc96/database`, nem como tipo: o `@tc96/boundaries` recusa a aresta, e o grafo de dependências ficaria com ciclo.
 
-## Infra
+## 3. Infra
 
 Os testes dos stores rodam sobre um Postgres em memória (PGlite), montado com as migrations reais por `createTestDb()` de `@tc96/database/testing`. Eles chamam os **casos de uso reais** do domínio por cima do store, então provam o SQL com as regras de verdade.
 
@@ -38,18 +75,18 @@ Os testes dos stores rodam sobre um Postgres em memória (PGlite), montado com a
 | `test/drift.test.ts` | o schema não mudou sem `db:generate` |
 | `test/seed.test.ts` | o seed cabe na tabela e passa no contrato do domínio |
 
-## Apps
+## 4. Apps
 
-- **api:** o app inteiro roda em processo, sobre PGlite, com uma sessão real do Better Auth, chamado pelo Eden, o mesmo client que o admin usa. Os testes provam o status de cada rota por papel e por organização. O `route-inventory.test.ts` prova que toda rota exige sessão, salvo a lista pública.
-- **admin:** as funções que chamam a api (`functions/<capacidade>.server.ts`) rodam dentro de uma requisição de um visitante com sessão, com o client real da api e a resposta da api simulada por um spy no `fetch`. Os testes provam o que cada uma devolve no sucesso, no 403, no 404 e numa falha.
-  - Cada **página** é testada uma vez por estado (`test/pages.test.tsx`): a lista, a vazia, a task ou o usuário, não encontrado, o 403 com o motivo, a falha. O admin não tem DOM nos testes, então a página é renderizada em HTML (`renderToStaticMarkup`) dentro de um router vazio e de um `QueryClientProvider`, que os links, o "Tentar de novo" e os formulários pedem; os dados entram por prop, como a página de rota os entrega. A página de rota, que lê o router e o cache, é provada pela jornada.
-  - As **opções de query e de mutation** de uma capacidade são testadas sem rede (`test/tasks-lib.test.ts`): a chave de cada leitura carrega o que muda a resposta, e o `onSuccess` de cada escrita, chamado com um `QueryClient` observado, invalida as leituras quando a mudança foi salva e nada numa recusa.
-- **web e as famílias que renderizam** (`hooks`): rodam com Testing Library sob `<StrictMode>`, que renderiza duas vezes e roda cada efeito duas vezes. Um efeito sem limpeza falha o teste que olha o efeito externo dele.
-  - Cada **página** é testada uma vez por estado, com a api simulada por um spy no `fetch` que guarda as tasks e grava cada pedido (`test/tasks-pages.test.tsx`): a lista, nenhuma task ainda, cada falha (sem sessão, sem organização, a api fora), e o que um componente posta no layout.
+- **api:** o app inteiro roda em processo, sobre PGlite, com uma sessão real do Better Auth, chamado pelo Eden, o mesmo client que o admin usa. Os testes provam o status de cada rota por papel e por organização. O `route-inventory.test.ts` prova que toda rota exige sessão, salvo a lista pública. A guarda do router do admin não é a segurança: a autorização de verdade é da api, e cada regra de permissão tem prova na api além da prova da tela.
+- **admin:** as funções que chamam a api (`functions/<capacidade>.server.ts`) rodam dentro de uma requisição de um visitante com sessão, com o client real da api e a resposta da api simulada por um spy no `fetch`. Os testes provam o que cada uma devolve no sucesso, no 403 (`Forbidden`), no 404 e numa falha (qualquer outro status lança), dentro de `inRequest(visitorRequest(cookie))`.
+  - O que uma `.server.ts` lê da requisição ou grava num header de resposta é `test/auth-request.test.ts`, com `respondIn(request, run)` de `test/start-request.ts`.
+  - Cada **página** é testada uma vez por estado (`test/pages.test.tsx`): a lista, a vazia, a task ou o usuário, não encontrado, o 403 com o motivo, a falha. O admin não tem DOM nos testes, então a página é renderizada em HTML (`renderToStaticMarkup`) dentro de um router vazio e de um `QueryClientProvider`, que os links, o "Tentar de novo" e os formulários pedem; os dados entram por prop, como a página de rota os entrega. A página de rota, que lê o router e o cache, é provada pela jornada. A integração do admin não clica: um handler de evento (o "Tentar de novo", o "Sair", a caixa de concluir) só é provado no navegador, ou depois que o admin ganhar o preload de DOM.
+  - As **opções de query e de mutation** de uma capacidade são testadas sem rede (`test/<capacidade>-lib.test.ts`): a chave de cada leitura carrega o que muda a resposta, e o `onSuccess` de cada escrita, chamado com um `QueryClient` observado, invalida as leituras da capacidade quando a mudança foi salva e nada numa recusa.
+- **web e as famílias que renderizam** (`hooks`): cada página é testada uma vez por estado, com a api simulada por um spy no `fetch` que guarda as tasks e grava cada pedido (`test/tasks-pages.test.tsx`): a lista, nenhuma task ainda, cada falha (sem sessão, sem organização, a api fora), e o que um componente posta no layout. O modo estrito é o da seção 1.
   - O **layout** é testado com o store que ele provê (`test/workspace-layout.test.tsx`): o aviso que um componente posta aparece e some, dois layouts não dividem o store, sob um `WorkspaceProvider` o aviso sobrevive quando um layout toma o lugar de outro, e o hook lança fora do layout.
 - **`@tc96/ui`:** o pacote não declara entrada de navegador, então não tem DOM nos testes. O store do `WorkspaceLayout` compartilhado é testado nele, sozinho (`test/workspace-store.test.ts`); a interação do layout é provada onde um app o renderiza, no teste de layout da web.
 
-## Alvo de um teste
+## 5. Alvo de um teste
 
 O alvo é a unidade que o teste exercita, e ele é sempre exercitado **pela porta pública** dessa unidade, do jeito que o código de verdade a chama. O teste prova o comportamento que a unidade promete, não como ela o implementa por dentro. Por isso uma refatoração que mantém o comportamento não quebra teste nenhum.
 
@@ -67,7 +104,7 @@ O alvo é a unidade que o teste exercita, e ele é sempre exercitado **pela port
 - **O teste não alcança o privado de outra unidade.** Um teste de `@tc96/tasks` não importa um arquivo de `@tc96/database`. Dentro de um app, um teste pode importar um arquivo privado de uma feature do próprio app, para testá-lo sozinho.
 - **A asserção é sobre o que a porta devolve ou o que ela causa:** o valor, o status, o que chegou à porta em memória, a linha no banco, o texto na tela. Nunca sobre uma variável interna.
 
-## Testes de regressão
+## 6. Testes de regressão
 
 Um teste de regressão prova que um defeito corrigido não volta.
 
@@ -77,9 +114,17 @@ Um teste de regressão prova que um defeito corrigido não volta.
 4. **Ele entra no mesmo pull request da correção**, e o `bun run check` passa a rodá-lo para sempre. A suíte inteira é a rede de regressão: cada teste que existe protege um comportamento que alguém decidiu.
 5. **Uma jornada que só quebra no navegador** ganha um teste e2e com a tag `@regression`, além do teste da camada, quando houver um.
 
-## Seleção: o que rodar
+## 7. Specs de navegador
 
-Durante o trabalho, rode o menor conjunto que cobre a mudança. Antes do pull request, rode tudo: `bun run check`.
+- A suíte é `bun run test:e2e` (`@tc96/playwright` em `apps/playwright`: Playwright sob o Bun, `bun --bun playwright test`, no banco `tc96_e2e` e nas portas 3200, 3201 e 3202; o README dela tem os passos). Não faz parte do `bun run check`. O CI roda só sob demanda (`.github/workflows/e2e.yml`: `workflow_dispatch` ou o label `e2e`). Um spec é `src/<capacidade>/*.e2e.ts` (ADR-0013), nunca `*.spec.ts` (que o `bun test` coleta), com tag (`@smoke`, `@auth`, `@tasks`, `@users`), um e-mail único por teste e os dados removidos pelas fixtures (`cleanupUser`), nunca SQL cru. Enquanto se escrevem os specs de uma pasta, rode `bun run test:e2e:scope <pasta sob src>` da raiz (`--deps` soma os dependentes que `apps/playwright/scopes.json` declara, `--list` lista sem servidor): imprime tempo, arquivos, testes, aprovados, falhas e pulados por passo, e não substitui `bun run test:e2e`.
+- Uma pasta por capacidade, com o nome dos apps (`src/auth/`, `src/tasks/`), e `src/smoke/` para a lista curta; os projetos `setup` e `teardown` ficam na raiz de `src/` (ADR-0013). `playwright.config.ts` tem `testDir: 'src'`.
+- As fixtures da capacidade ficam ao lado dos specs em `src/<capacidade>/<capacidade>-fixtures.ts`, estendendo `test` de `src/fixtures.ts`: uma conta por teste (`owner`, autenticada com uma organização nova; `outsider`, sem nenhuma), os dados criados pela api (`createTask`), tudo removido depois do teste. Um spec com a própria conta começa deslogado: `test.use({ storageState: { cookies: [], origins: [] } })`.
+- Espere a hidratação antes do primeiro clique: `reactHydrated(locator)` no admin, `hydrated(page)` na web. Depois de um clique que troca de app, `await landedOn(page)`; nunca `waitForURL` nem `toHaveURL` (`apps/playwright/README.md`).
+- Cada teste leva a tag da capacidade (`@auth`, `@tasks`, `@users`), `@regression` para a jornada de um defeito corrigido, `@smoke` para a lista curta.
+
+## 8. O que rodar
+
+Durante o trabalho, rode o menor conjunto que cobre a mudança. Antes do pull request, rode `bun run check`. Um escopo nunca substitui o portão: o pull request diz o que rodou, com tempo, arquivos, testes, aprovados, falhas e pulados, e que o `bun run check` completo é do CI.
 
 | Você mudou | Rode |
 | --- | --- |
@@ -88,27 +133,35 @@ Durante o trabalho, rode o menor conjunto que cobre a mudança. Antes do pull re
 | um store ou uma tabela | a infra (com `bun run db:generate` antes, se a tabela mudou); a api |
 | uma rota ou um módulo da api | a api; o admin e a web, que chamam a rota |
 | uma página, um layout ou uma feature da web ou do admin | o app |
-| um `package.json`, um import entre workspaces, um arquivo movido | `bun run test:tooling` (e `bun run lint:generate` se um manifesto mudou) |
+| um `package.json`, um import entre workspaces, um arquivo movido | `bun run test:tooling` (e `bun run lint:generate` se um manifesto ou uma dependência mudou) |
 | a matriz de permissões | `@tc96/auth-schemas`, `@tc96/auth-config` e a api |
 
 | Para rodar | Comando |
 | --- | --- |
 | um workspace | `bun run --filter '@tc96/<nome>' test` |
-| um arquivo | `bun test <caminho>`, de dentro do workspace |
+| de dentro do workspace, a suíte dele | `bun test` |
+| um arquivo | `bun test ./test/<arquivo>.test.ts`, um ou mais, com `./` |
 | testes pelo nome | `bun test -t "<parte do nome>"` |
+| só o que a mudança toca | `bun run test:affected` |
 | a suíte de navegador por tag | `bun run test:e2e -- --grep @smoke` (ou `@auth`, `@tasks`, `@users`, `@regression`) |
 | tudo, como o CI | `bun run check` |
 
+- `bun run test` roda `bun test` em todo workspace fora de `packages/tooling/*` (`apps/playwright` entra: o `test/` dela prova a fiação da suíte, nunca um navegador). `bun run test:tooling` roda `packages/tooling/*`, inclusive as regras do `@tc96/boundaries` sobre o repositório real e sobre fixtures que provam cada recusa. Ele faz parte do `bun run check`. A suíte de navegador fica fora do `bun run check`.
+- `bun run test:affected` roda os workspaces mudados, os dependentes e, sem os deles, os workspaces cujos testes leem o repositório inteiro, contra `main` ou `--base <ref>`. Um documento só na raiz não testa nada. Não use `bun test --changed` entre workspaces: o grafo de import perde um import pelo nome do pacote. Não substitui `bun run check`.
+- O `bun test` casa uma palavra solta por substring. Passe `./test/<arquivo>.test.ts`. Um filtro que não acha nada sai com `had no matches`. `bun test` sem filtro roda o workspace inteiro.
+- O Playwright lê o filtro como regex sobre o caminho: termine a pasta com `/` e liste antes de rodar, `bun --bun --env-file=.env.example playwright test --list src/<capacidade>/`. Rodar precisa do Postgres (`docker compose up -d --wait db`), do `apps/playwright/.env` da suíte e dos três apps, que o Playwright sobe. Sem o `.env`, o `playwright.config.ts` para em `Invalid environment: E2E_DATABASE_URL, E2E_OWNER_URL, E2E_BETTER_AUTH_SECRET`. Para só listar, `--env-file=.env.example` basta. O arquivo nasce pelo [Env, seção 2](ENV.md#2-como-os-arquivos-nascem).
+- Um processo de teste por vez, no máximo dois workers. A suíte de navegador usa um worker, porque os specs dividem um banco e uma sessão salva.
+- O `bun test` não checa tipos. `bun run typecheck` (`tsc --noEmit` em todo workspace; a web roda `astro sync` antes, então arquivos `.astro` não entram na checagem de tipos) é um passo à parte.
 - **Nenhum `test.only` vai para o commit:** ele faz o resto do arquivo passar sem rodar.
 - **Um `test.skip` precisa de um comentário com o motivo e a issue que o reabre.** Um teste pulado sem motivo é um comportamento que ninguém protege mais.
 
-## Fora do portão
+## 9. Como conferir uma prova
 
-- **Navegador:** a suíte Playwright de `@tc96/playwright` (`apps/playwright`, `bun run test:e2e`) roda sob demanda, fora do `bun run check`.
-- **Tooling:** `bun run test:tooling` roda as regras do `@tc96/boundaries` sobre o repositório real e sobre fixtures que provam cada recusa. Ele faz parte do `bun run check`.
+- Um teste prova uma regra só se falha quando a regra é falsa. Antes de dar a prova por feita, quebre a regra no código (tire a invalidação, devolva o status errado), rode o teste, veja ele falhar e restaure o código.
+- Um teste que prova um cenário de `test-cases/` é nomeado na célula Proof, como `<caminho>::<nome do teste>`. Um cenário sem prova fica em `## Lacunas`, com quem decide. Um ID de cenário nunca é renumerado nem reusado.
+- Corrija erro de formato, tipo ou teste até `bun run check` ficar verde, e acrescente ou atualize testes do código que você muda, mesmo que ninguém tenha pedido.
 
-## Regras de escrita
+## 10. Regras de escrita
 
 - O teste fica em `test/` do workspace que ele prova. Dois arquivos de `test/` com o mesmo conteúdo são recusados: um helper compartilhado vai para um kit.
-- Um teste não depende do `.env` de quem o roda: ele passa uma `source` explícita ao `createEnv`, e os valores fixos ficam no `.env.test`.
-- Um teste novo acompanha toda mudança de código, mesmo que ninguém tenha pedido.
+- O teste não lê o `.env` de quem o roda. Como o `bun test` carrega os arquivos e o que o teste passa ao `createEnv` está no [Env, seção 5](ENV.md#5-testes).
