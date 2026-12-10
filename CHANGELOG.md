@@ -2,6 +2,17 @@
 
 A versão mais nova primeiro. Cada versão é uma seção `## <semver> — <data>`, com uma linha por mudança e uma linha `Ação no projeto:` quando o projeto nascido do template precisa portar algo à mão. O major sobe quando uma mudança exige ação do projeto. Um projeto guarda em `.tc96-template.json` a versão de que nasceu, e `bun run template:check` lista as entradas posteriores a ela.
 
+## 5.0.0 — 2026-12-10
+
+- A revisão por agente sai do template. Somem `.github/agent-review/`, `.github/workflows/agent-review.yml`, os eventos `pr-labeled-review-*.json` e os comandos `ci:review` e `ci:review-labels`.
+- Ação no projeto: apagar esses arquivos e comandos, se o projeto os copiou, e remover o secret `CLAUDE_CODE_OAUTH_TOKEN` quando ele só servia a esse workflow.
+
+## 4.2.0 — 2026-12-10
+
+- `bun run env:copy` copia cada `.env.example` da árvore para o `.env` ao lado (api, admin, web, playwright e o banco), sem sobrescrever um `.env` existente, e gera o `BETTER_AUTH_SECRET` da api quando o exemplo não traz um segredo próprio.
+- As regras de env saem do `AGENTS.md` para `docs/ENV.md`. O `AGENTS.md` fica com a referência por seção.
+- As regras de teste passam a ter uma fonte só, `docs/TESTING.md`. A seção "Tests" do `AGENTS.md` só aponta. O catálogo em `test-cases/` deixa de repetir onde o teste mora e como o filtro roda.
+
 ## 4.1.0 — 2026-12-05
 
 - `bun run test:e2e:scope <escopo> [--deps] [--list]` roda os specs de uma pasta de `apps/playwright/src/e2e`, com o filtro terminado em `/`, o `bun fmt --check` da pasta e uma tabela de tempo, arquivos, testes, aprovados, falhas e pulados lida do relatório JSON do Playwright. `apps/playwright/scopes.json` guarda só os dependentes de cada escopo, e o `test/test-scope.test.ts` prova o mapa.

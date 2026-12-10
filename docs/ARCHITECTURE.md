@@ -253,7 +253,7 @@ packages/core/<capacidade>/
   - Precisa de uma migration à mão com `FORCE ROW LEVEL SECURITY`.
   - O store a lê e grava dentro de `withOrganization(db, organizationId, run)` e filtra pela organização também. A RLS é a segunda linha, e o domínio não sabe que ela existe.
   - A api conecta com um role que não é dono nem superusuário (`tc96_api`, membro de `tc96_app`). O `test/tenancy.test.ts` falha para uma tabela sem `organization_id` ou sem política, a menos que ela esteja na allowlist dele com o motivo. O README do pacote tem os passos e os roles.
-- **Migrations:** escritas pelo drizzle-kit, só para frente, aplicadas antes da api subir e nunca pelo processo da api (os comandos ficam no `AGENTS.md`, "Database").
+- **Migrations:** escritas pelo drizzle-kit, só para frente, aplicadas antes da api subir e nunca pelo processo da api. Os comandos estão no README de `@tc96/database`, em "Como uma tabela muda" e "Deploy".
 - **Contrato contra tabela:** como o contrato é escrito à mão, o `test/contracts.test.ts` o compara com a tabela. Cada chave da resposta tem de ser uma coluna com o mesmo tipo e a mesma nulidade, e uma coluna que o contrato não decidiu falha.
 - **Ajudantes de teste** de um serviço de infra moram na entrada `./testing` do próprio pacote (`createTestDb` de `@tc96/database/testing`, que monta um PGlite com as migrations reais). O `@tc96/test-kit` guarda só ajudantes genéricos, que não conhecem workspace. Quem roda um ajudante no PGlite declara `@electric-sql/pglite` em `devDependencies`.
 
@@ -504,20 +504,10 @@ O passo a passo de decisão é o da `/tc96:arch-monorepo` (nomear a capacidade, 
 
 ## 12. Como a arquitetura é verificada
 
-Uma fronteira que ninguém verifica é uma convenção, e convenção falha com o tempo. O `bun run check` é o portão local, e o CI (`.github/workflows/ci.yml`) roda em todo pull request os jobs que o plano da mudança escolhe ([`CI.md`](CI.md)). Onde cada teste mora e o que ele prova está em [`TESTING.md`](TESTING.md); o resumo:
+Uma fronteira que ninguém verifica é uma convenção, e convenção falha com o tempo. O `bun run check` é o portão local, e o CI (`.github/workflows/ci.yml`) roda em todo pull request os jobs que o plano da mudança escolhe ([`CI.md`](CI.md)). Onde cada teste mora e o que ele prova está em [`TESTING.md`](TESTING.md). Duas provas são desta arquitetura e não estão naquele mapa:
 
-| O que é provado | Por quem |
-| --- | --- |
-| A direção entre kinds, as famílias isoladas, os imports declarados, o grafo sem ciclo (devDependencies incluídas), a plataforma de cada entrada, o que cada app proíbe, a porta de entrada das features, o catálogo da raiz | `packages/tooling/boundaries`, sobre o repositório real e sobre fixtures que provam cada recusa |
-| O contrato à mão bate com a tabela, e uma coluna nova não passa sem decisão | `packages/infra/database/test/contracts.test.ts` |
-| O que sai é a lista decidida | `test/public-fields.test.ts` de cada domínio, e os testes dos stores |
-| As regras de negócio, sem banco | `test/rules.test.ts` e `test/use-cases.test.ts` de cada domínio |
-| O SQL com as regras reais, os locks em ordem estável e a RLS como o role da aplicação | `packages/infra/database/test/stores/` |
-| Toda tabela de negócio é de tenant e isolada | `packages/infra/database/test/tenancy.test.ts` |
-| Toda rota exige sessão, salvo a lista pública | `apps/api/test/route-inventory.test.ts` |
-| O comportamento de cada rota, por papel e por organização | `apps/api/test/*.test.ts`, pelo Eden, em processo |
-| Toda página privada do admin fica em `_authed/`, na forma de pasta | `apps/admin/test/routes.test.ts` |
-| A lista pública de cada entrada de `contract`, `sdk` e `client` | `test/entries.test.ts` de cada pacote (`checkEntries`) |
+- Toda página privada do admin fica em `_authed/`, na forma de pasta: `apps/admin/test/routes.test.ts`.
+- A lista pública de cada entrada de `contract`, `sdk` e `client`: `test/entries.test.ts` de cada pacote (`checkEntries`).
 
 ---
 

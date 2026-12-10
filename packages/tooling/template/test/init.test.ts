@@ -308,6 +308,60 @@ describe('init prepares the .env files', () => {
   })
 })
 
+describe('env copies every .env.example', () => {
+  test('copies each example, including one init does not prepare, and never one under node_modules', async () => {
+    const root = await repository({
+      'apps/playwright/.env.example': 'E2E_WEB_PORT=3200\n',
+      'node_modules/left/.env.example': 'SECRET=no\n',
+      'apps/web/.env': 'PUBLIC_API_URL=https://mine.example\n',
+    })
+    const { io, lines } = fakeIo(root)
+    expect(await main(['env'], io)).toBe(0)
+    expect(lines).toEqual([
+      'env: apps/api/.env: created from .env.example, BETTER_AUTH_SECRET generated',
+      'env: apps/playwright/.env: created from .env.example',
+      'env: apps/web/.env: kept (it already exists)',
+    ])
+    expect(read(root, 'apps/api/.env')).toBe(
+      `PORT=3001\nBETTER_AUTH_SECRET=${SECRET}\nBETTER_AUTH_URL=http://localhost:3001\n`,
+    )
+    expect(lines.join('\n')).not.toContain(SECRET)
+    expect(read(root, 'apps/playwright/.env')).toBe('E2E_WEB_PORT=3200\n')
+    expect(read(root, 'apps/web/.env')).toBe('PUBLIC_API_URL=https://mine.example\n')
+    expect(existsSync(join(root, 'node_modules/left/.env'))).toBe(false)
+    expect(statSync(join(root, 'apps/api/.env')).mode & 0o777).toBe(0o600)
+    expect(statSync(join(root, 'apps/playwright/.env')).mode & 0o777).toBe(0o600)
+  })
+
+  test('a second run keeps every .env, and an argument exits 1 without writing', async () => {
+    const root = await repository()
+    expect(await main(['env'], fakeIo(root).io)).toBe(0)
+    const before = snapshot(root)
+    const again = fakeIo(root)
+    expect(await main(['env'], again.io)).toBe(0)
+    expect(again.lines).toEqual([
+      'env: apps/api/.env: kept (it already exists)',
+      'env: apps/web/.env: kept (it already exists)',
+    ])
+    expect(snapshot(root)).toEqual(before)
+
+    const extra = fakeIo(root)
+    expect(await main(['env', 'please'], extra.io)).toBe(1)
+    expect(extra.lines[0]?.split('\n')[0]).toBe('error: template env: no argument expected')
+    expect(snapshot(root)).toEqual(before)
+  })
+
+  test('a tree with no .env.example reports it and writes nothing', async () => {
+    await mkdir(OUTPUT, { recursive: true })
+    const root = await mkdtemp(join(OUTPUT, 'empty-'))
+    created.push(root)
+    const { io, lines } = fakeIo(root)
+    expect(await main(['env'], io)).toBe(0)
+    expect(lines).toEqual(['env: no .env.example found'])
+    expect(existsSync(join(root, '.env'))).toBe(false)
+  })
+})
+
 describe('init runs its steps, and a failure names the step and what is still to run', () => {
   const ALL = ['bun install', 'bun run lint:generate', 'docker compose up -d --wait db', 'bun run db:migrate']
 

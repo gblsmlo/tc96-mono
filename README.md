@@ -71,7 +71,7 @@ packages/
 | `runner` | tudo, menos app e runner; ninguém o importa |
 | `kit` | `contract`, `kit`; só em `devDependencies` de quem não é tooling |
 
-A arquitetura, com o mapa do repositório, onde vai cada código novo e o porquê de cada fronteira, tem uma fonte só: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md). O `AGENTS.md` traz as regras operacionais (comandos, dependências, env, testes), [`docs/TESTING.md`](docs/TESTING.md) a definição dos testes, e [`TESTING.md`](TESTING.md) as regras de teste para agentes.
+A arquitetura, com o mapa do repositório, onde vai cada código novo e o porquê de cada fronteira, tem uma fonte só: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md). O `AGENTS.md` traz as regras operacionais (comandos, dependências) e aponta o resto; as de ambiente estão em [`docs/ENV.md`](docs/ENV.md) e as de teste em [`docs/TESTING.md`](docs/TESTING.md).
 
 ## As regras que seguram o desenho
 

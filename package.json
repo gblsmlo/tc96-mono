@@ -37,18 +37,18 @@
     "check": "bun run format:check && bun run typecheck && bun run test && bun run test:tooling",
     "ci:plan": "bun packages/tooling/affected-tests/src/ci.ts plan",
     "ci:local": "bun packages/tooling/affected-tests/src/ci.ts local",
-    "ci:static": "bun run format:check",
+    "agent-docs:check": "bun scripts/check-agent-docs.ts",
+    "ci:static": "bun run format:check && bun test scripts/check-agent-docs.test.ts && bun run agent-docs:check",
     "ci:typecheck": "bun run typecheck",
     "ci:unit": "bun packages/tooling/affected-tests/src/ci.ts unit",
     "ci:env-leak": "bun run --filter '@tc96/env-leak-check' check",
     "ci:workflows": "actionlint && zizmor --min-severity medium .github",
-    "ci:review": "bun packages/tooling/affected-tests/src/ci.ts review",
-    "ci:review-labels": "bun packages/tooling/affected-tests/src/ci.ts review-labels",
     "db:generate": "bun run --filter '@tc96/database' db:generate",
     "db:migrate": "bun run --filter '@tc96/database' db:migrate",
     "db:seed": "bun run --filter '@tc96/database' db:seed",
     "template:init": "bun packages/tooling/template/src/cli.ts init",
-    "template:check": "bun packages/tooling/template/src/cli.ts check"
+    "template:check": "bun packages/tooling/template/src/cli.ts check",
+    "env:copy": "bun packages/tooling/template/src/cli.ts env"
   },
   "overrides": {
     "vite": "catalog:"

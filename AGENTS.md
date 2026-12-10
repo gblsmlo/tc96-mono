@@ -8,8 +8,9 @@ tc96-mono is the kickoff template of the tc96 factory: a new SaaS is born as a c
 
 - A decision across workspaces (which capability, where a feature lands, a new capability, two capabilities connected): `/tc96:arch-monorepo`.
 - A decision inside one app (where a route, a page, a hook or the api client goes): `/tc96:arch-app`.
-- Where a file goes inside `features/<capability>/`: `/tc96:react-structure`.
-- Where those skills name files differently from this repository, the repository wins (`docs/ARCHITECTURE.md`, section 1.1).
+- Where a file goes inside `features/<capability>/`: [section 7.3](docs/ARCHITECTURE.md#73-a-feature-de-cliente-a-anatomia-de-auth) and [section 4.1](docs/ARCHITECTURE.md#41-onde-vai-um-código-novo). The skill is `/tc96:react-structure`.
+- What a domain package may import: [section 4](docs/ARCHITECTURE.md#4-kinds-e-direção-das-dependências) and the [boundaries README](packages/tooling/boundaries/README.md).
+- Where those skills name files differently from this repository, the repository wins ([section 1.1](docs/ARCHITECTURE.md#11-os-nomes-das-skills-e-os-deste-repositório)).
 
 ## Packages and dependencies
 
@@ -46,7 +47,7 @@ export type TaskChanges = {
 
 ## The template
 
-- `bun run template:init <scope>` starts a project from a clone: it renames `@tc96/` to `@<scope>/` everywhere but `.specs/**`, `CHANGELOG.md`, `.tc96-template.json`, `bun.lock` and the runner's own source; runs `bun install` and `bun run lint:generate`; copies the four `.env.example` files without overwriting a `.env`, with a random `BETTER_AUTH_SECRET` in place of the public placeholder; and runs `docker compose up -d --wait db` and `bun run db:migrate` (skip them with `--skip-db`). It is idempotent with the same scope, and a failing step names itself and lists what is still to run. The database, its user and the compose names stay `tc96`.
+- `bun run template:init <scope>` starts a project from a clone: it renames `@tc96/` to `@<scope>/` everywhere but `.specs/**`, `CHANGELOG.md`, `.tc96-template.json`, `bun.lock` and the runner's own source; runs `bun install` and `bun run lint:generate`; prepares the env files ([Env, section 2](docs/ENV.md#2-como-os-arquivos-nascem)); and runs `docker compose up -d --wait db` and `bun run db:migrate` (skip them with `--skip-db`). It is idempotent with the same scope, and a failing step names itself and lists what is still to run. The database, its user and the compose names stay `tc96`.
 - `CHANGELOG.md` is the template's: newest first, `## <semver> — <date>`, one line per change, and an `Ação no projeto:` line when a project must port something by hand. The major goes up when a change needs that action, the minor for a new capability, the patch for a fix; bump `.tc96-template.json` with it.
 - `.tc96-template.json` (`{ "source": "gblsmlo/tc96-mono", "version": "<semver>" }`) records the template version a project was born from; the project bumps it by hand after porting the entries up to that version.
 - `bun run template:check` is the drift check: it compares that version with the template's newest `CHANGELOG.md` (from `--changelog <path or url>`, `TC96_TEMPLATE_CHANGELOG`, or the source's `main` on GitHub through the contents API, authenticated with `GITHUB_TOKEN`, `GH_TOKEN` or the `gh` CLI's token when the template is private; the token is sent to GitHub hosts only) and exits 0 up to date, 1 behind (listing the entries to port), 2 unreadable. It is not part of `bun run check`.
@@ -67,40 +68,53 @@ export type TaskChanges = {
 
 ## Database
 
-- The persistence model (tables, stores, the contract against the table, `createDb` only in a composition root, tenant isolation and its roles) is in `docs/ARCHITECTURE.md`, sections 5 and 6; the package README has the steps of a tenant table and the roles.
-- drizzle-kit owns the migrations: `bun run db:generate` writes `drizzle/` from `src/schemas`, `bun run db:migrate` applies it (`bun --bun drizzle-kit migrate`, through postgres.js). `bun run db:seed` empties the tables and writes development data with drizzle-seed (`src/seeds`, export `@tc96/database/seeds`); it refuses `NODE_ENV=production`, the default. `test/drift.test.ts` fails when `src/schemas` changed without `db:generate`.
-- Deploy runs the migrations before the api, once, from the `@tc96/database` image (`packages/infra/database/Dockerfile`, the `migrate` service in `docker-compose.yml`); the api starts only when it succeeds. Never apply migrations from the api's process.
-- Migrations only go forward. Do not write rollback (down) SQL by hand: drizzle-kit does not generate it and the migrator does not track it. To undo a change, change the schema and generate a new migration that reverts it. Ship a breaking change in expand/contract steps (add the new shape, backfill, move the readers, then drop the old one).
+The model is in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md), [section 5](docs/ARCHITECTURE.md#5-o-domínio-por-dentro) and [section 6](docs/ARCHITECTURE.md#6-a-infra-por-dentro). Commands are in the package README.
+
+- Tenant table and roles: [Tabela de tenant](packages/infra/database/README.md#tabela-de-tenant) and [Roles](packages/infra/database/README.md#roles).
+- Generate, migrate, seed, and no hand-written rollback: [Como uma tabela muda](packages/infra/database/README.md#como-uma-tabela-muda).
+- Deploy runs before the api: [Deploy](packages/infra/database/README.md#deploy). The api process does not apply them ([section 6](docs/ARCHITECTURE.md#6-a-infra-por-dentro)).
 
 ## Auth
 
-- `createAuth(db, { schema, secret, baseURL, trustedOrigins })` of `@tc96/auth-config` builds Better Auth on the drizzle adapter; the api's composition root (`apps/api/src/index.ts`) calls it with `schema` (`import * as schema from '@tc96/database/schemas'`) and the keys of `authEnv` (`BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `WEB_URL`), which `apps/api/src/env.ts` spreads into `createEnv`. Its user is the `users` row (`usePlural`, `generateId: 'serial'`), and its tables (`sessions`, `accounts`, `verifications`, `organizations`, `members`, `invitations`; the organization plugin is on, without teams) are plain drizzle tables in `@tc96/database/src/schemas/auth.ts`. Customizing one is editing it there and running `db:generate`; never `npx auth generate` or `auth migrate`. Better Auth answers ids as strings: convert with `Number()`.
-- The api serves it on `/api/auth/*` with `authPlugin(auth)` of `@tc96/auth-api`, used in `app.ts` and in each module with a protected route; a route opts into a session with `{ auth: true }` (without one it answers 401 Problem Details), or into a permission with `{ permission: { resource, action } }` (AUTHZ-01: also 403 Problem Details, with a machine-readable `reason`, without an active organization or when the role in it lacks the action; its `resolve` adds `organizationId`, the active organization as a number, which every query of the route filters by; the users routes ask for `user:<action>`). The roles (`owner`, `admin`, `member`) and what each may do live only in `@tc96/auth-schemas/access`; `createAuth` turns them into Better Auth's access control by default, with `creatorRole: 'owner'` and `allowUserToCreateOrganization: true`, and a new session activates the user's oldest organization where its role manages something, else its oldest one (`createdAt`, then `id`). `packages/auth/schemas/test/access-single-source.test.ts` fails on a role written in code (a literal in any quote, or an object key; comments stripped) anywhere else in `src/**`, unless the file is in its allowlist with a reason. `users` is identity across tenants: the permission is the role in the active organization, and the users routes reach only its members (`@tc96/users` takes `organizationId`; a user outside it answers 404, never 403); `DELETE /users/:id` removes the membership, never the user, and refuses the last owner and the caller itself (409). `PATCH /users/:id` changes the name only: its body has no email (422 for one, AUTHZ-01 gap L3b), since the row is shared by every organization of the user; only the person changes their own email, through Better Auth's verified `changeEmail` (enabled by #71). A user with no organization gets 403 on `/users` (the admin shows the `reason` as a page).
-- The web (`apps/web/src/features/auth`) renders the `Login6`, `Signup6`, `ForgotPassword6` and `ResetPassword6` blocks of `@tc96/ui/blocks/auth/*` on `/sign-in`, `/sign-up`, `/forgot-password` and `/reset-password`; all four are installed with `@tc96/cli` (`components.json` at the root), and `/forgot-password` passes neutral `labels` so the confirmation never tells whether the account exists. Each page validates the block's values with `@tc96/auth-schemas/validators` (`lib/auth-field-errors.ts`) and calls the framework-free actions of `@tc96/auth-actions` (`signInWithEmail`, `signUpWithEmail`, `requestPasswordReset`, `resetPassword`) on `lib/auth-client.ts`, the `createAuthClient` of `@tc96/auth-hooks`; validation, messages and actions come from the auth family, never from the app. No auth page reads or writes a `?redirect=`: sign-in and sign-up render `SessionCheck` while `useRedirectSignedIn(authClient, adminHome)` is true, and only that hook leaves for the admin's home (`lib/admin-home.ts`), once the session store sees the new session; the page never navigates on success, so there is one navigation (#93). A sign-up that needs email verification shows `CheckEmail` and never navigates. `/reset-password` takes `?token=` in an effect and drops it from the address bar. Every auth page sends `no-referrer` (`layouts/auth-layout.astro`, pinned by `test/web-hygiene.test.ts`). No page renders a form in the build's HTML, so a submit before hydration can never be a native `GET` with the password in the URL. `src/env.ts` is the only file of `src/**` that reads `import.meta.env.PUBLIC_*` (`test/env-boundary.test.ts` fails on any other).
-- The admin (`apps/admin`) adopts the session in `src/features/auth`, and every private route lives under `routes/_authed/`, whose layout `_authed/route.tsx` reads the session in `beforeLoad` (the server function `getSessionFn`, `fetchSessionUser` on the api's `GET /me` with the visitor's cookie) and passes it to `requireSession`, which redirects to `loginUrl(WEB_URL)` without a user; the page asked for never rides in the URL: `getSessionFn` keeps it in the admin's own cookie, named by the required `RETURN_TO_COOKIE_NAME` (each project sets its own; `template:init` does not rename it) (`HttpOnly`, `SameSite=Lax`, ten minutes, `features/auth/lib/return-to.ts`), and the admin's home (`routes/_authed/index.tsx`) reads it once through `takeReturnToFn` (`safeRedirect` again, then the cookie is dropped) and goes back there. Where a private page, a server function and an api call go is in `docs/ARCHITECTURE.md`, sections 7.3 and 7.4. `createApiClient` forwards the visitor's cookie, and sign-out is the server function `signOutFn`, which ends the session on the api with the visitor's headers (`signOutOnApi`, through `proxyAuthRequest`) and relays the cleared `Set-Cookie`, then `redirectTo(signInUrl)`: the admin has no `/api/auth/*` route, and the api's CORS admits the web only. The page kept is made absolute on the configured `ADMIN_URL`, never on the request's `Host`.
-- Every route of the api requires a session (`{ auth: true }` or a `permission`), except `/api/auth/*`, `GET /health` and the CORS preflight: `apps/api/test/route-inventory.test.ts` fails for a new route that does not declare it, until it joins that list with a reason. The macro answers 401 before validating the body, query and params, but after parsing: a malformed body still answers 400. On subdomains, the api's `AUTH_COOKIE_DOMAIN` (the parent domain) shares the session cookie with the admin, and `ADMIN_URL` puts the admin in Better Auth's `trustedOrigins` (`authOptionsFrom` in `apps/api/src/auth-options.ts`).
-- A form that is not auth follows `/form-example` (`apps/web/src/features/form-example`), the reference example: one Zod schema in a domain-named file with its values type from `z.infer`, TanStack Form validating through it (Standard Schema) at form level and per field, and the `@tc96/ui` components imported by the app.
-- `@tc96/auth-schemas/env` holds `authClientEnv` (`PUBLIC_API_URL`, `PUBLIC_ADMIN_URL`, http(s) URLs only), the env a client app exposes to the browser, validated by the web in `src/env.ts`; no client declares `@tc96/auth-config`. The web declares `zod`, the runtime of the validators the forms import.
+[`docs/AUTH.md`](docs/AUTH.md) is the source of the auth rules. This file does not repeat them.
+
+- Instance and tables: [section 1](docs/AUTH.md#1-instância-e-tabelas).
+- Session and permission on a route: [section 2](docs/AUTH.md#2-sessão-e-permissão-na-rota).
+- Web pages: [section 3](docs/AUTH.md#3-páginas-da-web).
+- Admin session: [section 4](docs/AUTH.md#4-sessão-do-admin).
+- Public routes and the inventory: [section 5](docs/AUTH.md#5-rotas-públicas-e-o-inventário).
+- A form that is not auth: [section 6](docs/AUTH.md#6-formulário-que-não-é-auth).
+- Client env: [section 7](docs/AUTH.md#7-env-do-client).
 
 ## Environment variables
 
-- One `.env` per deployable app (`apps/<app>/.env`), plus `packages/infra/database/.env` for drizzle-kit and the seed, never one at the root. Bun reads `.env` files from the cwd, and `bun run --filter` sets the cwd to the workspace, so a root `.env` is never loaded. Do not use `--env-file=../../.env`.
-- `bun run template:init <scope>` copies the `.env.example` files once (or copy them by hand); the api needs Postgres (`docker compose up -d --wait db`). The compose `api` service reads `BETTER_AUTH_SECRET` from `apps/api/.env` (`env_file`), so compose needs that file and no secret is committed.
-- Bun's precedence, last wins: `.env` → `.env.{NODE_ENV}` → `.env.local` → the shell. Without `NODE_ENV`, Bun picks `.env.development`. `NODE_ENV` only selects a file when it comes from the shell.
-- Committed: `.env.example` (template) and `.env.test` (test values). Ignored: `.env`, `.env.local`, `.env.*.local`. No `.env.production`: production gets its config from the platform, which wins over every file. The images exclude all `.env*` files.
-- `bun test` sets `NODE_ENV=test` and loads `.env` → `.env.test` → `.env.test.local`. Tests must not depend on a developer's `.env`: pass an explicit `source` to `createEnv`, and put fixed values in `.env.test`.
-- `bun run` does not pass `.env` to child processes that run on Node: the admin gets its `.env` from Nitro, and `drizzle-kit` gets nothing. Use `bun --bun drizzle-kit …` when it needs `DATABASE_URL`.
-- Read variables through `createEnv` from `@tc96/env`, validated once at the app boundary (for example `apps/api/src/env.ts`), not with raw `process.env` in the code.
+[`docs/ENV.md`](docs/ENV.md) is the source of the env rules. This file does not repeat them.
+
+- Where each `.env` lives: [section 1](docs/ENV.md#1-onde-fica-cada-arquivo).
+- How the files are created (`env:copy`, `template:init`, compose): [section 2](docs/ENV.md#2-como-os-arquivos-nascem).
+- Precedence: [section 3](docs/ENV.md#3-precedência).
+- What is committed: [section 4](docs/ENV.md#4-o-que-entra-no-git).
+- Tests: [section 5](docs/ENV.md#5-testes).
+- Child processes on Node: [section 6](docs/ENV.md#6-processos-no-node).
+- Reading through `createEnv`: [section 7](docs/ENV.md#7-como-o-código-lê).
 
 ## Tests
 
-- The test rules for agents (where each test lives, names, scoped commands, browser specs, how a proof is checked) are in [`TESTING.md`](TESTING.md). What each layer proves and why is in [`docs/TESTING.md`](docs/TESTING.md); the scenarios and their proofs in `test-cases/`.
-- Fix any format, type or test error until `bun run check` is green, and add or update tests for the code you change, even if nobody asked.
+[`docs/TESTING.md`](docs/TESTING.md) is the source of the test rules. The scenarios and their proofs are in `test-cases/`.
+
+- Where each test lives: [section 1](docs/TESTING.md#1-onde-cada-teste-mora).
+- What each layer proves: [sections 2 to 4](docs/TESTING.md#2-domínio).
+- The target of a test: [section 5](docs/TESTING.md#5-alvo-de-um-teste).
+- Regression: [section 6](docs/TESTING.md#6-testes-de-regressão).
+- Browser specs: [section 7](docs/TESTING.md#7-specs-de-navegador).
+- What to run: [section 8](docs/TESTING.md#8-o-que-rodar).
+- Checking a proof, and tests for the code you change: [section 9](docs/TESTING.md#9-como-conferir-uma-prova).
+- Writing rules: [section 10](docs/TESTING.md#10-regras-de-escrita).
 
 ## Commands and PRs
 
 - `bun run check` is the local gate: `format:check` (`bun fmt --check`), `typecheck`, `test`, `test:tooling`. Run it before opening a pull request: CI runs only the affected tests on one.
-- What CI proves, when it runs each proof and why (the plan of `.github/workflows/ci.yml`, the `ci-ok` gate, the on-demand e2e and agent-review workflows, how to add a job, and what is not yet as intended) is in [`docs/CI.md`](docs/CI.md). `bun run ci:local --base origin/main` runs the same plan on a dev machine. CI installs with `bun install --frozen-lockfile` and the Bun of `packageManager` (`bun@1.4.4`, also in the three Dockerfiles).
+- What CI proves, when it runs each proof and why (the plan of `.github/workflows/ci.yml`, the `ci-ok` gate, the on-demand e2e workflow, how to add a job, and what is not yet as intended) is in [`docs/CI.md`](docs/CI.md). `bun run ci:local --base origin/main` runs the same plan on a dev machine. CI installs with `bun install --frozen-lockfile` and the Bun of `packageManager` (`bun@1.4.4`, also in the three Dockerfiles).
 - `bun run format` (`bun fmt`) fixes the formatting. Code, comments and this file are in English; the README and `.specs/` are in pt-BR.
 - `bun run lint:generate` regenerates the `[lint]` region of `bunfig.toml`; `bun run template:init <scope>` and `bun run template:check` are the template's.
 - PR title format: `[<project_name>] <Title>` (for example `[admin] Rename web to admin`). Run `bun run check` before committing.

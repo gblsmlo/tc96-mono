@@ -21,8 +21,8 @@ Este documento define o que pretendemos do CI: o que ele prova, quando roda cada
 | **No pull request, só o que a mudança pode quebrar; em `main`, tudo.** O pull request é rápido; `main` é a prova completa de cada commit. | O job `plan` decide os jobs e o escopo dos testes da mudança. Em `main` (e em `workflow_dispatch`), todos os jobs e todos os testes. | `bun run ci:plan`, seção 3 |
 | **O mesmo comando na máquina e no CI.** Um job vermelho se reproduz sem adivinhar o YAML. | Cada job chama um script `bun run ci:<job>` da raiz; `bun run ci:local` roda, na ordem, os jobs que o plano escolhe, pelos mesmos scripts. | `package.json` (`ci:*`), seção 4 |
 | **Reproduzível.** O CI de hoje e o de daqui a um mês rodam o mesmo código. | O Bun do `packageManager`; `bun install --frozen-lockfile`, que falha com um lockfile velho; as actions fixadas por SHA, com a versão num comentário; `actionlint` e `zizmor` em versões fixadas, com o `sha256` conferido. | `.github/actions/setup`, `ci.yml` (`workflows`) |
-| **Menor privilégio.** Um workflow só pode o que precisa. | `permissions: contents: read` por padrão; `persist-credentials: false` em todo checkout; o `zizmor` reprova o que for de severidade média para cima. A revisão por agente não roda em pull request de fork, que não recebe segredo e cujo código não pode rodar com o token do repositório. | `ci.yml`, `e2e.yml`, `agent-review.yml` |
-| **O caro só sob demanda.** O navegador e o modelo custam tempo e dinheiro; não rodam a cada push. | A suíte de navegador roda pelo label `e2e` ou pela aba Actions, e cada push seguinte do pull request com o label roda de novo. A revisão por agente roda uma vez por label `review:<tipo>`, e o label sai no fim. | `e2e.yml`, `agent-review.yml` |
+| **Menor privilégio.** Um workflow só pode o que precisa. | `permissions: contents: read` por padrão; `persist-credentials: false` em todo checkout; o `zizmor` reprova o que for de severidade média para cima. | `ci.yml`, `e2e.yml` |
+| **O caro só sob demanda.** O navegador custa tempo; não roda a cada push. | A suíte de navegador roda pelo label `e2e` ou pela aba Actions, e cada push seguinte do pull request com o label roda de novo. | `e2e.yml` |
 | **Rascunho barato.** Um pull request em rascunho ainda não pede a prova inteira. | Rascunho, ou só documentos, roda só `static`. | seção 3 |
 | **Nenhuma variável de servidor no navegador.** Um segredo no bundle do cliente é um vazamento, não um bug de tipo. | O job `env-leak` builda o admin e a web e falha quando uma variável de servidor aparece no bundle do cliente, sempre que a mudança toca um cliente ou o que ele importa. | `.github/ci/plan.json`, `@tc96/env-leak-check` |
 
@@ -34,7 +34,6 @@ Este documento define o que pretendemos do CI: o que ele prova, quando roda cada
 | --- | --- | --- | --- |
 | [`ci.yml`](../.github/workflows/ci.yml) | todo pull request (aberto, novo push, reaberto, saído do rascunho), push em `main`, `workflow_dispatch` | o plano e os jobs que ele escolhe, em paralelo; o `ci-ok` junta | é o portão |
 | [`e2e.yml`](../.github/workflows/e2e.yml) | `workflow_dispatch`, ou um pull request com o label `e2e` | a suíte Playwright de `apps/playwright` sobre os três apps, num Postgres de serviço, com o relatório como artefato por 14 dias | não (ADR-0012) |
-| [`agent-review.yml`](../.github/workflows/agent-review.yml) | o label `review:<tipo>` num pull request do próprio repositório | uma revisão por agente, com o prompt, o modelo e os caminhos de `.github/agent-review/reviews.json`; um tipo com caminhos que a mudança não toca só comenta o motivo | não |
 
 Um push novo num pull request cancela o `ci.yml` que ainda roda nele; em `main`, cada commit guarda o próprio resultado.
 
@@ -46,7 +45,7 @@ O job `plan` roda `bun run ci:plan` e devolve a lista de jobs e o escopo dos tes
 
 | Job | Script | O que prova | Quando entra |
 | --- | --- | --- | --- |
-| `static` | `ci:static` (`bun fmt --check`) | o formato | sempre |
+| `static` | `ci:static` (`bun fmt --check`, o teste do check e o check dos links do `AGENTS.md`) | o formato e os links dos docs que o agent lê | sempre |
 | `typecheck` | `ci:typecheck` (`tsc --noEmit` em todo workspace) | os tipos, que o `bun test` não confere | fixo: sai só em rascunho ou só documentos |
 | `unit` | `ci:unit --scope <escopo>` | os testes: `all` roda `test` e `test:tooling`; `affected` roda o `test:affected` | fixo, com o escopo do plano |
 | `env-leak` | `ci:env-leak` | nenhuma variável de servidor no bundle do admin e da web | um arquivo mudado casa com os globs dele em `.github/ci/plan.json` |
@@ -69,7 +68,7 @@ O resumo das regras (a lista exata está no README do `@tc96/affected-tests`):
 - **Antes de abrir o pull request, `bun run check`.** É a prova completa (`format:check`, `typecheck`, `test`, `test:tooling`), e o pull request roda só os testes afetados. O pull request diz o que rodou na máquina.
 - **Para reproduzir o CI, `bun run ci:local --base origin/main`.** Ele imprime o plano e roda os mesmos jobs, pelos mesmos scripts; o `ci:workflows` precisa de `actionlint` e `zizmor` no PATH.
 - **Para iterar,** `bun run test:affected` (os testes afetados contra `main`) e os comandos escopados do `AGENTS.md`, seção "Tests".
-- **Para testar o YAML,** o `act`, com os eventos falsos de `.github/ci/events/`. Os limites dele (worktree, `-n`, o passo pago da revisão) estão no README do `@tc96/affected-tests`.
+- **Para testar o YAML,** o `act`, com os eventos falsos de `.github/ci/events/`. Os limites dele (worktree, `-n`) estão no README do `@tc96/affected-tests`.
 
 ---
 
@@ -79,7 +78,6 @@ O resumo das regras (a lista exata está no README do `@tc96/affected-tests`):
 - **Uma prova que precisa rodar em todo pull request:** um job fixo, decidido no `src/plan.ts` do `@tc96/affected-tests`, com o teste do plano.
 - **Uma action nova:** fixada por SHA, com a versão num comentário, checkout com `persist-credentials: false`, e o job `workflows` verde (`actionlint` e `zizmor`).
 - **Uma ferramenta baixada no CI:** versão fixada e `sha256` conferido, como o `actionlint`.
-- **Um tipo novo de revisão por agente:** uma entrada em `.github/agent-review/reviews.json`, o prompt em `.github/agent-review/prompts/`, e `bun run ci:review-labels` para criar o label.
 - **Uma mudança que o projeto nascido do template precisa portar** (um workflow, um secret, um label) entra no `CHANGELOG.md`, com a linha `Ação no projeto:`.
 
 ---
