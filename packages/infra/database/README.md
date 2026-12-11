@@ -1,6 +1,6 @@
 # @tc96/database
 
-O banco do tc96: as tabelas, os stores, as migrations, os seeds e o client. É a camada de persistência, sem regra de negócio (ADR-0011). Os pacotes de `core` declaram as portas de que precisam e escrevem os próprios contratos. Os stores daqui implementam essas portas, importando do domínio só os tipos. Os apps abrem a conexão e entregam os stores aos casos de uso.
+O banco do tc96: as tabelas, os stores, as migrations, os seeds e o client. É a camada de persistência, sem regra de negócio. Os pacotes de `core` declaram as portas de que precisam e escrevem os próprios contratos. Os stores daqui implementam essas portas, importando do domínio só os tipos. Os apps abrem a conexão e entregam os stores aos casos de uso.
 
 ## Estrutura
 

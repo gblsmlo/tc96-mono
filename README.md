@@ -1,6 +1,6 @@
 # tc96-mono
 
-Template de partida para validar SaaS. Um produto novo nasce de uma cópia deste repositório e passa a ser dono dela: api, admin e site prontos, autenticação por e-mail com organizações, banco com isolamento por tenant, testes e regras de dependência que o próprio repositório prova. Monorepo Bun, com o Bun como runtime e toolkit (`.specs/TEMPLATE.md`, ADR-0007 e ADR-0008).
+Template de partida para validar SaaS. Um produto novo nasce de uma cópia deste repositório e passa a ser dono dela: api, admin e site prontos, autenticação por e-mail com organizações, banco com isolamento por tenant, testes e regras de dependência que o próprio repositório prova. Monorepo Bun, com o Bun como runtime e toolkit.
 
 ```
 apps/web ─┐                                              ┌─► packages/auth/schemas (contract)
@@ -30,7 +30,7 @@ Com tudo de pé, o cadastro e o login por e-mail estão em http://localhost:3000
 
 Em http://localhost:3000/form-example está o exemplo de referência de um formulário que não é de auth: TanStack Form validado por um único schema Zod, com campos aninhados, uma lista de endereços e uma checagem assíncrona de demonstração (`apps/web/src/features/form-example`).
 
-O `template:init` imprime cada passo e pode rodar de novo com o mesmo escopo: não sobrescreve um `.env` existente, troca o segredo de exemplo do Better Auth por um aleatório e só renomeia uma vez. Um passo que falha diz qual foi e lista o que falta rodar. Sem Docker, use `bun run template:init acme --skip-db` e rode depois `docker compose up -d --wait db` e `bun run db:migrate`. O nome do banco, o usuário e os serviços do compose continuam `tc96`, e o `RETURN_TO_COOKIE_NAME` do admin também: o `template:init` só renomeia o escopo `@tc96/`, então troque o nome do cookie à mão, no `.env` e em cada ambiente de deploy, para dois apps nascidos do template no mesmo host não lerem o cookie um do outro; `.specs/`, `CHANGELOG.md` e `.tc96-template.json` guardam a história do template e não são renomeados.
+O `template:init` imprime cada passo e pode rodar de novo com o mesmo escopo: não sobrescreve um `.env` existente, troca o segredo de exemplo do Better Auth por um aleatório e só renomeia uma vez. Um passo que falha diz qual foi e lista o que falta rodar. Sem Docker, use `bun run template:init acme --skip-db` e rode depois `docker compose up -d --wait db` e `bun run db:migrate`. O nome do banco, o usuário e os serviços do compose continuam `tc96`, e o `RETURN_TO_COOKIE_NAME` do admin também: o `template:init` só renomeia o escopo `@tc96/`, então troque o nome do cookie à mão, no `.env` e em cada ambiente de deploy, para dois apps nascidos do template no mesmo host não lerem o cookie um do outro; `CHANGELOG.md` e `.tc96-template.json` guardam a história do template e não são renomeados; `.specs/`, o planejamento local fora do git, também não.
 
 O projeto guarda em `.tc96-template.json` a versão do template de que nasceu. `bun run template:check` compara essa versão com o `CHANGELOG.md` do template (o do GitHub por padrão, pela API de conteúdo, com `GITHUB_TOKEN`, `GH_TOKEN` ou o token do `gh` quando o template é privado; `--changelog <caminho ou URL>` ou `TC96_TEMPLATE_CHANGELOG` para outro) e lista as entradas que o projeto ainda não portou: sai com 0 quando está em dia, 1 quando está atrás e 2 quando não consegue ler o arquivo ou o CHANGELOG. Ele fica fora do `check`. Depois de portar as entradas, atualize a `version` do arquivo à mão. Uma melhoria genérica nasce no template, entra no CHANGELOG dele e é portada para os projetos vivos.
 
@@ -71,11 +71,11 @@ packages/
 | `runner` | tudo, menos app e runner; ninguém o importa |
 | `kit` | `contract`, `kit`; só em `devDependencies` de quem não é tooling |
 
-A arquitetura, com o mapa do repositório, onde vai cada código novo e o porquê de cada fronteira, tem uma fonte só: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md). O `AGENTS.md` traz as regras operacionais (comandos, dependências) e aponta o resto; as de ambiente estão em [`docs/ENV.md`](docs/ENV.md) e as de teste em [`docs/TESTING.md`](docs/TESTING.md).
+A arquitetura, com o mapa do repositório, onde vai cada código novo e o porquê de cada fronteira, tem uma fonte só: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md). O `AGENTS.md` traz os comandos e as regras que valem em todo lugar e aponta o resto; as de pacotes e dependências estão em [`docs/PACKAGES.md`](docs/PACKAGES.md), as do template em [`docs/TEMPLATE.md`](docs/TEMPLATE.md); as de ambiente estão em [`docs/ENV.md`](docs/ENV.md) e as de teste em [`docs/TESTING.md`](docs/TESTING.md).
 
 ## As regras que seguram o desenho
 
-- **A dependência aponta para o domínio** (ADR-0011, ports and adapters). O domínio declara as portas de que precisa e não importa a infra; a infra implementa as portas e importa só os tipos do domínio; o api compõe os dois. O `@tc96/boundaries` barra os sentidos errados: `packages/` importando `apps/` (`MONO-02`), domínio importando infra, infra importando valor do domínio ou a família de auth, import entre famílias, import relativo que sai do workspace.
+- **A dependência aponta para o domínio** (ports and adapters). O domínio declara as portas de que precisa e não importa a infra; a infra implementa as portas e importa só os tipos do domínio; o api compõe os dois. O `@tc96/boundaries` barra os sentidos errados: `packages/` importando `apps/` (`MONO-02`), domínio importando infra, infra importando valor do domínio ou a família de auth, import entre famílias, import relativo que sai do workspace.
 - **Entre apps, só tipo** (`MONO-03`). O admin importa `type App` do api, e nenhuma linha do servidor vai junto.
 - **O contrato é do domínio.** Ele é escrito à mão em `packages/core/<entidade>/src/contract.ts`, com os tipos inferidos ao lado. As tabelas ficam em `@tc96/database`, e o `test/contracts.test.ts` dele falha quando os dois divergem em chave, tipo ou nulidade.
 - **O que sai é uma lista explícita** (`DRZ-ZOD-03`, OWASP API3:2023). O schema de resposta do contrato decide as colunas que saem, o store seleciona só essas, e os testes fixam a lista: uma coluna nova não sai até alguém decidir.

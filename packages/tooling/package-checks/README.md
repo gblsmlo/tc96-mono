@@ -1,6 +1,6 @@
 # @tc96/package-checks
 
-The kit of the entries tests of the source workspaces of a family (private; its `exports` point at the TypeScript source, no build). It owns the `tc96` manifest reader (the nine kinds of `.specs/TEMPLATE.md`, section 5), the import scan and the platform scan of the repository, and registers the test each `packages/auth/*` workspace runs:
+The kit of the entries tests of the source workspaces of a family (private; its `exports` point at the TypeScript source, no build). It owns the `tc96` manifest reader (the nine kinds of `docs/ARCHITECTURE.md`, section 4), the import scan and the platform scan of the repository, and registers the test each `packages/auth/*` workspace runs:
 
 ```ts
 // test/entries.test.ts: per exports entry, that exports points at ./src, what its source imports, its platform (B9)

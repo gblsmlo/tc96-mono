@@ -63,9 +63,11 @@ describe('selectWorkspaces', () => {
   })
 
   test('a root document alone selects nothing', () => {
-    expect(selectWorkspaces(['README.md', 'AGENTS.md', '.specs/adr/0001-x.md', 'docs/TESTING.md'], WORKSPACES)).toEqual(
-      { all: false, withDependents: [], alone: [] },
-    )
+    expect(selectWorkspaces(['README.md', 'AGENTS.md', 'docs/TESTING.md'], WORKSPACES)).toEqual({
+      all: false,
+      withDependents: [],
+      alone: [],
+    })
   })
 
   test('a file only some tests read from the root selects only them', () => {

@@ -1,6 +1,6 @@
 # @tc96/auth-api
 
-The HTTP side of auth in the auth family (ADR-0003): `authPlugin(auth)` puts the [Better Auth](https://better-auth.com) instance built by `@tc96/auth-config` inside an [Elysia](https://elysiajs.com) app. It serves Better Auth's handler on `/api/auth/*` and adds two macros: a route with `{ auth: true }` receives `user` and `session`, or answers 401 in Problem Details (RFC 9457) without running its handler; a route with `{ permission: { resource, action } }` (AUTHZ-01) also needs the role of the user in the session's active organization to grant that action, or answers 403 in Problem Details.
+The HTTP side of auth in the auth family: `authPlugin(auth)` puts the [Better Auth](https://better-auth.com) instance built by `@tc96/auth-config` inside an [Elysia](https://elysiajs.com) app. It serves Better Auth's handler on `/api/auth/*` and adds two macros: a route with `{ auth: true }` receives `user` and `session`, or answers 401 in Problem Details (RFC 9457) without running its handler; a route with `{ permission: { resource, action } }` (AUTHZ-01) also needs the role of the user in the session's active organization to grant that action, or answers 403 in Problem Details.
 
 It imports `@tc96/auth-config` (`Auth`) and `@tc96/auth-schemas/access` (`Permission`) from the family, and only as types: the instance comes in as an argument, and the roles and grants live in the contract. One entry, `.`.
 

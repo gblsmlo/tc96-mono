@@ -8,7 +8,7 @@ import { createTaskStore } from '../../src/stores'
 import { createTestDb } from '../../src/testing'
 
 // The tasks store on an in-memory PostgreSQL (PGlite), as the application role, run through the real use-cases of
-// @tc96/tasks (ADR-0011): the RLS policy of `tasks` applies, so the organization scope is tested twice, by the store's
+// @tc96/tasks: the RLS policy of `tasks` applies, so the organization scope is tested twice, by the store's
 // own filter and by the database. The store opens `withOrganization` itself.
 
 let db: Awaited<ReturnType<typeof createTestDb>>

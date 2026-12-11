@@ -6,7 +6,7 @@ import { createTestDb } from '../src/testing'
 
 // The seed against the table and against the domain's contract: every seeded user fits the columns and is a body the
 // api would accept, already normalized. The contract comes from @tc96/users, the domain this package implements
-// (ADR-0011: an infra test may import it).
+// (an infra test may import it).
 
 describe('seedUsers', () => {
   test('writes the given number of users, with the columns the table fills by default', async () => {

@@ -1,5 +1,6 @@
 /**
- * Checks the root AGENTS.md: section sizes, links in the agent docs, and prose copied into a linked doc.
+ * Checks the root AGENTS.md: section sizes, links in the agent docs, prose copied into a linked doc, and a word
+ * ceiling for every AGENTS.md (600 for the root, 500 for a nested one).
  * Overlap ignores fenced code, inline code, and markdown links, including the link label. A hit is 12
  * consecutive tokens shared with a linked doc.
  */
@@ -8,6 +9,9 @@ import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, relative, resolve } from 'node:path'
 
 const GRAM = 12
+const ROOT_WORDS_LIMIT = 600
+const NESTED_WORDS_LIMIT = 500
+const SKIPPED_FOLDERS = new Set(['node_modules', 'dist'])
 
 const stripProse = (text: string) =>
   text
@@ -52,6 +56,16 @@ const headingSlugs = (text: string) =>
 
 const exists = (path: string) => statSync(path, { throwIfNoEntry: false }) !== undefined
 
+/** Every AGENTS.md under `dir`, root included, skipping dependency, build and dot folders. */
+const agentsFiles = (dir: string): string[] =>
+  readdirSync(dir, { withFileTypes: true })
+    .sort((a, b) => a.name.localeCompare(b.name))
+    .flatMap((entry) => {
+      if (entry.isDirectory())
+        return entry.name.startsWith('.') || SKIPPED_FOLDERS.has(entry.name) ? [] : agentsFiles(join(dir, entry.name))
+      return entry.name === 'AGENTS.md' ? [join(dir, entry.name)] : []
+    })
+
 const scanFiles = (root: string) => {
   const docs = join(root, 'docs')
   const names = statSync(docs, { throwIfNoEntry: false })?.isDirectory()
@@ -59,7 +73,8 @@ const scanFiles = (root: string) => {
         .filter((name) => name.endsWith('.md'))
         .sort()
     : []
-  return [join(root, 'AGENTS.md'), join(root, 'README.md'), ...names.map((name) => join(docs, name))]
+  const nested = agentsFiles(root).filter((path) => path !== join(root, 'AGENTS.md'))
+  return [join(root, 'AGENTS.md'), join(root, 'README.md'), ...nested, ...names.map((name) => join(docs, name))]
 }
 
 /** Runs the check against a repository root and returns the report plus the exit code. */
@@ -85,7 +100,6 @@ export const checkAgentDocs = (root: string): { exitCode: number; lines: string[
   for (const [index, count] of longBullets) log(`bullet\tL${index}\t${count}`)
 
   let missing = 0
-  let history = 0
   for (const source of scanFiles(root)) {
     if (!statSync(source, { throwIfNoEntry: false })?.isFile()) {
       missing += 1
@@ -99,11 +113,6 @@ export const checkAgentDocs = (root: string): { exitCode: number; lines: string[
       const [path, frag] = href.split('#')
       if (!path) continue
       const target = resolve(join(source, '..'), path)
-      const rel = relative(root, target)
-      if (rel.includes('.specs/history/') && source === agentsPath) {
-        history += 1
-        log(`history_link\t${relative(root, source)}\t${href}`)
-      }
       if (!exists(target)) {
         missing += 1
         log(`missing_file\t${relative(root, source)}\t${href}`)
@@ -116,7 +125,14 @@ export const checkAgentDocs = (root: string): { exitCode: number; lines: string[
     }
   }
   log(`broken_links\t${missing}`)
-  log(`history_links\t${history}`)
+
+  let overLimit = 0
+  for (const path of agentsFiles(root)) {
+    const words = wordsOf(readFileSync(path, 'utf8')).length
+    const limit = path === agentsPath ? ROOT_WORDS_LIMIT : NESTED_WORDS_LIMIT
+    if (words > limit) overLimit += 1
+    log(`ceiling\t${relative(root, path)}\t${words}\t${limit}`)
+  }
 
   const own = grams(tokens(text), GRAM)
   const seen = new Set<string>()
@@ -134,7 +150,7 @@ export const checkAgentDocs = (root: string): { exitCode: number; lines: string[
     log(`overlap12\t${path}\t${shared.length}`)
   }
   log(`overlap12_total\t${overlap}`)
-  return { exitCode: missing || history || overlap ? 1 : 0, lines }
+  return { exitCode: missing || overlap || overLimit ? 1 : 0, lines }
 }
 
 if (import.meta.main) {

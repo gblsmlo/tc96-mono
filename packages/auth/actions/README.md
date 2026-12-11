@@ -1,6 +1,6 @@
 # @tc96/auth-actions
 
-The framework-free client side of the auth family (ADR-0003): sign in, sign up and sign out by email over a [Better Auth](https://better-auth.com) client, the password reset (asking for the link, setting the new password), the pt-BR messages and toasts of those flows, the redirect and the rule of a safe `?redirect=`, and, in the entry `./server`, the handlers of an app server that proxies `/api/auth/*` to the api (the proxy, the session read through `GET /me` and the login URL). No React: `@tc96/auth-hooks` and `@tc96/auth-forms` build on it (`forms → hooks → actions → schemas`).
+The framework-free client side of the auth family: sign in, sign up and sign out by email over a [Better Auth](https://better-auth.com) client, the password reset (asking for the link, setting the new password), the pt-BR messages and toasts of those flows, the redirect and the rule of a safe `?redirect=`, and, in the entry `./server`, the handlers of an app server that proxies `/api/auth/*` to the api (the proxy, the session read through `GET /me` and the login URL). No React: `@tc96/auth-hooks` and `@tc96/auth-forms` build on it (`forms → hooks → actions → schemas`).
 
 It imports only `@tc96/auth-schemas/validators` from the family, and only as a type (`SignInInput`, `SignUpInput`, `RequestPasswordResetInput`, `ResetPasswordInput`). Two entries, one platform each, and neither bundle imports a package:
 

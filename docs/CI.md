@@ -1,6 +1,6 @@
 # CI do tc96-mono
 
-Este documento define o que pretendemos do CI: o que ele prova, quando roda cada prova e por quê. Os comandos ficam no [`AGENTS.md`](../AGENTS.md), seção "Commands and PRs"; as regras exatas do plano (quais jobs e quais testes cada mudança roda) ficam no [README do `@tc96/affected-tests`](../packages/tooling/affected-tests/README.md), seção "Modo CI", e no código dele (`src/plan.ts`). Quando o código e este documento divergirem, o código diz o que o CI faz e este documento diz o que pretendíamos: a divergência é um defeito de um dos dois, e se corrige no que estiver errado.
+Este documento define o que pretendemos do CI: o que ele prova, quando roda cada prova e por quê. Os comandos ficam no [`AGENTS.md`](../AGENTS.md); as regras exatas do plano (quais jobs e quais testes cada mudança roda) ficam no [README do `@tc96/affected-tests`](../packages/tooling/affected-tests/README.md), seção "Modo CI", e no código dele (`src/plan.ts`). Quando o código e este documento divergirem, o código diz o que o CI faz e este documento diz o que pretendíamos: a divergência é um defeito de um dos dois, e se corrige no que estiver errado.
 
 ## Sumário
 
@@ -33,7 +33,7 @@ Este documento define o que pretendemos do CI: o que ele prova, quando roda cada
 | Workflow | Quando roda | O que faz | No portão (`ci-ok`) |
 | --- | --- | --- | --- |
 | [`ci.yml`](../.github/workflows/ci.yml) | todo pull request (aberto, novo push, reaberto, saído do rascunho), push em `main`, `workflow_dispatch` | o plano e os jobs que ele escolhe, em paralelo; o `ci-ok` junta | é o portão |
-| [`e2e.yml`](../.github/workflows/e2e.yml) | `workflow_dispatch`, ou um pull request com o label `e2e` | a suíte Playwright de `apps/playwright` sobre os três apps, num Postgres de serviço, com o relatório como artefato por 14 dias | não (ADR-0012) |
+| [`e2e.yml`](../.github/workflows/e2e.yml) | `workflow_dispatch`, ou um pull request com o label `e2e` | a suíte Playwright de `apps/playwright` sobre os três apps, num Postgres de serviço, com o relatório como artefato por 14 dias | não |
 
 Um push novo num pull request cancela o `ci.yml` que ainda roda nele; em `main`, cada commit guarda o próprio resultado.
 
@@ -45,7 +45,7 @@ O job `plan` roda `bun run ci:plan` e devolve a lista de jobs e o escopo dos tes
 
 | Job | Script | O que prova | Quando entra |
 | --- | --- | --- | --- |
-| `static` | `ci:static` (`bun fmt --check`, o teste do check e o check dos links do `AGENTS.md`) | o formato e os links dos docs que o agent lê | sempre |
+| `static` | `ci:static` (`bun fmt --check`, o teste do check e o check dos links e do tamanho de cada `AGENTS.md`) | o formato, os links e o tamanho dos docs que o agent lê | sempre |
 | `typecheck` | `ci:typecheck` (`tsc --noEmit` em todo workspace) | os tipos, que o `bun test` não confere | fixo: sai só em rascunho ou só documentos |
 | `unit` | `ci:unit --scope <escopo>` | os testes: `all` roda `test` e `test:tooling`; `affected` roda o `test:affected` | fixo, com o escopo do plano |
 | `env-leak` | `ci:env-leak` | nenhuma variável de servidor no bundle do admin e da web | um arquivo mudado casa com os globs dele em `.github/ci/plan.json` |
@@ -56,7 +56,7 @@ O resumo das regras (a lista exata está no README do `@tc96/affected-tests`):
 
 | A mudança | Jobs | Testes |
 | --- | --- | --- |
-| pull request em rascunho, ou só documentos (`README.md`, `AGENTS.md`, `.specs/`, `docs/`) | `static` | nenhum |
+| pull request em rascunho, ou só documentos (`README.md`, `AGENTS.md`, `docs/`) | `static` | nenhum |
 | um arquivo fora de todo workspace (o lockfile, uma config da raiz, `.github/`) | todos | todos |
 | o resto | os fixos, mais cada job de `plan.json` cujos globs casam | os afetados: os workspaces tocados, os que dependem deles e os que leem o repositório inteiro |
 | push em `main`, `workflow_dispatch` | todos | todos |
@@ -67,7 +67,7 @@ O resumo das regras (a lista exata está no README do `@tc96/affected-tests`):
 
 - **Antes de abrir o pull request, `bun run check`.** É a prova completa (`format:check`, `typecheck`, `test`, `test:tooling`), e o pull request roda só os testes afetados. O pull request diz o que rodou na máquina.
 - **Para reproduzir o CI, `bun run ci:local --base origin/main`.** Ele imprime o plano e roda os mesmos jobs, pelos mesmos scripts; o `ci:workflows` precisa de `actionlint` e `zizmor` no PATH.
-- **Para iterar,** `bun run test:affected` (os testes afetados contra `main`) e os comandos escopados do `AGENTS.md`, seção "Tests".
+- **Para iterar,** `bun run test:affected` (os testes afetados contra `main`) e os comandos escopados de [`TESTING.md`](TESTING.md), seção 8.
 - **Para testar o YAML,** o `act`, com os eventos falsos de `.github/ci/events/`. Os limites dele (worktree, `-n`) estão no README do `@tc96/affected-tests`.
 
 ---

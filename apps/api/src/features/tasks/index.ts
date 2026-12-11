@@ -10,7 +10,7 @@ const notFound = (id: number) => problem(404, 'Task not found', { detail: `No ta
 
 /**
  * The tasks controller: one Elysia instance with the routes, and nothing else. Each handler validates through the
- * model, calls a use-case of `@tc96/tasks` with the gateway the composition root built (`app.ts`, ADR-0011) and what
+ * model, calls a use-case of `@tc96/tasks` with the gateway the composition root built (`app.ts`) and what
  * it destructured, and turns the answer into a status. Every expected failure is returned with `status()`, so Eden
  * types it.
  *

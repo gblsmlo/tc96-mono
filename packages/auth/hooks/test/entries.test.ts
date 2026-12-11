@@ -2,7 +2,7 @@ import { checkEntries } from '@tc96/package-checks'
 import { join } from 'node:path'
 
 /**
- * The static invariant of ADR-0003 for `hooks`: the source imports its own files by a relative path, and from
+ * The static invariant of `hooks`: the source imports its own files by a relative path, and from
  * elsewhere only React, TanStack Form, the React client of Better Auth and the member of the family below it
  * (`@tc96/auth-actions`). Never `forms`, `config` or `api`, and never `schemas` (T48 of CORE-04: `hooks` never
  * imported it, so its package.json no longer declares it), nothing else.

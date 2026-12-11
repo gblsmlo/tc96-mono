@@ -7,7 +7,7 @@ import type { TestDb } from '../../src/testing'
 import { asAdmin, at, createQueueDb, inOrganization, MINUTE, plus, rowOf } from './jobs-helpers'
 
 // The jobs store on an in-memory PostgreSQL (PGlite), as the api role, run through the real use-cases of @tc96/jobs
-// (ADR-0011): row-level security applies. A store on a transaction runs inside its organization, as the caller's
+//: row-level security applies. A store on a transaction runs inside its organization, as the caller's
 // `withOrganization` opens it; `claim` and `purgeDone` take the store on the database and open each scope themselves.
 
 let db: TestDb

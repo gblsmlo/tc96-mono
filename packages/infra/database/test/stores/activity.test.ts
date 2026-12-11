@@ -14,7 +14,7 @@ import { createActivityStore } from '../../src/stores'
 import { createTestDb } from '../../src/testing'
 
 // The activity store on an in-memory PostgreSQL (PGlite), run through the real use-cases of @tc96/activity
-// (ADR-0011). The store takes the caller's handle: a transaction rolls the event back with the write it describes.
+//. The store takes the caller's handle: a transaction rolls the event back with the write it describes.
 
 async function createUser(db: Awaited<ReturnType<typeof createTestDb>>, email = 'ada@example.com') {
   const [user] = await db.insert(users).values({ name: 'Ada Lovelace', email }).returning({ id: users.id })

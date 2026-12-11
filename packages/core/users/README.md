@@ -1,6 +1,6 @@
 # @tc96/users
 
-Usuários: o contrato, as portas, as regras de negócio e os casos de uso. Não conhece tabela, SQL, HTTP nem nenhum app (ADR-0011). Importa só `zod`. O `@tc96/database/stores` implementa as portas (`createUserStore`), e só a raiz de composição do api entrega um store aos casos de uso.
+Usuários: o contrato, as portas, as regras de negócio e os casos de uso. Não conhece tabela, SQL, HTTP nem nenhum app. Importa só `zod`. O `@tc96/database/stores` implementa as portas (`createUserStore`), e só a raiz de composição do api entrega um store aos casos de uso.
 
 ## Arquivos
 

@@ -3,13 +3,13 @@ import { type Dirent, existsSync, readdirSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 
 /**
- * The `tc96` manifest of a workspace `package.json` (`.specs/TEMPLATE.md` section 5, item 4 of TPL-01): the family,
+ * The `tc96` manifest of a workspace `package.json` (`docs/ARCHITECTURE.md` section 4): the family,
  * the kind and the platform of each `exports` entry. It is the one source of the boundary rules, so nothing here lists
  * a package by hand. The one reader of the repository: `checkEntries` reads the manifests through it, and so will the
  * boundaries runner.
  */
 
-/** The nine kinds of the template (the `core` of ADR-0006 is `contract` here, `ui` is decision 2 of TPL-01). */
+/** The nine kinds of the template. */
 export const KINDS = ['app', 'domain', 'infra', 'contract', 'sdk', 'client', 'ui', 'runner', 'kit'] as const
 export type Tc96Kind = (typeof KINDS)[number]
 

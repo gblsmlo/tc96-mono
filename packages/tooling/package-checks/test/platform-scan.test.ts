@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import { platformOffences } from '../src'
 
-describe('platformOffences: the platform table of .specs/ARCHITECTURE.md 3', () => {
+describe('platformOffences: the platform table of docs/ARCHITECTURE.md section 4', () => {
   const tokens = (...args: Parameters<typeof platformOffences>) => platformOffences(...args).map(({ token }) => token)
 
   test('browser: no node:*, no Node built-in without the prefix, no bun, no Bun.*; DOM and React are fine', () => {

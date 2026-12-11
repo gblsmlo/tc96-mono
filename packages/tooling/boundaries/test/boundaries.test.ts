@@ -60,7 +60,7 @@ describe('B2 keeps the rules of the former vite.config.ts', () => {
     ])
   })
 
-  test('infra imports a domain only with import type, declared in devDependencies (ADR-0011)', () => {
+  test('infra imports a domain only with import type, declared in devDependencies', () => {
     expect(
       violationsOf({
         packages: withDependencies('packages/infra/env', 'dependencies', { '@fx/users': 'workspace:*' }),
@@ -76,7 +76,7 @@ describe('B2 keeps the rules of the former vite.config.ts', () => {
     ])
   })
 
-  test('a domain never imports infra, not even a type (ADR-0011)', () => {
+  test('a domain never imports infra, not even a type', () => {
     expect(
       violationsOf({
         packages: withDependencies('packages/core/users', 'devDependencies', { '@fx/env': 'workspace:*' }),
@@ -203,7 +203,7 @@ describe('B3 to B8', () => {
     ])
   })
 
-  test('B4 counts devDependencies: a domain declaring back the infra that implements it (ADR-0011)', () => {
+  test('B4 counts devDependencies: a domain declaring back the infra that implements it', () => {
     expect(
       violationsOf({
         packages: withDependencies('packages/core/users', 'devDependencies', { '@fx/db': 'workspace:*' }),

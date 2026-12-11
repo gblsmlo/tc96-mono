@@ -1,6 +1,6 @@
 import type { Job, JobKind } from './contract'
 
-// The ports of the jobs domain (ADR-0011): what it needs from storage, in its own words. `@tc96/database/stores`
+// The ports of the jobs domain: what it needs from storage, in its own words. `@tc96/database/stores`
 // implements them (`createJobStore`).
 //
 // Every method but `claim` and `purgeDone` runs on the store's database handle, which the caller opens already inside

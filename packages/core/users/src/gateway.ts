@@ -1,6 +1,6 @@
 import type { CreateUserBody, ListUsersQuery, User } from './contract'
 
-// The ports of the users domain (ADR-0011): what it needs from storage, in its own words. `@tc96/database/stores`
+// The ports of the users domain: what it needs from storage, in its own words. `@tc96/database/stores`
 // implements them (`createUserStore`), and only the api's composition root hands a store to the use-cases.
 //
 // `users` is identity across tenants: one row per person, many organizations each. Every method an organization's

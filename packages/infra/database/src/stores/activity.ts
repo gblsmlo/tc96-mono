@@ -3,7 +3,7 @@ import { and, desc, eq, sql } from 'drizzle-orm'
 import type { Database } from '../clients/postgres'
 import { activityEvents, users } from '../schemas'
 
-// The activity store: the SQL behind the `ActivityGateway` port of @tc96/activity (ADR-0011). `activity_events` is a
+// The activity store: the SQL behind the `ActivityGateway` port of @tc96/activity. `activity_events` is a
 // tenant table, and this store opens no `withOrganization` of its own: `db` is the caller's handle, so the event
 // commits or rolls back with the write it describes. The caller passes a transaction already inside its organization;
 // every query filters by `organizationId` too.

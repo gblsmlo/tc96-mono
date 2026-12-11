@@ -7,7 +7,7 @@ export type TaskScope = { organizationId: number }
 export type TaskChanges = { title?: string; completed?: boolean }
 
 /**
- * What the tasks domain needs from storage, in its own words (ADR-0011). `@tc96/database/stores` implements it
+ * What the tasks domain needs from storage, in its own words. `@tc96/database/stores` implements it
  * (`createTaskStore`), and only the api's composition root hands a store to the use-cases.
  *
  * Every method takes the `organizationId` of the session and answers only about the tasks of that organization: a task

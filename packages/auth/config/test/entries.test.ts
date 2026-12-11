@@ -2,7 +2,7 @@ import { checkEntries } from '@tc96/package-checks'
 import { join } from 'node:path'
 
 /**
- * The static invariant of ADR-0003 for `config`: the source imports its own files by a relative path, `better-auth`
+ * The static invariant of `config`: the source imports its own files by a relative path, `better-auth`
  * (and its subpaths), the family's contract `@tc96/auth-schemas/access` (AUTHZ-01) and `zod` as values, and
  * `drizzle-orm` and `@tc96/database/schemas` only as types (`AuthTables`, `import type`): the consumer's client and
  * schema come in as arguments, so neither reaches the bundle. No other package of the family, nothing else.

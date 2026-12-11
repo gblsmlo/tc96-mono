@@ -1,6 +1,6 @@
 # @tc96/activity
 
-A trilha durável do que aconteceu em cada registro de uma organização, para auditoria e acompanhamento. A tabela `activity_events` é do `@tc96/database`, que também tem o store que implementa a porta deste pacote (`createActivityStore`); o contrato é escrito aqui à mão (ADR-0011). Não conhece HTTP nem nenhuma app.
+A trilha durável do que aconteceu em cada registro de uma organização, para auditoria e acompanhamento. A tabela `activity_events` é do `@tc96/database`, que também tem o store que implementa a porta deste pacote (`createActivityStore`); o contrato é escrito aqui à mão. Não conhece HTTP nem nenhuma app.
 
 ## Regras
 

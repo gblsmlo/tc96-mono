@@ -10,3 +10,6 @@ dist
 .astro
 # The bundles the entries tests of packages/auth/* build (checkEntries of @tc96/package-checks), removed after each run.
 .test-output
+
+# Local feature planning: never committed
+.specs/
