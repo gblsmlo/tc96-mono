@@ -31,7 +31,6 @@ export const emailFieldValidators = {
     (await isEmailAvailable(value, { signal })) ? undefined : emailTakenMessage,
 }
 
-/** ZIP of an address row. */
 export const zipFieldValidators = {
   onChange: formExampleAddressSchema.shape.zip,
 }
