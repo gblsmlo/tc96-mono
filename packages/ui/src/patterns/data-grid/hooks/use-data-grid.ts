@@ -34,7 +34,6 @@ import type { CollectionDensity, DataGridCellValueChange } from '../types'
  * `tableOptions.initialState`.
  */
 export interface UseDataGridOptions<TData extends RowData> {
-  /** Rows to display. */
   data: TData[]
   /**
    * Column definitions. Keep the array referentially stable, since a new one
@@ -66,48 +65,30 @@ export interface UseDataGridOptions<TData extends RowData> {
    * function rebuilds the tree, so pass a stable one.
    */
   getSubRows?: (row: TData, index: number) => TData[] | undefined
-  /** Controlled expanded rows. */
   expanded?: ExpandedState
-  /** Called with the resolved expanded state. */
   onExpandedChange?: (expanded: ExpandedState) => void
-  /** Controlled sorting. */
   sorting?: SortingState
-  /** Called with the resolved sorting. */
   onSortingChange?: (sorting: SortingState) => void
   /**
    * Controlled global filter. It holds the search text, or the conditions when
    * `createDataGridConditionFilterFn` is the global filter function.
    */
   globalFilter?: unknown
-  /** Called with the resolved global filter. */
   onGlobalFilterChange?: (globalFilter: unknown) => void
-  /** Controlled column filters. */
   columnFilters?: ColumnFiltersState
-  /** Called with the resolved column filters. */
   onColumnFiltersChange?: (columnFilters: ColumnFiltersState) => void
-  /** Controlled column visibility. */
   columnVisibility?: ColumnVisibilityState
-  /** Called with the resolved column visibility. */
   onColumnVisibilityChange?: (columnVisibility: ColumnVisibilityState) => void
-  /** Controlled column order. */
   columnOrder?: ColumnOrderState
-  /** Called with the resolved column order. */
   onColumnOrderChange?: (columnOrder: ColumnOrderState) => void
-  /** Controlled column pinning. */
   columnPinning?: ColumnPinningState
-  /** Called with the resolved column pinning. */
   onColumnPinningChange?: (columnPinning: ColumnPinningState) => void
-  /** Controlled column sizes. */
   columnSizing?: ColumnSizingState
-  /** Called with the resolved column sizes. */
   onColumnSizingChange?: (columnSizing: ColumnSizingState) => void
-  /** Controlled row selection. */
   rowSelection?: RowSelectionState
-  /** Called with the resolved row selection. */
   onRowSelectionChange?: (rowSelection: RowSelectionState) => void
   /** Controlled pagination. Applied only with `enablePagination`. */
   pagination?: PaginationState
-  /** Called with the resolved pagination. */
   onPaginationChange?: (pagination: PaginationState) => void
   /** Initial page size. Defaults to 10. */
   pageSize?: number

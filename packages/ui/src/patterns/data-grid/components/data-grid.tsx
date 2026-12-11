@@ -115,7 +115,6 @@ export interface DataGridProps<TData extends RowData> {
    * passed.
    */
   defaultCollapsedGroupIds?: readonly string[]
-  /** Called with the new list of collapsed group ids after a group toggles. */
   onCollapsedGroupIdsChange?: (groupIds: readonly string[]) => void
   /**
    * Renders one cell per visible column inside the group row, for subtotals
@@ -162,14 +161,12 @@ export interface DataGridProps<TData extends RowData> {
    * to 8.
    */
   overscan?: number
-  /** Class on the grid wrapper. */
   className?: string
   /**
    * Node, or render function receiving the selected rows and `clearSelection`,
    * shown in an action bar while rows are selected.
    */
   selectionActions?: DataGridSelectionActionsProp<TData>
-  /** Accessible name of the grid. */
   'aria-label'?: string
 }
 

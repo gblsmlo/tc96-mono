@@ -20,9 +20,7 @@ export interface DataGridSortColumn {
 
 /** Structural table `DataGridSortSubmenu` reads. */
 export interface DataGridSortTable {
-  /** Columns the submenu may list. */
   getAllLeafColumns: () => readonly DataGridSortColumn[]
-  /** Clears the sorting. */
   resetSorting: () => void
   /**
    * Store holding the sorting state; the clear item shows when it is not
@@ -31,7 +29,6 @@ export interface DataGridSortTable {
   readonly store: { readonly state: { readonly sorting: readonly unknown[] } }
 }
 
-/** Props of `DataGridSortSubmenu`. */
 export interface DataGridSortSubmenuProps<_TData extends RowData = RowData> {
   /** Trigger label. Defaults to `Ordenação`. */
   label?: string
@@ -42,7 +39,6 @@ export interface DataGridSortSubmenuProps<_TData extends RowData = RowData> {
    * direction.
    */
   getOptionLabel?: (columnLabel: string, direction: 'asc' | 'desc') => string
-  /** Table whose sortable columns are listed. */
   table: DataGridSortTable
 }
 

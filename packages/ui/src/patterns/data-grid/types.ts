@@ -33,27 +33,21 @@ export const DATA_GRID_COLUMN_TYPES = [
   'place',
 ] as const
 
-/** One of `DATA_GRID_COLUMN_TYPES`. */
 export type DataGridColumnType = (typeof DATA_GRID_COLUMN_TYPES)[number]
 
-/** Horizontal alignment of a cell: `start`, `center` or `end`. */
 export type DataGridAlign = 'start' | 'center' | 'end'
 
 export type { CollectionDensity } from '../collection/types/collection'
 
 /** A choice of a `select` or `badge` column. */
 export interface DataGridSelectOption {
-  /** Text shown for the option. */
   label: string
-  /** Value stored in the cell. */
   value: string
 }
 
 /** Value an editable cell commits, reported through `onCellValueChange`. */
 export interface DataGridCellValueChange {
-  /** Column of the edited cell. */
   columnId: string
-  /** Row id of the edited cell. */
   rowId: string
   /** New value, always a string. The consumer parses it. */
   value: string
@@ -61,7 +55,6 @@ export interface DataGridCellValueChange {
 
 /** Read-only view of a row handed to `validate` and `getCellError`. */
 export interface DataGridCellRow {
-  /** Row id. */
   readonly id: string
   /** Position of the row in `data`. */
   readonly index: number
@@ -118,7 +111,6 @@ export interface DataGridColumnMeta {
   validate?: (value: string, row: DataGridCellRow) => string | undefined
   /** Formats what the `text` or `number` trigger shows. */
   formatValue?: (value: string) => string
-  /** Accessible name of an empty editable cell. */
   emptyLabel?: string
   /** Time zone of the `date` variant. Defaults to the viewer's zone. */
   timeZone?: string

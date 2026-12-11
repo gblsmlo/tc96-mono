@@ -6,9 +6,7 @@ import { ViewSettingsSection } from './view-settings'
 import { ViewSettingsMultiSubmenu } from './view-settings-multi-submenu'
 
 export interface ViewSettingsFilterOption {
-  /** Icon of the option. */
   icon?: ReactNode
-  /** Text of the option. */
   label: string
   /** Value stored when the option is checked. */
   value: string
@@ -17,11 +15,9 @@ export interface ViewSettingsFilterOption {
 export interface ViewSettingsFilter {
   /** Text of the item that clears this filter. */
   allLabel: string
-  /** Icon of the filter submenu. */
   icon?: PhosphorIcon
   /** Key of the filter in the values record. */
   id: string
-  /** Text of the filter submenu. */
   label: string
   /** Options the user can check. */
   options: readonly ViewSettingsFilterOption[]
@@ -34,7 +30,6 @@ export interface ViewSettingsFilterSectionProps {
   filters: readonly ViewSettingsFilter[]
   /** Checked values per filter id. */
   filterValues: ViewSettingsFilterValues
-  /** Title of the section. */
   label: string
   /** Called with the next values of every filter. */
   onFilterValuesChange: (values: ViewSettingsFilterValues) => void

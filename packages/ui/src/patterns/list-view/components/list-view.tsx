@@ -21,22 +21,18 @@ import {
 } from './list-view-header'
 import { ListViewItem } from './list-view-item'
 
-/** A header column: the cell props plus an `id` and a `label`. */
 export interface ListViewColumn extends Omit<ListViewHeaderCellProps, 'children'> {
   id: string
   label: ReactNode
 }
 
-/** Props of `ListView`. */
 export interface ListViewProps<TRecord> {
-  /** The collection definition with its records and groupings. */
   collection: CollectionDefinition<TRecord>
   /**
    * Groups already prepared by the consumer, instead of those projected from
    * `collection`.
    */
   groups?: readonly CollectionGroup<TRecord>[]
-  /** Controlled ids of the collapsed groups. */
   collapsedGroupIds?: readonly string[]
   /**
    * An empty group starts collapsed. A manual choice wins, and an untouched
@@ -47,15 +43,12 @@ export interface ListViewProps<TRecord> {
   collapseEmptyGroups?: boolean
   /** Initial collapsed groups when uncontrolled. */
   defaultCollapsedGroupIds?: readonly string[]
-  /** Draws a divider between the rows. */
   separated?: boolean
   /** Text, or a function of the group, shown in an empty group. */
   emptyGroupLabel?: ReactNode | ((group: CollectionGroup<TRecord>) => ReactNode)
   /** Shown in the empty block of an empty flat list. */
   emptyMessage?: ReactNode
-  /** Header actions of a group. */
   getGroupActions?: (group: CollectionGroup<TRecord>) => ListGroupActions | undefined
-  /** Accessible name of the group collapse button. */
   getGroupToggleLabel?: (group: string, collapsed: boolean) => string
   /** A ready header; wins over `columns`. */
   header?: ReactNode
@@ -65,17 +58,13 @@ export interface ListViewProps<TRecord> {
   selection?: ListViewHeaderSelectProps
   /** `null` reads the collection as a flat list, with no group header or collapse. */
   grouping: CollectionGroupingId | null
-  /** Renders skeleton rows instead of the records. */
   loading?: boolean
-  /** Shape of the skeleton row, to match the loaded row. */
   loadingAnatomy?: ListRowSkeletonAnatomy
   /** Skeletons per group, or for the whole list when there is no grouping. */
   loadingCount?: number
-  /** Accessible name of the skeleton rows. */
   loadingLabel?: string
   /** Called with the effective collapsed group ids. */
   onCollapsedGroupIdsChange?: (groupIds: readonly string[]) => void
-  /** Replaces the group title. */
   renderGroupTitle?: (group: CollectionGroup<TRecord>) => ReactNode
   /** Returns the row of a record, usually built from the `ListRow` parts. */
   renderRecord: (record: TRecord) => ReactNode

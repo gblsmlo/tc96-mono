@@ -12,9 +12,7 @@ import type { DataTableFeatures } from './data-table-features'
 
 /** Argument of `renderGroupCell`: the group and the column being rendered. Counts and rows cover the current page only. */
 export interface DataTableGroupCellContext<TData extends RowData> {
-  /** Whether the group is collapsed. */
   collapsed: boolean
-  /** Column the cell belongs to. */
   column: Column<DataTableFeatures, TData, unknown>
   /** Number of rows of the group on the page. */
   count: number

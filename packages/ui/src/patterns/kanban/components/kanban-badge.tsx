@@ -2,7 +2,6 @@ import { Badge } from '@tc96/ui/badge'
 import { cn } from '@tc96/ui/lib/cn'
 import type { ReactNode } from 'react'
 
-/** Props of `KanbanBadge`. */
 export interface KanbanBadgeProps {
   /** Badge content, usually a count. */
   children: ReactNode

@@ -13,7 +13,6 @@ import { type ComponentProps, type ComponentPropsWithoutRef, createContext, type
  */
 export type KanbanCardDisplay = 'full' | 'minimal'
 
-/** Class variants of the card root. */
 export const kanbanCardVariants = cva(
   'relative isolate min-w-0 w-full overflow-hidden transition-colors hover:bg-card/60 has-focus-visible:ring-2 has-focus-visible:ring-primary has-focus-visible:ring-offset-2 has-focus-visible:ring-offset-background [&_[data-kanban-card-action]]:relative [&_[data-kanban-card-action]]:z-10',
   {
@@ -72,11 +71,9 @@ const kanbanCardFooterVariants = cva(
   'min-h-9 gap-2 px-3 py-2 text-xs in-[[data-slot=card]:has(>[data-slot=card-panel])]:pt-3',
 )
 
-/** Props of `KanbanCard`. */
 export interface KanbanCardProps extends useRender.ComponentProps<'article'> {
   /** Draws the card with a dashed border and reduced emphasis. */
   dimmed?: boolean
-  /** `full` or `minimal`. */
   display?: KanbanCardDisplay
   /**
    * Adds the hover fill; set it when the card holds a
@@ -88,16 +85,13 @@ export interface KanbanCardProps extends useRender.ComponentProps<'article'> {
 }
 
 export type KanbanCardActionProps = ComponentProps<typeof CardAction>
-/** Props of `KanbanCardActionButton`. */
 export interface KanbanCardActionButtonProps extends useRender.ComponentProps<'button'> {
-  /** `icon` for a square icon button. */
   size?: 'default' | 'icon'
 }
 export type KanbanCardBodyProps = ComponentProps<typeof CardContent>
 export type KanbanCardControlProps = ComponentPropsWithoutRef<'span'>
 export type KanbanCardFieldProps = ComponentPropsWithoutRef<'div'>
 export type KanbanCardFieldLabelProps = ComponentProps<typeof Text>
-/** Props of `KanbanCardFieldValue`. */
 export interface KanbanCardFieldValueProps extends ComponentPropsWithoutRef<'div'> {
   /**
    * Raises the value above the open trigger so its clicks never open the
@@ -146,14 +140,12 @@ export function KanbanCard({
   )
 }
 
-/** Top row holding the title, description and action. */
 export function KanbanCardHeader({ className, ...props }: KanbanCardHeaderProps): ReactElement {
   const display = useContext(KanbanCardDisplayContext)
 
   return <CardHeader className={cn(kanbanCardHeaderVariants({ display }), className)} {...props} />
 }
 
-/** Title of the card. */
 export function KanbanCardTitle({ className, ...props }: KanbanCardTitleProps): ReactElement {
   const display = useContext(KanbanCardDisplayContext)
 
@@ -239,7 +231,6 @@ export function KanbanCardBody({ className, ...props }: KanbanCardBodyProps): Re
   )
 }
 
-/** One row of the body: a label and a value. */
 export function KanbanCardField({ className, ...props }: KanbanCardFieldProps): ReactElement {
   return (
     <div

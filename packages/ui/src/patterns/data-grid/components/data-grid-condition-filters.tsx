@@ -29,9 +29,7 @@ export interface DataGridConditionFilterField extends DataGridConditionField {
  * them.
  */
 export interface DataGridConditionFilterLabels extends DataGridConditionValueLabels {
-  /** Label of the button that opens the fields menu. */
   addFilter: string
-  /** Label of the button that removes every condition. */
   clearFilters: string
   /** Accessible name of a condition chip, given its field label. */
   condition: (field: string) => string
@@ -39,9 +37,7 @@ export interface DataGridConditionFilterLabels extends DataGridConditionValueLab
   conditionActions: (field: string) => string
   /** Text shown when the field search matches nothing. */
   noFields: string
-  /** Label of the menu item that removes one condition. */
   removeCondition: string
-  /** Placeholder and name of the field search. */
   searchFields: string
 }
 

@@ -27,7 +27,6 @@ import type {
   CalendarViewMode,
 } from '../../types'
 
-/** Props of `CalendarView`. */
 export interface CalendarViewProps<TRecord = unknown> {
   /** Instante de referência; a view projeta o período visível no `timeZone`. */
   anchor: Date

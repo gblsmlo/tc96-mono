@@ -4,24 +4,18 @@ import type { ReactElement } from 'react'
 import { skeletonKeys } from '../../collection/shared/lib/skeleton-keys'
 import { ListRow, ListRowBody, ListRowLeading, ListRowTrailing } from './list-row'
 
-/** Leading placeholder of the skeleton row. */
 export type ListRowSkeletonMedia = 'avatar' | 'icon' | 'none'
 
-/** The parts of the row the skeleton mirrors. */
 export interface ListRowSkeletonAnatomy {
-  /** Draws the action placeholder. */
   action?: boolean
   /** One or two text lines. */
   lines?: 1 | 2
   /** Leading placeholder: avatar, icon or none. */
   media?: ListRowSkeletonMedia
-  /** Number of field placeholders. */
   pills?: number
 }
 
-/** Props of `ListRowSkeleton`. */
 export interface ListRowSkeletonProps extends ListRowSkeletonAnatomy {
-  /** Accessible name of the busy skeleton. */
   label?: string
 }
 

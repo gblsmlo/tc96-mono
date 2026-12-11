@@ -5,7 +5,6 @@ import type { ReactElement, ReactNode } from 'react'
 export interface PageMainProps {
   /** The page content, in the region that takes the remaining space and scrolls when it overflows. */
   children?: ReactNode
-  /** Classes merged on the root. */
   className?: string
   /** Content of a `header` above the content; nothing renders when it is empty. */
   header?: ReactNode

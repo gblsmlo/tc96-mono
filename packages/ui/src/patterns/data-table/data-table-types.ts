@@ -5,7 +5,6 @@ import type { CollectionDensity } from '../collection/types/collection'
 
 export type { CollectionDensity }
 
-/** Horizontal alignment of a column. */
 export type DataTableAlign = 'start' | 'center' | 'end'
 
 /** Row identity passed to editable cell callbacks. */

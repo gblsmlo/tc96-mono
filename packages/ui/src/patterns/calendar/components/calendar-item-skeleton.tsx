@@ -2,9 +2,7 @@ import { Skeleton } from '@tc96/ui/skeleton'
 import { cn } from '@tc96/ui/lib/cn'
 import type { ReactElement } from 'react'
 
-/** Props of `CalendarItemSkeleton`. */
 export interface CalendarItemSkeletonProps {
-  /** Extra classes for the skeleton. */
   className?: string
   /** `chip` is a single row; `block` fills its container in a column. Defaults to `chip`. */
   display?: 'block' | 'chip'

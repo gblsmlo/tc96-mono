@@ -29,7 +29,6 @@ export interface DataGridConditionField {
   columnId: string
   /** Kind that decides the operators and how values are compared. */
   kind: DataGridConditionKind
-  /** Display name of the field. */
   label: string
   /** Choices of an `option` field. Conditions store the option `value`. */
   options?: readonly DataGridSelectOption[]
@@ -37,11 +36,9 @@ export interface DataGridConditionField {
 
 /** One filter chip: a field, an operator and its values. */
 export interface DataGridCondition {
-  /** Id of the filtered column. */
   columnId: string
   /** Stable id of the condition. */
   id: string
-  /** Comparison to apply. */
   operator: DataGridConditionOperator
   /**
    * Values the operator reads: one, two for `between`, any number for `is-any-
@@ -50,7 +47,6 @@ export interface DataGridCondition {
   value: readonly string[]
 }
 
-/** Returns the operators of a kind. */
 export function getConditionOperators(kind: DataGridConditionKind): readonly DataGridConditionOperator[] {
   return DATA_GRID_CONDITION_OPERATORS[kind]
 }
@@ -163,9 +159,7 @@ export function matchesCondition(condition: DataGridCondition, cell: unknown, ki
   return matchesDate(condition, cell)
 }
 
-/** Options of `matchesConditions`. */
 export interface MatchConditionsOptions {
-  /** Conditions to apply. */
   conditions: readonly DataGridCondition[]
   /**
    * Fields that declare each column kind. Conditions on unknown columns are

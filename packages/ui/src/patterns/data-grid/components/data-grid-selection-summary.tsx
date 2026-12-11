@@ -10,7 +10,6 @@ export interface DataGridSelectionSummaryProps<TData extends RowData> extends Om
   React.ComponentProps<'span'>,
   'children'
 > {
-  /** Table whose selected rows are counted. */
   table: DataGridTable<TData>
 }
 

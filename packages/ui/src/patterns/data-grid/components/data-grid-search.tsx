@@ -7,7 +7,6 @@ import type React from 'react'
 
 /** Structural table `DataGridSearch` reads and writes. */
 export interface DataGridSearchTable {
-  /** Store holding the global filter. */
   readonly store: { readonly state: { globalFilter?: unknown } }
   /** Sets the search text as the global filter. */
   setGlobalFilter: (value: string) => void
@@ -20,7 +19,6 @@ export interface DataGridSearchProps<_TData extends RowData = RowData> extends O
   React.ComponentProps<typeof Input>,
   'onChange' | 'value' | 'type'
 > {
-  /** Table whose global filter the input controls. */
   table: DataGridSearchTable
 }
 

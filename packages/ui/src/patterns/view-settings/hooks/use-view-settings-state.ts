@@ -12,7 +12,6 @@ import {
 export interface ViewSettingsState<S extends AnyViewSettingsSchema> {
   /** Called by the menu with the whole next value. */
   onValueChange: (next: ViewSettingsValue<S>) => void
-  /** The current value. */
   value: ViewSettingsValue<S>
 }
 

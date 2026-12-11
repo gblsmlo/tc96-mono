@@ -4,7 +4,6 @@ import type { RowData } from '@tanstack/react-table'
 import { Checkbox } from '@tc96/ui/checkbox'
 import type { DataTableColumnDef } from './data-table-features'
 
-/** Options of `createDataTableSelectColumn`. */
 export interface CreateDataTableSelectColumnOptions<TData extends RowData> {
   /** Accessible name of the select-all checkbox. Defaults to `Selecionar todos os registros`. */
   selectAllLabel?: string

@@ -18,7 +18,6 @@ const pageRowsClassName = {
   12: 'grid-rows-[repeat(12,minmax(13rem,auto))] sm:grid-rows-[repeat(6,minmax(13rem,auto))] lg:grid-rows-[repeat(4,minmax(13rem,auto))]',
 } as const satisfies Record<GalleryPageSize, string>
 
-/** Props of `GalleryView`. */
 export interface GalleryViewProps<TRecord> {
   /** Records to show, flat and in source order; only `getKey` and `records` are read. */
   collection: CollectionDefinition<TRecord>
@@ -26,7 +25,6 @@ export interface GalleryViewProps<TRecord> {
   emptyMessage?: ReactNode
   /** Renders skeleton cards instead of the records and sets `aria-busy`. Defaults to false. */
   loading?: boolean
-  /** Shape of each skeleton card. */
   loadingAnatomy?: GalleryRowSkeletonAnatomy
   /** Number of skeleton cards while `loading`, when `pageSize` is not set. Defaults to 4. */
   loadingCount?: number
@@ -34,7 +32,6 @@ export interface GalleryViewProps<TRecord> {
   loadingLabel?: string
   /** Size of the page the consumer passes. Reserves the height of a full page and sets the skeleton count while loading; it does not paginate. */
   pageSize?: GalleryPageSize
-  /** Renders the card of one record. */
   renderRecord: (record: TRecord) => ReactNode
 }
 

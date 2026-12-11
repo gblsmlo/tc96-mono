@@ -20,7 +20,6 @@ export interface KanbanCardSkeletonAnatomy {
   assignee?: boolean
   /** Number of count placeholders in the footer. */
   counts?: number
-  /** Lines of the description placeholder. */
   descriptionLines?: number
   /** Number of field rows in the body. */
   fields?: number
@@ -28,10 +27,8 @@ export interface KanbanCardSkeletonAnatomy {
   menu?: boolean
 }
 
-/** Props of `KanbanCardSkeleton`. */
 export interface KanbanCardSkeletonProps
   extends KanbanCardSkeletonAnatomy, Omit<KanbanCardProps, 'aria-busy' | 'aria-label' | 'children' | 'role' | 'title'> {
-  /** Accessible name of the busy skeleton. */
   label?: string
 }
 

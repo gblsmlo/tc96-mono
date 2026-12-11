@@ -36,13 +36,11 @@ export type ViewSwitcherIcon = ComponentType<{
 export type ViewSwitcherIconMap = Readonly<Record<ViewSwitcherIconName, ViewSwitcherIcon>>
 
 export interface ViewSwitcherChangeDetails {
-  /** Id of the group the chosen view sits in. */
   group: string
   reason: 'select'
 }
 
 export interface ViewSwitcherActionDetails {
-  /** Id of the group the view sits in. */
   group: string
 }
 

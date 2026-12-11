@@ -23,17 +23,13 @@ import { PropertySurface, type PropertyVariant } from '../../shared/property-sur
 
 const TagIcon = propertyIcons.tags
 
-/** Props of `TagsProperty`. */
 export interface TagsPropertyProps<TValue extends string = string> {
-  /** Values of the chosen tags. */
   value: readonly TValue[]
-  /** Tags that can be chosen. */
   options: readonly PropertyOption<TValue>[]
   /** Called with the next values and a context that carries `added`, `removed` and `previousValue`; runs instead of `onValueChange` when both are set. */
   action?: (value: readonly TValue[], context: PropertyListChangeContext<PropertyOption<TValue>, TValue>) => void
   /** Accessible name. The trigger reads `<ariaLabel>: <value>` and a read-only value reads as an image with this name. */
   ariaLabel?: string
-  /** Classes added to the root element. */
   className?: string
   /** Disables the trigger so it does not open or change. */
   disabled?: boolean
@@ -51,7 +47,6 @@ export interface TagsPropertyProps<TValue extends string = string> {
   readOnly?: boolean
   /** `badge` fills the surface; `plain` draws inline text with no fill. */
   variant?: PropertyVariant
-  /** Called with the next values. */
   onValueChange?: (value: readonly TValue[]) => void
 }
 

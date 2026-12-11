@@ -18,17 +18,13 @@ import { PropertyRow } from '../../shared/property-row'
 import { PropertySurface, type PropertyVariant } from '../../shared/property-surface'
 import { PersonAvatar, PersonOptionContent, type PersonPropertyOption } from '../person/person-option-content'
 
-/** Props of `PeopleProperty`. */
 export interface PeoplePropertyProps<TValue extends string = string> {
-  /** Ids of the chosen people. */
   value: readonly TValue[]
-  /** People that can be chosen. */
   options: readonly PersonPropertyOption<TValue>[]
   /** Called with the next ids and a context that carries `added`, `removed` and `previousValue`; runs instead of `onValueChange` when both are set. */
   action?: (value: readonly TValue[], context: PropertyListChangeContext<PersonPropertyOption<TValue>, TValue>) => void
   /** Accessible name. The trigger reads `<ariaLabel>: <value>` and a read-only value reads as an image with this name. */
   ariaLabel?: string
-  /** Classes added to the root element. */
   className?: string
   /** Disables the trigger so it does not open or change. */
   disabled?: boolean
@@ -46,7 +42,6 @@ export interface PeoplePropertyProps<TValue extends string = string> {
   readOnly?: boolean
   /** `badge` fills the surface; `plain` draws inline text with no fill. */
   variant?: PropertyVariant
-  /** Called with the next ids. */
   onValueChange?: (value: readonly TValue[]) => void
 }
 

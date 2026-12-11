@@ -5,24 +5,18 @@ import type { PersonPropertyOption } from '../properties/display/person/person-o
 export type RecordPreviewStatus = 'error' | 'loading' | 'not-found' | 'ready'
 
 export interface RecordPreviewStatusLabels {
-  /** Sets the text under the error title. */
   errorDescription?: string
-  /** Sets the title of the error state. */
   errorTitle: string
   /** Names the loading state of `RecordPreviewFrame`. */
   loading: string
-  /** Sets the text under the not found title. */
   notFoundDescription?: string
-  /** Sets the title of the not found state. */
   notFoundTitle: string
-  /** Sets the text of the retry button. */
   retry: string
 }
 
 export interface RecordPreviewExpand {
   /** Names the open button and fills its tooltip. */
   label: string
-  /** Called when the open button is pressed. */
   onClick: () => void
 }
 
@@ -31,14 +25,12 @@ export interface RecordPreviewMoreAction {
   disabled?: boolean
   /** Identifies the action in `onAction`. */
   id: string
-  /** Sets the text of the menu row. */
   label: string
 }
 
 export interface RecordPreviewMore {
   /** Lists the menu rows; with none the menu does not render. */
   actions: readonly RecordPreviewMoreAction[]
-  /** Names the more button. */
   label: string
   /** Called with the `id` of the chosen action. */
   onAction: (actionId: string) => void
@@ -47,11 +39,9 @@ export interface RecordPreviewMore {
 interface RecordPreviewBaseProps {
   /** Sets the content of the panel, which scrolls between the header and the footer. */
   children?: ReactNode
-  /** Adds classes to the popup. */
   className?: string
   /** Sets the accessible name of the close button, which always renders. */
   closeLabel: string
-  /** Sets the text under the title, which describes the sheet. */
   description?: ReactNode
   /** Renders the open button before the close button; without it no open button renders. */
   expand?: RecordPreviewExpand
@@ -65,7 +55,6 @@ interface RecordPreviewBaseProps {
   onOpenChange: (open: boolean) => void
   /** Called by the retry button of the error state; without it the error state has no retry button. */
   onRetry?: () => void
-  /** Controls whether the sheet is open. */
   open: boolean
   /** Sets the title, which names the dialog and wraps instead of truncating. */
   title: ReactNode
@@ -97,11 +86,9 @@ export interface RecordPreviewBodyProps {
 interface RecordPreviewFrameBaseProps {
   /** Sets the content of the panel, which scrolls between the header and the footer. */
   children?: ReactNode
-  /** Adds classes to the popup. */
   className?: string
   /** Sets the accessible name of the close button, which always renders. */
   closeLabel: string
-  /** Sets the text under the title, which describes the sheet. */
   description?: ReactNode
   /** Renders the open button before the close button; without it no open button renders. */
   expand?: RecordPreviewExpand
@@ -117,7 +104,6 @@ interface RecordPreviewFrameBaseProps {
   onOpenChange: (open: boolean) => void
   /** Called by the retry button of the error state; without it the error state has no retry button. */
   onRetry?: () => void
-  /** Controls whether the sheet is open. */
   open: boolean
   /** Sets the title of the record; `fallbackTitle` is used without it. */
   title?: ReactNode
@@ -144,7 +130,6 @@ export type RecordPreviewFrameProps = RecordPreviewFrameBaseProps &
   )
 
 export interface RecordPreviewCoverProps extends Omit<ComponentPropsWithoutRef<'div'>, 'children'> {
-  /** Sets the text alternative of the image. */
   alt: string
   /** Renders in a fixed 112px box when there is no `src`. */
   fallback: ReactNode
@@ -153,7 +138,6 @@ export interface RecordPreviewCoverProps extends Omit<ComponentPropsWithoutRef<'
 }
 
 export interface RecordPreviewDecisionsProps extends Omit<ComponentPropsWithoutRef<'fieldset'>, 'aria-label'> {
-  /** Names the group of decisions. */
   label: string
 }
 
@@ -165,11 +149,8 @@ export interface RecordPreviewRegisterField {
 }
 
 export interface RecordPreviewRegisterAuthor {
-  /** Sets the label of the author row. */
   label: string
-  /** Lists the people the author can be. */
   options: readonly PersonPropertyOption[]
-  /** Sets the text shown without an author. */
   placeholder: string
   /** Sets the id of the author, or `null` without one. */
   value: string | null
@@ -180,11 +161,9 @@ export interface RecordPreviewRegisterProps {
   author?: RecordPreviewRegisterAuthor
   /** When false, the group stays open with no trigger. */
   collapsible?: boolean
-  /** Names the button that copies the ID. */
   copyLabel: string
   /** Renders the created row, after the ID. */
   createdAt?: RecordPreviewRegisterField
-  /** Sets whether the group starts open. */
   defaultOpen?: boolean
   /** Sets the ID row, always first. */
   id: RecordPreviewRegisterField
@@ -192,7 +171,6 @@ export interface RecordPreviewRegisterProps {
   locale: string
   /** Sets the time zone of the timestamps; without it they show in the viewer's zone. */
   timeZone?: string
-  /** Sets the title of the group. */
   title: ReactNode
   /** Renders the updated row, after the created one. */
   updatedAt?: RecordPreviewRegisterField

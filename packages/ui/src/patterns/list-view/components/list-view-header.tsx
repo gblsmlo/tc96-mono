@@ -4,10 +4,8 @@ import { cn } from '@tc96/ui/lib/cn'
 import type { ComponentProps, ComponentPropsWithoutRef, ReactElement, ReactNode } from 'react'
 
 export type ListViewHeaderProps = ComponentPropsWithoutRef<'div'>
-/** Direction of the sorted column. */
 export type ListViewSortDirection = 'asc' | 'desc'
 
-/** Props of `ListViewHeaderCell`. */
 export interface ListViewHeaderCellProps extends Omit<ComponentPropsWithoutRef<'div'>, 'children'> {
   /** Shows the cell below `lg`, like `ListRowField always`. */
   always?: boolean
@@ -16,11 +14,9 @@ export interface ListViewHeaderCellProps extends Omit<ComponentPropsWithoutRef<'
   onSort?: () => void
   /** Arrow shown on the label; `null` or omitted shows none. */
   sortDirection?: ListViewSortDirection | null
-  /** Accessible name of the sort button. */
   sortLabel?: string
 }
 
-/** Props of `ListViewHeaderSelect`. */
 export interface ListViewHeaderSelectProps extends Omit<ComponentProps<typeof Checkbox>, 'className'> {
   className?: string
 }

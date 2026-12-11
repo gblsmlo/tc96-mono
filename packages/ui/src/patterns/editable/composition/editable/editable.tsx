@@ -39,13 +39,11 @@ export interface EditableProps extends Omit<
 > {
   /** Initial value when the value is uncontrolled. */
   defaultValue?: string
-  /** Controlled value. */
   value?: string
   /** Called on every keystroke and again with the restored value when an edit is cancelled. */
   onValueChange?: (value: string) => void
   /** Starts in the editing state when the editing flag is uncontrolled. */
   defaultEditing?: boolean
-  /** Controlled editing flag. */
   editing?: boolean
   /** Called when editing starts or ends. */
   onEditingChange?: (editing: boolean) => void
@@ -59,13 +57,10 @@ export interface EditableProps extends Omit<
   onEscapeKeyDown?: (event: KeyboardEvent) => void
   /** Called on Enter while editing; `preventDefault()` blocks the submit. */
   onEnterKeyDown?: (event: KeyboardEvent) => void
-  /** Text direction of the area. */
   dir?: Direction
-  /** Maximum length of the value, passed to the input. */
   maxLength?: number
   /** Renders a hidden input with the value so a native form reads it. */
   name?: string
-  /** Text shown while the value is empty. */
   placeholder?: string
   /** Event on the preview that starts editing: click, double click or focus. */
   triggerMode?: TriggerMode
@@ -77,7 +72,6 @@ export interface EditableProps extends Omit<
   readOnly?: boolean
   /** Marks the input as required and adds a `*` after the label. */
   required?: boolean
-  /** Marks the input as invalid. */
   invalid?: boolean
 }
 
@@ -320,7 +314,6 @@ export function EditableLabel(props: EditableLabelProps) {
 
 export interface EditableAreaProps extends React.ComponentProps<'div'>, useRender.ComponentProps<'div'> {}
 
-/** Group that holds the preview and the input. */
 export function EditableArea(props: EditableAreaProps) {
   const { className, render, ref, ...areaProps } = props
   const context = useEditableContext('EditableArea')
@@ -734,7 +727,6 @@ export function EditableTrigger(props: EditableTriggerProps) {
 }
 
 export interface EditableToolbarProps extends React.ComponentProps<'div'>, useRender.ComponentProps<'div'> {
-  /** Orientation of the toolbar. */
   orientation?: 'horizontal' | 'vertical'
 }
 

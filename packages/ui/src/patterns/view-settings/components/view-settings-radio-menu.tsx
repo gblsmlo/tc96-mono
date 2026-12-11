@@ -7,17 +7,12 @@ import { ViewSettingsMenuButton } from './view-settings-menu-button'
 import type { ViewSettingsOption } from './view-settings-submenu'
 
 export interface ViewSettingsRadioMenuProps<TValue extends string> {
-  /** Icon of the row. */
   icon: PhosphorIcon
-  /** Text of the row. */
   label: string
-  /** Called with the chosen option. */
   onValueChange: (value: TValue) => void
-  /** Single-choice options. */
   options: readonly ViewSettingsOption<TValue>[]
   /** Title of the group inside the submenu. */
   section: string
-  /** Chosen option. */
   value?: TValue
 }
 

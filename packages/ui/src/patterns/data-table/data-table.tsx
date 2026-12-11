@@ -66,7 +66,6 @@ export interface DataTableProps<TData extends RowData> extends Omit<ComponentPro
   aggregationLabels?: Partial<DataTableAggregationLabels>
   /** Makes each row open: adds a button in the first cell that covers the row and calls this with the row. */
   onRowOpen?: (row: Row<DataTableFeatures, TData>) => void
-  /** Accessible name of a row's open button. */
   getRowOpenLabel?: (row: Row<DataTableFeatures, TData>) => string
   /** Returns `false` for rows that lead nowhere; they render without the open button. */
   getRowCanOpen?: (row: Row<DataTableFeatures, TData>) => boolean
@@ -90,7 +89,6 @@ export interface DataTableProps<TData extends RowData> extends Omit<ComponentPro
   getGroupIcon?: (group: string) => ReactNode
   /** Enables row reorder and reports each move. Handles render disabled while grouped, sorted or `loading`. */
   onRowMove?: (move: DataTableRowMove) => void
-  /** Spoken texts of the row drag. */
   rowDragAnnouncements?: DataTableRowDragAnnouncements
   /** Called once per data length when the scroll nears the end, or when the rows do not fill the viewport. Not called while `loading` or `loadingMore`. */
   onEndReached?: () => void

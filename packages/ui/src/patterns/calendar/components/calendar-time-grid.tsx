@@ -14,17 +14,14 @@ import { CalendarDayColumn } from './calendar-day-column'
 const HOUR_HEIGHT_REM = 3
 const INITIAL_SCROLL_HOUR = 7
 
-/** Props of `CalendarTimeGrid`. */
 export interface CalendarTimeGridProps<TRecord> {
   /** All-day segments grouped by day key (`calendarDateKey`). */
   allDaySegmentsByDay: ReadonlyMap<string, CalendarItemSegment<TRecord>[]>
-  /** Screen-reader heading of a day column. */
   columnHeadingOf: (date: CalendarDay) => string
   /** Visible weekday and day number of each day in `range`, by index. */
   dayNumberLabels: readonly { label: string; weekday: string }[]
   /** Whether items can be dropped on the strip and columns. */
   dropEnabled: boolean
-  /** Screen-reader heading of the grid. */
   gridLabel: string
   /** Label of each of the 24 hours, from midnight. */
   hourLabels: readonly string[]
@@ -32,7 +29,6 @@ export interface CalendarTimeGridProps<TRecord> {
   lanesByDay: ReadonlyMap<string, ReadonlyMap<string, TimeGridLane>>
   /** Shows a skeleton in each day column instead of segments. */
   loading: boolean
-  /** Accessible name of the skeletons. */
   loadingLabel?: string
   /** Minutes since midnight of the current instant, for the "now" line; `null` hides it. */
   nowMinutes: number | null

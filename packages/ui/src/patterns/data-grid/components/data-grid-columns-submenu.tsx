@@ -7,11 +7,9 @@ import type React from 'react'
 import type { DataGridTable } from '../lib/data-grid-features'
 import type { DataGridColumnMeta } from '../types'
 
-/** Props of `DataGridColumnsSubmenu`. */
 export interface DataGridColumnsSubmenuProps<TData extends RowData> {
   /** Trigger label. Defaults to `Colunas`. */
   label?: string
-  /** Table whose hideable columns are listed. */
   table: DataGridTable<TData>
 }
 

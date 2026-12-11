@@ -25,7 +25,6 @@ export interface GalleryRowSkeletonAnatomy {
   titleLines?: 1 | 2
 }
 
-/** Props of `GalleryRowSkeleton`: the anatomy plus its accessible name. */
 export interface GalleryRowSkeletonProps extends GalleryRowSkeletonAnatomy {
   /** Accessible name of the skeleton. Defaults to `Loading item`. */
   label?: string

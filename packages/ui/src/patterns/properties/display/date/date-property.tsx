@@ -25,7 +25,6 @@ export interface DatePropertyActionContext extends PropertyChangeContext<string 
   date: Date | null
 }
 
-/** Props of `DateProperty`. */
 export interface DatePropertyProps {
   /** ISO date string, or `null` when there is no date. */
   value: string | null
@@ -39,7 +38,6 @@ export interface DatePropertyProps {
   calendarLocale?: DayPickerLocale
   /** Props passed to the calendar, spread after the display's own; `calendarProps.locale` wins. */
   calendarProps?: PropertyCalendarProps
-  /** Classes added to the root element. */
   className?: string
   /** Disables the trigger so it does not open or change. */
   disabled?: boolean
