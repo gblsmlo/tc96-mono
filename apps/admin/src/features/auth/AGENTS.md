@@ -5,7 +5,7 @@ How the admin adopts the session the api holds.
 ## Rules
 
 - Every private route lives in `routes/_authed/`. The layout `_authed/route.tsx` reads the session in `beforeLoad` (the server function `getSessionFn`: `fetchSessionUser` on the api's `GET /me`, with the visitor's cookie) and hands the result to `requireSession`, which redirects to `loginUrl(WEB_URL)` when there is no user.
-- The requested page never travels in the URL. `getSessionFn` keeps it in the admin's own cookie, named by the required `RETURN_TO_COOKIE_NAME` (each project picks its own; `template:init` does not rename it): `HttpOnly`, `SameSite=Lax`, ten minutes (`lib/return-to.ts`).
+- The requested page never travels in the URL. `getSessionFn` keeps it in the admin's own cookie, named by the required `RETURN_TO_COOKIE_NAME` (each project picks its own; `template:init` does not rename it): `HttpOnly`, `SameSite=Lax`, ten minutes (`lib/return-to.server.ts`).
 - The admin home (`routes/_authed/index.tsx`) reads that cookie once through `takeReturnToFn` (`safeRedirect` again, and the cookie is removed) and goes back there.
 - The stored page is absolute on the configured `ADMIN_URL`, never on the request's `Host`.
 - `createApiClient` forwards the visitor's cookie on every call to the api.

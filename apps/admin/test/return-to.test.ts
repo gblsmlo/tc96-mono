@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { clearReturnToCookie, readReturnTo, returnToCookie } from '../src/features/auth'
+import { clearReturnToCookie, readReturnTo, returnToCookie } from '../src/features/auth/lib/return-to.server'
 
 const ADMIN = 'http://admin.test:4000'
 const RETURN_TO_COOKIE = 'acme_return_to'

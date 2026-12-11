@@ -19,6 +19,7 @@ bun run check                # format:check, typecheck, lint, test, test:tooling
 - Read `docs/ARCHITECTURE.md` before placing new code.
 - Name files by their domain, never `types.ts` or `helpers.ts`.
 - A barrel re-exports with `export * from './<file>'`, never `export { x } from './<file>'`.
+- In a client app, a file importing a server-only entry (`@tc96/*/server`) is named `*.server.ts`, outside barrels.
 - A workspace imports another only by its package name, never by a relative path into the other's folder.
 - An internal package ships its source: `exports` maps each entry to a file under `src/`, with no build step.
 - No `paths` aliases in tsconfig: extend `@tc96/config/tsconfig.base.json`, or `tsconfig.react.json` for React.

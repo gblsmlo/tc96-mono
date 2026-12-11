@@ -1,11 +1,19 @@
 import { authClientEnv } from '@tc96/auth-schemas/env'
-import { createEnv } from '@tc96/env'
+import { z } from 'zod'
 
 /**
  * The web's env, validated against `authClientEnv` of the auth family: a missing or malformed `PUBLIC_API_URL` or
  * `PUBLIC_ADMIN_URL` throws an `Error` naming the variable. `source` is explicit, so a test passes its own.
+ * Same message as `createEnv`, written here because `@tc96/env` is infra and a client never imports infra.
  */
-export const parseClientEnv = (source: Record<string, string | undefined>) => createEnv(authClientEnv, source)
+export const parseClientEnv = (source: Record<string, string | undefined>) => {
+  const result = z.object(authClientEnv).safeParse(source)
+  if (!result.success) {
+    const keys = [...new Set(result.error.issues.map((issue) => issue.path.join('.')))]
+    throw new Error(`Invalid environment: ${keys.join(', ')}\n${z.prettifyError(result.error)}`)
+  }
+  return result.data
+}
 
 /**
  * The only place of `src/**` that reads `import.meta.env.PUBLIC_*` (test/env-boundary.test.ts fails on any other):
