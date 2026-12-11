@@ -199,7 +199,7 @@ describe('init renames @tc96/ to the scope', () => {
     const root = await repository()
     const first = fakeIo(root)
     expect(await main(['init', '@acme', '--skip-db'], first.io)).toBe(0)
-    expect(first.commands).toEqual(['bun install', 'bun run lint:generate'])
+    expect(first.commands).toEqual(['bun install'])
     expect(first.lines[0]).toBe('rename: @tc96/ → @acme/ in 9 files')
 
     const afterFirst = snapshot(root)
@@ -208,7 +208,6 @@ describe('init renames @tc96/ to the scope', () => {
     expect(second.lines).toEqual([
       'rename: already done (the workspaces are @acme/*)',
       'install: bun install',
-      'lint:generate: bun run lint:generate',
       'env: apps/api/.env: kept (it already exists)',
       'env: apps/admin/.env: skipped (no .env.example)',
       'env: apps/web/.env: kept (it already exists)',
@@ -363,9 +362,9 @@ describe('env copies every .env.example', () => {
 })
 
 describe('init runs its steps, and a failure names the step and what is still to run', () => {
-  const ALL = ['bun install', 'bun run lint:generate', 'docker compose up -d --wait db', 'bun run db:migrate']
+  const ALL = ['bun install', 'docker compose up -d --wait db', 'bun run db:migrate']
 
-  test('bun install, lint:generate, the .env files, docker compose up --wait, the migrations', async () => {
+  test('bun install, the .env files, docker compose up --wait, the migrations', async () => {
     const root = await repository()
     const { io, commands, lines } = fakeIo(root)
     expect(await main(['init', 'acme'], io)).toBe(0)
@@ -380,24 +379,12 @@ describe('init runs its steps, and a failure names the step and what is still to
       'install',
       [
         'bun install',
-        'bun run lint:generate',
         'bun run template:init @acme --skip-db   # the .env files, never over an existing one',
         'docker compose up -d --wait db',
         'bun run db:migrate',
       ],
     ],
-    [
-      'bun run lint:generate',
-      ['bun install', 'bun run lint:generate'],
-      'lint:generate',
-      [
-        'bun run lint:generate',
-        'bun run template:init @acme --skip-db   # the .env files, never over an existing one',
-        'docker compose up -d --wait db',
-        'bun run db:migrate',
-      ],
-    ],
-    ['docker compose up -d --wait db', ALL.slice(0, 3), 'up', ['docker compose up -d --wait db', 'bun run db:migrate']],
+    ['docker compose up -d --wait db', ALL.slice(0, 2), 'up', ['docker compose up -d --wait db', 'bun run db:migrate']],
     ['bun run db:migrate', ALL, 'migrate', ['bun run db:migrate']],
   ])('%s failing stops there and lists only what is left', async (failing, ran, step, left) => {
     const root = await repository()
@@ -407,7 +394,7 @@ describe('init runs its steps, and a failure names the step and what is still to
     expect(lines.at(-1)).toBe(
       `error: template init: step ${step} failed (exit 3); still to run, from the root:\n${left.map((line) => `  ${line}`).join('\n')}`,
     )
-    // The rename is done whatever fails; the .env files only once install and lint:generate passed.
+    // The rename is done whatever fails; the .env files only once install passed.
     expect(filesToRename(root)).toEqual([])
     expect(existsSync(join(root, 'apps/api/.env'))).toBe(step === 'up' || step === 'migrate')
   })

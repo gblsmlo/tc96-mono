@@ -3,7 +3,7 @@
 A suíte de navegador do template (kind `runner`, privado): Playwright rodando sob Bun (`bun --bun playwright test`), contra a api, a web e o admin de verdade, num banco só seu. Fica fora do `bun run check`; no CI roda só sob demanda (`.github/workflows/e2e.yml`).
 
 ```
-playwright.config.ts      só monta o que está em src/ (o boundaries não lê arquivos de config)
+playwright.config.ts      só monta o que está em src/ (o `.oxlintrc.json` não cobre arquivos de config)
 src/
   env.ts                  readE2eEnv: o env do runner, que recusa o banco de dev
   database-guard.ts       assertE2eDatabase: pergunta ao servidor em que banco a conexão caiu
@@ -126,7 +126,7 @@ A web roda `bun --bun astro dev --port 3200 --ignore-lock` em `apps/web` com `PU
 - **Chegada:** depois de um clique que troca de app, `await landedOn(page).toMatch(adminUsersPage(env))` (ou `webSignInPage(env)`, ou `.toBe(url)`), que lê a URL do próprio documento (`documentUrl`) por até 15 s, o tempo de um servidor de dev compilar a página na primeira request. Nunca `page.waitForURL` nem `toHaveURL`: hoje a web navega duas vezes depois de entrar, a segunda aborta a primeira (`net::ERR_ABORTED`), o `waitForURL` falha nisso, e o `page.url()` do Playwright já ficou na página deixada com o admin na tela (uma vez em umas 30 chegadas). Quando a #93 for corrigida (a web navegando uma vez só, com o `fixme` dela ligado e verde), esta regra pode ser revista e o `toHaveURL` voltar.
 - **Redirecionamento aberto:** para provar que nenhuma navegação sai dos três apps, registre os pedidos de navegação (`recordNavigations(page).requested`, que inclui os abortados), não o `framenavigated`: uma navegação para outro host que começa e é abortada por outra nunca faz commit. O `auth/admin-guard.e2e.ts` também aborta, por `context.route`, qualquer navegação para fora, para o teste falhar na asserção e não num erro de DNS.
 - **Falhas:** trace (`retain-on-failure`) e screenshot (`only-on-failure`) em `test-results/`, relatório HTML em `playwright-report/`; os dois, e `.auth/`, estão no `.gitignore` do workspace. Um worker só: os specs dividem um banco e uma sessão.
-- **Nomes:** `*.e2e.ts` em `src/<capacidade>/`, uma pasta por capacidade, como nos apps (o `testDir` é `src`). O setup e o teardown ficam na raiz de `src/`. O `bun test` coleta `*.test.*` e `*.spec.*`, então um `*.spec.ts` cairia no `bun run test:tooling`; o `test/collect.test.ts` prova que nenhum `*.e2e.ts` é coletado. Em `src/`, o `@tc96/boundaries` confere os imports dos specs como os de qualquer runner.
+- **Nomes:** `*.e2e.ts` em `src/<capacidade>/`, uma pasta por capacidade, como nos apps (o `testDir` é `src`). O setup e o teardown ficam na raiz de `src/`. O `bun test` coleta `*.test.*` e `*.spec.*`, então um `*.spec.ts` cairia no `bun run test:tooling`; o `test/collect.test.ts` prova que nenhum `*.e2e.ts` é coletado. Em `src/`, o `bun run lint` confere os imports dos specs como os de qualquer runner.
 
 ## Limites do Bun (Playwright 1.65)
 

@@ -19,4 +19,4 @@ cd packages/ui && bun test ./test/workspace-store.test.ts
 
 ## Read before changing
 - The `AGENTS.md`, `TOKENS.md` and `ACCESSIBILITY.md` of the component folder you edit.
-- [boundaries README](../tooling/boundaries/README.md): what B2, B11 and B16 refuse.
+- [.oxlintrc.json](../../.oxlintrc.json): the import rules of this folder.

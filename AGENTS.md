@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Kickoff template of the tc96 factory: a Bun monorepo. Every workspace declares its kind in a `tc96` manifest, and `@tc96/boundaries` proves the dependency rules as tests.
+Kickoff template of the tc96 factory: a Bun monorepo. Every workspace declares its kind in a `tc96` manifest, and the import rules between workspaces live in `.oxlintrc.json` and run with `bun run lint`.
 
 ## Commands
 
@@ -8,9 +8,10 @@ Kickoff template of the tc96 factory: a Bun monorepo. Every workspace declares i
 bun install
 bun run dev                  # or dev:api, dev:admin, dev:web
 bun run typecheck
+bun run lint                 # oxlint and knip
 bun run format               # bun fmt; Markdown, JSON, YAML and TOML are hand-formatted
 bun run test:affected        # tests affected against main
-bun run check                # format:check, typecheck, test, test:tooling
+bun run check                # format:check, typecheck, lint, test, test:tooling
 ```
 
 ## Rules
@@ -20,7 +21,7 @@ bun run check                # format:check, typecheck, test, test:tooling
 - A barrel re-exports with `export * from './<file>'`, never `export { x } from './<file>'`.
 - No `paths` aliases in tsconfig: extend `@tc96/config/tsconfig.base.json`, or `tsconfig.react.json` for React.
 - A dependency used by two or more workspaces comes from the root `catalog` (see `docs/PACKAGES.md`).
-- There is no lint script; `bun run lint:generate` regenerates the `[lint]` region of `bunfig.toml`.
+- `bun run lint` runs `oxlint && knip`; a new workspace's name goes by hand into the lists of `.oxlintrc.json`.
 - JSDoc on the declaration (module, function, type), in business words: what it does, for whom, what it refuses.
 - No `//` between members of an object, interface or type, and no comment that repeats a name or a type.
 - A `//` inside a body is only for the non-obvious: a workaround, an order that matters.
@@ -38,7 +39,7 @@ bun run check                # format:check, typecheck, test, test:tooling
 - [`docs/CI.md`](docs/CI.md): what CI proves and when; `bun run ci:local --base origin/main` runs its plan.
 - [`docs/PACKAGES.md`](docs/PACKAGES.md): a new package, pinned entries, catalog, peers, `--filter`.
 - [`docs/TEMPLATE.md`](docs/TEMPLATE.md): `template:init`, `template:check`, `CHANGELOG.md`, `.tc96-template.json`.
-- [`packages/tooling/boundaries/README.md`](packages/tooling/boundaries/README.md): what each boundary rule B1 to B16 refuses.
+- [`.oxlintrc.json`](.oxlintrc.json): the import rules between workspaces, one override per kind folder.
 - [`packages/infra/database/README.md`](packages/infra/database/README.md): tenant table, roles, migrations, seed, deploy.
 - [`test-cases/`](test-cases/README.md): the scenarios and their proofs.
 - Skills: `/tc96:arch-monorepo` (across workspaces), `/tc96:arch-app` (inside one app), `/tc96:react-structure` (inside `features/<capability>/`); where they name files differently, the repository wins.

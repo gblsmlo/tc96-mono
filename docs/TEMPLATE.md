@@ -16,7 +16,7 @@ Este documento é a fonte das regras do template: como um projeto nasce de um cl
 `bun run template:init <scope>` inicia um projeto a partir de um clone:
 
 - Renomeia `@tc96/` para `@<scope>/` em todo lugar, menos em `.specs/**`, `CHANGELOG.md`, `.tc96-template.json`, `bun.lock` e no código do próprio runner.
-- Roda `bun install` e `bun run lint:generate`.
+- Roda `bun install`.
 - Prepara os arquivos de env ([Env, seção 2](ENV.md#2-como-os-arquivos-nascem)).
 - Roda `docker compose up -d --wait db` e `bun run db:migrate` (`--skip-db` pula os dois).
 

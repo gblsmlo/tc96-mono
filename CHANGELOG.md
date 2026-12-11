@@ -4,8 +4,8 @@ A versão mais nova primeiro. Cada versão é uma seção `## <semver> — <data
 
 ## 6.0.0 — 2026-12-10
 
-- O CI ganha o job `build-api` (`bun run ci:build-api`): o `bun build` de produção da api roda quando a mudança toca `apps/api` ou um pacote de `auth`, `core` ou `infra`. O build do admin e da web já roda no `env-leak`.
-- Ação no projeto: copiar o job `build-api` do `ci.yml` e pô-lo no `needs` do `ci-ok`, a entrada `build-api` de `.github/ci/plan.json` e o script `ci:build-api` do `package.json`.
+- O `@tc96/boundaries` e o `bun run lint:generate` saem. O `bun run lint` (`oxlint && knip`) entra no `bun run check` e no `ci:static`: as regras de import entre workspaces vivem no `.oxlintrc.json` e o knip aponta dependência de terceiros não declarada. Deixam de ser conferidos o manifesto `tc96`, o ciclo no grafo declarado, o catálogo da raiz e a varredura de plataforma do repositório inteiro (ela segue por pacote, em `checkEntries`). O Bun sobe para 1.4.5.
+- Ação no projeto: apagar `packages/tooling/boundaries` e a região `[lint]` do `bunfig.toml`, copiar `.oxlintrc.json` e `knip.json`, e acrescentar à mão o nome de cada workspace às listas do `.oxlintrc.json`.
 
 ## 5.1.0 — 2026-12-10
 

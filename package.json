@@ -1,7 +1,7 @@
 {
   "name": "tc96-mono",
   "private": true,
-  "packageManager": "bun@1.4.4",
+  "packageManager": "bun@1.4.5",
   "workspaces": [
     "apps/*",
     "packages/auth/*",
@@ -33,12 +33,11 @@
     "test:e2e:scope": "bun apps/playwright/src/test-scope-cli.ts",
     "format": "bun fmt",
     "format:check": "bun fmt --check",
-    "lint:generate": "bun packages/tooling/boundaries/src/cli.ts --write-lint",
-    "check": "bun run format:check && bun run typecheck && bun run test && bun run test:tooling",
+    "check": "bun run format:check && bun run lint && bun run typecheck && bun run test && bun run test:tooling",
     "ci:plan": "bun packages/tooling/affected-tests/src/ci.ts plan",
     "ci:local": "bun packages/tooling/affected-tests/src/ci.ts local",
     "agent-docs:check": "bun scripts/check-agent-docs.ts",
-    "ci:static": "bun run format:check && bun test scripts/check-agent-docs.test.ts && bun run agent-docs:check",
+    "ci:static": "bun run format:check && bun run lint && bun test scripts/check-agent-docs.test.ts && bun run agent-docs:check",
     "ci:typecheck": "bun run typecheck",
     "ci:unit": "bun packages/tooling/affected-tests/src/ci.ts unit",
     "ci:build-api": "bun run build:api",
@@ -49,7 +48,8 @@
     "db:seed": "bun run --filter '@tc96/database' db:seed",
     "template:init": "bun packages/tooling/template/src/cli.ts init",
     "template:check": "bun packages/tooling/template/src/cli.ts check",
-    "env:copy": "bun packages/tooling/template/src/cli.ts env"
+    "env:copy": "bun packages/tooling/template/src/cli.ts env",
+    "lint": "oxlint && knip"
   },
   "overrides": {
     "vite": "catalog:"
@@ -65,7 +65,7 @@
     "@tanstack/react-form": "1.33.5",
     "@testing-library/react": "16.3.3",
     "@testing-library/user-event": "14.6.8",
-    "@types/bun": "1.4.4",
+    "@types/bun": "1.4.5",
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",
     "better-auth": "1.7.14",

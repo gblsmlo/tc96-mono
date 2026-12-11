@@ -66,10 +66,10 @@ describe('createStorageClient', () => {
     )
   })
 
-  test('refuses keys outside the canonical prefix', () => {
+  test('refuses keys outside the canonical prefix', async () => {
     const client = createStorageClient(config)
     expect(() => client.presignDownloadUrl('loose.pdf')).toThrow(StorageKeyError)
-    expect(client.deleteObject('other/thing.pdf')).rejects.toThrow(StorageKeyError)
+    await expect(client.deleteObject('other/thing.pdf')).rejects.toThrow(StorageKeyError)
   })
 
   test('delegates writes and deletes to the S3 client', async () => {

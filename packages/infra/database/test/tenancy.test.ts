@@ -262,7 +262,7 @@ describe('cross-organization access on a tenantTable, as the application role', 
 
   test('withOrganization refuses an organization id that is not a positive integer', async () => {
     for (const bad of [0, -1, 1.5, Number.NaN]) {
-      expect(withOrganization(db, bad, async () => 1)).rejects.toThrow(TypeError)
+      await expect(withOrganization(db, bad, async () => 1)).rejects.toThrow(TypeError)
     }
   })
 })

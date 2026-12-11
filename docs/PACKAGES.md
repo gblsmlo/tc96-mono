@@ -16,7 +16,7 @@ Este documento é a fonte das regras de pacotes e dependências: como nasce um w
 
 ## 1. Um pacote novo
 
-Criar o workspace na sua pasta, escrever o manifesto `tc96`, declarar o que ele importa, rodar `bun install` e `bun run lint:generate`, e adicionar `test/entries.test.ts` se for um `contract`, `sdk` ou `client`.
+Criar o workspace na sua pasta, escrever o manifesto `tc96`, declarar o que ele importa, rodar `bun install`, acrescentar o nome às listas do `.oxlintrc.json`, e adicionar `test/entries.test.ts` se for um `contract`, `sdk` ou `client`.
 
 Comportamento novo numa família é planejado localmente em `.specs/` e chega com os cenários em `test-cases/`.
 

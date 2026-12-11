@@ -23,4 +23,4 @@ bun run db:migrate
 ## Read before changing
 - [docs/ARCHITECTURE.md](../../docs/ARCHITECTURE.md) section 6: the inside of infra.
 - [database README](database/README.md): "Tabela de tenant" and "Roles" before a tenant table; "Como uma tabela muda" before a migration.
-- [boundaries README](../tooling/boundaries/README.md): what B2 and B4 refuse.
+- [.oxlintrc.json](../../.oxlintrc.json): the import rules of this folder.

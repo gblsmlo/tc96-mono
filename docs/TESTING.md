@@ -37,9 +37,9 @@ O que cada arquivo prova está nas seções 2 a 4 e na 7. A célula Proof de um 
 
 A coluna de camada de um cenário usa três nomes. `unit` é uma função pura (a guarda, a leitura do 403, o cookie), sem rede, banco nem DOM. `integration` é uma peça com o vizinho trocado por um dublê, ou montada de verdade (a server function com `fetch` falso, a página no router, a rota da api sobre PGlite), sem navegador. `e2e` é a jornada, sem dublês.
 
-O `bun test` lê o `bunfig.toml` do diretório de onde roda, então o DOM chega só aos workspaces que renderizam: `hooks`, `forms` e a web (as páginas de auth, `apps/web/test/auth-pages.test.tsx`) precarregam `@tc96/test-kit/happy-dom` e `@tc96/test-kit/testing-library` do próprio `bunfig.toml`. Um app não declara plataforma, então o `@tc96/boundaries` permite. Os pacotes sem entrada de navegador testam sem DOM.
+O `bun test` lê o `bunfig.toml` do diretório de onde roda, então o DOM chega só aos workspaces que renderizam: `hooks`, `forms` e a web (as páginas de auth, `apps/web/test/auth-pages.test.tsx`) precarregam `@tc96/test-kit/happy-dom` e `@tc96/test-kit/testing-library` do próprio `bunfig.toml`. Um app não declara plataforma, então o `.oxlintrc.json` permite. Os pacotes sem entrada de navegador testam sem DOM.
 
-As regras de hooks não têm linter enquanto o Bun não tem `bun lint`: o preload `@tc96/test-kit/testing-library` chama `configure({ reactStrictMode: true })`, então cada `render` e `renderHook` de `hooks`, `forms` e da web roda sob `<StrictMode>` (o componente renderiza duas vezes, cada efeito roda setup, limpeza, setup). Um render impuro ou um efeito sem a limpeza correspondente roda duas vezes e falha o teste que afirma o efeito externo (a contagem exata de chamadas, os listeners que sobraram, o que foi escrito); um teste que não afirma isso ainda passa. `test/strict-mode.test.tsx` nos dois pacotes prova que o wrapper está ligado. Um efeito que toca um sistema externo cancela ou desfaz no cleanup (como `useRedirectSignedIn`), e o teste afirma esse sistema. Tirar uma chamada do modo com `reactStrictMode: false` só com um comentário que diga por quê. Um Hook depois de um return antecipado, uma dependência de efeito faltando, e todo hook do admin e da web fora das páginas de auth (que não têm teste de render) ainda só aparecem na revisão. Um teste da web espera uma tarefa (`setTimeout(…, 0)`) antes de contar os redirects de `useRedirectSignedIn`.
+As regras de hooks não têm linter (o `bun run lint` não as carrega): o preload `@tc96/test-kit/testing-library` chama `configure({ reactStrictMode: true })`, então cada `render` e `renderHook` de `hooks`, `forms` e da web roda sob `<StrictMode>` (o componente renderiza duas vezes, cada efeito roda setup, limpeza, setup). Um render impuro ou um efeito sem a limpeza correspondente roda duas vezes e falha o teste que afirma o efeito externo (a contagem exata de chamadas, os listeners que sobraram, o que foi escrito); um teste que não afirma isso ainda passa. `test/strict-mode.test.tsx` nos dois pacotes prova que o wrapper está ligado. Um efeito que toca um sistema externo cancela ou desfaz no cleanup (como `useRedirectSignedIn`), e o teste afirma esse sistema. Tirar uma chamada do modo com `reactStrictMode: false` só com um comentário que diga por quê. Um Hook depois de um return antecipado, uma dependência de efeito faltando, e todo hook do admin e da web fora das páginas de auth (que não têm teste de render) ainda só aparecem na revisão. Um teste da web espera uma tarefa (`setTimeout(…, 0)`) antes de contar os redirects de `useRedirectSignedIn`.
 
 ## 2. Domínio
 
@@ -60,7 +60,7 @@ O domínio não conhece tabela nem SQL, então o teste dele também não conhece
 | `test/use-cases.test.ts` | os casos de uso sobre a porta em memória |
 | `test/memory-gateway.ts` | a porta em memória (em `@tc96/users`; um domínio pequeno a escreve dentro do próprio teste, como `@tc96/tasks`) |
 
-Um teste de domínio nunca importa `@tc96/database`, nem como tipo: o `@tc96/boundaries` recusa a aresta, e o grafo de dependências ficaria com ciclo.
+Um teste de domínio nunca importa `@tc96/database`, nem como tipo: o `bun run lint` recusa a aresta, e o grafo de dependências ficaria com ciclo.
 
 ## 3. Infra
 
@@ -133,7 +133,7 @@ Durante o trabalho, rode o menor conjunto que cobre a mudança. Antes do pull re
 | um store ou uma tabela | a infra (com `bun run db:generate` antes, se a tabela mudou); a api |
 | uma rota ou um módulo da api | a api; o admin e a web, que chamam a rota |
 | uma página, um layout ou uma feature da web ou do admin | o app |
-| um `package.json`, um import entre workspaces, um arquivo movido | `bun run test:tooling` (e `bun run lint:generate` se um manifesto ou uma dependência mudou) |
+| um `package.json`, um import entre workspaces, um arquivo movido | `bun run lint` e `bun run test:tooling` |
 | a matriz de permissões | `@tc96/auth-schemas`, `@tc96/auth-config` e a api |
 
 | Para rodar | Comando |
@@ -146,7 +146,7 @@ Durante o trabalho, rode o menor conjunto que cobre a mudança. Antes do pull re
 | a suíte de navegador por tag | `bun run test:e2e -- --grep @smoke` (ou `@auth`, `@tasks`, `@users`, `@regression`) |
 | tudo, como o CI | `bun run check` |
 
-- `bun run test` roda `bun test` em todo workspace fora de `packages/tooling/*` (`apps/playwright` entra: o `test/` dela prova a fiação da suíte, nunca um navegador). `bun run test:tooling` roda `packages/tooling/*`, inclusive as regras do `@tc96/boundaries` sobre o repositório real e sobre fixtures que provam cada recusa. Ele faz parte do `bun run check`.
+- `bun run test` roda `bun test` em todo workspace fora de `packages/tooling/*` (`apps/playwright` entra: o `test/` dela prova a fiação da suíte, nunca um navegador). `bun run test:tooling` roda `packages/tooling/*`, os kits e os runners. Ele faz parte do `bun run check`.
 - `bun run test:affected` roda os workspaces mudados, os dependentes e, sem os deles, os workspaces cujos testes leem o repositório inteiro, contra `main` ou `--base <ref>`. Um documento só na raiz não testa nada. Não use `bun test --changed` entre workspaces: o grafo de import perde um import pelo nome do pacote. Não substitui `bun run check`.
 - O `bun test` casa uma palavra solta por substring. Passe `./test/<arquivo>.test.ts`. Um filtro que não acha nada sai com `had no matches`. `bun test` sem filtro roda o workspace inteiro.
 - O Playwright lê o filtro como regex sobre o caminho: termine a pasta com `/` e liste antes de rodar, `bun --bun --env-file=.env.example playwright test --list src/<capacidade>/`. Rodar precisa do Postgres (`docker compose up -d --wait db`), do `apps/playwright/.env` da suíte e dos três apps, que o Playwright sobe. Sem o `.env`, o `playwright.config.ts` para em `Invalid environment: E2E_DATABASE_URL, E2E_OWNER_URL, E2E_BETTER_AUTH_SECRET`. Para só listar, `--env-file=.env.example` basta. O arquivo nasce pelo [Env, seção 2](ENV.md#2-como-os-arquivos-nascem).
