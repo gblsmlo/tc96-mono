@@ -78,6 +78,18 @@ jobs:
           SCOPE: ${{ needs.plan.outputs.scope }}
         run: bun run ci:unit --scope "$SCOPE" --base "origin/$BASE"
 
+  build-api:
+    needs: plan
+    if: contains(fromJSON(needs.plan.outputs.jobs), 'build-api')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - run: bun run ci:build-api
+
   env-leak:
     needs: plan
     if: contains(fromJSON(needs.plan.outputs.jobs), 'env-leak')
@@ -110,7 +122,7 @@ jobs:
       - run: bun run ci:workflows
 
   ci-ok:
-    needs: [plan, static, typecheck, unit, env-leak, workflows]
+    needs: [plan, static, typecheck, unit, build-api, env-leak, workflows]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 2

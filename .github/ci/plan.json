@@ -1,5 +1,6 @@
 {
   "jobs": {
+    "build-api": ["apps/api/**", "packages/auth/**", "packages/core/**", "packages/infra/**"],
     "env-leak": [
       "apps/admin/**",
       "apps/web/**",

@@ -2,6 +2,11 @@
 
 A versão mais nova primeiro. Cada versão é uma seção `## <semver> — <data>`, com uma linha por mudança e uma linha `Ação no projeto:` quando o projeto nascido do template precisa portar algo à mão. O major sobe quando uma mudança exige ação do projeto. Um projeto guarda em `.tc96-template.json` a versão de que nasceu, e `bun run template:check` lista as entradas posteriores a ela.
 
+## 6.0.0 — 2026-12-10
+
+- O CI ganha o job `build-api` (`bun run ci:build-api`): o `bun build` de produção da api roda quando a mudança toca `apps/api` ou um pacote de `auth`, `core` ou `infra`. O build do admin e da web já roda no `env-leak`.
+- Ação no projeto: copiar o job `build-api` do `ci.yml` e pô-lo no `needs` do `ci-ok`, a entrada `build-api` de `.github/ci/plan.json` e o script `ci:build-api` do `package.json`.
+
 ## 5.1.0 — 2026-12-10
 
 - `.specs/` sai do git e entra no `.gitignore`: é o planejamento local de uma funcionalidade e nunca é commitada. As ADRs, a `TEMPLATE.md`, as specs de funcionalidade e o histórico do tc96-core saem do repositório.
