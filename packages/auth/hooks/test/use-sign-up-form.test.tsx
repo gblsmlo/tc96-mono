@@ -57,7 +57,6 @@ describe('useSignUpForm', () => {
     const { calls, errors, result } = await submit(client)
 
     expect(client.signUp.email).toHaveBeenCalledTimes(1)
-    // No callbackURL given: none is sent.
     expect(client.signUp.email).toHaveBeenCalledWith({ name: 'Ana', email: 'ana@example.com', password: '12345678' })
     expect(calls).toEqual(['onSuccess'])
     expect(errors).toEqual([])

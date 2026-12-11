@@ -110,7 +110,6 @@ describe('with sendVerificationEmail', () => {
 
       const signUp = await call(auth, '/sign-up/email', { body: ada })
       expect(signUp.status).toBe(200)
-      // No session until the address is verified.
       expect(cookieOf(signUp)).not.toContain('session_token')
       expect(((await signUp.json()) as { token: string | null }).token).toBeNull()
 

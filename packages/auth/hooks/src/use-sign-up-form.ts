@@ -2,7 +2,6 @@ import { revalidateLogic, useForm } from '@tanstack/react-form'
 import { signUpWithEmail } from '@tc96/auth-actions'
 import type { AuthFormOptions } from './use-sign-in-form'
 
-/** What `useSignUpForm` receives: the options of every form hook, plus the email verification. */
 export type SignUpFormOptions = AuthFormOptions & {
   /**
    * Called instead of `onSuccess` when the account was created without a session and waits for its email to be
@@ -44,5 +43,4 @@ export function useSignUpForm({ client, onSuccess, onError, onVerificationRequir
   })
 }
 
-/** The form API `useSignUpForm` returns. */
 export type SignUpFormApi = ReturnType<typeof useSignUpForm>

@@ -2,7 +2,6 @@ import { redirectTo } from '@tc96/auth-actions'
 import { useEffect } from 'react'
 import { type SessionClient, useSession } from './use-session'
 
-/** The part of the session `useRedirectSignedIn` reads. */
 export type SignedInSession = { data: unknown; isPending: boolean }
 
 /**

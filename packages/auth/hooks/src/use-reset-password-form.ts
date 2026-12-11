@@ -2,7 +2,6 @@ import { revalidateLogic, useForm } from '@tanstack/react-form'
 import { resetPassword } from '@tc96/auth-actions'
 import type { AuthFormOptions } from './use-sign-in-form'
 
-/** What `useResetPasswordForm` receives: the options of every form hook, plus the token of the reset link. */
 export type ResetPasswordFormOptions = AuthFormOptions & {
   /** The token of the reset link: the page reads it from its URL (`?token=`) and passes it on. */
   token: string
@@ -26,5 +25,4 @@ export function useResetPasswordForm({ client, token, onSuccess, onError }: Rese
   })
 }
 
-/** The form API `useResetPasswordForm` returns. */
 export type ResetPasswordFormApi = ReturnType<typeof useResetPasswordForm>
