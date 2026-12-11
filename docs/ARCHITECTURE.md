@@ -165,6 +165,8 @@ Todo workspace declara o kind no campo `tc96` do `package.json`, e o `.oxlintrc.
 }
 ```
 
+O nome npm sai da pasta e da família: `@tc96/<família>-<pasta>` quando a pasta não tem o nome da família (`packages/auth/api` é `@tc96/auth-api`), e `@tc96/<pasta>` quando tem ou quando não há família (`packages/core/tasks` é `@tc96/tasks`; `packages/infra/database`, `@tc96/database`; `apps/api`, `@tc96/api`).
+
 | Kind | O que é | Exemplo | Pode importar |
 | --- | --- | --- | --- |
 | `app` | Um processo que sobe: rotas, páginas, a raiz de composição. | `@tc96/api`, `@tc96/admin`, `@tc96/web` | todo kind menos `app` e `runner`; outro app só com um `import type` inteiro (o admin pega `type App` do api) |
