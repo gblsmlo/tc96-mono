@@ -19,7 +19,12 @@ bun run check                # format:check, typecheck, lint, test, test:tooling
 - Read `docs/ARCHITECTURE.md` before placing new code.
 - Name files by their domain, never `types.ts` or `helpers.ts`.
 - A barrel re-exports with `export * from './<file>'`, never `export { x } from './<file>'`.
+- A workspace imports another only by its package name, never by a relative path into the other's folder.
+- An internal package ships its source: `exports` maps each entry to a file under `src/`, with no build step.
 - No `paths` aliases in tsconfig: extend `@tc96/config/tsconfig.base.json`, or `tsconfig.react.json` for React.
+- The dependency graph between workspaces has no cycle, `devDependencies` included.
+- Every workspace tags itself in its `tc96` manifest: `kind`, `family` (`null` outside one) and, for an entry that runs
+  only in the browser or only on the server, `platform`; a new dependency must be one its tags allow.
 - A dependency used by two or more workspaces comes from the root `catalog` (see `docs/PACKAGES.md`).
 - `bun run lint` runs `oxlint && knip`; a new workspace's name goes by hand into the lists of `.oxlintrc.json`.
 - JSDoc on the declaration (module, function, type), in business words: what it does, for whom, what it refuses.
@@ -28,7 +33,8 @@ bun run check                # format:check, typecheck, lint, test, test:tooling
 - No rule IDs, ADR numbers or spec IDs in a comment; rewrite a comment that breaks this when you touch its file.
 - `.specs/` is local planning and never committed; new behaviour lands with its scenarios in `test-cases/`.
 - Code, comments and this file in English; `README.md` and `docs/` in pt-BR.
-- Run `bun run check` before a pull request.
+- While working, run only the tests in scope of the change ([TESTING, section 8](docs/TESTING.md#8-o-que-rodar));
+  run `bun run check` before a pull request.
 - PR title: `[<project_name>] <Title>`.
 
 ## Docs
