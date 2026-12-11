@@ -67,7 +67,6 @@ describe('the tc96 manifests of the repository', () => {
       'packages/infra/storage': { family: null, kind: 'infra' },
       'packages/infra/vocabulary': { family: null, kind: 'infra' },
       'packages/tooling/affected-tests': { family: null, kind: 'runner' },
-      'packages/tooling/boundaries': { family: null, kind: 'runner' },
       'packages/tooling/dev-proxy': { family: null, kind: 'runner' },
       'packages/tooling/env-leak-check': { family: null, kind: 'runner' },
       'packages/tooling/lint-rules': { family: null, kind: 'kit' },

@@ -3,8 +3,8 @@ import { importsOf } from './import-scan'
 
 /**
  * Which source files make up an `exports` entry, over a map of source text by path (`/` separators): the entry's own
- * file, and every file it reaches through relative imports. `@tc96/boundaries` reads the whole repository through it
- * (B9), `checkEntries` one package.
+ * file, and every file it reaches through relative imports. `checkEntries` reads one package through
+ * it.
  */
 
 export const SOURCE_EXTENSIONS = ['.ts', '.tsx', '.mts', '.cts', '.js', '.mjs']

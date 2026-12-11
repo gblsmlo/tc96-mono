@@ -75,7 +75,6 @@ type Step = { name: string; command: string[] | null; hint?: string }
 
 const stepsOf = (scope: string): Step[] => [
   { name: 'install', command: ['bun', 'install'] },
-  { name: 'lint:generate', command: ['bun', 'run', 'lint:generate'] },
   {
     name: 'env',
     command: null,
@@ -94,9 +93,8 @@ const failure = (steps: Step[], index: number, code: number) => {
 
 /**
  * `init <scope>`: validates the scope, renames `@tc96/` (once: a second run with the same scope skips it), runs
- * `bun install` and `bun run lint:generate` (the generated `[lint]` region sorts the workspace names), prepares the
- * `.env` files without overwriting one, and starts the database and its migrations unless `--skip-db`. An invalid
- * scope, or a tree whose workspaces are (even partly) in another scope, exits 1 before any write.
+ * `bun install`, prepares the `.env` files without overwriting one, and starts the database and its migrations unless
+ * `--skip-db`. An invalid scope, or a tree whose workspaces are (even partly) in another scope, exits 1 before any write.
  */
 export const init = async (args: string[], io: CliIo): Promise<number> => {
   const { root, log, error, run } = io

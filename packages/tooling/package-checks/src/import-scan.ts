@@ -1,10 +1,9 @@
 import { builtinModules } from 'node:module'
 
 /**
- * The import reading of the boundary rules, kept from the former `scripts/boundaries.test.ts` and from each package's
- * `test/entries.test.ts`: it reads the source text, so a type-only import counts (the rules are about the dependency,
- * not only about what reaches the bundle) and so does a specifier inside a string literal. The one scanner of the
- * repository: `checkEntries` reads through it, and so will the boundaries runner.
+ * The import reading of each package's `test/entries.test.ts`, through `checkEntries`: it reads the source text, so a
+ * type-only import counts (the rules are about the dependency, not only about what reaches the bundle) and so does a
+ * specifier inside a string literal.
  */
 
 export type ImportUse = { specifier: string; typeOnly: boolean }

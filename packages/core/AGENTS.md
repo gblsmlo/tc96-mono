@@ -21,5 +21,5 @@ After a contract change, also run `bun run --filter '@tc96/database' test` (`tes
 
 ## Read before changing
 - [docs/ARCHITECTURE.md](../../docs/ARCHITECTURE.md) section 5: the inside of a domain.
-- [boundaries README](../tooling/boundaries/README.md): what B2 and B6 refuse.
+- [.oxlintrc.json](../../.oxlintrc.json): the import rules of this folder.
 - [docs/TESTING.md](../../docs/TESTING.md) section 8: what to run for each change.

@@ -53,7 +53,7 @@ test/
 | `features/<c>/model.ts` | model: os schemas do contrato do pacote | não |
 | `app.ts` | composição: monta os stores e os passa aos módulos | sim |
 
-Uma feature só é alcançada de fora pelo `index.ts` dela, como no admin e na web: o `@tc96/boundaries` recusa um import fundo entre features.
+Uma feature só é alcançada de fora pelo `index.ts` dela, como no admin e na web: o `bun run lint` recusa um import fundo entre features.
 
 Não há `service.ts`: a lógica são os use-cases do pacote de domínio, no formato `(porta, input)`. Nenhuma feature importa `@tc96/database`, abre transação ou chama `withOrganization`; o use-case abre a transação pela porta, e o store de uma tabela de tenant abre o `withOrganization`. Um caso de uso que combine dois domínios compõe os dois aqui, por injeção: um domínio nunca importa outro (B6).
 

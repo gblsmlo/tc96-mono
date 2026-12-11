@@ -28,7 +28,7 @@ The auth family: `schemas` (contract), `config` and `api` (sdk, run in the api p
 ```sh
 bun run --filter '@tc96/auth-config' test
 cd packages/auth/schemas && bun test ./test/access.test.ts
-bun run lint:generate
+bun run lint
 ```
 After a permission matrix change run `@tc96/auth-schemas`, `@tc96/auth-config` and `@tc96/api`.
 
@@ -36,4 +36,4 @@ After a permission matrix change run `@tc96/auth-schemas`, `@tc96/auth-config` a
 - [apps/api/AGENTS.md](../../apps/api/AGENTS.md): the routes, the public list and the users rules.
 - [web auth pages](../../apps/web/src/features/auth/AGENTS.md) and [admin session](../../apps/admin/src/features/auth/AGENTS.md): the two client sides.
 - [docs/ARCHITECTURE.md](../../docs/ARCHITECTURE.md) section 4.1: where new auth code goes.
-- [boundaries README](../tooling/boundaries/README.md): what B1, B5, B6, B9 and B14 refuse.
+- [.oxlintrc.json](../../.oxlintrc.json): the import rules of this folder.

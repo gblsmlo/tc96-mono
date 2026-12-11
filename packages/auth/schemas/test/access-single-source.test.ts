@@ -75,7 +75,6 @@ const ALLOWED: Record<string, string> = {
     "the default of `members.role`, Better Auth's own default; an infra package may not import a contract",
   'apps/playwright/src/web-servers.ts': 'the Playwright server named after the admin app, not a role',
   'packages/tooling/dev-proxy/src/main.ts': 'the upstream named after the admin app, not a role',
-  'packages/tooling/boundaries/src/boundaries.ts': 'a key `member` meaning a workspace of the monorepo, not a role',
   'packages/ui/src/lib/vocabulary.ts':
     'the `owner` property of a record (its Responsável), copied from tc96-ui by `@tc96/cli`, not a role',
 }
