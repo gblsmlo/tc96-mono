@@ -254,6 +254,8 @@ packages/core/<capacidade>/
 
 Importar `@tc96/database` não abre conexão. Só a raiz de composição de um app chama `createDb(url)`, com a URL do próprio env, e entrega o banco aos stores. Nenhum pacote de domínio vê o `db`.
 
+**Pacotes que o template oferece.** `@tc96/ai`, `@tc96/resend`, `@tc96/storage`, `@tc96/helpers` e `@tc96/vocabulary` não têm consumidor neste repositório: ficam prontos, com os próprios testes, para o projeto nascido do template ligar quando precisar. O projeto apaga o que não for usar. Os domínios `@tc96/jobs` e `@tc96/activity` estão no mesmo caso: só o `@tc96/database` os importa, pelos stores, e nenhum app os serve ainda.
+
 ---
 
 ## 7. Os apps
