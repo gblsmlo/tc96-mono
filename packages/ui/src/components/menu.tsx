@@ -3,7 +3,7 @@
 import { Menu as MenuPrimitive } from '@base-ui/react/menu'
 import { ChevronRightIcon } from 'lucide-react'
 import type * as React from 'react'
-import { cn } from '@tc96/utils'
+import { cn } from '@tc96/ui/lib/cn'
 
 export const MenuCreateHandle: typeof MenuPrimitive.createHandle = MenuPrimitive.createHandle
 

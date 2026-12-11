@@ -1,7 +1,7 @@
 'use client'
 
 import { Skeleton } from '@tc96/ui/skeleton'
-import { cn } from '@tc96/utils'
+import { cn } from '@tc96/ui/lib/cn'
 import type * as React from 'react'
 import type { RecordGroupRowProps } from '../../core'
 import { recordGroupRowLabelVariants, recordGroupRowValueVariants, recordGroupRowVariants } from '../../lib/variants'

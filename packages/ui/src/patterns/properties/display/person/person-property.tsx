@@ -2,7 +2,7 @@
 
 import { propertyIcons } from '@tc96/ui/lib/vocabulary'
 import { SelectItem } from '@tc96/ui/select'
-import { cn } from '@tc96/utils'
+import { cn } from '@tc96/ui/lib/cn'
 import { emitChange, isEditable } from '../../shared/lib/property-change'
 import { resolveOption } from '../../shared/lib/property-options'
 import type { PropertyChangeContext, PropertySelectDropdownPlacement } from '../../shared/property-catalog'

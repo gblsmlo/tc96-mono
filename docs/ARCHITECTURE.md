@@ -117,7 +117,6 @@ packages/
     actions/                @tc96/auth-actions   client    . (navegador); ./server (servidor: proxyAuthRequest, fetchSessionUser, loginUrl, safeRedirect)
     hooks/                  @tc96/auth-hooks     client    . (navegador): createAuthClient e os hooks React
   ui/                       @tc96/ui      ui (navegador): os componentes COSS, como fonte
-  utils/                    @tc96/utils   ui (isomórfico): cn e helpers pequenos
   config/                   @tc96/config  kit: o tsconfig compartilhado, só estático
   tooling/                  nunca importado por código de app
     affected-tests/         runner: test:affected e ci:plan
@@ -129,7 +128,7 @@ packages/
     lint-rules/             kit: o plugin oxlint das regras do próprio repositório
 ```
 
-O `workspaces` do `package.json` da raiz lista `apps/*`, `packages/auth/*`, `packages/config`, `packages/core/*`, `packages/infra/*`, `packages/tooling/*`, `packages/ui` e `packages/utils`; todo `package.json` de `apps/*` e `packages/**` é um deles (B1). Não há pasta `scripts/`: tooling do repositório é um workspace em `packages/tooling/*`.
+O `workspaces` do `package.json` da raiz lista `apps/*`, `packages/auth/*`, `packages/config`, `packages/core/*`, `packages/infra/*`, `packages/tooling/*` e `packages/ui`; todo `package.json` de `apps/*` e `packages/**` é um deles (B1). Não há pasta `scripts/`: tooling do repositório é um workspace em `packages/tooling/*`.
 
 ---
 
@@ -175,7 +174,7 @@ O nome npm sai da pasta e da família: `@tc96/<família>-<pasta>` quando a pasta
 | `contract` | Formas isomórficas que os dois lados da api compartilham, só sobre `zod`. | `@tc96/auth-schemas` | nenhum workspace; só bibliotecas isomórficas |
 | `sdk` | O código de uma família que roda dentro do processo da api. | `@tc96/auth-config`, `@tc96/auth-api` | `contract`, `sdk` abaixo na família; `infra` só com `import type`, em `devDependencies` (as tabelas chegam por injeção) |
 | `client` | O código de uma família que fala com a api por HTTP: entradas de navegador e de servidor de app. | `@tc96/auth-actions`, `@tc96/auth-hooks` | `contract`, `client` abaixo na família |
-| `ui` | Apresentação como fonte, importada só por apps. | `@tc96/ui`, `@tc96/utils` | `ui` abaixo; só um `app` (ou `runner`) importa um `ui`, e um client recebe a UI por injeção |
+| `ui` | Apresentação como fonte, importada só por apps. | `@tc96/ui` | `ui` abaixo; só um `app` (ou `runner`) importa um `ui`, e um client recebe a UI por injeção |
 | `runner` | Um processo próprio que age sobre o repositório; ninguém o importa. | `@tc96/template`, `@tc96/affected-tests` | todo kind menos `app` e `runner` |
 | `kit` | Configura ou testa; devDependency de quem não é tooling, importado só de `test/**`. | `@tc96/test-kit`, `@tc96/config` | `contract`, `kit` |
 
@@ -194,7 +193,7 @@ Além da matriz, valem para todo workspace: todo import é declarado e o grafo d
 O kind responde onde o código roda e quem pode importá-lo. Em ordem, a primeira pergunta que disser sim decide:
 
 1. **Uma rota, uma página, uma tela ou a ligação do processo?** O app, em `apps/<app>/src/features/<capacidade>/`, com o mesmo nome de pasta em todo app (seção 7). Fica ali até aparecer um segundo consumidor.
-2. **Um componente visual ou um helper de estilo que os apps dividem?** Um `ui`: `@tc96/ui`, ou `@tc96/utils` para helpers isomórficos. Uma família nunca o importa: ela recebe os componentes por injeção.
+2. **Um componente visual ou um helper de estilo que os apps dividem?** Um `ui`: `@tc96/ui` (o `cn` está em `@tc96/ui/lib/cn`). Uma família nunca o importa: ela recebe os componentes por injeção.
 3. **Um processo próprio, rodado no CI ou na máquina, nunca num app?** Um `runner` em `packages/tooling/<nome>`. A exceção é a suíte de navegador, `apps/playwright`, que dirige os três apps de fora.
 4. **Só configura ou testa?** Um `kit`: `packages/config` se for estático, `packages/tooling/<nome>` se for genérico.
 5. **Técnico, sem regra de negócio (um client, env, logs), uma tabela, ou o SQL atrás de uma porta?** `infra` em `packages/infra/<nome>`; toda tabela mora em `@tc96/database` (`src/schemas`) e todo store em `src/stores` (seção 6).

@@ -4,7 +4,7 @@ import { mergeProps } from '@base-ui/react/merge-props'
 import { useRender } from '@base-ui/react/use-render'
 import { Card, CardAction, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@tc96/ui/card'
 import { Text } from '@tc96/ui/text'
-import { cn } from '@tc96/utils'
+import { cn } from '@tc96/ui/lib/cn'
 import { cva } from 'class-variance-authority'
 import { type ComponentProps, type ComponentPropsWithoutRef, createContext, type ReactElement, useContext } from 'react'
 

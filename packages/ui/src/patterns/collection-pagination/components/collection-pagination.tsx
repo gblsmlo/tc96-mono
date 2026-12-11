@@ -4,7 +4,7 @@ import { CaretDoubleLeftIcon, CaretDoubleRightIcon, CaretLeftIcon, CaretRightIco
 import { Button } from '@tc96/ui/button'
 import { Pagination, PaginationContent, PaginationItem } from '@tc96/ui/pagination'
 import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from '@tc96/ui/select'
-import { cn } from '@tc96/utils'
+import { cn } from '@tc96/ui/lib/cn'
 import type React from 'react'
 import { useId } from 'react'
 

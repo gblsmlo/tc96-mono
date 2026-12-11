@@ -13,7 +13,7 @@ It is a repo-owned ui component. Every change to how it looks starts in `TOKENS.
 
 ## Architecture
 
-- `gauge.tsx` imports only Base UI `Meter`, `class-variance-authority` and `cn` from `@tc96/utils`.
+- `gauge.tsx` imports only Base UI `Meter`, `class-variance-authority` and `cn` from `@tc96/ui/lib/cn`.
 - Resolution: `packages/ui/package.json` exports `./gauge` as `./src/components/gauge/index.ts`, ahead of the `./*` pattern.
 
 ## Dependents

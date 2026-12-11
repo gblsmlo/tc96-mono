@@ -28,7 +28,7 @@ import {
   ListViewHeaderCell,
   ListViewHeaderSelect,
 } from '@tc96/ui/patterns/list-view/components/list-view-header'
-import { cn } from '@tc96/utils'
+import { cn } from '@tc96/ui/lib/cn'
 import { Fragment, type ReactNode } from 'react'
 
 /** Renders the caption part of `DataCollection`. Takes prepared data through props; it never fetches or persists. */

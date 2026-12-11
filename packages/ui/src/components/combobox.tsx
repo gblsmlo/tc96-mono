@@ -3,7 +3,7 @@
 import { Combobox as ComboboxPrimitive } from '@base-ui/react/combobox'
 import { ChevronsUpDownIcon, XIcon } from 'lucide-react'
 import * as React from 'react'
-import { cn } from '@tc96/utils'
+import { cn } from '@tc96/ui/lib/cn'
 import { Input } from '@tc96/ui/input'
 import { ScrollArea } from '@tc96/ui/scroll-area'
 

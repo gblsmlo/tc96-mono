@@ -1,7 +1,7 @@
 'use client'
 
 import { Text } from '@tc96/ui/text'
-import { cn } from '@tc96/utils'
+import { cn } from '@tc96/ui/lib/cn'
 import type { ComponentProps, ReactElement, ReactNode } from 'react'
 
 export type CollectionToolbarHeadingProps = ComponentProps<'div'>

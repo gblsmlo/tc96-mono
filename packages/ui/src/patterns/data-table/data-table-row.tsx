@@ -2,7 +2,7 @@
 
 import { flexRender, type Row, type RowData } from '@tanstack/react-table'
 import { TableCell, TableRow } from '@tc96/ui/table'
-import { cn } from '@tc96/utils'
+import { cn } from '@tc96/ui/lib/cn'
 import { memo } from 'react'
 import { interactiveDescendants } from '../collection/shared/lib/interactive-descendants'
 import { columnAlignClass } from './data-table-align'

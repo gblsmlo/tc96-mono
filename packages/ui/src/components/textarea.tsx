@@ -3,7 +3,7 @@
 import { Field as FieldPrimitive } from '@base-ui/react/field'
 import { mergeProps } from '@base-ui/react/merge-props'
 import type * as React from 'react'
-import { cn } from '@tc96/utils'
+import { cn } from '@tc96/ui/lib/cn'
 
 export type TextareaProps = React.ComponentPropsWithoutRef<'textarea'> &
   React.RefAttributes<HTMLTextAreaElement> & {

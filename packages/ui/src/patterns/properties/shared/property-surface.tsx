@@ -3,7 +3,7 @@
 import { mergeProps } from '@base-ui/react/merge-props'
 import { useRender } from '@base-ui/react/use-render'
 import { Badge } from '@tc96/ui/badge'
-import { cn } from '@tc96/utils'
+import { cn } from '@tc96/ui/lib/cn'
 import type React from 'react'
 
 /** Look of a property surface: `badge` fills it, `plain` draws inline text. */

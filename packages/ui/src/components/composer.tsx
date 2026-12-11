@@ -19,7 +19,7 @@ import {
   useComposerItem,
   useComposerSuggestionsContext,
 } from '@tc96/ui/lib/composer-editor'
-import { cn } from '@tc96/utils'
+import { cn } from '@tc96/ui/lib/cn'
 import { ScrollArea } from '@tc96/ui/scroll-area'
 
 type ComposerPopupProps = ComponentProps<typeof PopoverPrimitive.Popup> & {

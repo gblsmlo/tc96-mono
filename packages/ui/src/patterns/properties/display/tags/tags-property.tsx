@@ -1,7 +1,7 @@
 'use client'
 
 import { propertyIcons } from '@tc96/ui/lib/vocabulary'
-import { cn } from '@tc96/utils'
+import { cn } from '@tc96/ui/lib/cn'
 import { useMemo } from 'react'
 import { emitChange, isEditable } from '../../shared/lib/property-change'
 import { resolveOptions } from '../../shared/lib/property-options'

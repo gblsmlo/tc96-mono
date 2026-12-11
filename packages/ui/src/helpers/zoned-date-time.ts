@@ -1,11 +1,11 @@
-import type { CalendarDate } from './calendar-date'
+import type { CalendarDay } from './calendar-date'
 
 /**
  * A wall-clock reading in some time zone: the calendar day and the minutes
  * elapsed since local midnight.
  */
 export interface ZonedDateTime {
-  date: CalendarDate
+  date: CalendarDay
   minutes: number
 }
 

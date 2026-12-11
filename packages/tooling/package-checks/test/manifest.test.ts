@@ -74,7 +74,6 @@ describe('the tc96 manifests of the repository', () => {
       'packages/tooling/template': { family: null, kind: 'runner' },
       'packages/tooling/test-kit': { family: null, kind: 'kit' },
       'packages/ui': { family: null, kind: 'ui' },
-      'packages/utils': { family: null, kind: 'ui', platform: { '.': 'isomorphic' } },
     })
   })
 

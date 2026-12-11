@@ -1,7 +1,7 @@
 import { Card, CardFooter, CardHeader } from '@tc96/ui/card'
 import { Separator } from '@tc96/ui/separator'
 import { Skeleton } from '@tc96/ui/skeleton'
-import { cn } from '@tc96/utils'
+import { cn } from '@tc96/ui/lib/cn'
 import type { ReactElement } from 'react'
 import { skeletonKeys } from '../../collection/shared/lib/skeleton-keys'
 

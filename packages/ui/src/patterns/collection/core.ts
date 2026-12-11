@@ -10,7 +10,7 @@ export {
 export type { ZonedDateTime } from '@tc96/ui/helpers/zoned-date-time'
 export { fromZonedDateTime, getTimeZoneOffsetMs, toZonedDateTime } from '@tc96/ui/helpers/zoned-date-time'
 export type {
-  CalendarDate,
+  CalendarDay,
   CalendarItemPlacement,
   CalendarRecordRenderContext,
   CalendarRecordReschedule,

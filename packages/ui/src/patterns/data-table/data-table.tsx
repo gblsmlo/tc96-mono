@@ -3,7 +3,7 @@
 import { flexRender, type Row, type RowData } from '@tanstack/react-table'
 import { ScrollArea } from '@tc96/ui/scroll-area'
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@tc96/ui/table'
-import { cn } from '@tc96/utils'
+import { cn } from '@tc96/ui/lib/cn'
 import { type ComponentProps, type ReactElement, type ReactNode, useRef, useState } from 'react'
 import { SelectionActions, type SelectionActionsProp } from '../collection/shared/components/selection-actions'
 import { useCollapsedGroups } from '../collection/shared/hooks/use-collapsed-groups'

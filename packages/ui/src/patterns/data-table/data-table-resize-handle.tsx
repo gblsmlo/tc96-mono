@@ -1,7 +1,7 @@
 'use client'
 
 import type { Header, RowData } from '@tanstack/react-table'
-import { cn } from '@tc96/utils'
+import { cn } from '@tc96/ui/lib/cn'
 import type { KeyboardEvent, ReactElement } from 'react'
 import type { DataTableFeatures, DataTableTable } from './data-table-features'
 

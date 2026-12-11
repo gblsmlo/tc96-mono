@@ -3,7 +3,7 @@
 import { KeyboardSensor, PointerActivationConstraints, PointerSensor } from '@dnd-kit/dom'
 import { useDraggable } from '@dnd-kit/react'
 import { DotsSixVerticalIcon } from '@phosphor-icons/react'
-import { cn } from '@tc96/utils'
+import { cn } from '@tc96/ui/lib/cn'
 import type { CSSProperties, KeyboardEvent, ReactNode } from 'react'
 
 import type { CalendarItemDragData } from '../lib/drag-and-drop'

@@ -1,7 +1,7 @@
 'use client'
 
 import { Input } from '@tc96/ui/input'
-import { cn } from '@tc96/utils'
+import { cn } from '@tc96/ui/lib/cn'
 import { type KeyboardEvent, useEffect, useId, useRef, useState } from 'react'
 import {
   DEFAULT_EMPTY_CELL_LABEL,

@@ -2,7 +2,7 @@
 
 import { ArrowDownIcon } from 'lucide-react'
 import type { ReactElement, ReactNode } from 'react'
-import { cn } from '@tc96/utils'
+import { cn } from '@tc96/ui/lib/cn'
 import { Button, type ButtonProps } from '@tc96/ui/button'
 
 export type ChatJumpToLatestButtonProps = Omit<ButtonProps, 'children' | 'size' | 'variant'> & {

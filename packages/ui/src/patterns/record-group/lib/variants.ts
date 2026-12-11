@@ -1,4 +1,4 @@
-import { cn } from '@tc96/utils'
+import { cn } from '@tc96/ui/lib/cn'
 import { cva } from 'class-variance-authority'
 import type { RecordGroupActionsAlign, RecordGroupVariant } from '../core'
 

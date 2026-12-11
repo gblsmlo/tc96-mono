@@ -8,7 +8,6 @@
       "packages/core/**",
       "packages/infra/env/**",
       "packages/ui/**",
-      "packages/utils/**",
       "packages/tooling/env-leak-check/**"
     ],
     "workflows": [".github/**"]

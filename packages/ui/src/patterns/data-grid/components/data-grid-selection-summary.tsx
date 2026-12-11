@@ -1,7 +1,7 @@
 'use client'
 
 import type { RowData } from '@tanstack/react-table'
-import { cn } from '@tc96/utils'
+import { cn } from '@tc96/ui/lib/cn'
 import type React from 'react'
 import type { DataGridTable } from '../lib/data-grid-features'
 

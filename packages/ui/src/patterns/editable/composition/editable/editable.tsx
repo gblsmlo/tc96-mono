@@ -2,7 +2,7 @@
 
 import { mergeProps } from '@base-ui/react/merge-props'
 import { useRender } from '@base-ui/react/use-render'
-import { cn } from '@tc96/utils'
+import { cn } from '@tc96/ui/lib/cn'
 import * as React from 'react'
 import { EditableContext, type EditableContextValue, useEditableContext } from '../../store/editable-store'
 

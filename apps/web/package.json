@@ -31,7 +31,6 @@
     "@tc96/env": "workspace:*",
     "@tc96/tasks": "workspace:*",
     "@tc96/ui": "workspace:*",
-    "@tc96/utils": "workspace:*",
     "astro": "7.4.4",
     "class-variance-authority": "catalog:",
     "lucide-react": "catalog:",

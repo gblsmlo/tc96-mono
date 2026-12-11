@@ -5,16 +5,16 @@ import { pointerIntersection } from '@dnd-kit/collision'
 import { useDroppable } from '@dnd-kit/react'
 import { calendarDateKey } from '@tc96/ui/helpers/calendar-date'
 import { Popover, PopoverClose, PopoverPopup, PopoverTrigger } from '@tc96/ui/popover'
-import { cn } from '@tc96/utils'
+import { cn } from '@tc96/ui/lib/cn'
 import type { ReactNode } from 'react'
 import { useId } from 'react'
 import type { CalendarItemSegment } from '../lib/calendar-layout'
 import { createCalendarDropId } from '../lib/drag-and-drop'
-import type { CalendarDate } from '../types'
+import type { CalendarDay } from '../types'
 import { CalendarItemSkeleton } from './calendar-item-skeleton'
 
 export interface CalendarMonthDayCellProps<TRecord> {
-  date: CalendarDate
+  date: CalendarDay
   dayLabel: string
   dropEnabled: boolean
   isOutsideMonth: boolean
@@ -22,7 +22,7 @@ export interface CalendarMonthDayCellProps<TRecord> {
   loading: boolean
   loadingLabel?: string
   maxVisibleRecords: number
-  onDaySelect?: (date: CalendarDate) => void
+  onDaySelect?: (date: CalendarDay) => void
   overflowLabel: (hiddenCount: number) => string
   renderSegment: (segment: CalendarItemSegment<TRecord>) => ReactNode
   segments: readonly CalendarItemSegment<TRecord>[]

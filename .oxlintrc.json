@@ -421,8 +421,7 @@
                   "@tc96/auth-api",
                   "@tc96/auth-config",
                   "@tc96/auth-schemas",
-                  "@tc96/ui",
-                  "@tc96/utils"
+                  "@tc96/ui"
                 ],
                 "message": "Infra imports only infra, and a domain's types."
               }
@@ -464,8 +463,7 @@
                   "@tc96/auth-api",
                   "@tc96/auth-config",
                   "@tc96/auth-schemas",
-                  "@tc96/ui",
-                  "@tc96/utils"
+                  "@tc96/ui"
                 ],
                 "message": "Infra imports only infra, and a domain's types."
               },
@@ -548,8 +546,7 @@
                   "@tc96/users",
                   "@tc96/auth-actions",
                   "@tc96/auth-hooks",
-                  "@tc96/ui",
-                  "@tc96/utils"
+                  "@tc96/ui"
                 ],
                 "message": "An sdk imports only a contract, an sdk, and infra types."
               }
@@ -593,8 +590,7 @@
                   "@tc96/users",
                   "@tc96/auth-actions",
                   "@tc96/auth-hooks",
-                  "@tc96/ui",
-                  "@tc96/utils"
+                  "@tc96/ui"
                 ],
                 "message": "An sdk imports only a contract, an sdk, and infra types."
               },
@@ -660,8 +656,7 @@
                   "@tc96/vocabulary",
                   "@tc96/auth-api",
                   "@tc96/auth-config",
-                  "@tc96/ui",
-                  "@tc96/utils"
+                  "@tc96/ui"
                 ],
                 "message": "A client imports only a contract and a client."
               }
@@ -672,8 +667,7 @@
     },
     {
       "files": [
-        "packages/ui/**",
-        "packages/utils/**"
+        "packages/ui/**"
       ],
       "rules": {
         "no-restricted-imports": [
@@ -688,7 +682,6 @@
                 "group": [
                   "@tc96/*",
                   "!@tc96/ui",
-                  "!@tc96/utils",
                   "!@tc96/config",
                   "!@tc96/lint-rules",
                   "!@tc96/package-checks",

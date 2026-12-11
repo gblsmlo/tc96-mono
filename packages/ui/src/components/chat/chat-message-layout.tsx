@@ -3,7 +3,7 @@
 import { mergeProps } from '@base-ui/react/merge-props'
 import { useRender } from '@base-ui/react/use-render'
 import type { ComponentProps, ReactElement } from 'react'
-import { cn } from '@tc96/utils'
+import { cn } from '@tc96/ui/lib/cn'
 
 export type ChatMessageLayoutProps = useRender.ComponentProps<'article'> & {
   align?: 'start' | 'end'

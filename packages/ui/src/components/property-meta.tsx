@@ -1,6 +1,6 @@
 import { type PropertyTone, propertyToneClassName } from '@tc96/ui/lib/property-tone'
 import type { VocabularyAppearance } from '@tc96/ui/lib/vocabulary'
-import { cn } from '@tc96/utils'
+import { cn } from '@tc96/ui/lib/cn'
 import type { ReactElement } from 'react'
 
 export { type PropertyTone, propertyToneClassName }

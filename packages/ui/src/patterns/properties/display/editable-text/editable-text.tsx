@@ -1,6 +1,6 @@
 'use client'
 
-import { cn } from '@tc96/utils'
+import { cn } from '@tc96/ui/lib/cn'
 import { useState } from 'react'
 import { Editable, EditableField } from '../../../editable/index'
 

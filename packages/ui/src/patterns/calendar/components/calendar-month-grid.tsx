@@ -3,7 +3,7 @@
 import { calendarDateKey, isSameCalendarDate } from '@tc96/ui/helpers/calendar-date'
 import type { ReactNode } from 'react'
 import type { CalendarItemSegment } from '../lib/calendar-layout'
-import type { CalendarDate } from '../types'
+import type { CalendarDay } from '../types'
 import { CalendarMonthDayCell } from './calendar-month-day-cell'
 
 /** Props of `CalendarMonthGrid`. */
@@ -11,7 +11,7 @@ export interface CalendarMonthGridProps<TRecord> {
   /** Month number of the anchor; days of other months render dimmed. */
   anchorMonth: number
   /** Accessible label of a day cell. */
-  dayLabelOf: (date: CalendarDate) => string
+  dayLabelOf: (date: CalendarDay) => string
   /** Whether items can be dropped on the day cells. */
   dropEnabled: boolean
   /** Screen-reader heading of the grid. */
@@ -25,15 +25,15 @@ export interface CalendarMonthGridProps<TRecord> {
   /** Chips shown per cell before the rest collapses into a "+N" popover. */
   maxVisibleRecords: number
   /** Makes the day title in the "+N" popover a button that calls this with the day. */
-  onDaySelect?: (date: CalendarDate) => void
+  onDaySelect?: (date: CalendarDay) => void
   /** Days to render, whole weeks of seven. */
-  range: readonly CalendarDate[]
+  range: readonly CalendarDay[]
   /** Renders one segment, usually a `CalendarEventChip`. */
   renderSegment: (segment: CalendarItemSegment<TRecord>) => ReactNode
   /** Segments grouped by day key (`calendarDateKey`). */
   segmentsByDay: ReadonlyMap<string, CalendarItemSegment<TRecord>[]>
   /** Day highlighted as today. */
-  today: CalendarDate
+  today: CalendarDay
   /** Column headers, one per weekday, in display order. */
   weekdayLabels: readonly string[]
 }
@@ -55,9 +55,9 @@ export function CalendarMonthGrid<TRecord>({
   today,
   weekdayLabels,
 }: CalendarMonthGridProps<TRecord>) {
-  const weeks: CalendarDate[][] = []
+  const weeks: CalendarDay[][] = []
   for (let index = 0; index < range.length; index += 7) {
-    weeks.push(range.slice(index, index + 7) as CalendarDate[])
+    weeks.push(range.slice(index, index + 7) as CalendarDay[])
   }
 
   return (
@@ -75,7 +75,7 @@ export function CalendarMonthGrid<TRecord>({
       </div>
 
       {weeks.map((week, weekIndex) => (
-        <div className="grid grid-cols-7 gap-px pt-px" key={calendarDateKey(week[0] as CalendarDate)}>
+        <div className="grid grid-cols-7 gap-px pt-px" key={calendarDateKey(week[0] as CalendarDay)}>
           {week.map((date, dayIndex) => {
             const position = weekIndex * 7 + dayIndex
 

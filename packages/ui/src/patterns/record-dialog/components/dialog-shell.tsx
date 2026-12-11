@@ -10,7 +10,7 @@ import {
   DialogPopup,
   DialogTitle,
 } from '@tc96/ui/dialog'
-import { cn } from '@tc96/utils'
+import { cn } from '@tc96/ui/lib/cn'
 import { type ReactNode, useRef } from 'react'
 import type { RecordDialogBodyWidth, RecordDialogSize } from '../core'
 import { recordDialogReadableColumn } from '../lib/variants'

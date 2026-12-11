@@ -2,7 +2,7 @@
 
 import type { ReactElement, ReactNode } from 'react'
 import { Children } from 'react'
-import { cn } from '@tc96/utils'
+import { cn } from '@tc96/ui/lib/cn'
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@tc96/ui/empty'
 import { Skeleton } from '@tc96/ui/skeleton'
 import { ChatMessageAvatar, ChatMessageContent, ChatMessageHeader, ChatMessageLayout } from './chat-message-layout'

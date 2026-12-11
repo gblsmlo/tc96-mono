@@ -3,7 +3,7 @@
 import { DotsSixVerticalIcon, XIcon } from '@phosphor-icons/react'
 import { Button, type ButtonProps } from '@tc96/ui/button'
 import { Menu, MenuGroup, MenuGroupLabel, MenuItem, MenuPopup, MenuSeparator, MenuTrigger } from '@tc96/ui/menu'
-import { cn } from '@tc96/utils'
+import { cn } from '@tc96/ui/lib/cn'
 import { Fragment, type ReactNode } from 'react'
 import { useMovableOffset } from '../hooks/use-movable-offset'
 import { isRestingOffset } from '../lib/offset'

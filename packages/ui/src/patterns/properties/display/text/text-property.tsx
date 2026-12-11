@@ -2,7 +2,7 @@
 
 import { CopyIcon, PlusIcon } from '@phosphor-icons/react'
 import { copyToClipboard } from '@tc96/ui/helpers/clipboard'
-import { cn } from '@tc96/utils'
+import { cn } from '@tc96/ui/lib/cn'
 import { useState } from 'react'
 import type { PropertyIcon } from '../../shared/property-catalog'
 import { defaultPropertyLabels, resolvePropertyLabels, type TextPropertyLabels } from '../../shared/property-labels'

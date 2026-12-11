@@ -1,7 +1,7 @@
 import { FileMagnifyingGlassIcon, LockIcon, MagnifyingGlassIcon, TrayIcon, WarningIcon } from '@phosphor-icons/react'
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@tc96/ui/empty'
 import { IconFrame } from '@tc96/ui/icon-frame'
-import { cn } from '@tc96/utils'
+import { cn } from '@tc96/ui/lib/cn'
 import type { ReactNode } from 'react'
 import {
   STATE_SURFACE_ICON_COLORS,

@@ -1,7 +1,7 @@
 'use client'
 
 import { Menu, MenuPopup, MenuRadioGroup, MenuRadioItem } from '@tc96/ui/menu'
-import { cn } from '@tc96/utils'
+import { cn } from '@tc96/ui/lib/cn'
 import type { ReactElement, ReactNode } from 'react'
 import type { DataTableAggregation, DataTableAggregationLabels } from './data-table-aggregation'
 import { DataTableAggregationTrigger } from './data-table-aggregation-trigger'

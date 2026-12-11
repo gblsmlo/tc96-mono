@@ -4,7 +4,7 @@ import { mergeProps } from '@base-ui/react/merge-props'
 import { useRender } from '@base-ui/react/use-render'
 import { ChevronLeftIcon, ChevronRightIcon, MoreHorizontalIcon } from 'lucide-react'
 import type * as React from 'react'
-import { cn } from '@tc96/utils'
+import { cn } from '@tc96/ui/lib/cn'
 import { type Button, buttonVariants } from '@tc96/ui/button'
 
 export function Pagination({ className, ...props }: React.ComponentProps<'nav'>): React.ReactElement {

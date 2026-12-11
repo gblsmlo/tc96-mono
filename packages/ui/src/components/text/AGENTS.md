@@ -13,7 +13,7 @@ It is a repo-owned ui component, built on the Base UI `useRender` hook like `Bad
 
 ## Architecture
 
-- `text.tsx` imports only Base UI (`useRender`, `mergeProps`), `class-variance-authority` and `cn` from `@tc96/utils`.
+- `text.tsx` imports only Base UI (`useRender`, `mergeProps`), `class-variance-authority` and `cn` from `@tc96/ui/lib/cn`.
 - Resolution: `packages/ui/package.json` exports `./text` as `./src/components/text/index.ts`, ahead of the `./*` pattern.
 
 ## Dependents

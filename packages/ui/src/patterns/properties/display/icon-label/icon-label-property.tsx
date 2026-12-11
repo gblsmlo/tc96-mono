@@ -1,6 +1,6 @@
 'use client'
 
-import { cn } from '@tc96/utils'
+import { cn } from '@tc96/ui/lib/cn'
 import type { ReactNode } from 'react'
 import type { PropertyIcon } from '../../shared/property-catalog'
 import { PropertySurface, type PropertySurfaceProps, type PropertyVariant } from '../../shared/property-surface'

@@ -3,7 +3,7 @@ import { useDroppable } from '@dnd-kit/react'
 import { DotsThreeIcon, PlusIcon } from '@phosphor-icons/react'
 import { Button } from '@tc96/ui/button'
 import { ScrollArea } from '@tc96/ui/scroll-area'
-import { cn } from '@tc96/utils'
+import { cn } from '@tc96/ui/lib/cn'
 import type { CSSProperties, ReactNode } from 'react'
 import { memo, useId } from 'react'
 

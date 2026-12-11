@@ -1,4 +1,4 @@
-import { cn } from '@tc96/utils'
+import { cn } from '@tc96/ui/lib/cn'
 import type { ComponentPropsWithoutRef, ReactElement } from 'react'
 
 /** Props of `DataTableTitleCell`: those of a `div`. */

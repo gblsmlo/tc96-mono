@@ -3,7 +3,7 @@
 import { ActionBar } from '@tc96/ui/patterns/action-bar/components/action-bar'
 import { CollectionPagination } from '@tc96/ui/patterns/collection-pagination/components/collection-pagination'
 import { useDataTable } from '@tc96/ui/patterns/data-table/use-data-table'
-import { cn } from '@tc96/utils'
+import { cn } from '@tc96/ui/lib/cn'
 import { type ReactNode, useMemo } from 'react'
 import { DataCollection, type DataCollectionDefinition } from '../shared/collection/data-collection'
 import { DataCollectionFrame } from '../shared/collection/data-collection-frame'

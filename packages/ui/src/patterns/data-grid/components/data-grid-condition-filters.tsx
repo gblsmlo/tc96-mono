@@ -6,7 +6,7 @@ import { Command, CommandEmpty, CommandInput, CommandItem, CommandList } from '@
 import { Group, GroupText } from '@tc96/ui/group'
 import { Menu, MenuItem, MenuPopup, MenuRadioGroup, MenuRadioItem, MenuTrigger } from '@tc96/ui/menu'
 import { Popover, PopoverPopup, PopoverTrigger } from '@tc96/ui/popover'
-import { cn } from '@tc96/utils'
+import { cn } from '@tc96/ui/lib/cn'
 import { type ComponentProps, type ReactElement, type ReactNode, useId, useMemo, useRef, useState } from 'react'
 import {
   changeConditionOperator,

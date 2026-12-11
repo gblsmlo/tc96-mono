@@ -11,7 +11,7 @@ import {
   ComboboxPopup,
   ComboboxStatus,
 } from '@tc96/ui/combobox'
-import { cn } from '@tc96/utils'
+import { cn } from '@tc96/ui/lib/cn'
 import type { ReactNode, RefObject } from 'react'
 import { useRef, useState } from 'react'
 import { diffOptions, type OptionLike, type ResolvedOption } from './lib/property-options'

@@ -1,4 +1,4 @@
-import { cn } from '@tc96/utils'
+import { cn } from '@tc96/ui/lib/cn'
 import type { ReactElement } from 'react'
 import type { RecordGroupMetricsProps } from '../../core'
 import { recordGroupMetricsVariants } from '../../lib/variants'

@@ -2,11 +2,11 @@
 
 import { calendarDateKey, isSameCalendarDate } from '@tc96/ui/helpers/calendar-date'
 import { ScrollArea } from '@tc96/ui/scroll-area'
-import { cn } from '@tc96/utils'
+import { cn } from '@tc96/ui/lib/cn'
 import type { ReactNode } from 'react'
 import { useEffect, useRef } from 'react'
 import type { CalendarItemSegment, TimeGridLane } from '../lib/calendar-layout'
-import type { CalendarDate, CalendarSlot } from '../types'
+import type { CalendarDay, CalendarSlot } from '../types'
 import { CalendarAllDayCell } from './calendar-all-day-cell'
 import { CalendarDayColumn } from './calendar-day-column'
 
@@ -19,7 +19,7 @@ export interface CalendarTimeGridProps<TRecord> {
   /** All-day segments grouped by day key (`calendarDateKey`). */
   allDaySegmentsByDay: ReadonlyMap<string, CalendarItemSegment<TRecord>[]>
   /** Screen-reader heading of a day column. */
-  columnHeadingOf: (date: CalendarDate) => string
+  columnHeadingOf: (date: CalendarDay) => string
   /** Visible weekday and day number of each day in `range`, by index. */
   dayNumberLabels: readonly { label: string; weekday: string }[]
   /** Whether items can be dropped on the strip and columns. */
@@ -39,7 +39,7 @@ export interface CalendarTimeGridProps<TRecord> {
   /** Called when a bare column is clicked; without it slots are not selectable. */
   onSlotSelect?: (slot: CalendarSlot) => void
   /** Days to render, one column each. */
-  range: readonly CalendarDate[]
+  range: readonly CalendarDay[]
   /** Renders an all-day segment. */
   renderAllDaySegment: (segment: CalendarItemSegment<TRecord>) => ReactNode
   /** Renders a timed segment. */
@@ -51,7 +51,7 @@ export interface CalendarTimeGridProps<TRecord> {
   /** Label of the time zone in the header corner. */
   timeZoneLabel: string
   /** Day highlighted as today. */
-  today: CalendarDate
+  today: CalendarDay
 }
 
 /** Day or week time grid: day headers, an all-day strip and 24 hour rows. Opens scrolled to about 07:00. */

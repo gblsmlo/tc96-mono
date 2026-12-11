@@ -2,7 +2,7 @@
 
 import { cva, type VariantProps } from 'class-variance-authority'
 import type * as React from 'react'
-import { cn } from '@tc96/utils'
+import { cn } from '@tc96/ui/lib/cn'
 import { Input, type InputProps } from '@tc96/ui/input'
 import { Textarea, type TextareaProps } from '@tc96/ui/textarea'
 
