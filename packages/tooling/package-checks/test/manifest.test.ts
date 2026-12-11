@@ -6,7 +6,6 @@ import { manifestProblems, parseWorkspace, readWorkspaces, unlistedPackages } fr
 const ROOT = resolve(import.meta.dir, '../../../..')
 const OUTPUT = join(import.meta.dir, '..', '.test-output')
 
-/** One workspace from a `package.json`. */
 const fixtureWorkspace = (json: Record<string, unknown>, dir = 'packages/x/thing') => parseWorkspace(dir, json)
 const created: string[] = []
 

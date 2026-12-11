@@ -8,7 +8,6 @@ import { dirname, join } from 'node:path'
  * hand. `checkEntries` reads the manifests through it.
  */
 
-/** The nine kinds of the template. */
 export const KINDS = ['app', 'domain', 'infra', 'contract', 'sdk', 'client', 'ui', 'runner', 'kit'] as const
 export type Tc96Kind = (typeof KINDS)[number]
 
@@ -91,7 +90,6 @@ const exportPathsOf = (value: unknown): Record<string, string> => {
   )
 }
 
-/** A workspace from its directory and its parsed `package.json`. */
 export const parseWorkspace = (dir: string, json: Json): Workspace => ({
   dir,
   manifestPath: `${dir}/package.json`,
