@@ -154,7 +154,7 @@ export const checkAgentDocs = (root: string): { exitCode: number; lines: string[
 }
 
 if (import.meta.main) {
-  const { exitCode, lines } = checkAgentDocs(resolve(import.meta.dir, '..'))
+  const { exitCode, lines } = checkAgentDocs(resolve(import.meta.dir, '../../../..'))
   for (const line of lines) console.log(line)
   process.exit(exitCode)
 }

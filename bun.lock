@@ -381,6 +381,15 @@
         "typescript": "catalog:",
       },
     },
+    "packages/tooling/agent-docs": {
+      "name": "@tc96/agent-docs",
+      "version": "0.0.0",
+      "devDependencies": {
+        "@tc96/config": "workspace:*",
+        "@types/bun": "catalog:",
+        "typescript": "catalog:",
+      },
+    },
     "packages/tooling/dev-proxy": {
       "name": "@tc96/dev-proxy",
       "version": "0.0.0",
@@ -1120,6 +1129,8 @@
     "@tc96/admin": ["@tc96/admin@workspace:apps/admin"],
 
     "@tc96/affected-tests": ["@tc96/affected-tests@workspace:packages/tooling/affected-tests"],
+
+    "@tc96/agent-docs": ["@tc96/agent-docs@workspace:packages/tooling/agent-docs"],
 
     "@tc96/ai": ["@tc96/ai@workspace:packages/infra/ai"],
 
