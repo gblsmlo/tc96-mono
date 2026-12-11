@@ -67,12 +67,13 @@ export const selectWorkspaces = (files: string[], workspaces: Workspace[]): Sele
 }
 
 /**
- * The `bun run` command that tests a selection, or `null` when nothing is to test. It runs the `test` script of each
+ * The `bun run` command that runs `script` (`test` by default; the CI also uses it for `typecheck`) over a selection,
+ * or `null` when nothing is to run. It runs the script of each
  * touched workspace with its dependents, and of each reader alone, in parallel, and keeps going after a failure: without `--no-exit-on-error` the
  * first failing workspace cancels the others and hides their failures. It never passes `--changed` to `bun test`,
  * whose import graph does not follow an import of another workspace by its name, so a dependent's failure would pass.
  */
-export const testCommand = (selection: Selection): string[] | null => {
+export const testCommand = (selection: Selection, script = 'test'): string[] | null => {
   const filters = selection.all
     ? ['--filter', '*']
     : [
@@ -80,5 +81,5 @@ export const testCommand = (selection: Selection): string[] | null => {
         ...selection.alone.flatMap((name) => ['--filter', name]),
       ]
   if (filters.length === 0) return null
-  return ['bun', 'run', '--parallel', '--no-exit-on-error', ...filters, 'test']
+  return ['bun', 'run', '--parallel', '--no-exit-on-error', ...filters, script]
 }

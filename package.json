@@ -38,7 +38,7 @@
     "ci:local": "bun packages/tooling/affected-tests/src/ci.ts local",
     "agent-docs:check": "bun scripts/check-agent-docs.ts",
     "ci:static": "bun run format:check && bun run lint && bun test scripts/check-agent-docs.test.ts && bun run agent-docs:check",
-    "ci:typecheck": "bun run typecheck",
+    "ci:typecheck": "bun packages/tooling/affected-tests/src/ci.ts typecheck",
     "ci:unit": "bun packages/tooling/affected-tests/src/ci.ts unit",
     "ci:build-api": "bun run build:api",
     "ci:env-leak": "bun run --filter '@tc96/env-leak-check' check",

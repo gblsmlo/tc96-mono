@@ -46,7 +46,7 @@ O job `plan` roda `bun run ci:plan` e devolve a lista de jobs e o escopo dos tes
 | Job | Script | O que prova | Quando entra |
 | --- | --- | --- | --- |
 | `static` | `ci:static` (`bun fmt --check`, o teste do check e o check dos links e do tamanho de cada `AGENTS.md`) | o formato, os links e o tamanho dos docs que o agent lê | sempre |
-| `typecheck` | `ci:typecheck` (`tsc --noEmit` em todo workspace) | os tipos, que o `bun test` não confere | fixo: sai só em rascunho ou só documentos |
+| `typecheck` | `ci:typecheck --scope <escopo>` (`tsc --noEmit`) | os tipos, que o `bun test` não confere: `all` em todo workspace; `affected` nos mudados e nos que dependem deles | fixo, com o escopo do plano |
 | `unit` | `ci:unit --scope <escopo>` | os testes: `all` roda `test` e `test:tooling`; `affected` roda o `test:affected` | fixo, com o escopo do plano |
 | `build-api` | `ci:build-api` (`bun build` da api) | o bundle de produção da api, que o `bun test` e o `tsc` não montam | um arquivo mudado casa com os globs dele em `.github/ci/plan.json` |
 | `env-leak` | `ci:env-leak` | o build de produção do admin e da web, e nenhuma variável de servidor no bundle deles | um arquivo mudado casa com os globs dele em `.github/ci/plan.json` |

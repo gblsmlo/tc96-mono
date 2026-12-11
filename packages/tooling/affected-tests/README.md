@@ -45,6 +45,7 @@ O mesmo runner decide o que o CI roda (`src/ci.ts`, regras em `src/plan.ts`):
 bun run ci:plan --base origin/main     # quais jobs a mudança roda, em JSON
 bun run ci:local --base origin/main    # roda esses jobs na ordem, pelos mesmos scripts ci:<job> do CI
 bun run ci:unit --scope affected       # all | affected | none
+bun run ci:typecheck --scope affected  # all | affected | none
 ```
 
 - Os jobs fixos são `static` (`format:check` e o check dos links do `AGENTS.md`), `typecheck` e `unit`. Os do repositório ficam em `.github/ci/plan.json`, cada um com os globs que o ligam: aqui, `env-leak` (os apps de cliente e o que eles importam) e `workflows` (`actionlint` e `zizmor` sobre `.github`).
