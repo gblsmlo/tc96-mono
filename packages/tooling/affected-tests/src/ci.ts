@@ -2,19 +2,22 @@ import { appendFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import { type CliIo, DEFAULT_BASE, gitChangedFiles, main as affectedMain, type Run } from './cli'
 import { parseConfig, type Plan, planJobs } from './plan'
-import { readWorkspaces } from './select'
+import { readWorkspaces, selectWorkspaces, testCommand } from './select'
 
 /**
  * The CI entry of `@tc96/affected-tests`, the same on a dev machine and on GitHub Actions:
  *   ci.ts plan  [--base <ref>] [--event <name>] [--draft true|false] [--github-output]
  *   ci.ts unit  --scope all|affected|none [--base <ref>]
+ *   ci.ts typecheck --scope all|affected|none [--base <ref>]
  *   ci.ts local [--base <ref>]
- * `plan` prints which jobs a change runs; `unit` runs the unit tests of a scope; `local` runs, in order, every job the
+ * `plan` prints which jobs a change runs; `unit` runs the unit tests of a scope; `typecheck` checks the types of a
+ * scope; `local` runs, in order, every job the
  * plan of the current change selects, so a workflow can be proven before it is pushed.
  */
 export const CI_USAGE = [
   'Usage: bun packages/tooling/affected-tests/src/ci.ts plan [--base <ref>] [--event <name>] [--draft true|false] [--github-output]',
   '       bun packages/tooling/affected-tests/src/ci.ts unit --scope all|affected|none [--base <ref>]',
+  '       bun packages/tooling/affected-tests/src/ci.ts typecheck --scope all|affected|none [--base <ref>]',
   '       bun packages/tooling/affected-tests/src/ci.ts local [--base <ref>]',
 ].join('\n')
 
@@ -108,6 +111,31 @@ const unit = async (args: Args, io: CiIo): Promise<number> => {
   return 1
 }
 
+/** Checks the types of the changed workspaces and their dependents, the same selection `unit` tests. */
+const typecheck = async (args: Args, io: CiIo): Promise<number> => {
+  if (args.scope === 'all') return io.run(['bun', 'run', 'typecheck'], io.root)
+  if (args.scope === 'none') {
+    io.log('no typecheck for this change')
+    return 0
+  }
+  if (args.scope !== 'affected') {
+    io.error('typecheck needs --scope all, affected or none')
+    return 1
+  }
+  const files = await io.changedFiles(args.base, io.root)
+  if (!Array.isArray(files)) {
+    io.error(`cannot list the change against ${args.base}: ${files.error}`)
+    return 2
+  }
+  const command = testCommand(selectWorkspaces(files, await io.workspaces(io.root)), 'typecheck')
+  if (!command) {
+    io.log('no workspace to typecheck')
+    return 0
+  }
+  io.log(command.join(' '))
+  return io.run(command, io.root)
+}
+
 const local = async (args: Args, io: CiIo): Promise<number> => {
   const result = await computePlan(args, io)
   if (typeof result === 'number') return result
@@ -116,8 +144,8 @@ const local = async (args: Args, io: CiIo): Promise<number> => {
   let exitCode = 0
   for (const job of result.jobs) {
     const command =
-      job === 'unit'
-        ? ['bun', 'run', 'ci:unit', '--scope', result.scope, '--base', args.base]
+      job === 'unit' || job === 'typecheck'
+        ? ['bun', 'run', `ci:${job}`, '--scope', result.scope, '--base', args.base]
         : ['bun', 'run', `ci:${job}`]
     const code = await io.run(command, io.root)
     outcomes.push(`${job}: ${code === 0 ? 'passed' : `failed (exit ${code})`}`)
@@ -143,7 +171,7 @@ const writeOutputs = async (io: CiIo, outputs: Record<string, string | number | 
   return 0
 }
 
-const COMMANDS = { plan, unit, local } as const
+const COMMANDS = { plan, unit, typecheck, local } as const
 
 /** Exit codes: the jobs' own; 1 for bad arguments or a bad config; 2 when git cannot list the change. */
 export const ciMain = async (args: string[], io: CiIo): Promise<number> => {

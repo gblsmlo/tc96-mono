@@ -134,13 +134,66 @@ describe('ci unit', () => {
   })
 })
 
+describe('ci typecheck', () => {
+  test('scope all checks the types of every workspace', async () => {
+    const t = io({ exitCodes: [2] })
+    expect(await ciMain(['typecheck', '--scope', 'all'], t.cli)).toBe(2)
+    expect(t.runs).toEqual([['bun', 'run', 'typecheck']])
+  })
+
+  test('scope affected checks the changed workspaces with their dependents, against the base', async () => {
+    const t = io({ files: ['packages/core/tasks/src/rules.ts'] })
+    expect(await ciMain(['typecheck', '--scope', 'affected', '--base', 'origin/main'], t.cli)).toBe(0)
+    expect(t.bases).toEqual(['origin/main'])
+    expect(t.runs).toEqual([
+      [
+        'bun',
+        'run',
+        '--parallel',
+        '--no-exit-on-error',
+        '--filter',
+        '...@tc96/tasks',
+        ...REPOSITORY_WIDE.flatMap((name) => ['--filter', name]),
+        'typecheck',
+      ],
+    ])
+  })
+
+  test('scope affected with only documents changed checks nothing', async () => {
+    const t = io({ files: ['docs/CI.md'] })
+    expect(await ciMain(['typecheck', '--scope', 'affected'], t.cli)).toBe(0)
+    expect(t.runs).toEqual([])
+    expect(t.out).toEqual(['no workspace to typecheck'])
+  })
+
+  test('scope none runs nothing', async () => {
+    const t = io({})
+    expect(await ciMain(['typecheck', '--scope', 'none'], t.cli)).toBe(0)
+    expect(t.runs).toEqual([])
+  })
+
+  test('exits 2 when git cannot list the change', async () => {
+    const t = io({ files: { error: 'unknown revision' } })
+    expect(await ciMain(['typecheck', '--scope', 'affected', '--base', 'nope'], t.cli)).toBe(2)
+    expect(t.err).toEqual(['cannot list the change against nope: unknown revision'])
+  })
+
+  test('refuses a missing or unknown scope', async () => {
+    for (const args of [['typecheck'], ['typecheck', '--scope', 'some']]) {
+      const t = io({})
+      expect(await ciMain(args, t.cli)).toBe(1)
+      expect(t.err).toEqual(['typecheck needs --scope all, affected or none'])
+    }
+  })
+})
+
 describe('ci local', () => {
   test('runs every planned job in order through its ci:<job> script', async () => {
     const t = io({ files: ['apps/admin/src/app.tsx'] })
     expect(await ciMain(['local', '--base', 'origin/main'], t.cli)).toBe(0)
     expect(t.runs).toEqual([
       ['bun', 'run', 'ci:static'],
-      ['bun', 'run', 'ci:typecheck'],
+      ['bun', 'run', 'ci:typecheck', '--scope', 'affected', '--base', 'origin/main'],
       ['bun', 'run', 'ci:unit', '--scope', 'affected', '--base', 'origin/main'],
       ['bun', 'run', 'ci:env-leak'],
     ])
