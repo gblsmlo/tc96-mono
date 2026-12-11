@@ -44,6 +44,7 @@
     "@tailwindcss/oxide": "4.3.3",
     "@tailwindcss/vite": "catalog:",
     "@tc96/api": "workspace:*",
+    "@tc96/config": "workspace:*",
     "@tc96/test-kit": "workspace:*",
     "@testing-library/react": "catalog:",
     "@types/bun": "catalog:",

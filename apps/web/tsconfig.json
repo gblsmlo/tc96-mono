@@ -1,8 +1,5 @@
 {
-  "extends": "astro/tsconfigs/strict",
-  "compilerOptions": {
-    "types": ["bun"]
-  },
+  "extends": ["astro/tsconfigs/strict", "@tc96/config/tsconfig.react.json"],
   "include": [".astro/types.d.ts", "src", "test"],
   "exclude": ["dist"]
 }
