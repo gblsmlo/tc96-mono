@@ -17,7 +17,6 @@ const DATE_KEY_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/
  * Serializes a calendar date as `YYYY-MM-DD`, a stable key for maps and DOM
  * attributes.
  *
- * @param date - The calendar date to serialize.
  */
 export function calendarDateKey(date: CalendarDay): string {
   const month = String(date.month).padStart(2, '0')
@@ -29,7 +28,6 @@ export function calendarDateKey(date: CalendarDay): string {
 /**
  * Parses a `YYYY-MM-DD` key produced by {@link calendarDateKey}.
  *
- * @param key - The serialized date.
  * @returns The calendar date, or `null` when the text is malformed or names a
  * day that does not exist, such as February 30.
  */
@@ -63,7 +61,6 @@ export function calendarDateFromDate(date: Date): CalendarDay {
  * Builds the local midnight `Date` of a calendar date, the value a date
  * picker expects for a day.
  *
- * @param date - The calendar date to convert.
  */
 export function calendarDateToDate(date: CalendarDay): Date {
   return new Date(date.year, date.month - 1, date.day)
@@ -72,7 +69,6 @@ export function calendarDateToDate(date: CalendarDay): Date {
 /**
  * Moves a calendar date by a number of days, rolling over months and years.
  *
- * @param date - The starting date.
  * @param days - Days to add; negative values move backwards.
  */
 export function addCalendarDays(date: CalendarDay, days: number): CalendarDay {
@@ -105,7 +101,6 @@ export function calendarDayOfWeek(date: CalendarDay): number {
 /**
  * First day of the week that contains a calendar date.
  *
- * @param date - Any day of the week.
  * @param weekStartsOn - `0` when weeks start on Sunday, `1` on Monday.
  */
 export function startOfWeek(date: CalendarDay, weekStartsOn: 0 | 1): CalendarDay {
