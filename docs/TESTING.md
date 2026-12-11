@@ -139,6 +139,7 @@ Durante o trabalho, rode o menor conjunto que cobre a mudança. Antes do pull re
 | Para rodar | Comando |
 | --- | --- |
 | um workspace | `bun run --filter '@tc96/<nome>' test` |
+| um workspace e os que dependem dele | `bun run --filter '...@tc96/<nome>' test` |
 | de dentro do workspace, a suíte dele | `bun test` |
 | um arquivo | `bun test ./test/<arquivo>.test.ts`, um ou mais, com `./` |
 | testes pelo nome | `bun test -t "<parte do nome>"` |
