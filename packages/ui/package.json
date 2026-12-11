@@ -40,6 +40,7 @@
     "test": "bun test"
   },
   "dependencies": {
+    "@date-fns/tz": "1.5.0",
     "@daypicker/react": "10.0.2",
     "@dnd-kit/abstract": "0.5.0",
     "@dnd-kit/collision": "0.5.0",
