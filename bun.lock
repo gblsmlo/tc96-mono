@@ -96,7 +96,6 @@
         "@tc96/auth-actions": "workspace:*",
         "@tc96/auth-hooks": "workspace:*",
         "@tc96/auth-schemas": "workspace:*",
-        "@tc96/env": "workspace:*",
         "@tc96/tasks": "workspace:*",
         "@tc96/ui": "workspace:*",
         "astro": "7.4.4",

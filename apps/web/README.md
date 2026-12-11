@@ -29,7 +29,7 @@ O que vai em cada pasta, e por quê, está em [`docs/ARCHITECTURE.md`](../../doc
 
 ## Env
 
-`src/env.ts` é o único arquivo de `src/**` que usa `import.meta.env` (o `test/env-boundary.test.ts` falha para qualquer outro, em `.ts`, `.tsx`, `.js`, `.jsx`, `.mts`, `.mjs`, `.cts`, `.cjs`, `.astro` e `.mdx`, escrito de qualquer jeito: por nome, por índice, desestruturado, com `?.` ou quebrado em linhas). As exceções são as flags do Astro e do Vite, que nenhum deploy configura: `.MODE`, `.DEV`, `.PROD`, `.SSR`, `.BASE_URL` e `.SITE`. Ele valida as duas variáveis com `createEnv(authClientEnv, …)` (`@tc96/env` e `@tc96/auth-schemas/env`) e exporta `env`; o resto do código importa `env`.
+`src/env.ts` é o único arquivo de `src/**` que usa `import.meta.env` (o `test/env-boundary.test.ts` falha para qualquer outro, em `.ts`, `.tsx`, `.js`, `.jsx`, `.mts`, `.mjs`, `.cts`, `.cjs`, `.astro` e `.mdx`, escrito de qualquer jeito: por nome, por índice, desestruturado, com `?.` ou quebrado em linhas). As exceções são as flags do Astro e do Vite, que nenhum deploy configura: `.MODE`, `.DEV`, `.PROD`, `.SSR`, `.BASE_URL` e `.SITE`. Ele valida as duas variáveis com `zod` sobre `authClientEnv` (`@tc96/auth-schemas/env`), com a mesma mensagem do `createEnv`, e exporta `env`; o resto do código importa `env`.
 
 | Variável | O que é |
 | --- | --- |

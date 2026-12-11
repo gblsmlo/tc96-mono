@@ -46,4 +46,4 @@ Commitados: `.env.example` (o modelo) e `.env.test` (valores de teste). Ignorado
 
 ## 7. Como o código lê
 
-As variáveis se leem por `createEnv` de `@tc96/env`, validadas uma vez na fronteira do app (por exemplo `apps/api/src/env.ts`), não com `process.env` cru no código.
+As variáveis se leem por `createEnv` de `@tc96/env`, validadas uma vez na fronteira do app (por exemplo `apps/api/src/env.ts`), não com `process.env` cru no código. A web é a exceção: como cliente, ela não importa infra e valida com `zod` direto em `apps/web/src/env.ts`.
