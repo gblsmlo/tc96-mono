@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test'
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { checkAgentDocs } from './check-agent-docs'
+import { checkAgentDocs } from '../src/check-agent-docs'
 
 const sentence = 'alpha bravo charlie delta echo foxtrot golf hotel india juliet kilo lima'
 
