@@ -2,7 +2,7 @@ import { checkEntries } from '@tc96/package-checks'
 import { join } from 'node:path'
 
 /**
- * The static invariant of ADR-0003: each entry of this package depends only on its own library.
+ * The static invariant of the auth family: each entry of this package depends only on its own library.
  * `./validators` imports `zod`, `./env` imports `zod` (T49: the client env, isomorphic) and `./access` imports `zod`
  * (AUTHZ-01: the roles and the permission matrix), and each imports its own files by a relative path that never
  * reaches another entry. No package of the family, nothing else.

@@ -23,7 +23,7 @@ describe('the tc96 manifests of the repository', () => {
     expect(unlistedPackages(ROOT, workspaces)).toEqual([])
   })
 
-  // The table of item 1 and item 4 of .specs/features/TPL-01-template/spec.md: `schemas` is a contract with its
+  // `schemas` is a contract with its
   // `./env` entry (T49), its `./access` entry (AUTHZ-01) and no `./tables` (phase 2), and actions has its browser
   // entry and its ./server entry. The apps fence the other side of auth with `forbidden` (issue #77).
   test('each workspace declares the family, kind and platforms of the TPL-01 table (item 4, decision 2)', () => {
@@ -117,7 +117,7 @@ describe('B1 refuses an incomplete or wrong manifest', () => {
     ])
   })
 
-  test('no kind, or a kind outside the nine (the core of ADR-0006 is contract here)', () => {
+  test('no kind, or a kind outside the nine', () => {
     expect(manifestProblems(tooling({ family: null }))).toEqual([
       'packages/tooling/tool/package.json: no tc96.kind (B1: every workspace has a kind)',
     ])
@@ -165,7 +165,7 @@ describe('B1 refuses an incomplete or wrong manifest', () => {
     ])
   })
 
-  test('an unknown field (the facade of ADR-0006 left with it), a forbidden list that is no list', () => {
+  test('an unknown field, a forbidden list that is no list', () => {
     expect(manifestProblems(tooling({ family: null, kind: 'kit', facade: ['auth'], forbidden: 'react' }))).toEqual([
       'packages/tooling/tool/package.json: tc96.facade is not a manifest field (B1)',
       'packages/tooling/tool/package.json: tc96.forbidden is not a list of npm names (B1)',

@@ -2,7 +2,7 @@ import { importsOf, isBunModule, isNodeBuiltin, packageOf } from './import-scan'
 import type { Tc96Platform } from './manifest'
 
 /**
- * B9, the platform of an entry (the platform table of `.specs/ARCHITECTURE.md` 3): `isomorphic` uses no `node:*`,
+ * B9, the platform of an entry (the platform table of `docs/ARCHITECTURE.md` section 4): `isomorphic` uses no `node:*`,
  * `bun`, `Bun.*`, `window`, `document` nor React (decided in the wave 1 review: a core stays framework-free);
  * `browser` no `node:*`, `bun` nor `Bun.*`; `server` no `window`, `document` nor React. A Node built-in without the
  * prefix (`fs`) counts as `node:*`. One scan for two callers (CORE-04, decision 1): `@tc96/boundaries` runs it over

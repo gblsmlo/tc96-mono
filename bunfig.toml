@@ -3,7 +3,7 @@
 # must share a single drizzle-orm, or a table from @tc96/users is not the table the app's client knows.
 linker = "hoisted"
 
-# bun fmt (ADR-0008): the style the repository was formatted with under Vite+ (single quotes, no semicolons, width 120).
+# bun fmt: the style the repository was formatted with under Vite+ (single quotes, no semicolons, width 120).
 # `bun run format:check` runs in `bun run check`; `bun run format` rewrites. Markdown, JSON and YAML are hand-formatted,
 # bunfig.toml carries a generated region, the migrations and the admin's route tree are generated, and the build outputs are
 # not source.
@@ -26,7 +26,7 @@ ignorePatterns = [
   "**/.test-output/**",
 ]
 
-# bun lint (ADR-0008), prepared for the day it reaches a stable Bun: 1.4.4 has no `bun lint`, so no script runs it and
+# bun lint, prepared for the day it reaches a stable Bun: 1.4.4 has no `bun lint`, so no script runs it and
 # the gate does not depend on it. The [[lint.overrides]] between the markers are generated from the tc96 manifest of
 # each workspace by @tc96/boundaries, which enforces the same rules as tests today: run `bun run lint:generate` after a
 # manifest or a dependency changes, and never edit that region by hand (`bun run test:tooling` fails when it differs).

@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 /**
- * B16, the root catalog (ADR-0010): one version of each shared library, declared in one place.
+ * B16, the root catalog: one version of each shared library, declared in one place.
  * - a third-party dependency declared by two or more workspaces, in any dependency field (peers included), is
  *   `catalog:` in every one of them;
  * - there is one catalog, the top-level `catalog` of the root `package.json`: no `catalogs` (named catalogs), no

@@ -2,7 +2,7 @@ import { checkEntries } from '@tc96/package-checks'
 import { join } from 'node:path'
 
 /**
- * The static invariant of ADR-0003 for `api`: the source imports its own files by a relative path, `elysia` and
+ * The static invariant of `api`: the source imports its own files by a relative path, `elysia` and
  * `zod` as values, and `@tc96/auth-config` and `@tc96/auth-schemas/access` (the `Permission` of the macro, AUTHZ-01)
  * only as types (`import type`): the consumer's Better Auth instance comes in as an argument, so `config` never
  * reaches the bundle. No other package of

@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 /**
- * B12, the root of the template (ADR-0008, ADR-0007 invariant 6):
+ * B12, the root of the template:
  * - no Vite+: no `vite-plus` nor `@voidzero-dev/*` anywhere a version can hide in the root `package.json`, no `vite`
  *   aliased to one of them (`npm:@voidzero-dev/vite-plus-core@…`), and no `vite.config.*` at the root. The upstream
  *   `vite` stays allowed in `catalog` and `overrides`: the admin and the web bundle with it;

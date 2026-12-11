@@ -33,7 +33,7 @@ const PACKAGES: Record<string, PackageJson> = {
     exports: { '.': './src/index.ts' },
     tc96: { family: 'users', kind: 'domain' },
   },
-  // ADR-0011: the domain declares a port and imports no infra; the store implements it, with the domain's types.
+  // The domain declares a port and imports no infra; the store implements it, with the domain's types.
   'packages/infra/db': {
     name: '@fx/db',
     exports: { '.': './src/index.ts' },

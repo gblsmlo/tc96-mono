@@ -1,7 +1,7 @@
 import { z } from 'zod'
 
 // The users contract: the Zod schemas of every door (api routes, admin server functions) and the types inferred from
-// them. Written here, by hand (ADR-0011): the table lives in @tc96/database, and its test/contracts.test.ts fails when
+// them. Written here, by hand: the table lives in @tc96/database, and its test/contracts.test.ts fails when
 // this contract and the table drift apart.
 
 const userFieldRules = {

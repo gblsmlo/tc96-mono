@@ -109,7 +109,7 @@ describe('B12: the root carries no Vite+ and no vendored package', () => {
   })
 })
 
-describe('B16: a dependency shared by two workspaces comes from the root catalog (ADR-0010)', () => {
+describe('B16: a dependency shared by two workspaces comes from the root catalog', () => {
   const lock = (packages: Record<string, string>) =>
     `{\n  "lockfileVersion": 1,\n  "packages": {\n${Object.entries(packages)
       .map(([key, id]) => `    ${JSON.stringify(key)}: [${JSON.stringify(id)}, "", {}, "sha512-x"],\n`)

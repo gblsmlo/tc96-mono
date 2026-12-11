@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-// The jobs contract, written by hand (ADR-0011): its test/contracts.test.ts in @tc96/database fails when it and the
+// The jobs contract, written by hand: its test/contracts.test.ts in @tc96/database fails when it and the
 // `jobs` table drift apart.
 
 export const jobKind = z.string().regex(/^[a-z]+(-[a-z]+)*$/, 'Write the kind in kebab-case, as `send-digest`')

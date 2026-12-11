@@ -1,7 +1,7 @@
 import { boolean, integer, pgTable, text } from 'drizzle-orm/pg-core'
 import { timestamps } from './columns'
 
-// The persistence model of users. The contract of what a user is lives in @tc96/users, by hand (ADR-0011);
+// The persistence model of users. The contract of what a user is lives in @tc96/users, by hand;
 // test/contracts.test.ts fails when the two drift apart.
 export const users = pgTable('users', {
   id: integer().primaryKey().generatedAlwaysAsIdentity(),

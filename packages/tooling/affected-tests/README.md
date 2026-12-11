@@ -12,7 +12,7 @@ bun run test:affected --dry-run             # mostra o comando e não roda
 
 1. Lista a mudança: `git diff <base>...HEAD`, as edições ainda sem commit e os arquivos novos que o git não ignora.
 2. Liga cada arquivo ao workspace que o contém (o de pasta mais funda). Para os arquivos da raiz:
-   - `README.md`, `AGENTS.md`, `.specs/` e `docs/` não selecionam nada, porque nenhum teste os lê (`DOCUMENTS`);
+   - `README.md`, `AGENTS.md` e `docs/` não selecionam nada, porque nenhum teste os lê (`DOCUMENTS`);
    - `CHANGELOG.md` e `.tc96-template.json` selecionam só `@tc96/template`, sem os dependentes, porque o teste dele os lê (`ROOT_READERS`);
    - qualquer outro (`bun.lock`, `bunfig.toml`, `package.json`, `.github/`, `docker-compose.yml`) seleciona todos, porque nada o liga a um só.
 3. Quando algum workspace muda, entram também, sem os dependentes, os que leem os arquivos de todos os outros sem depender deles (`REPOSITORY_WIDE`): `@tc96/boundaries`, `@tc96/package-checks`, `@tc96/auth-schemas` (a fonte única dos papéis), `@tc96/api` (a varredura do `emailVerified`) e este runner.

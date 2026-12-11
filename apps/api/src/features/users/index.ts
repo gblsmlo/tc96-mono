@@ -30,7 +30,7 @@ const removingSelf = () =>
 
 /**
  * The users controller: one Elysia instance with the routes, and nothing else. Each handler validates through the
- * model, calls a use-case of `@tc96/users` with the gateway the composition root built (`app.ts`, ADR-0011) and what
+ * model, calls a use-case of `@tc96/users` with the gateway the composition root built (`app.ts`) and what
  * it destructured, and turns the answer into a status. Every expected failure is returned with `status()`, so Eden
  * types it. The controller opens no transaction and knows no table: the use-cases open theirs through the gateway.
  *

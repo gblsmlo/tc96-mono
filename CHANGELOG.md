@@ -2,6 +2,16 @@
 
 A versão mais nova primeiro. Cada versão é uma seção `## <semver> — <data>`, com uma linha por mudança e uma linha `Ação no projeto:` quando o projeto nascido do template precisa portar algo à mão. O major sobe quando uma mudança exige ação do projeto. Um projeto guarda em `.tc96-template.json` a versão de que nasceu, e `bun run template:check` lista as entradas posteriores a ela.
 
+## 5.1.0 — 2026-12-10
+
+- `.specs/` sai do git e entra no `.gitignore`: é o planejamento local de uma funcionalidade e nunca é commitada. As ADRs, a `TEMPLATE.md`, as specs de funcionalidade e o histórico do tc96-core saem do repositório.
+- Os documentos e os comentários deixam de citar ADR e caminho de `.specs/`. O `AGENTS.md` passa a recusar número de ADR e ID de spec em comentário.
+- `DOCUMENTS` do `@tc96/affected-tests` e o `agent-docs:check` deixam de tratar `.specs/`.
+- O `AGENTS.md` da raiz vira índice: comandos, regras gerais e links. Pacotes e dependências vão para `docs/PACKAGES.md`, e o template para `docs/TEMPLATE.md`.
+- Cada app e cada família de pacotes ganha um `AGENTS.md` de escopo, com as regras que só valem ali. O antigo `apps/api/AGENTS.md` vira `apps/api/README.md`.
+- `test-cases/` perde a coluna `Origin`; um cenário sem critério escrito leva a tag `proposed`.
+- O `agent-docs:check` confere os links de todo `AGENTS.md` e falha acima do teto de palavras (600 na raiz, 500 nos demais).
+
 ## 5.0.0 — 2026-12-10
 
 - A revisão por agente sai do template. Somem `.github/agent-review/`, `.github/workflows/agent-review.yml`, os eventos `pr-labeled-review-*.json` e os comandos `ci:review` e `ci:review-labels`.

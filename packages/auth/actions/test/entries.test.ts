@@ -2,7 +2,7 @@ import { checkEntries } from '@tc96/package-checks'
 import { join } from 'node:path'
 
 /**
- * The static invariant of ADR-0003 for `actions`, per entry (CORE-04, decision 5): the source imports its own files by
+ * The static invariant of `actions`, per entry: the source imports its own files by
  * a relative path, and only types from elsewhere: `better-auth` (and its subpaths) and
  * `@tc96/auth-schemas/validators`, both as `import type`. The Better Auth client comes in as an argument, so no
  * library reaches either bundle. `.` runs in the browser (fetch, URL and window); `./server` in the server of an app

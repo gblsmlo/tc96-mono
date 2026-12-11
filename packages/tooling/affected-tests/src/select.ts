@@ -13,7 +13,7 @@ export type Workspace = { dir: string; name: string }
 export type Selection = { all: true } | { all: false; withDependents: string[]; alone: string[] }
 
 /** Root paths only people read: no test opens them, so a change to them alone tests nothing. A folder ends in `/`. */
-export const DOCUMENTS = ['README.md', 'AGENTS.md', '.specs/', 'docs/']
+export const DOCUMENTS = ['README.md', 'AGENTS.md', 'docs/']
 
 /** Root files that a workspace's tests read from the repository root, and the workspaces that read them. */
 export const ROOT_READERS: Record<string, string[]> = {

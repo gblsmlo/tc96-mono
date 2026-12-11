@@ -1,6 +1,6 @@
 # Auth
 
-Este documento é a fonte das regras de autenticação: a instância, a sessão, as páginas da web, a sessão do admin, as rotas públicas e o env que o browser vê. O [`AGENTS.md`](../AGENTS.md), seção "Auth", só aponta para cá. O mapa da api continua em `apps/api/AGENTS.md`.
+Este documento é a fonte das regras de autenticação: a instância, a sessão, as páginas da web, a sessão do admin, as rotas públicas e o env que o browser vê. O [`AGENTS.md`](../AGENTS.md) só aponta para cá. O mapa da api continua em `apps/api/README.md`.
 
 ## Sumário
 
@@ -26,7 +26,7 @@ A api serve o Better Auth em `/api/auth/*` com `authPlugin(auth)` de `@tc96/auth
 
 Os papéis `owner`, `admin` e `member`, e o que cada um pode fazer, moram só em `@tc96/auth-schemas/access`. O `createAuth` transforma isso no controle de acesso do Better Auth, com `creatorRole: 'owner'` e `allowUserToCreateOrganization: true`. Uma sessão nova ativa a organização mais antiga do usuário em que o papel administra algo. Se nenhuma administra, ativa a mais antiga (`createdAt`, depois `id`). `packages/auth/schemas/test/access-single-source.test.ts` falha se um papel aparece escrito no código (um literal entre aspas, ou uma chave de objeto, com comentários removidos) em qualquer outro `src/**`, fora da allowlist com um motivo.
 
-`users` é identidade entre tenants. A permissão é o papel na organização ativa, e as rotas de users alcançam só os membros dela. `@tc96/users` recebe `organizationId`. Um usuário de fora responde 404, nunca 403. `DELETE /users/:id` tira a participação, nunca o usuário, e recusa o último owner e o próprio chamador (409). `PATCH /users/:id` muda só o nome. Um corpo com `email` responde 422 (lacuna L3b de AUTHZ-01), porque a linha é compartilhada por toda organização do usuário. Só a própria pessoa troca o e-mail, pelo `changeEmail` verificado do Better Auth (ligado pela #71). Quem não tem organização recebe 403 em `/users`. O admin mostra o `reason` como página.
+`users` é identidade entre tenants. A permissão é o papel na organização ativa, e as rotas de users alcançam só os membros dela. `@tc96/users` recebe `organizationId`. Um usuário de fora responde 404, nunca 403. `DELETE /users/:id` tira a participação, nunca o usuário, e recusa o último owner e o próprio chamador (409). `PATCH /users/:id` muda só o nome. Um corpo com `email` responde 422, porque a linha é compartilhada por toda organização do usuário. Só a própria pessoa troca o e-mail, pelo `changeEmail` verificado do Better Auth. Quem não tem organização recebe 403 em `/users`. O admin mostra o `reason` como página.
 
 ## 3. Páginas da web
 
@@ -34,7 +34,7 @@ Os papéis `owner`, `admin` e `member`, e o que cada um pode fazer, moram só em
 
 Cada página valida os valores do bloco com `@tc96/auth-schemas/validators` (`lib/auth-field-errors.ts`) e chama as ações sem framework de `@tc96/auth-actions` (`signInWithEmail`, `signUpWithEmail`, `requestPasswordReset`, `resetPassword`) em `lib/auth-client.ts`, o `createAuthClient` de `@tc96/auth-hooks`. Validação, mensagens e ações vêm da família de auth, não do app.
 
-Nenhuma página de auth lê nem escreve `?redirect=`. Sign-in e sign-up renderizam `SessionCheck` enquanto `useRedirectSignedIn(authClient, adminHome)` é verdadeiro, e só esse hook sai para a home do admin (`lib/admin-home.ts`), quando o store da sessão vê a sessão nova. A página não navega no sucesso, então há uma navegação só (#93). Um sign-up que precisa de verificação de e-mail mostra `CheckEmail` e não navega. `/reset-password` lê `?token=` num efeito e tira o token da barra de endereço. Toda página de auth manda `no-referrer` (`layouts/auth-layout.astro`, fixado por `test/web-hygiene.test.ts`). Nenhuma página renderiza um formulário no HTML do build, então um submit antes da hidratação não vira um `GET` nativo com a senha na URL. `src/env.ts` é o único arquivo de `src/**` que lê `import.meta.env.PUBLIC_*`. `test/env-boundary.test.ts` falha em qualquer outro.
+Nenhuma página de auth lê nem escreve `?redirect=`. Sign-in e sign-up renderizam `SessionCheck` enquanto `useRedirectSignedIn(authClient, adminHome)` é verdadeiro, e só esse hook sai para a home do admin (`lib/admin-home.ts`), quando o store da sessão vê a sessão nova. A página não navega no sucesso, então há uma navegação só. Um sign-up que precisa de verificação de e-mail mostra `CheckEmail` e não navega. `/reset-password` lê `?token=` num efeito e tira o token da barra de endereço. Toda página de auth manda `no-referrer` (`layouts/auth-layout.astro`, fixado por `test/web-hygiene.test.ts`). Nenhuma página renderiza um formulário no HTML do build, então um submit antes da hidratação não vira um `GET` nativo com a senha na URL. `src/env.ts` é o único arquivo de `src/**` que lê `import.meta.env.PUBLIC_*`. `test/env-boundary.test.ts` falha em qualquer outro.
 
 ## 4. Sessão do admin
 

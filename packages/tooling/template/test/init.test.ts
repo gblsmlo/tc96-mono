@@ -143,7 +143,7 @@ describe('init renames @tc96/ to the scope', () => {
     expect(read(root, 'package.json')).toContain(`--filter '@acme/api'`)
     expect(read(root, 'package.json')).toContain(`--filter '@acme/*'`)
     expect(read(root, 'package.json')).toContain('"name": "tc96-mono"')
-    // The root catalog and the workspaces' catalog: specs (ADR-0010) come out of the rename as they went in.
+    // The root catalog and the workspaces' catalog: specs come out of the rename as they went in.
     expect(JSON.parse(read(root, 'package.json')).catalog).toEqual({
       '@electric-sql/pglite': '0.5.12',
       elysia: '1.4.30',

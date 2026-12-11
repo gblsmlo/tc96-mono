@@ -1,6 +1,6 @@
 # @tc96/auth-schemas
 
-The contract of the auth family (kind `contract`, ADR-0003): the validation rules of sign-in, sign-up and the password reset, the env shape a client app exposes, and the roles and permissions (AUTHZ-01), on `zod` only, with no dependency on any other `@tc96/auth-*` package. Both sides of the api import it: `forms` and `actions` on the client. A source workspace of this repository (no build). The auth tables are not here: they are plain drizzle tables of `@tc96/database` (`src/schemas/auth.ts`, phase 2 of TPL-01).
+The contract of the auth family (kind `contract`): the validation rules of sign-in, sign-up and the password reset, the env shape a client app exposes, and the roles and permissions (AUTHZ-01), on `zod` only, with no dependency on any other `@tc96/auth-*` package. Both sides of the api import it: `forms` and `actions` on the client. A source workspace of this repository (no build). The auth tables are not here: they are plain drizzle tables of `@tc96/database` (`src/schemas/auth.ts`, phase 2 of TPL-01).
 
 Three entries, chosen explicitly (there is no `.` entry), all isomorphic:
 

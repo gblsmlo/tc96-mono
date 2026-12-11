@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-// The activity contract, written by hand (ADR-0011): its test/contracts.test.ts in @tc96/database fails when it and the
+// The activity contract, written by hand: its test/contracts.test.ts in @tc96/database fails when it and the
 // `activity_events` table drift apart.
 
 // Each domain names its own records (`task`, `invoice_line`); the table holds them as text, checked by the same pattern.

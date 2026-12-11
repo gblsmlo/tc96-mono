@@ -4,7 +4,7 @@ import type { PgColumn } from 'drizzle-orm/pg-core'
 import type { Database } from '../clients/postgres'
 import { members, users } from '../schemas'
 
-// The users store: the SQL behind the `UsersGateway` port of @tc96/users (ADR-0011). It knows the tables; the
+// The users store: the SQL behind the `UsersGateway` port of @tc96/users. It knows the tables; the
 // domain knows the rules. Queries read only the public columns: a caller may hand an answer straight to a browser.
 
 // The columns of `User`, named: `satisfies` fails the typecheck on a key missing from the contract or one it does not

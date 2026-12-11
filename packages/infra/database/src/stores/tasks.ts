@@ -5,7 +5,7 @@ import type { Database } from '../clients/postgres'
 import { withOrganization } from '../organization-scope'
 import { tasks } from '../schemas'
 
-// The tasks store: the SQL behind the `TasksGateway` port of @tc96/tasks (ADR-0011). `tasks` is a tenant table, so
+// The tasks store: the SQL behind the `TasksGateway` port of @tc96/tasks. `tasks` is a tenant table, so
 // every call runs inside `withOrganization(db, organizationId, ...)`, and the RLS policy sees only that organization;
 // the queries filter by it too, the first line. The domain never learns about either.
 

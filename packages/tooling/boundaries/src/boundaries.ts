@@ -18,7 +18,7 @@ import {
 import type { Repository } from './repository'
 
 /**
- * The dependency rules of the template (`.specs/TEMPLATE.md` section 5, item 5 of TPL-01), read from the `tc96`
+ * The dependency rules of the template (`docs/ARCHITECTURE.md` section 4), read from the `tc96`
  * manifests: B1 the manifest, B2 the matrix, B3 every import declared, B4 an acyclic declared graph, B5 sdk and client
  * never import each other, B6 no import across two families, B7 kits and runners off the runtime graph, B8 nobody
  * imports a runner, B9 the platform of each entry, B11 `tc96.forbidden` (imported or declared), B15 the feature
@@ -35,7 +35,7 @@ import type { Repository } from './repository'
  * an app may `import type` another, as the admin takes `type App` from the api); `infra` reaches a `domain` only with
  * `import type`; and `infra` never imports the auth family (`contract`, `sdk`, `client`).
  *
- * ADR-0011 inverted the edge between `domain` and `infra`: the domain declares its ports and imports no infra, and an
+ * The edge between `domain` and `infra` is inverted: the domain declares its ports and imports no infra, and an
  * infra store implements a port, so it imports the domain's types (declared in `devDependencies`).
  */
 
@@ -193,7 +193,7 @@ const importViolations = (
         at(specifier, 'an sdk imports infra only with import type, declared in devDependencies, B2')
       }
     } else if (from.kind === 'infra' && to.kind === 'domain') {
-      // ADR-0011: the domain declares its ports and infra implements them, so infra reaches a domain's src/** as types
+      // The domain declares its ports and infra implements them, so infra reaches a domain's src/** as types
       // only; its tests compose the store with the domain's use-cases, declared in devDependencies.
       if (!test && (!typeOnly || !(name in source.devDependencies))) {
         at(specifier, 'infra imports a domain only with import type, declared in devDependencies, B2')
@@ -260,7 +260,7 @@ const declarationViolations = (byName: Map<string, Member>, { workspace, manifes
 }
 
 /**
- * B4: the graph of every dependency field between workspaces has no cycle, `devDependencies` included: since ADR-0011
+ * B4: the graph of every dependency field between workspaces has no cycle, `devDependencies` included:
  * infra declares the domains it implements there, and a domain that declared that infra back would close a cycle.
  */
 const cycleViolations = (members: Member[], byName: Map<string, Member>): string[] => {

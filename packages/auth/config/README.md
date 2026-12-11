@@ -1,6 +1,6 @@
 # @tc96/auth-config
 
-The server configuration of auth in the auth family (ADR-0003): `createAuth(db, options)` builds the [Better Auth](https://better-auth.com) instance on the consumer's own database and schema, and `authEnv` holds the env keys the api needs, as a zod shape for its `createEnv`, and `accessControl` and `accessRoles` turn the roles and grants of `@tc96/auth-schemas/access` into Better Auth's access control (AUTHZ-01). It knows no HTTP and no app: `@tc96/auth-api` mounts the handler.
+The server configuration of auth in the auth family: `createAuth(db, options)` builds the [Better Auth](https://better-auth.com) instance on the consumer's own database and schema, and `authEnv` holds the env keys the api needs, as a zod shape for its `createEnv`, and `accessControl` and `accessRoles` turn the roles and grants of `@tc96/auth-schemas/access` into Better Auth's access control (AUTHZ-01). It knows no HTTP and no app: `@tc96/auth-api` mounts the handler.
 
 From the family it imports only the contract's `@tc96/auth-schemas/access`. The type of its `schema` option, `AuthTables`, comes from `@tc96/database/schemas` by `import type` only. One entry, `.`.
 

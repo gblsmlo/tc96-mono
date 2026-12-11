@@ -32,7 +32,7 @@ const OWNED_HERE: ReadonlySet<unknown> = new Set([
  * with its controller (`index.ts`, the Elysia module) and its model (`model.ts`); what the features share lives in
  * `utils/`.
  *
- * This is where the ports meet their adapters (ADR-0011): the stores of `@tc96/database/stores` are built here, on the
+ * This is where the ports meet their adapters: the stores of `@tc96/database/stores` are built here, on the
  * database `index.ts` opened, and handed to each feature's module, which passes them to the use-cases of the domain
  * packages. No feature imports `@tc96/database`.
  */

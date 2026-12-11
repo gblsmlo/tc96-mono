@@ -17,7 +17,7 @@ import { members, organizations, users } from '../../src/schemas'
 import { createUserStore } from '../../src/stores'
 import { createTestDb } from '../../src/testing'
 
-// The users store on an in-memory PostgreSQL (PGlite), run through the real use-cases of @tc96/users (ADR-0011: an
+// The users store on an in-memory PostgreSQL (PGlite), run through the real use-cases of @tc96/users (an
 // infra test composes the domain it implements): the SQL itself, so the unique email, the organization scope and the
 // owner rules are tested as the database answers them, not as a copy of them.
 

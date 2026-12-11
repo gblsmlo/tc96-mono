@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test'
 import { renderHook } from '@testing-library/react'
 import { useEffect } from 'react'
 
-// No linter checks the rules of hooks yet (ADR-0009): the preload @tc96/test-kit/testing-library wraps every
+// No linter checks the rules of hooks yet: the preload @tc96/test-kit/testing-library wraps every
 // renderHook in <StrictMode>, which runs each effect setup, cleanup and setup again on mount, so a hook whose effect
 // has no matching cleanup fails a test that counts its external calls. This file fails when that wrapper is gone from
 // the preload or bunfig.toml.

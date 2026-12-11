@@ -1,6 +1,6 @@
 # @tc96/tasks
 
-Tasks da organização: o contrato, a porta e os casos de uso (TASKS-01). Não conhece tabela, SQL, RLS, HTTP nem nenhum app (ADR-0011). Importa só `zod`. O `@tc96/database/stores` implementa a porta (`createTaskStore`), e só a raiz de composição do api entrega um store aos casos de uso.
+Tasks da organização: o contrato, a porta e os casos de uso (TASKS-01). Não conhece tabela, SQL, RLS, HTTP nem nenhum app. Importa só `zod`. O `@tc96/database/stores` implementa a porta (`createTaskStore`), e só a raiz de composição do api entrega um store aos casos de uso.
 
 É o domínio de referência do template para uma tabela de organização (tenant); `@tc96/users` é o de identidade entre organizações.
 
@@ -32,4 +32,4 @@ Todo caso de uso recebe o `organizationId` da sessão, e a porta só responde so
 
 Todo papel (`owner`, `admin`, `member`) tem as ações `task:list`, `task:create` e `task:update` (`@tc96/auth-schemas/access`). O `managesSomething` do `@tc96/auth-config` não conta `task`, para a sessão nova continuar preferindo a organização onde o papel gerencia algo.
 
-Uma `withOrganization` por chamada impede um caso de uso com várias operações atômicas. Quando um aparecer, a porta ganha um `transaction`, como a de `users` (ADR-0011).
+Uma `withOrganization` por chamada impede um caso de uso com várias operações atômicas. Quando um aparecer, a porta ganha um `transaction`, como a de `users`.

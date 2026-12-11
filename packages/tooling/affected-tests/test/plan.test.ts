@@ -22,7 +22,7 @@ const pr = (files: string[], draft = false) => planJobs({ files, event: 'pull_re
 
 describe('planJobs on a pull request', () => {
   test('UC1: a change made only of documents checks the format and runs no test', () => {
-    expect(pr(['docs/ARCHITECTURE.md', '.specs/adr/0012-ci.md', 'README.md'])).toMatchObject({
+    expect(pr(['docs/ARCHITECTURE.md', 'README.md'])).toMatchObject({
       jobs: ['static'],
       scope: 'none',
     })

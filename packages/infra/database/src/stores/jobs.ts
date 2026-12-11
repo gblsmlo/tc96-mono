@@ -4,7 +4,7 @@ import type { Database } from '../clients/postgres'
 import { withOrganization } from '../organization-scope'
 import { jobs, organizations } from '../schemas'
 
-// The jobs store: the SQL behind the `JobsGateway` port of @tc96/jobs (ADR-0011). `jobs` is a tenant table. Every
+// The jobs store: the SQL behind the `JobsGateway` port of @tc96/jobs. `jobs` is a tenant table. Every
 // method but `claim` and `purgeDone` runs on `db` as the caller handed it, already inside `withOrganization`, so the
 // job commits or rolls back with the write that enqueued it. `claim` and `purgeDone` visit each organization in id
 // order, each inside its own `withOrganization`: no `SECURITY DEFINER` function and no role with `BYPASSRLS`.

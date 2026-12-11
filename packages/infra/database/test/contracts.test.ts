@@ -6,7 +6,7 @@ import { createUserBody, userResponse } from '@tc96/users/contract'
 import { getTableColumns, type Table } from 'drizzle-orm'
 import { activityEvents, jobs, tasks, users } from '../src/schemas'
 
-// The drift test (ADR-0011): each domain writes its contract by hand, and the tables live here. This is where the two
+// The drift test: each domain writes its contract by hand, and the tables live here. This is where the two
 // meet. A response key must be a column with the same type and nullability; the columns a response leaves out are
 // pinned, so a new column fails here until someone decides whether it is public (add it to the contract) or not (add
 // it below); a body key must be a column too.

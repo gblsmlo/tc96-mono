@@ -1,6 +1,6 @@
 import type { ActivityEntityType, ActivityEvent, ActivityPage, ListActivityQuery } from './contract'
 
-// The ports of the activity domain (ADR-0011): what it needs from storage, in its own words. `@tc96/database/stores`
+// The ports of the activity domain: what it needs from storage, in its own words. `@tc96/database/stores`
 // implements them (`createActivityStore`). The store is built on a database handle that may be the caller's
 // transaction, already inside `withOrganization`: the event then commits or rolls back with the write it describes.
 

@@ -15,7 +15,7 @@ afterEach(() => {
   assign.mockRestore()
 })
 
-// The redirect waits one task (a cancellable timer, ADR-0009): a test lets that task run before it counts the calls.
+// The redirect waits one task (a cancellable timer): a test lets that task run before it counts the calls.
 const nextTask = () => new Promise((resolve) => setTimeout(resolve, 0))
 
 const ADMIN = 'http://localhost:4000/'
