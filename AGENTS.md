@@ -29,7 +29,8 @@ bun run check                # format:check, typecheck, lint, test, test:tooling
 - A dependency used by two or more workspaces comes from the root `catalog` (see `docs/PACKAGES.md`).
 - `bun run lint` runs `oxlint && knip`; a new workspace's name goes by hand into the lists of `.oxlintrc.json`.
 - JSDoc on the declaration (module, function, type), in business words: what it does, for whom, what it refuses.
-- No `//` between members of an object, interface or type, and no comment that repeats a name or a type.
+- No `//` between members of a type, and no comment, JSDoc included, repeating a name or type
+  (`/** Title of the element. */` on `title`).
 - A `//` inside a body is only for the non-obvious: a workaround, an order that matters.
 - No rule IDs, ADR numbers or spec IDs in a comment; rewrite a comment that breaks this when you touch its file.
 - `CHANGELOG.md` and `.tc96-template.json` are written by the owner at release; an agent never edits them and
