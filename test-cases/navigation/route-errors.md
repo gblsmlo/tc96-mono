@@ -1,18 +1,18 @@
 # Navigation · Erros de rota e não encontrado
 
-Origin: `docs/ARCHITECTURE.md`, seção 7 ("Uma página por estado": uma falha que o loader lança vira a página de erro com "Tentar de novo", pelo `errorComponent` da rota); a skill `tanstack-router` (`TSR-LOAD-09`: toda rota com loader tem `errorComponent` ou o router tem `defaultErrorComponent`; `TSR-LOAD-10`: a recuperação chama `router.invalidate()`). Os cenários `proposed` vêm da proposta de guard e redirect de 2026-12-05 (`defaultErrorComponent`).
+Os cenários `proposed` vêm da proposta de guard e redirect de 2026-12-05 (`defaultErrorComponent`).
 
-| ID | Scenario | Origin | Type | Level | Priority | Tags | Proof |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| NAV-ERROR-01 | Toda rota do admin com `loader` declara um `errorComponent` | TSR-LOAD-09 | automated | unit | high | regression | |
-| NAV-ERROR-02 | Uma rota sem `errorComponent` mostra a página de erro do router (`defaultErrorComponent`), com o vocabulário do admin | proposed | automated | integration | normal | regression | |
-| NAV-ERROR-03 | Uma falha do api numa lista mostra a página de erro da feature com "Tentar de novo" | docs/ARCHITECTURE.md § 7 | automated | integration | critical | smoke | `apps/admin/test/pages.test.tsx::TaskErrorPage > a failure of the api offers to try again` |
-| NAV-ERROR-04 | Uma falha inesperada do api (nem 403 nem 404) lança da server function, sem virar um estado vazio | docs/ARCHITECTURE.md § 7 | automated | integration | high | regression | `apps/admin/test/tasks.test.ts::listTasks > throws any other error` |
-| NAV-ERROR-05 | "Tentar de novo" recarrega o loader pelo `router.invalidate()`, não só reseta o boundary | TSR-LOAD-10 | automated | e2e | normal | regression | |
-| NAV-ERROR-06 | Um erro numa tela mantém o `AdminShell` com a navegação | docs/ARCHITECTURE.md § 7 | automated | e2e | normal | regression | |
-| NAV-ERROR-07 | Uma task de outra organização mostra "não encontrada" com o link de volta para a lista | TASKS-01 AC-2 | automated | integration | high | security | `apps/admin/test/pages.test.tsx::TaskSinglePage > is the error page with the way back when the task is not of the organization` |
-| NAV-ERROR-08 | Um id que não é inteiro positivo (`abc`, `0`, `-1`) vira não encontrado sem chamar o api | docs/ARCHITECTURE.md § 7 | automated | unit | normal | regression | `apps/admin/test/tasks-lib.test.ts::parseTaskId > is null for %p`; `apps/admin/test/users-lib.test.ts::parseUserId > is null for %p` |
-| NAV-ERROR-09 | Um usuário que não é membro mostra "Usuário não encontrado." com o link de volta | AUTHZ-01 AC-6 | automated | integration | high | regression | `apps/admin/test/pages.test.tsx::UserSinglePage > is the error page with the way back when the user is not a member` |
+| ID | Scenario | Type | Level | Priority | Tags | Proof |
+| --- | --- | --- | --- | --- | --- | --- |
+| NAV-ERROR-01 | Toda rota do admin com `loader` declara um `errorComponent` | automated | unit | high | regression | |
+| NAV-ERROR-02 | Uma rota sem `errorComponent` mostra a página de erro do router (`defaultErrorComponent`), com o vocabulário do admin | automated | integration | normal, proposed | regression | |
+| NAV-ERROR-03 | Uma falha do api numa lista mostra a página de erro da feature com "Tentar de novo" | automated | integration | critical | smoke | `apps/admin/test/pages.test.tsx::TaskErrorPage > a failure of the api offers to try again` |
+| NAV-ERROR-04 | Uma falha inesperada do api (nem 403 nem 404) lança da server function, sem virar um estado vazio | automated | integration | high | regression | `apps/admin/test/tasks.test.ts::listTasks > throws any other error` |
+| NAV-ERROR-05 | "Tentar de novo" recarrega o loader pelo `router.invalidate()`, não só reseta o boundary | automated | e2e | normal | regression | |
+| NAV-ERROR-06 | Um erro numa tela mantém o `AdminShell` com a navegação | automated | e2e | normal | regression | |
+| NAV-ERROR-07 | Uma task de outra organização mostra "não encontrada" com o link de volta para a lista | automated | integration | high | security | `apps/admin/test/pages.test.tsx::TaskSinglePage > is the error page with the way back when the task is not of the organization` |
+| NAV-ERROR-08 | Um id que não é inteiro positivo (`abc`, `0`, `-1`) vira não encontrado sem chamar o api | automated | unit | normal | regression | `apps/admin/test/tasks-lib.test.ts::parseTaskId > is null for %p`; `apps/admin/test/users-lib.test.ts::parseUserId > is null for %p` |
+| NAV-ERROR-09 | Um usuário que não é membro mostra "Usuário não encontrado." com o link de volta | automated | integration | high | regression | `apps/admin/test/pages.test.tsx::UserSinglePage > is the error page with the way back when the user is not a member` |
 
 ## Lacunas
 

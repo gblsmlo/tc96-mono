@@ -1,6 +1,6 @@
 # Casos de teste
 
-O que precisa ser verdade, por capacidade: área → feature → cenário. Cada cenário tem um ID estável (`<AREA>-<FEATURE>-NN`), a origem (o critério de aceitação), o tipo, a camada, a prioridade, as tags e a prova (o teste que falha se o cenário for falso). Uma prova vazia é uma lacuna e aparece em `## Lacunas` do arquivo. Um ID nunca é renumerado nem reusado: um cenário removido vai para `## Aposentados`.
+O que precisa ser verdade, por capacidade: área → feature → cenário. Cada cenário tem um ID estável (`<AREA>-<FEATURE>-NN`), o tipo, a camada, a prioridade, as tags e a prova (o teste que falha se o cenário for falso). Uma prova vazia é uma lacuna e aparece em `## Lacunas` do arquivo. Um ID nunca é renumerado nem reusado: um cenário removido vai para `## Aposentados`.
 
 Onde mora cada teste e por quê está em [`docs/TESTING.md`](../docs/TESTING.md). Este diretório não roda nada: ele diz o que cada teste prova.
 
@@ -35,6 +35,7 @@ Onde cada teste mora, o que a camada `unit`, `integration` e `e2e` prova, e por 
 - `smoke`: a lista curta, no máximo dez cenários `critical`, que prova que o admin abre, exige sessão e separa as organizações. No Playwright é `{ tag: '@smoke' }`.
 - `regression`: a área inteira. É montada pela pasta, sem tag por caso.
 - `security`: isolamento, escalada de papel, redirect aberto, cache de sessão.
+- `proposed`: um cenário tirado do código, ainda sem critério escrito.
 
 ## Rodar só o que mudou
 
