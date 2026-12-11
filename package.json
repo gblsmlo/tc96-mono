@@ -17,7 +17,7 @@
     "dev:api": "bun run --filter '@tc96/api' dev",
     "dev:admin": "bun run --filter '@tc96/admin' dev",
     "dev:web": "bun run --filter '@tc96/web' dev",
-    "build": "bun run --parallel --filter '@tc96/*' build",
+    "build": "bun run --filter '@tc96/*' build",
     "build:api": "bun run --filter '@tc96/api' build",
     "build:admin": "bun run --filter '@tc96/admin' build",
     "build:web": "bun run --filter '@tc96/web' build",
