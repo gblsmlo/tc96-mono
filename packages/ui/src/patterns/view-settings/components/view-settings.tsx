@@ -17,7 +17,7 @@ import {
   Menu as MenuRoot,
   MenuSeparator,
 } from '@tc96/ui/menu'
-import { cn } from '@tc96/utils'
+import { cn } from '@tc96/ui/lib/cn'
 import type { ReactElement, ReactNode } from 'react'
 import { CollectionToolbarMenuTrigger } from '../../toolbar/components/collection-toolbar-menu-trigger'
 

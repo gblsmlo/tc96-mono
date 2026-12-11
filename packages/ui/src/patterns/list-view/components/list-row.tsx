@@ -1,5 +1,5 @@
 import { Checkbox } from '@tc96/ui/checkbox'
-import { cn } from '@tc96/utils'
+import { cn } from '@tc96/ui/lib/cn'
 import {
   type ComponentPropsWithoutRef,
   createContext,

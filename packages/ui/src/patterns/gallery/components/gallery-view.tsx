@@ -1,7 +1,7 @@
 'use client'
 
 import { Empty, EmptyDescription } from '@tc96/ui/empty'
-import { cn } from '@tc96/utils'
+import { cn } from '@tc96/ui/lib/cn'
 import type { ReactNode } from 'react'
 import { skeletonKeys } from '../../collection/shared/lib/skeleton-keys'
 import type { CollectionDefinition } from '../../collection/types/collection'

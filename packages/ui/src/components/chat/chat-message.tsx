@@ -1,7 +1,7 @@
 'use client'
 
 import type { ReactElement, ReactNode } from 'react'
-import { cn } from '@tc96/utils'
+import { cn } from '@tc96/ui/lib/cn'
 import { ChatBubbleReactions } from './chat-bubble'
 import { ChatMessageBubble, type ChatMessageBubbleProps } from './chat-message-bubble'
 import {

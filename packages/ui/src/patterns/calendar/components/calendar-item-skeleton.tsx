@@ -1,5 +1,5 @@
 import { Skeleton } from '@tc96/ui/skeleton'
-import { cn } from '@tc96/utils'
+import { cn } from '@tc96/ui/lib/cn'
 import type { ReactElement } from 'react'
 
 /** Props of `CalendarItemSkeleton`. */

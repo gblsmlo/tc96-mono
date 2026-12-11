@@ -1,5 +1,5 @@
 import type { ComponentProps, ReactElement } from 'react'
-import { cn } from '@tc96/utils'
+import { cn } from '@tc96/ui/lib/cn'
 
 export type ChatMessageTextProps = Omit<ComponentProps<'p'>, 'children'> & {
   text: string

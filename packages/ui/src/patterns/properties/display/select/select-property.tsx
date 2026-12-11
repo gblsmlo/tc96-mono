@@ -3,7 +3,7 @@ import { propertyIcons } from '@tc96/ui/lib/vocabulary'
 ;('use client')
 
 import { SelectGroup, SelectGroupLabel, SelectItem } from '@tc96/ui/select'
-import { cn } from '@tc96/utils'
+import { cn } from '@tc96/ui/lib/cn'
 import { useState } from 'react'
 import { emitChange, isEditable } from '../../shared/lib/property-change'
 import {

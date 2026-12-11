@@ -2,7 +2,7 @@
 
 import { CornerDownRightIcon } from 'lucide-react'
 import type { ComponentProps, ReactElement } from 'react'
-import { cn } from '@tc96/utils'
+import { cn } from '@tc96/ui/lib/cn'
 
 export type ChatReplyReferenceProps = Omit<ComponentProps<'button'>, 'children'> & {
   author: string

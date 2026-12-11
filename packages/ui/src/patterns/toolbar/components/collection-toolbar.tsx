@@ -1,7 +1,7 @@
 'use client'
 
 import { ToolbarGroup, Toolbar as ToolbarPrimitive } from '@tc96/ui/toolbar'
-import { cn } from '@tc96/utils'
+import { cn } from '@tc96/ui/lib/cn'
 import type { ComponentProps, ReactElement, ReactNode } from 'react'
 
 /** `plain` drops the frame; `default` keeps the border and background of the toolbar. */

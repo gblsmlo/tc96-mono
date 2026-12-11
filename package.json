@@ -9,8 +9,7 @@
     "packages/core/*",
     "packages/infra/*",
     "packages/tooling/*",
-    "packages/ui",
-    "packages/utils"
+    "packages/ui"
   ],
   "scripts": {
     "dev": "bun run --parallel --filter '@tc96/api' --filter '@tc96/admin' --filter '@tc96/web' dev",

@@ -4,20 +4,20 @@ import { CollisionPriority } from '@dnd-kit/abstract'
 import { pointerIntersection } from '@dnd-kit/collision'
 import { useDroppable } from '@dnd-kit/react'
 import { calendarDateKey } from '@tc96/ui/helpers/calendar-date'
-import { cn } from '@tc96/utils'
+import { cn } from '@tc96/ui/lib/cn'
 import type { MouseEvent, PointerEvent, ReactNode } from 'react'
 import { useId, useRef } from 'react'
 import type { CalendarItemSegment, TimeGridLane } from '../lib/calendar-layout'
 import { timeGridPosition } from '../lib/calendar-layout'
 import { createCalendarDropId } from '../lib/drag-and-drop'
 import { slotFromOffset } from '../lib/slot'
-import type { CalendarDate, CalendarSlot } from '../types'
+import type { CalendarDay, CalendarSlot } from '../types'
 import { CalendarItemSkeleton } from './calendar-item-skeleton'
 
 /** Props of `CalendarDayColumn`. */
 export interface CalendarDayColumnProps<TRecord> {
   /** Day the column stands for. */
-  date: CalendarDate
+  date: CalendarDay
   /** Whether timed items can be dropped on the column. */
   dropEnabled: boolean
   /** Screen-reader heading of the column. */

@@ -2,7 +2,7 @@
 
 import { Skeleton } from '@tc96/ui/skeleton'
 import { TableCell, TableRow } from '@tc96/ui/table'
-import { cn } from '@tc96/utils'
+import { cn } from '@tc96/ui/lib/cn'
 import { skeletonKeys } from '../collection/shared/lib/skeleton-keys'
 
 /** Shape of a skeleton row while the table loads, so it keeps the height of a loaded row. */

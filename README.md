@@ -7,7 +7,7 @@ apps/web ─┐                                              ┌─► packages/
           ├─► packages/auth/{actions,hooks,forms} (client)┘
 apps/api ─┼─► packages/auth/{config,api} (sdk) ──────────► packages/infra/database (só tipos)
           ├─► packages/core/users (domain) ──────────────► packages/infra/* (infra)
-apps/admin ┈┈ type App ┈┈► apps/api                       packages/ui, packages/utils (ui): só os apps
+apps/admin ┈┈ type App ┈┈► apps/api                       packages/ui (ui): só os apps
 ```
 
 `──►` é import de código. `┈┈►` é import só de tipo: em runtime, o admin conversa com o api por HTTP.
@@ -54,7 +54,7 @@ packages/
     schemas/                  @tc96/auth-schemas    contract: validadores e o env do navegador (isomórficos)
     config/  api/             @tc96/auth-config, @tc96/auth-api      sdk: Better Auth e o plugin do Elysia, no processo do api
     actions/ hooks/ forms/    @tc96/auth-actions, -hooks, -forms     client: ações, hooks React e os formulários, a UI injetada
-  ui/  utils/                 @tc96/ui, @tc96/utils  ui: os componentes COSS e o cn, só os apps importam
+  ui/                         @tc96/ui       ui: os componentes COSS e o cn, só os apps importam
   config/                     @tc96/config   kit: o tsconfig compartilhado
   tooling/                    template, affected-tests (runners); package-checks, test-kit (kits)
 ```

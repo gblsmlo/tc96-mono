@@ -2,7 +2,7 @@ import { Button } from '@tc96/ui/button'
 import type { ActionBarGroup } from '@tc96/ui/patterns/action-bar/components/action-bar'
 import { StateSurface } from '@tc96/ui/patterns/surfaces/state/composition/state-surface/state-surface'
 import { Skeleton } from '@tc96/ui/skeleton'
-import { cn } from '@tc96/utils'
+import { cn } from '@tc96/ui/lib/cn'
 import type { ReactNode } from 'react'
 import type { DataCollectionLoadLabels, DataCollectionLoadProps } from './types'
 

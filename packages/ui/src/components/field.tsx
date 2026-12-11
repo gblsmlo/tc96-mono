@@ -2,7 +2,7 @@
 
 import { Field as FieldPrimitive } from '@base-ui/react/field'
 import type React from 'react'
-import { cn } from '@tc96/utils'
+import { cn } from '@tc96/ui/lib/cn'
 
 export function Field({ className, ...props }: FieldPrimitive.Root.Props): React.ReactElement {
   return (

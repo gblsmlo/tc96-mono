@@ -3,7 +3,7 @@
 import { CaretDownIcon, CaretUpIcon } from '@phosphor-icons/react'
 import { flexRender, type RowData } from '@tanstack/react-table'
 import { Menu, MenuTrigger } from '@tc96/ui/menu'
-import { cn } from '@tc96/utils'
+import { cn } from '@tc96/ui/lib/cn'
 import { HEADER_ALIGN } from '../lib/constants'
 import type { DataGridHeader } from '../lib/data-grid-features'
 import type { DataGridColumnMeta } from '../types'

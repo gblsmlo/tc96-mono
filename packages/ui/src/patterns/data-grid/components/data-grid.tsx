@@ -4,7 +4,7 @@
 
 import type { RowData } from '@tanstack/react-table'
 import { ScrollArea } from '@tc96/ui/scroll-area'
-import { cn } from '@tc96/utils'
+import { cn } from '@tc96/ui/lib/cn'
 import { type ReactNode, useMemo, useRef } from 'react'
 import { useCollapsedGroups } from '../../collection/shared/hooks/use-collapsed-groups'
 import { useLatestCallback } from '../../collection/shared/hooks/use-latest-callback'

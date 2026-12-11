@@ -1,5 +1,5 @@
 import type React from 'react'
-import { cn } from '@tc96/utils'
+import { cn } from '@tc96/ui/lib/cn'
 
 export function Skeleton({ className, ...props }: React.ComponentProps<'div'>): React.ReactElement {
   return (

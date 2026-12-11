@@ -3,7 +3,7 @@
 import { Button } from '@tc96/ui/button'
 import type { Calendar } from '@tc96/ui/calendar'
 import { Popover, PopoverPopup, PopoverTrigger } from '@tc96/ui/popover'
-import { cn } from '@tc96/utils'
+import { cn } from '@tc96/ui/lib/cn'
 import type { ComponentProps, ReactNode } from 'react'
 import type { PropertyIcon, PropertyPopoverDropdownPlacement } from './property-catalog'
 import { PropertySurface, type PropertyVariant } from './property-surface'

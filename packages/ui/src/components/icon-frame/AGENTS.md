@@ -13,7 +13,7 @@ It is a repo-owned ui component, built on the Base UI `useRender` hook like `Bad
 
 ## Architecture
 
-- `icon-frame.tsx` imports only Base UI (`useRender`, `mergeProps`), `class-variance-authority` and `cn` from `@tc96/utils`.
+- `icon-frame.tsx` imports only Base UI (`useRender`, `mergeProps`), `class-variance-authority` and `cn` from `@tc96/ui/lib/cn`.
 - Resolution: `packages/ui/package.json` exports `./icon-frame` as `./src/components/icon-frame/index.ts`, ahead of the `./*` pattern.
 
 ## Dependents

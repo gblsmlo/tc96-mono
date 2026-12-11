@@ -1,7 +1,7 @@
 'use client'
 
 import { Select, SelectPopup, SelectPrimitive } from '@tc96/ui/select'
-import { cn } from '@tc96/utils'
+import { cn } from '@tc96/ui/lib/cn'
 import type { ReactNode } from 'react'
 import type { PropertySelectDropdownPlacement } from './property-catalog'
 import { PropertySurface, type PropertyVariant } from './property-surface'

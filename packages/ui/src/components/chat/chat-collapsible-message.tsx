@@ -3,7 +3,7 @@
 import { ChevronDownIcon, ChevronUpIcon } from 'lucide-react'
 import type { ReactElement, ReactNode } from 'react'
 import { useState } from 'react'
-import { cn } from '@tc96/utils'
+import { cn } from '@tc96/ui/lib/cn'
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from '@tc96/ui/collapsible'
 import { splitChatMessagePreview } from './lib/split-chat-message-preview'
 

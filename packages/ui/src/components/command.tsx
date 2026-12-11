@@ -3,7 +3,7 @@
 import { Dialog as CommandDialogPrimitive } from '@base-ui/react/dialog'
 import { SearchIcon } from 'lucide-react'
 import type * as React from 'react'
-import { cn } from '@tc96/utils'
+import { cn } from '@tc96/ui/lib/cn'
 import {
   Autocomplete,
   AutocompleteCollection,

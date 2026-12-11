@@ -3,7 +3,7 @@
 'use client'
 
 import { type Cell, flexRender, type RowData } from '@tanstack/react-table'
-import { cn } from '@tc96/utils'
+import { cn } from '@tc96/ui/lib/cn'
 import { memo } from 'react'
 import type { CellInteractions } from '../hooks/use-data-grid-cell-events'
 import type { ColumnLayout } from '../lib/column-layout'

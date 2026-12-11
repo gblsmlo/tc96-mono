@@ -4,17 +4,17 @@ import { CollisionPriority } from '@dnd-kit/abstract'
 import { pointerIntersection } from '@dnd-kit/collision'
 import { useDroppable } from '@dnd-kit/react'
 import { calendarDateKey } from '@tc96/ui/helpers/calendar-date'
-import { cn } from '@tc96/utils'
+import { cn } from '@tc96/ui/lib/cn'
 import type { ReactNode } from 'react'
 import { useId } from 'react'
 import type { CalendarItemSegment } from '../lib/calendar-layout'
 import { createCalendarDropId } from '../lib/drag-and-drop'
-import type { CalendarDate } from '../types'
+import type { CalendarDay } from '../types'
 
 /** Props of `CalendarAllDayCell`. */
 export interface CalendarAllDayCellProps<TRecord> {
   /** Day the cell stands for. */
-  date: CalendarDate
+  date: CalendarDay
   /** Whether all-day items can be dropped on the cell. */
   dropEnabled: boolean
   /** Renders one segment, usually a `CalendarEventChip`. */

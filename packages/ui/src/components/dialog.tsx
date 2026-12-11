@@ -5,7 +5,7 @@ import { mergeProps } from '@base-ui/react/merge-props'
 import { useRender } from '@base-ui/react/use-render'
 import { XIcon } from 'lucide-react'
 import type React from 'react'
-import { cn } from '@tc96/utils'
+import { cn } from '@tc96/ui/lib/cn'
 import { Button } from '@tc96/ui/button'
 import { ScrollArea } from '@tc96/ui/scroll-area'
 

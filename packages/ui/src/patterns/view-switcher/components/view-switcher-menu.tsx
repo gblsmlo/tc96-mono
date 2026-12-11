@@ -6,7 +6,7 @@ import { Menu, MenuPopup, MenuTrigger } from '@tc96/ui/menu'
 import { Popover, PopoverClose, PopoverPopup, PopoverTrigger } from '@tc96/ui/popover'
 import { Skeleton } from '@tc96/ui/skeleton'
 import { ToolbarButton } from '@tc96/ui/toolbar'
-import { cn } from '@tc96/utils'
+import { cn } from '@tc96/ui/lib/cn'
 import type { ReactElement, ReactNode } from 'react'
 import { createContext, useContext, useState } from 'react'
 

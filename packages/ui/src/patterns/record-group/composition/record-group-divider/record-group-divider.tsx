@@ -1,5 +1,5 @@
 import { Separator } from '@tc96/ui/separator'
-import { cn } from '@tc96/utils'
+import { cn } from '@tc96/ui/lib/cn'
 import type { ReactElement } from 'react'
 import type { RecordGroupDividerProps } from '../../core'
 

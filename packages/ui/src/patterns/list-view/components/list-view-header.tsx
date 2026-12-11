@@ -1,6 +1,6 @@
 import { ArrowDownIcon, ArrowUpIcon } from '@phosphor-icons/react'
 import { Checkbox } from '@tc96/ui/checkbox'
-import { cn } from '@tc96/utils'
+import { cn } from '@tc96/ui/lib/cn'
 import type { ComponentProps, ComponentPropsWithoutRef, ReactElement, ReactNode } from 'react'
 
 export type ListViewHeaderProps = ComponentPropsWithoutRef<'div'>

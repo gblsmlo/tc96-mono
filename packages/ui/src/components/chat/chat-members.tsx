@@ -1,7 +1,7 @@
 'use client'
 
 import type { ComponentProps, ReactElement, ReactNode } from 'react'
-import { cn } from '@tc96/utils'
+import { cn } from '@tc96/ui/lib/cn'
 
 export type ChatMemberEntry = {
   id: string

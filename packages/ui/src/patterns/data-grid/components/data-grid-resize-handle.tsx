@@ -3,7 +3,7 @@
 'use client'
 
 import type { RowData } from '@tanstack/react-table'
-import { cn } from '@tc96/utils'
+import { cn } from '@tc96/ui/lib/cn'
 import type { DataGridColumn, DataGridHeader, DataGridTable } from '../lib/data-grid-features'
 import { resolveColumnSizeBounds, resolveResizeKeySize } from '../lib/resize'
 import type { DataGridColumnMeta } from '../types'

@@ -2,7 +2,7 @@
 
 import type { RowData } from '@tanstack/react-table'
 import { Input } from '@tc96/ui/input'
-import { cn } from '@tc96/utils'
+import { cn } from '@tc96/ui/lib/cn'
 import type React from 'react'
 
 /** Structural table `DataGridSearch` reads and writes. */

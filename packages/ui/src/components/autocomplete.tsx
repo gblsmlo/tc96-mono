@@ -3,7 +3,7 @@
 import { Autocomplete as AutocompletePrimitive } from '@base-ui/react/autocomplete'
 import { ChevronsUpDownIcon, XIcon } from 'lucide-react'
 import type React from 'react'
-import { cn } from '@tc96/utils'
+import { cn } from '@tc96/ui/lib/cn'
 import { Input } from '@tc96/ui/input'
 import { ScrollArea } from '@tc96/ui/scroll-area'
 

@@ -1,7 +1,7 @@
 'use client'
 
 import { Meter as MeterPrimitive } from '@base-ui/react/meter'
-import { cn } from '@tc96/utils'
+import { cn } from '@tc96/ui/lib/cn'
 import { cva } from 'class-variance-authority'
 import type * as React from 'react'
 

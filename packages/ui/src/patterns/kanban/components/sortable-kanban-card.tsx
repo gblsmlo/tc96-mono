@@ -2,7 +2,7 @@ import { pointerIntersection } from '@dnd-kit/collision'
 import { KeyboardSensor, PointerActivationConstraints, PointerSensor } from '@dnd-kit/dom'
 import { useSortable } from '@dnd-kit/react/sortable'
 import { DotsSixVerticalIcon } from '@phosphor-icons/react'
-import { cn } from '@tc96/utils'
+import { cn } from '@tc96/ui/lib/cn'
 import type { ReactNode } from 'react'
 
 const OWN_GESTURE_TARGETS = [

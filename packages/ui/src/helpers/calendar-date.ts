@@ -5,7 +5,7 @@ export type CalendarRangeMode = 'day' | 'month' | 'week'
  * A calendar day with no time and no time zone attached. `month` runs from
  * 1 to 12.
  */
-export interface CalendarDate {
+export interface CalendarDay {
   day: number
   month: number
   year: number
@@ -19,7 +19,7 @@ const DATE_KEY_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/
  *
  * @param date - The calendar date to serialize.
  */
-export function calendarDateKey(date: CalendarDate): string {
+export function calendarDateKey(date: CalendarDay): string {
   const month = String(date.month).padStart(2, '0')
   const day = String(date.day).padStart(2, '0')
 
@@ -33,7 +33,7 @@ export function calendarDateKey(date: CalendarDate): string {
  * @returns The calendar date, or `null` when the text is malformed or names a
  * day that does not exist, such as February 30.
  */
-export function parseCalendarDateKey(key: string): CalendarDate | null {
+export function parseCalendarDateKey(key: string): CalendarDay | null {
   const match = DATE_KEY_PATTERN.exec(key)
   if (!match) return null
 
@@ -51,7 +51,7 @@ export function parseCalendarDateKey(key: string): CalendarDate | null {
  *
  * @param date - A valid date, such as the one a date picker selects.
  */
-export function calendarDateFromDate(date: Date): CalendarDate {
+export function calendarDateFromDate(date: Date): CalendarDay {
   return {
     day: date.getDate(),
     month: date.getMonth() + 1,
@@ -65,7 +65,7 @@ export function calendarDateFromDate(date: Date): CalendarDate {
  *
  * @param date - The calendar date to convert.
  */
-export function calendarDateToDate(date: CalendarDate): Date {
+export function calendarDateToDate(date: CalendarDay): Date {
   return new Date(date.year, date.month - 1, date.day)
 }
 
@@ -75,7 +75,7 @@ export function calendarDateToDate(date: CalendarDate): Date {
  * @param date - The starting date.
  * @param days - Days to add; negative values move backwards.
  */
-export function addCalendarDays(date: CalendarDate, days: number): CalendarDate {
+export function addCalendarDays(date: CalendarDay, days: number): CalendarDay {
   return normalizeCalendarDate({ ...date, day: date.day + days })
 }
 
@@ -84,12 +84,12 @@ export function addCalendarDays(date: CalendarDate, days: number): CalendarDate 
  *
  * @returns Negative when `a` is earlier, positive when later, zero when equal.
  */
-export function compareCalendarDates(a: CalendarDate, b: CalendarDate): number {
+export function compareCalendarDates(a: CalendarDay, b: CalendarDay): number {
   return a.year - b.year || a.month - b.month || a.day - b.day
 }
 
 /** Whether two calendar dates name the same day. */
-export function isSameCalendarDate(a: CalendarDate, b: CalendarDate): boolean {
+export function isSameCalendarDate(a: CalendarDay, b: CalendarDay): boolean {
   return compareCalendarDates(a, b) === 0
 }
 
@@ -98,7 +98,7 @@ export function isSameCalendarDate(a: CalendarDate, b: CalendarDate): boolean {
  *
  * @returns `0` for Sunday through `6` for Saturday.
  */
-export function calendarDayOfWeek(date: CalendarDate): number {
+export function calendarDayOfWeek(date: CalendarDay): number {
   return new Date(Date.UTC(date.year, date.month - 1, date.day)).getUTCDay()
 }
 
@@ -108,7 +108,7 @@ export function calendarDayOfWeek(date: CalendarDate): number {
  * @param date - Any day of the week.
  * @param weekStartsOn - `0` when weeks start on Sunday, `1` on Monday.
  */
-export function startOfWeek(date: CalendarDate, weekStartsOn: 0 | 1): CalendarDate {
+export function startOfWeek(date: CalendarDay, weekStartsOn: 0 | 1): CalendarDay {
   const offset = (calendarDayOfWeek(date) - weekStartsOn + 7) % 7
 
   return addCalendarDays(date, -offset)
@@ -124,7 +124,7 @@ export function startOfWeek(date: CalendarDate, weekStartsOn: 0 | 1): CalendarDa
  * @param weekStartsOn - `0` when weeks start on Sunday, `1` on Monday.
  * @returns The visible days in chronological order.
  */
-export function calendarRange(anchor: CalendarDate, mode: CalendarRangeMode, weekStartsOn: 0 | 1): CalendarDate[] {
+export function calendarRange(anchor: CalendarDay, mode: CalendarRangeMode, weekStartsOn: 0 | 1): CalendarDay[] {
   if (mode === 'day') return [anchor]
 
   if (mode === 'week') {
@@ -142,7 +142,7 @@ export function calendarRange(anchor: CalendarDate, mode: CalendarRangeMode, wee
   )
   const first = startOfWeek(firstOfMonth, weekStartsOn)
   const last = addCalendarDays(startOfWeek(lastOfMonth, weekStartsOn), 6)
-  const days: CalendarDate[] = []
+  const days: CalendarDay[] = []
 
   for (let day = first; compareCalendarDates(day, last) <= 0; day = addCalendarDays(day, 1)) {
     days.push(day)
@@ -157,7 +157,7 @@ export function calendarRange(anchor: CalendarDate, mode: CalendarRangeMode, wee
  * rather than adding 86400 seconds to an instant, which would break across
  * daylight saving transitions.
  */
-function normalizeCalendarDate(date: CalendarDate): CalendarDate {
+function normalizeCalendarDate(date: CalendarDay): CalendarDay {
   const normalized = new Date(Date.UTC(date.year, date.month - 1, date.day))
 
   return {

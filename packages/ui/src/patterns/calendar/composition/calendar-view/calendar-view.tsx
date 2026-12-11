@@ -19,7 +19,7 @@ import { assignTimeGridLanes, segmentRecords } from '../../lib/calendar-layout'
 import { createCalendarRecordDragId } from '../../lib/drag-and-drop'
 import { type CalendarResizeDirection, type CalendarResizeEdge, stepCalendarScheduleEdge } from '../../lib/resize'
 import type {
-  CalendarDate,
+  CalendarDay,
   CalendarRecordRenderContext,
   CalendarRecordReschedule,
   CalendarRecordSchedule,
@@ -58,7 +58,7 @@ export interface CalendarViewProps<TRecord = unknown> {
   /** Called with the slot when a bare time-grid column is clicked. Without it, or while `loading`, slots are not selectable. */
   onSlotSelect?: (slot: CalendarSlot) => void
   /** Título do dia no popover do "+N" de uma célula cheia do mês. */
-  onDaySelect?: (date: CalendarDate) => void
+  onDaySelect?: (date: CalendarDay) => void
   /** Incremento do arraste no time grid, em minutos. */
   snapMinutes?: number
   /** Renders one segment of a record, usually a `CalendarEventChip`. Receives the placement and the segment's time range. */
@@ -299,12 +299,12 @@ export function CalendarView<TRecord>({
 const HOURS = Array.from({ length: 24 }, (_, hour) => hour)
 
 function createLabelFormatters(locale: string, timeZone: string) {
-  const full = (date: CalendarDate) => formatDate(date, 'dateFull', { locale })
+  const full = (date: CalendarDay) => formatDate(date, 'dateFull', { locale })
 
   return {
     fullDate: full,
-    monthTitle: (date: CalendarDate) => formatDate(date, 'monthLong', { locale }),
-    rangeTitle: (range: readonly CalendarDate[]) => {
+    monthTitle: (date: CalendarDay) => formatDate(date, 'monthLong', { locale }),
+    rangeTitle: (range: readonly CalendarDay[]) => {
       const first = range[0]
       const last = range[range.length - 1]
       if (!first || !last) return ''
@@ -312,6 +312,6 @@ function createLabelFormatters(locale: string, timeZone: string) {
       return range.length === 1 ? full(first) : `${full(first)} – ${full(last)}`
     },
     timeZoneLabel: (instant: Date) => formatDate(instant, 'timeZoneOffset', { locale, timeZone }),
-    weekdayShort: (date: CalendarDate) => formatDate(date, 'weekday', { locale }),
+    weekdayShort: (date: CalendarDay) => formatDate(date, 'weekday', { locale }),
   }
 }

@@ -2,7 +2,7 @@
 
 import { Meter as MeterPrimitive } from '@base-ui/react/meter'
 import type React from 'react'
-import { cn } from '@tc96/utils'
+import { cn } from '@tc96/ui/lib/cn'
 
 export function Meter({ className, children, ...props }: MeterPrimitive.Root.Props): React.ReactElement {
   return (

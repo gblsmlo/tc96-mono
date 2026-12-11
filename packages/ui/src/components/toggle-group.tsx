@@ -4,7 +4,7 @@ import type { Toggle as TogglePrimitive } from '@base-ui/react/toggle'
 import { ToggleGroup as ToggleGroupPrimitive } from '@base-ui/react/toggle-group'
 import type { VariantProps } from 'class-variance-authority'
 import * as React from 'react'
-import { cn } from '@tc96/utils'
+import { cn } from '@tc96/ui/lib/cn'
 import { Separator } from '@tc96/ui/separator'
 import { Toggle as ToggleComponent, type toggleVariants } from '@tc96/ui/toggle'
 

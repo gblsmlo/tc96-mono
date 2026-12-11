@@ -1,6 +1,6 @@
 import { Card } from '@tc96/ui/card'
 import { Gauge } from '@tc96/ui/gauge'
-import { cn } from '@tc96/utils'
+import { cn } from '@tc96/ui/lib/cn'
 import { type ReactElement, useId } from 'react'
 import type { RecordGroupMetricProps } from '../../core'
 import { clampMetricProgress } from '../../lib/metric-progress'

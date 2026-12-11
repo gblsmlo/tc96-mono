@@ -12,7 +12,7 @@
   "aliases": {
     "components": "@tc96/ui",
     "ui": "@tc96/ui",
-    "utils": "@tc96/utils",
+    "utils": "@tc96/ui/lib/cn",
     "lib": "@tc96/ui/lib",
     "hooks": "@tc96/ui/hooks",
     "helpers": "@tc96/ui/helpers",

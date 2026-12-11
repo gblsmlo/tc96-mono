@@ -1,5 +1,5 @@
 import { ScrollArea } from '@tc96/ui/scroll-area'
-import { cn } from '@tc96/utils'
+import { cn } from '@tc96/ui/lib/cn'
 import type { ReactElement, ReactNode } from 'react'
 
 export interface PageMainProps {

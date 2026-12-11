@@ -1,6 +1,6 @@
 'use client'
 
-import { cn } from '@tc96/utils'
+import { cn } from '@tc96/ui/lib/cn'
 import type { PointerEvent } from 'react'
 import { useRef } from 'react'
 import { type CalendarResizeEdge, type CalendarResizeGrid, resizeCalendarSchedule } from '../lib/resize'

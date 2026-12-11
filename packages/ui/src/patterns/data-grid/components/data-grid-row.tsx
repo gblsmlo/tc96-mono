@@ -3,7 +3,7 @@
 'use client'
 
 import type { Row, RowData } from '@tanstack/react-table'
-import { cn } from '@tc96/utils'
+import { cn } from '@tc96/ui/lib/cn'
 import { memo, useCallback, useMemo } from 'react'
 import { useDataGridRowContext } from '../hooks/use-data-grid-row-context'
 import { ROW_DENSITY } from '../lib/constants'

@@ -3,7 +3,7 @@
 import { motion, useReducedMotion } from 'motion/react'
 import type { ComponentProps, ReactElement, ReactNode } from 'react'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { cn } from '@tc96/utils'
+import { cn } from '@tc96/ui/lib/cn'
 import { Popover, PopoverPopup, PopoverTrigger } from '@tc96/ui/popover'
 import { Toggle } from '@tc96/ui/toggle'
 import { useChatPopupDismissal } from './hooks/use-chat-popup-dismissal'

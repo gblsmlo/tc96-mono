@@ -2,7 +2,7 @@
 
 import { CaretDownIcon } from '@phosphor-icons/react'
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from '@tc96/ui/collapsible'
-import { cn } from '@tc96/utils'
+import { cn } from '@tc96/ui/lib/cn'
 import type { ReactElement, ReactNode } from 'react'
 import type { RecordGroupSubgroupProps } from '../../core'
 import {

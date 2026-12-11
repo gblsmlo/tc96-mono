@@ -3,7 +3,7 @@
 import { AnimatePresence, motion, usePresence, useReducedMotion } from 'motion/react'
 import type { ComponentProps, ReactElement } from 'react'
 import { Fragment } from 'react'
-import { cn } from '@tc96/utils'
+import { cn } from '@tc96/ui/lib/cn'
 
 export type ChatTypingIndicatorProps = Omit<ComponentProps<'div'>, 'children'> & {
   label: string

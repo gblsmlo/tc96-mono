@@ -3,7 +3,7 @@
 'use client'
 
 import { Skeleton } from '@tc96/ui/skeleton'
-import { cn } from '@tc96/utils'
+import { cn } from '@tc96/ui/lib/cn'
 import type { ColumnLayouts } from '../lib/column-layout'
 import { CELL_DENSITY, ROW_DENSITY, ROW_HEIGHT } from '../lib/constants'
 import type { CollectionDensity } from '../types'

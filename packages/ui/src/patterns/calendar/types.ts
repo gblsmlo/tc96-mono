@@ -1,6 +1,6 @@
-import type { CalendarDate, CalendarRangeMode } from '@tc96/ui/helpers/calendar-date'
+import type { CalendarDay, CalendarRangeMode } from '@tc96/ui/helpers/calendar-date'
 
-export type { CalendarDate } from '@tc96/ui/helpers/calendar-date'
+export type { CalendarDay } from '@tc96/ui/helpers/calendar-date'
 
 /** Period the calendar shows: `day`, `week` or `month`. */
 export type CalendarViewMode = CalendarRangeMode
@@ -21,7 +21,7 @@ export type CalendarItemPlacement = 'all-day' | 'month' | 'time-grid'
 /** Context `renderRecord` receives for one segment of a record. */
 export interface CalendarRecordRenderContext {
   /** Dia do segmento — item multi-dia é fatiado em um segmento por dia. */
-  date: CalendarDate
+  date: CalendarDay
   /** Minutos do fim do segmento dentro do dia; `null` fora do time grid. */
   endMinutes: number | null
   /** O segmento contém o fim real do item. */
@@ -55,7 +55,7 @@ export interface CalendarRecordReschedule<TRecord = unknown> {
 /** Empty time-grid slot a click selects, for `onSlotSelect`. */
 export interface CalendarSlot {
   /** Day of the clicked column. */
-  day: CalendarDate
+  day: CalendarDay
   /** End of the slot in minutes from midnight; one `snapMinutes` after the start. */
   endMinutes: number
   /** Start of the slot in minutes from midnight, floored to `snapMinutes`. */
