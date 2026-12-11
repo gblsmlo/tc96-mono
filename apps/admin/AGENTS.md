@@ -6,6 +6,7 @@ TanStack Start app: private screens (tasks, users), one feature folder per capab
 - A private page route lives in `src/routes/_authed/`, as a folder (`<capability>/index.tsx`, `$id.tsx`), never a dotted name. `test/routes.test.ts` fails otherwise.
 - Data flows UI, hook, server function, api: a `createServerFn` only in `functions/<capability>.functions.ts`; a call to `apps/api` only in `functions/<capability>.server.ts`, through the client of `features/core`.
 - `.server.ts` and `.client.ts` never enter a feature's `index.ts`; the browser build fails if a component imports a `.server.ts`.
+- A file that imports a server entry (`@tc96/auth-actions/server`) is a `.server.ts`, even in `lib/` (`lib/return-to.server.ts`), so that build refuses it in the browser.
 - The api address and env never reach the browser: read them only with `serverEnv()`, inside server handlers.
 - Every call to the api goes through `upstreamFetch` (`src/server/upstream.ts`); `test/upstream.test.ts` covers it.
 - A route file only wires: loader fills the query cache, the route page reads it, a state page draws. No state, decision or literal word in a route.

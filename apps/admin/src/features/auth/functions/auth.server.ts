@@ -5,7 +5,7 @@ import type { User } from '@tc96/users/contract'
 import { serverEnv } from '../../../server/env'
 import { upstreamFetch } from '../../../server/upstream'
 import type { SessionState } from '../lib/require-session'
-import { absoluteReturnTo, clearReturnToCookie, readReturnTo, returnToCookie } from '../lib/return-to'
+import { absoluteReturnTo, clearReturnToCookie, readReturnTo, returnToCookie } from '../lib/return-to.server'
 
 /**
  * The session of `request`, read from the api's `GET /me` within `UPSTREAM_TIMEOUT_MS`: its cookie goes to the api; its

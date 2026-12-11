@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, spyOn, test } from 'bun:test'
-import { clearReturnToCookie, returnToCookie } from '../src/features/auth'
+import { clearReturnToCookie, returnToCookie } from '../src/features/auth/lib/return-to.server'
 import { sessionOfRequest, signOutOfRequest, takeReturnTo } from '../src/features/auth/functions/auth.server'
 import { serverEnv } from '../src/server/env'
 import { respondIn } from './start-request'
