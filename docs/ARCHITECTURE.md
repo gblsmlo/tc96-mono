@@ -279,7 +279,7 @@ apps/api/src/
   - Cada handler valida pelo model, chama um caso de uso com a porta e traduz a resposta num status. O que outra feature lê sai pelo `index.ts`, porque uma feature só é alcançada de fora por ele.
   - O `model.ts` reúne os schemas do contrato, mais o parâmetro de rota, que é assunto só dessa porta HTTP.
   - Nenhuma feature importa `@tc96/database` nem monta um store: isso é do `app.ts`.
-- Auth: [`AUTH.md`](AUTH.md), seções 2 e 5.
+- Auth: [`apps/api/AGENTS.md`](../apps/api/AGENTS.md) e [`packages/auth/AGENTS.md`](../packages/auth/AGENTS.md).
 - Todo erro sai em Problem Details (RFC 9457).
 
 ### 7.2 O que vale para todo app cliente
@@ -416,8 +416,8 @@ apps/web/src/
 
 - A rota do Astro (`src/pages/tasks/index.astro`) monta o documento (`app-layout.astro`) e a página da feature (`TasksPage`, com `client:load`).
 - **A api pelo navegador.** O client Eden de tasks (`features/tasks/lib/api-client.ts`) manda o cookie da sessão (`credentials: 'include'`), e a api aceita a origem da web. Sem sessão, a página de erro leva para o login. Como o site é estático, a task única lê o id da query (`/tasks/detail?id=7`) depois da hidratação.
-- As páginas de auth: [`AUTH.md`](AUTH.md#3-páginas-da-web).
-- `form-example` é a referência de um formulário que não é de auth (como ele é escrito: [`AUTH.md`](AUTH.md#6-formulário-que-não-é-auth)).
+- As páginas de auth: [`apps/web/src/features/auth/AGENTS.md`](../apps/web/src/features/auth/AGENTS.md).
+- `form-example` é a referência de um formulário que não é de auth (como ele é escrito: [`apps/web/AGENTS.md`](../apps/web/AGENTS.md)).
 
 ---
 

@@ -9,6 +9,7 @@ A versão mais nova primeiro. Cada versão é uma seção `## <semver> — <data
 - `DOCUMENTS` do `@tc96/affected-tests` e o `agent-docs:check` deixam de tratar `.specs/`.
 - O `AGENTS.md` da raiz vira índice: comandos, regras gerais e links. Pacotes e dependências vão para `docs/PACKAGES.md`, e o template para `docs/TEMPLATE.md`.
 - Cada app e cada família de pacotes ganha um `AGENTS.md` de escopo, com as regras que só valem ali. O antigo `apps/api/AGENTS.md` vira `apps/api/README.md`.
+- `docs/AUTH.md` sai: cada seção vai para o `AGENTS.md` do escopo onde o código mora (`packages/auth`, `apps/api`, `apps/web/src/features/auth`, `apps/admin/src/features/auth`).
 - `test-cases/` perde a coluna `Origin`; um cenário sem critério escrito leva a tag `proposed`.
 - O `agent-docs:check` confere os links de todo `AGENTS.md` e falha acima do teto de palavras (600 na raiz, 500 nos demais).
 

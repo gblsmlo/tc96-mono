@@ -25,6 +25,6 @@ bun run build:admin
 ## Read before changing
 - [README.md](README.md): what each folder holds.
 - [docs/ARCHITECTURE.md](../../docs/ARCHITECTURE.md#73-a-feature-de-cliente-a-anatomia-de-auth): where a file goes in a feature; section 7.4 for the admin.
-- [docs/AUTH.md](../../docs/AUTH.md#4-sessão-do-admin): the session and the return-to cookie.
+- [src/features/auth/AGENTS.md](src/features/auth/AGENTS.md): the session, sign-out and the return-to cookie.
 - [docs/TESTING.md](../../docs/TESTING.md#4-apps): what each admin test layer proves.
 - [test-cases/](../../test-cases/README.md): scenarios for tasks, users, session and permissions.

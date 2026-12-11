@@ -33,7 +33,6 @@ bun run check                # format:check, typecheck, test, test:tooling
 ## Docs
 
 - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md): repository map, kinds, `tc96` manifest, where new code goes, feature anatomy.
-- [`docs/AUTH.md`](docs/AUTH.md): auth instance, session, permission on a route, public routes, client env.
 - [`docs/ENV.md`](docs/ENV.md): where each `.env` lives, how it is created, precedence, how code reads it.
 - [`docs/TESTING.md`](docs/TESTING.md): where each test lives, what each layer proves, what to run.
 - [`docs/CI.md`](docs/CI.md): what CI proves and when; `bun run ci:local --base origin/main` runs its plan.

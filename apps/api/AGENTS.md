@@ -8,9 +8,13 @@ Elysia HTTP api: validates, calls the domain packages and answers in Problem Det
 - A feature under `src/features/<capability>/` never imports `@tc96/database` and never builds a store: `src/app.ts` does.
 - A handler validates with the feature's `model.ts`, calls a use case and translates each refusal into a status. Other features read this one only through its `index.ts`.
 - Every error leaves as Problem Details.
-- Auth comes from `authPlugin(auth)` of `@tc96/auth-api`, used in `app.ts` and in every module with a protected route.
+- Auth comes from `authPlugin(auth)` of `@tc96/auth-api`, used in `app.ts` and in every module with a protected route. `{ auth: true }` answers 401 without a session. `permission` also answers 403, with a machine-readable `reason`, when the session has no active organization or its role lacks the action, and its `resolve` adds `organizationId`, the active organization as a number.
 - The build bundles its dependencies into `dist/index.js`; the image holds only `dist/`. `test/build.test.ts` runs the build script.
-- A user outside the active organization answers 404, never 403; `PATCH /users/:id` takes only the name and answers 422 to a body with `email`.
+- The 401 and the 403 come before body, query and params are validated, and after the parse: a malformed body still answers 400. Every query of a `permission` route filters by the `organizationId` the macro resolves.
+- The public list is `ALL /api/auth/*`, `GET /health`, `GET /openapi`, `GET /openapi/json` and the CORS preflight.
+- `users` is identity across tenants: `/users` routes ask `user:<action>` and reach only the members of the active organization. An outsider answers 404, never 403; a session with no organization answers 403.
+- `DELETE /users/:id` removes the membership, never the user, and refuses the last owner and the caller (409). `PATCH /users/:id` changes only the name: a body with `email` answers 422, because the row is shared by every organization of the user. Only the person changes their email, through Better Auth's verified `changeEmail`.
+- On subdomains, `AUTH_COOKIE_DOMAIN` (the parent domain) shares the session cookie with the admin, and `ADMIN_URL` puts the admin in Better Auth's `trustedOrigins` (`authOptionsFrom` in `src/auth-options.ts`).
 
 ## Commands
 ```sh
@@ -25,5 +29,5 @@ Spans export when `OTEL_EXPORTER_OTLP_ENDPOINT` is set; every log line carries `
 ## Read before changing
 - [README.md](README.md): routes, statuses, auth and mail setup.
 - [docs/ARCHITECTURE.md](../../docs/ARCHITECTURE.md#71-api): where a new module or file goes.
-- [docs/AUTH.md](../../docs/AUTH.md#2-sessão-e-permissão-na-rota): session and permission on a route.
+- [packages/auth/AGENTS.md](../../packages/auth/AGENTS.md): the roles, the instance and the auth tables.
 - [docs/TESTING.md](../../docs/TESTING.md#4-apps): what the api tests prove.
