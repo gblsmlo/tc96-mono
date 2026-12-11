@@ -78,7 +78,7 @@ O resumo das regras (a lista exata está no README do `@tc96/affected-tests`):
 - **Uma prova que precisa rodar em todo pull request:** um job fixo, decidido no `src/plan.ts` do `@tc96/affected-tests`, com o teste do plano.
 - **Uma action nova:** fixada por SHA, com a versão num comentário, checkout com `persist-credentials: false`, e o job `workflows` verde (`actionlint` e `zizmor`).
 - **Uma ferramenta baixada no CI:** versão fixada e `sha256` conferido, como o `actionlint`.
-- **Uma mudança que o projeto nascido do template precisa portar** (um workflow, um secret, um label) entra no `CHANGELOG.md`, com a linha `Ação no projeto:`.
+- **Uma mudança que o projeto nascido do template precisa portar** (um workflow, um secret, um label) entra no `CHANGELOG.md` pela mão do dono, com a linha `Ação no projeto:`. Um agent não escreve o changelog: diz no pull request o que o projeto precisa portar.
 
 ---
 

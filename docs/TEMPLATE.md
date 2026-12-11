@@ -24,7 +24,7 @@ Este documento é a fonte das regras do template: como um projeto nasce de um cl
 
 ## 2. `CHANGELOG.md` e versão
 
-O `CHANGELOG.md` é o do template: o mais novo primeiro, `## <semver> — <date>`, uma linha por mudança, e uma linha `Ação no projeto:` quando um projeto precisa portar algo à mão. O major sobe quando a mudança exige essa ação, o minor para uma capacidade nova, o patch para uma correção; o `.tc96-template.json` sobe junto.
+O `CHANGELOG.md` é o do template: o mais novo primeiro, `## <semver> — <date>`, uma linha por mudança, e uma linha `Ação no projeto:` quando um projeto precisa portar algo à mão. O major sobe quando a mudança exige essa ação, o minor para uma capacidade nova, o patch para uma correção; o `.tc96-template.json` sobe junto. Quem escreve a entrada e sobe a versão é o dono, ao publicar; um agent não edita nenhum dos dois e diz no pull request o que um projeto precisa portar.
 
 O `.tc96-template.json` (`{ "source": "gblsmlo/tc96-mono", "version": "<semver>" }`) registra a versão do template de que o projeto nasceu; o projeto sobe a versão à mão depois de portar as entradas até ela.
 

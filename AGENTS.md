@@ -31,6 +31,8 @@ bun run check                # format:check, typecheck, lint, test, test:tooling
 - No `//` between members of an object, interface or type, and no comment that repeats a name or a type.
 - A `//` inside a body is only for the non-obvious: a workaround, an order that matters.
 - No rule IDs, ADR numbers or spec IDs in a comment; rewrite a comment that breaks this when you touch its file.
+- `CHANGELOG.md` and `.tc96-template.json` are written by the owner at release; an agent never edits them and
+  states what a project must port in the pull request instead.
 - `.specs/` is local planning and never committed; new behaviour lands with its scenarios in `test-cases/`.
 - Code, comments and this file in English; `README.md` and `docs/` in pt-BR.
 - While working, run only the tests in scope of the change ([TESTING, section 8](docs/TESTING.md#8-o-que-rodar));
