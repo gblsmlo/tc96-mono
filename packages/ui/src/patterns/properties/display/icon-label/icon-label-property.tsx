@@ -8,17 +8,13 @@ import { PropertySurface, type PropertySurfaceProps, type PropertyVariant } from
 /** When the trailing content of an `IconLabelProperty` shows. */
 export type IconLabelPropertyTrailingVisibility = 'always' | 'hover'
 
-/** Props of `IconLabelProperty`. */
 export interface IconLabelPropertyProps {
-  /** Text of the value. */
   label: ReactNode
   /** Accessible name. The trigger reads `<ariaLabel>: <value>` and a read-only value reads as an image with this name. */
   ariaLabel?: string
-  /** Classes added to the root element. */
   className?: string
   /** Icon that names the value. */
   icon?: PropertyIcon
-  /** Classes added to the icon. */
   iconClassName?: string
   /** Content placed before the icon. */
   leading?: ReactNode

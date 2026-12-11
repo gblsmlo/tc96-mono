@@ -47,7 +47,6 @@ export function removalRefusal(
   return undefined
 }
 
-/** A page of `items` out of `total`, starting at `offset`. */
 export const pageOf = <T>(items: T[], total: number, offset: number) => ({
   items,
   total,

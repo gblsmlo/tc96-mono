@@ -38,7 +38,6 @@ export function UserAvatar({ user }: Readonly<UserAvatarProps>): ReactElement {
 export interface UserMenuProps {
   /** Renders the trigger as the avatar only. */
   compact?: boolean
-  /** The texts of the shell. */
   labels: ShellLabels
   /** Called by the sign out action; without it the action is not rendered. */
   onSignOut?: () => void
@@ -48,7 +47,6 @@ export interface UserMenuProps {
   onThemeChange?: (theme: ShellTheme) => void
   /** The current theme, shown as selected. */
   theme?: ShellTheme
-  /** The signed-in person. */
   user: ShellUser
   /** Extra items of the account menu. */
   userActions?: ShellAction[]

@@ -4,16 +4,12 @@ import { cn } from '@tc96/ui/lib/cn'
 import { useState } from 'react'
 import { Editable, EditableField } from '../../../editable/index'
 
-/** Text size of `EditableText`. */
 export type EditableTextSize = 'sm' | 'base' | 'lg' | 'xl'
 
-/** Props of `EditableText`. */
 export interface EditableTextProps {
-  /** Accessible name of the field. */
   ariaLabel: string
   /** Focuses the field on mount, which starts the edit session. */
   autoFocus?: boolean
-  /** Classes added to the root element. */
   className?: string
   /** Value that stands for empty: the field starts an edit from an empty draft. */
   emptyValue?: string
@@ -25,9 +21,7 @@ export interface EditableTextProps {
   readOnly?: boolean
   /** Puts the confirmed value back instead of committing `null` when the draft is empty. */
   revertWhenEmpty?: boolean
-  /** Text size of the field. */
   size?: EditableTextSize
-  /** Input type of the field. */
   type?: 'email' | 'text'
   /** Confirmed value, or `null` when there is none. */
   value: string | null

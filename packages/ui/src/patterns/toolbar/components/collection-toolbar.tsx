@@ -8,13 +8,10 @@ import type { ComponentProps, ReactElement, ReactNode } from 'react'
 export type CollectionToolbarMode = 'default' | 'plain'
 
 export interface CollectionToolbarProps extends Omit<ComponentProps<typeof ToolbarPrimitive>, 'children'> {
-  /** Content at the midpoint of the bar. */
   center?: ReactNode
-  /** Content at the start of the bar. */
   left?: ReactNode
   /** Frame of the bar. Defaults to `plain`. */
   mode?: CollectionToolbarMode
-  /** Content at the end of the bar. */
   right?: ReactNode
 }
 

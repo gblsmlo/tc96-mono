@@ -43,7 +43,6 @@ export const dataTableFeatures = tableFeatures({
   sortFns,
 })
 
-/** Feature set type of the table instance. */
 export type DataTableFeatures = typeof dataTableFeatures
 
 /** Table instance consumed by `<DataTable />`. */

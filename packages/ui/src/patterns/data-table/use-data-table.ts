@@ -24,7 +24,6 @@ import type { CollectionDensity, DataTableCellValueChange, DataTableTableMeta } 
 
 /** Options of `useDataTable`. Each table state has a value and an `on*Change` pair; without the value the hook keeps it. */
 export interface UseDataTableOptions<TData extends RowData> {
-  /** Row data. */
   data: TData[]
   /** Column definitions. Declare `footer` or `meta.aggregations` on a column to render the table footer. */
   columns: DataTableColumnDef<TData>[]
@@ -46,45 +45,28 @@ export interface UseDataTableOptions<TData extends RowData> {
   getSubRows?: (row: TData, index: number) => TData[] | undefined
   /** Rows per page when pagination is enabled. Defaults to 10. */
   pageSize?: number
-  /** Controlled sorting state. */
   sorting?: SortingState
-  /** Called when sorting changes. */
   onSortingChange?: (sorting: SortingState) => void
   /** Controlled global filter value. Matching uses `includesString`. */
   globalFilter?: unknown
-  /** Called when the global filter changes. */
   onGlobalFilterChange?: (globalFilter: unknown) => void
-  /** Controlled per-column filters. */
   columnFilters?: ColumnFiltersState
-  /** Called when the column filters change. */
   onColumnFiltersChange?: (columnFilters: ColumnFiltersState) => void
-  /** Controlled column visibility. */
   columnVisibility?: ColumnVisibilityState
-  /** Called when column visibility changes. */
   onColumnVisibilityChange?: (columnVisibility: ColumnVisibilityState) => void
-  /** Controlled column order. */
   columnOrder?: ColumnOrderState
-  /** Called when the column order changes. */
   onColumnOrderChange?: (columnOrder: ColumnOrderState) => void
   /** Controlled column pinning. Pinning only orders the columns; cells are not sticky. */
   columnPinning?: ColumnPinningState
-  /** Called when column pinning changes. */
   onColumnPinningChange?: (columnPinning: ColumnPinningState) => void
-  /** Controlled column widths. */
   columnSizing?: ColumnSizingState
-  /** Called when a column is resized. */
   onColumnSizingChange?: (columnSizing: ColumnSizingState) => void
   /** Controlled row selection by row id. */
   rowSelection?: RowSelectionState
-  /** Called when the row selection changes. */
   onRowSelectionChange?: (rowSelection: RowSelectionState) => void
-  /** Controlled page index and size. */
   pagination?: PaginationState
-  /** Called when the page index or size changes. */
   onPaginationChange?: (pagination: PaginationState) => void
-  /** Controlled expanded rows. */
   expanded?: ExpandedState
-  /** Called when rows expand or collapse. */
   onExpandedChange?: (expanded: ExpandedState) => void
   /** Row density. Alone it is the initial value; with `onDensityChange` it is controlled. */
   density?: CollectionDensity
@@ -96,7 +78,6 @@ export interface UseDataTableOptions<TData extends RowData> {
   tableOptions?: Partial<TableOptions<DataTableFeatures, TData>>
 }
 
-/** Result of `useDataTable`. */
 export interface UseDataTableReturn<TData extends RowData> {
   /** Instance to pass to `<DataTable table={table} />`. */
   table: ReactTable<DataTableFeatures, TData>

@@ -1,11 +1,8 @@
 import { cn } from '@tc96/ui/lib/cn'
 import type { ComponentPropsWithoutRef, ReactElement } from 'react'
 
-/** Props of `DataTableTitleCell`: those of a `div`. */
 export type DataTableTitleCellProps = ComponentPropsWithoutRef<'div'>
-/** Props of `DataTableTitle`: those of a `span`. */
 export type DataTableTitleProps = ComponentPropsWithoutRef<'span'>
-/** Props of `DataTableDescription`: those of a `span`. */
 export type DataTableDescriptionProps = ComponentPropsWithoutRef<'span'>
 
 /** Stacks a title and a description in a first column cell. */

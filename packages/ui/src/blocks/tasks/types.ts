@@ -154,10 +154,6 @@ export interface TasksViewBuilderProps<TMode extends TasksMode = TasksMode> {
    * fewer than two the tabs do not render.
    */
   modes?: readonly TMode[]
-  /**
-   * Called with the new list when the Colunas submenu changes the visible
-   * columns.
-   */
   onVisibleColumnsChange?: (columns: TasksColumnId[]) => void
   /** The sorts the Ordenação submenu offers; it needs `onSortChange`. */
   sorts?: readonly TasksSort[]
@@ -181,7 +177,6 @@ export interface TasksViewBuilderProps<TMode extends TasksMode = TasksMode> {
 }
 
 export interface TasksViewStateProps<TMode extends TasksMode = TasksMode> {
-  /** Ids of the collapsed groups. */
   collapsedGroupIds?: string[]
   /**
    * The active grouping, `null` for none. Controlled only with
@@ -190,17 +185,12 @@ export interface TasksViewStateProps<TMode extends TasksMode = TasksMode> {
   groupBy?: TasksGroupBy | null
   /** The active layout. Controlled only with `onModeChange`. */
   mode?: TMode
-  /** Called with the new list when a group is collapsed or expanded. */
   onCollapsedGroupIdsChange?: (groupIds: string[]) => void
-  /** Called when the Agrupamento submenu changes the grouping. */
   onGroupByChange?: (groupBy: TasksGroupBy | null) => void
-  /** Called when the layout tabs change the layout. */
   onModeChange?: (mode: TMode) => void
-  /** Called with the chosen sort and its direction. */
   onSortChange?: (sort: TasksSort, direction: TasksSortDirection) => void
   /** The active sort. Controlled only with `onSortChange`. */
   sort?: TasksSort
-  /** The direction of the active sort. */
   sortDirection?: TasksSortDirection
 }
 
@@ -249,7 +239,6 @@ export interface TasksActionProps {
    * and the whole new list of person ids.
    */
   onAssigneesChange?: (taskId: string, assigneeIds: string[]) => void
-  /** Renders the primary create button; called when it is pressed. */
   onCreate?: () => void
   /**
    * Makes Vencimento editable in a row and on a card; called with the task id
@@ -305,20 +294,16 @@ export interface TasksSelectionProps {
    * selected task ids and the status.
    */
   onBulkStatusChange?: (taskIds: string[], status: TasksStatus) => void
-  /** Called with the new selection. */
   onSelectedIdsChange?: (taskIds: string[]) => void
-  /** Ids of the selected tasks. */
   selectedIds?: string[]
 }
 
 export interface TasksPaginationProps {
-  /** Called with the new page number. */
   onPageChange?: (page: number) => void
   /** The current page, starting at 1. */
   page?: number
   /** Number of pages; the pagination footer renders while there are tasks. */
   pageCount?: number
-  /** Rows per page. */
   pageSize?: number
   /** Number of tasks across every page, for the range summary. */
   total?: number
@@ -360,7 +345,6 @@ export interface TasksSavedViewProps {
   savedViewId?: string | null
   /** Marks the active saved view as changed and offers to update it. */
   savedViewModified?: boolean
-  /** The saved views the view switcher lists. */
   savedViews?: TasksSavedView[]
   /** Shows the view switcher in its loading state. */
   savedViewsLoading?: boolean
@@ -378,7 +362,6 @@ export interface TasksBaseProps<TLabels extends TasksLabels = TasksLabels, TMode
     TasksFilterProps,
     TasksActionProps,
     TasksSelectionProps {
-  /** Merged into the root classes. */
   className?: string
   /**
    * Overrides the texts; the vocabulary groups (`columns`, `modes`,

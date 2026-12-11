@@ -130,7 +130,6 @@ describe('AUTHZ-01: the role in the active organization decides who manages user
     expect(patched.data).toMatchObject({ id: 3, name: 'Linus T.' })
     expect((await asAdmin.users({ id: 3 }).delete()).status).toBe(204)
     expect((await asAdmin.users.get(page)).data?.total).toBe(2)
-    // The operator, row 1, is untouched.
     expect((await api().users({ id: 1 }).get()).data).toMatchObject({ id: 1, email: operator.email })
   })
 

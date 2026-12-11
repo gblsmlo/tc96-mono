@@ -8,15 +8,12 @@ import { cn } from '@tc96/ui/lib/cn'
 import type { ComponentProps, ReactNode } from 'react'
 
 export interface DataCollectionFrameProps extends Omit<ComponentProps<'div'>, 'title'> {
-  /** Height of the element. */
   height?: CollectionFrameHeight
   /** Notice rendered above the toolbar. */
   notice?: ReactNode
   /** Content rendered under the header. */
   subheader?: ReactNode
-  /** Title of the element. */
   title: string
-  /** Props of the toolbar. */
   toolbar: ReactNode
 }
 

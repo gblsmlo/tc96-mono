@@ -38,7 +38,6 @@ export function useCopyToClipboard({
     }, console.error)
   }
 
-  // Cleanup timeout on unmount
   React.useEffect(() => {
     return (): void => {
       if (timeoutIdRef.current) {

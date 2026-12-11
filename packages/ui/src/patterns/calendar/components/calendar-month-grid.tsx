@@ -6,21 +6,16 @@ import type { CalendarItemSegment } from '../lib/calendar-layout'
 import type { CalendarDay } from '../types'
 import { CalendarMonthDayCell } from './calendar-month-day-cell'
 
-/** Props of `CalendarMonthGrid`. */
 export interface CalendarMonthGridProps<TRecord> {
   /** Month number of the anchor; days of other months render dimmed. */
   anchorMonth: number
-  /** Accessible label of a day cell. */
   dayLabelOf: (date: CalendarDay) => string
   /** Whether items can be dropped on the day cells. */
   dropEnabled: boolean
-  /** Screen-reader heading of the grid. */
   gridLabel: string
   /** Shows skeletons in the first `loadingCount` cells instead of segments. */
   loading: boolean
-  /** Number of cells that show a skeleton while `loading`. */
   loadingCount: number
-  /** Accessible name of the skeletons. */
   loadingLabel?: string
   /** Chips shown per cell before the rest collapses into a "+N" popover. */
   maxVisibleRecords: number

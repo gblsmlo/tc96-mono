@@ -2,7 +2,6 @@ import { revalidateLogic, useForm } from '@tanstack/react-form'
 import { requestPasswordReset } from '@tc96/auth-actions'
 import type { AuthFormOptions } from './use-sign-in-form'
 
-/** What `useRequestPasswordResetForm` receives: the options of every form hook, plus the reset page. */
 export type RequestPasswordResetFormOptions = AuthFormOptions & {
   /** The absolute URL of the page that sets the new password, where the link in the email ends (`?token=`). */
   redirectTo: string
@@ -30,5 +29,4 @@ export function useRequestPasswordResetForm({
   })
 }
 
-/** The form API `useRequestPasswordResetForm` returns. */
 export type RequestPasswordResetFormApi = ReturnType<typeof useRequestPasswordResetForm>

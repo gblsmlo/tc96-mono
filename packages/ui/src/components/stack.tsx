@@ -53,9 +53,7 @@ export interface StackProps extends useRender.ComponentProps<'div'> {
   direction?: StackVariantProps['direction']
   /** Gap between children on the Tailwind spacing scale, `2` by default. */
   gap?: StackVariantProps['gap']
-  /** Distribution on the main axis (`justify-content`). */
   justify?: StackVariantProps['justify']
-  /** Lets children wrap onto new lines when they do not fit. */
   wrap?: StackVariantProps['wrap']
 }
 

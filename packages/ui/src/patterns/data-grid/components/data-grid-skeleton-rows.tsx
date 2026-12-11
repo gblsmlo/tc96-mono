@@ -8,7 +8,6 @@ import type { ColumnLayouts } from '../lib/column-layout'
 import { CELL_DENSITY, ROW_DENSITY, ROW_HEIGHT } from '../lib/constants'
 import type { CollectionDensity } from '../types'
 
-/** Shape of the skeleton rows shown while loading. */
 export interface DataGridRowSkeletonAnatomy {
   /**
    * `control` for 24px cells (property surfaces) or `text` for 20px cells.

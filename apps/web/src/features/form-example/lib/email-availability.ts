@@ -7,7 +7,6 @@ export const DEMO_EMAIL_CHECK_DELAY_MS = 600
 export const emailTakenMessage = 'This email is already taken.'
 
 export type EmailAvailabilityOptions = {
-  /** The simulated network delay. */
   delayMs?: number
   /** Aborting cancels the pending check and rejects with the signal's reason. */
   signal?: AbortSignal

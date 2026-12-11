@@ -25,7 +25,6 @@ import { UserMenu } from '../shared/user-menu'
 import { WorkspaceSwitcher } from '../shared/workspace-switcher'
 
 export interface AppShellFloatingSidebarProps extends AppShellBaseProps {
-  /** Called with the href of the page picked in the search dialog. */
   onNavigate?: (href: string) => void
 }
 

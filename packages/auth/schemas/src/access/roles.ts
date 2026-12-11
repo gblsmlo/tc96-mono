@@ -6,7 +6,6 @@ import { z } from 'zod'
  */
 export const ROLES = ['owner', 'admin', 'member'] as const
 
-/** One role of `ROLES`, as a zod 4 schema, for a body or a query that carries a role. */
 export const roleSchema = z.enum(ROLES)
 
 export type Role = z.infer<typeof roleSchema>

@@ -10,13 +10,9 @@ export type DataTableAggregations = Readonly<Record<string, DataTableAggregation
 
 /** Texts of the footer aggregation menu. */
 export interface DataTableAggregationLabels {
-  /** Option that counts rows. */
   count: string
-  /** Option that clears the aggregation. */
   none: string
-  /** Option that sums the column values. */
   sum: string
-  /** Label of the menu trigger. */
   trigger: string
 }
 

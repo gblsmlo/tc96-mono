@@ -18,9 +18,7 @@ import type { PropertyVariant } from '../../shared/property-surface'
 
 /** A labelled group of options in a `SelectProperty`. */
 export interface SelectPropertyGroup {
-  /** Title of the group. */
   label: string
-  /** Options of the group. */
   options: readonly PropertyOption[]
 }
 
@@ -33,7 +31,6 @@ interface SelectPropertyBaseProps {
   action?: (value: string | null, context: PropertyChangeContext<string | null>) => void
   /** Adds an option that clears the value, labelled by `labels.emptyOption`. */
   allowEmpty?: boolean
-  /** Classes added to the root element. */
   className?: string
   /** Disables the trigger so it does not open or change. */
   disabled?: boolean
@@ -56,7 +53,6 @@ export type SelectPropertyItems =
   | { groups?: undefined; options: readonly PropertyOption[] }
   | { groups: readonly SelectPropertyGroup[]; options?: undefined }
 
-/** Props of `SelectProperty`. */
 export type SelectPropertyProps = SelectPropertyBaseProps & SelectPropertyItems
 
 /** One option picked from a list, with an optional icon and tone. A `null` value reads as absent. */

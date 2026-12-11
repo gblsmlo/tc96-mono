@@ -148,7 +148,6 @@ export interface GaugeRingProps extends Omit<React.ComponentProps<'div'>, 'child
   size?: GaugeSize
   /** Stroke width in viewBox units (the ring is drawn in a 100 by 100 box). */
   strokeWidth?: number
-  /** Color token of the arc. */
   tone?: GaugeTone
 }
 
@@ -199,7 +198,6 @@ export interface GaugeProps extends Omit<MeterPrimitive.Root.Props, 'children' |
   size?: GaugeSize
   /** Ring stroke width in viewBox units; used only when `variant` is `"ring"`. */
   strokeWidth?: number
-  /** Color token of the fill. */
   tone?: GaugeTone
   /** Shape of the gauge: a continuous bar, a row of segments or a ring. */
   variant?: GaugeVariant

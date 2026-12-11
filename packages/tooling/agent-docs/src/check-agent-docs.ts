@@ -77,7 +77,6 @@ const scanFiles = (root: string) => {
   return [join(root, 'AGENTS.md'), join(root, 'README.md'), ...nested, ...names.map((name) => join(docs, name))]
 }
 
-/** Runs the check against a repository root and returns the report plus the exit code. */
 export const checkAgentDocs = (root: string): { exitCode: number; lines: string[] } => {
   const agentsPath = join(root, 'AGENTS.md')
   const text = readFileSync(agentsPath, 'utf8')

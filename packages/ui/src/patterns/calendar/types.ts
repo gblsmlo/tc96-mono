@@ -11,7 +11,6 @@ export interface CalendarRecordSchedule {
   end: Date | null
   /** Places the record in the all-day strip (or as a month chip) instead of the time grid. */
   isAllDay: boolean
-  /** First instant of the record. */
   start: Date
 }
 
@@ -38,9 +37,7 @@ export interface CalendarRecordRenderContext {
 export interface CalendarRecordReschedule<TRecord = unknown> {
   /** New end, or `null` for a single instant. */
   end: Date | null
-  /** Whether the record lands in the all-day strip. */
   isAllDay: boolean
-  /** Record being rescheduled. */
   record: TRecord
   /** Key of the record from `collection.getKey`, as a string. */
   recordKey: string
@@ -48,13 +45,11 @@ export interface CalendarRecordReschedule<TRecord = unknown> {
   sourceEnd: Date | null
   /** Start of the window before the interaction. */
   sourceStart: Date
-  /** New start. */
   start: Date
 }
 
 /** Empty time-grid slot a click selects, for `onSlotSelect`. */
 export interface CalendarSlot {
-  /** Day of the clicked column. */
   day: CalendarDay
   /** End of the slot in minutes from midnight; one `snapMinutes` after the start. */
   endMinutes: number

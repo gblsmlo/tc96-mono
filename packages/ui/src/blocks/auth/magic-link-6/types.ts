@@ -39,7 +39,6 @@ export interface MagicLink6Props extends AuthBaseProps<MagicLink6Labels> {
    * screens.
    */
   media?: ReactNode
-  /** Called with the `id` of the provider button the user chose. */
   onProviderSelect?: (id: string) => void
   /**
    * Called when the user asks to send the link or code again; without it the

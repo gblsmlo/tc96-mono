@@ -22,23 +22,18 @@ export type { PersonPropertyOption }
 export interface PersonPropertyActionContext<
   TValue extends string = string,
 > extends PropertyChangeContext<TValue | null> {
-  /** The option the user picked. */
   option: PersonPropertyOption<TValue>
 }
 
-/** Props of `PersonProperty`. */
 export interface PersonPropertyProps<TValue extends string = string> {
   /** Id of the chosen person, or `null`. */
   value: TValue | null
-  /** People that can be chosen. */
   options: readonly PersonPropertyOption<TValue>[]
   /** Called with the picked id and a context that carries `previousValue` and the picked `option`; runs instead of `onValueChange` when both are set. */
   action?: (value: TValue, context: PersonPropertyActionContext<TValue>) => void
   /** Accessible name. The trigger reads `<ariaLabel>: <value>` and a read-only value reads as an image with this name. */
   ariaLabel?: string
-  /** Size of the avatar on the surface. */
   avatarSize?: PersonAvatarSize
-  /** Classes added to the root element. */
   className?: string
   /** Disables the trigger so it does not open or change. */
   disabled?: boolean
@@ -52,7 +47,6 @@ export interface PersonPropertyProps<TValue extends string = string> {
   readOnly?: boolean
   /** `badge` fills the surface; `plain` draws inline text with no fill. */
   variant?: PropertyVariant
-  /** Called with the next value when the user changes it. */
   onValueChange?: (value: TValue) => void
 }
 

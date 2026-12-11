@@ -15,7 +15,6 @@ export const ListRowHeadingLevelContext = createContext<2 | 3>(3)
 
 export type { CollectionDensity }
 
-/** Props of `ListRow`. */
 export interface ListRowProps extends ComponentPropsWithoutRef<'article'> {
   /** Row height, shared with the tables. */
   density?: CollectionDensity
@@ -31,7 +30,6 @@ export type ListRowActionProps = ComponentPropsWithoutRef<'div'>
 export type ListRowBodyProps = ComponentPropsWithoutRef<'div'>
 export type ListRowContentProps = ComponentPropsWithoutRef<'div'>
 export type ListRowDescriptionProps = ComponentPropsWithoutRef<'span'>
-/** Props of `ListRowField`. */
 export interface ListRowFieldProps extends ComponentPropsWithoutRef<'div'> {
   /** Shows the field below `lg`. */
   always?: boolean
@@ -39,7 +37,6 @@ export interface ListRowFieldProps extends ComponentPropsWithoutRef<'div'> {
 export type ListRowFooterProps = ComponentPropsWithoutRef<'footer'>
 export type ListRowHeaderProps = ComponentPropsWithoutRef<'header'>
 export type ListRowLeadingProps = ComponentPropsWithoutRef<'div'>
-/** Props of `ListRowSelect`. */
 export interface ListRowSelectProps extends Omit<ComponentPropsWithoutRef<typeof Checkbox>, 'children'> {
   /**
    * Media that the checkbox replaces on hover, focus, checked and touch;
@@ -165,7 +162,6 @@ export function ListRowLeading({ className, ...props }: ListRowLeadingProps): Re
   )
 }
 
-/** Main column holding the title and description. */
 export function ListRowBody({ className, ...props }: ListRowBodyProps): ReactElement {
   return <div className={cn('flex min-w-80 flex-1 flex-col gap-0.5', className)} data-slot="list-row-body" {...props} />
 }
@@ -194,7 +190,6 @@ export function ListRowOpenTrigger({ className, ...props }: ListRowOpenTriggerPr
   )
 }
 
-/** Secondary text under the title. */
 export function ListRowDescription({ className, ...props }: ListRowDescriptionProps): ReactElement {
   return (
     <span
@@ -205,7 +200,6 @@ export function ListRowDescription({ className, ...props }: ListRowDescriptionPr
   )
 }
 
-/** Inline content of a single-line row. */
 export function ListRowContent({ className, ...props }: ListRowContentProps): ReactElement {
   return (
     <div
@@ -216,7 +210,6 @@ export function ListRowContent({ className, ...props }: ListRowContentProps): Re
   )
 }
 
-/** Footer of a single-line row. */
 export function ListRowFooter({ className, ...props }: ListRowFooterProps): ReactElement {
   return (
     <footer
@@ -227,7 +220,6 @@ export function ListRowFooter({ className, ...props }: ListRowFooterProps): Reac
   )
 }
 
-/** Trailing area holding fields and the action. */
 export function ListRowTrailing({ className, ...props }: ListRowTrailingProps): ReactElement {
   return (
     <div

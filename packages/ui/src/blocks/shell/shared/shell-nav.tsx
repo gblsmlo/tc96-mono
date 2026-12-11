@@ -124,11 +124,8 @@ function ShellNavSection({ group, labels, renderLink }: Readonly<ShellNavSection
 }
 
 export interface ShellNavProps {
-  /** The navigation groups to render. */
   groups: ShellNavGroup[]
-  /** Accessible name of the `nav`. */
   label: string
-  /** The texts of the shell. */
   labels: ShellLabels
   /** Renders every navigation link. */
   renderLink: ShellRenderLink

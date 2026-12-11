@@ -9,11 +9,8 @@ import { type ReactElement, type ReactNode, useState } from 'react'
 export interface AuthPasswordFieldProps {
   /** Autocomplete hint for password managers. */
   autoComplete: 'current-password' | 'new-password'
-  /** Content rendered inside the component. */
   children?: ReactNode
-  /** Accessible label of the button that hides the password. */
   hideLabel: string
-  /** Label of the field. */
   label: string
   /** Element beside the label, such as a link to recover the password. */
   labelAction?: ReactNode
@@ -28,7 +25,6 @@ export interface AuthPasswordFieldProps {
   onValueChange?: (value: string) => void
   /** Marks the field required for the browser. */
   required?: boolean
-  /** Accessible label of the button that reveals the password. */
   showLabel: string
 }
 

@@ -16,9 +16,7 @@ import type { ShellBreadcrumbItem, ShellLabels, ShellRenderLink } from './types'
 export interface ShellBreadcrumbProps {
   /** The breadcrumb items; the last one is the current page. */
   items: ShellBreadcrumbItem[]
-  /** The texts of the shell. */
   labels: ShellLabels
-  /** Renders each breadcrumb link. */
   renderLink: ShellRenderLink
 }
 
@@ -50,15 +48,11 @@ export function ShellBreadcrumb({ items, labels, renderLink }: Readonly<ShellBre
 }
 
 export interface ShellHeaderProps {
-  /** Content at the end of the header. */
   actions?: ReactNode
-  /** Breadcrumb after the sidebar trigger. */
   breadcrumbs?: ShellBreadcrumbItem[]
   /** Content placed before the actions, such as search and notifications. */
   children?: ReactNode
-  /** The texts of the shell. */
   labels: ShellLabels
-  /** Renders each breadcrumb link. */
   renderLink: ShellRenderLink
 }
 

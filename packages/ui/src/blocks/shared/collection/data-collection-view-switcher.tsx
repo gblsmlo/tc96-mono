@@ -12,9 +12,7 @@ import type { DataCollectionSavedView, DataCollectionSavedViewLabels } from './t
 export interface DataCollectionViewSwitcherProps<TView extends string> {
   /** Record count of each view, shown next to the view name. */
   counts?: Partial<Record<TView, number>>
-  /** Icon of each view by id. */
   icons?: Partial<Record<TView, ReactNode>>
-  /** Accessible name of the element. */
   label: string
   /** BCP 47 locale used to format dates and numbers. */
   locale?: string
@@ -32,13 +30,10 @@ export interface DataCollectionViewSwitcherProps<TView extends string> {
   onSavedViewSelect?: (savedViewId: string) => void
   /** Called when the user chooses to update a saved view; the action shows only when set. */
   onSavedViewUpdate?: () => void
-  /** Called with the new view when the user changes it. */
   onViewChange: (view: TView) => void
-  /** Called with the view id when the user duplicates a view. */
   onViewDuplicate?: (view: TView) => void
   /** Id of the selected saved view; `null` means a base view. */
   savedViewId?: string | null
-  /** Texts of the saved view menu. */
   savedViewLabels?: Partial<DataCollectionSavedViewLabels>
   /** Saved views listed after the base views. */
   savedViews?: readonly DataCollectionSavedView[]
@@ -50,9 +45,7 @@ export interface DataCollectionViewSwitcherProps<TView extends string> {
   view: TView
   /** Names the counted item, such as `contatos`, in the view counts. */
   viewCountName?: (label: string, count: number) => string
-  /** Label of each view by id. */
   viewLabels: Record<TView, string>
-  /** Views the view switcher offers. */
   views: readonly TView[]
 }
 

@@ -227,7 +227,6 @@ export function formatRelativeDay(dayOffset: number, locale: string = defaultDat
  * Names how long ago or how far ahead an instant is, in the largest whole
  * unit up to days: `now`, `5 minutes ago`, `in 2 hours`, `3 days ago`.
  *
- * @param value - The instant being described.
  * @param now - The reference instant, usually the current time.
  * @param locale - A BCP 47 locale tag; defaults to {@link defaultDateLocale}.
  */

@@ -11,7 +11,6 @@ import type { CalendarItemSegment } from '../lib/calendar-layout'
 import { createCalendarDropId } from '../lib/drag-and-drop'
 import type { CalendarDay } from '../types'
 
-/** Props of `CalendarAllDayCell`. */
 export interface CalendarAllDayCellProps<TRecord> {
   /** Day the cell stands for. */
   date: CalendarDay

@@ -5,7 +5,6 @@ import { Avatar, AvatarFallback, AvatarImage } from '@tc96/ui/avatar'
 import { resolveInitials } from '@tc96/ui/helpers/initials'
 import type { PropertyOption } from '../../shared/property-catalog'
 
-/** Size of a person avatar. */
 export type PersonAvatarSize = 'xs' | 'sm' | 'default' | 'lg' | 'xl'
 
 const personAvatarSizeClassNames: Record<PersonAvatarSize, string | undefined> = {
@@ -20,7 +19,6 @@ const personAvatarSizeClassNames: Record<PersonAvatarSize, string | undefined> =
 export interface PersonPropertyOption<TValue extends string = string> extends PropertyOption<TValue> {
   /** Initials shown when there is no image. */
   fallback?: string
-  /** Image of the avatar. */
   imageUrl?: string
   /** Secondary line under the name, such as an e-mail. */
   supportingLabel?: string

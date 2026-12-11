@@ -1,7 +1,6 @@
 import { Glob } from 'bun'
 import { join } from 'node:path'
 
-/** A workspace of the repository: its folder relative to the root, and its npm name. */
 export type Workspace = { dir: string; name: string }
 
 /**

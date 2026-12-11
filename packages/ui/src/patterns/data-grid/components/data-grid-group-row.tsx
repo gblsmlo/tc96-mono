@@ -14,13 +14,10 @@ import type { DataGridColumn, DataGridFeatures } from '../lib/data-grid-features
 
 /** Argument of `renderGroupCell`, describing one cell of a group row. */
 export interface DataGridGroupCellContext<TData extends RowData> {
-  /** Whether the group is collapsed. */
   collapsed: boolean
-  /** Column the cell sits under. */
   column: DataGridColumn<TData>
   /** Number of rows of the group on the current page. */
   count: number
-  /** Group value. */
   group: string
   /** Rows of the group on the current page, collapsed ones included. */
   rows: readonly Row<DataGridFeatures, TData>[]

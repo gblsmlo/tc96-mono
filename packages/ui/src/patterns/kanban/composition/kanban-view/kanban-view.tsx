@@ -12,7 +12,6 @@ import { useHorizontalDragScroll } from '../../hooks/use-horizontal-drag-scroll'
 import { useKanbanDragAndDrop } from '../../hooks/use-kanban-drag-and-drop'
 import type { KanbanCardMove, KanbanColumnActions, KanbanColumnData, KanbanColumnOption } from '../../types'
 
-/** Props of `KanbanView`. */
 export interface KanbanViewProps<TCard = unknown> {
   /**
    * Columns with their cards; hidden columns stay in the data but are not
@@ -34,7 +33,6 @@ export interface KanbanViewProps<TCard = unknown> {
    * emit no DOM ids.
    */
   renderRecord: (card: TCard) => ReactNode
-  /** Stable key of a card. */
   getKey: (card: TCard) => string | number
   /** Accessible name of a card, used by its drag handle. */
   getRecordLabel?: (card: TCard) => string
@@ -48,7 +46,6 @@ export interface KanbanViewProps<TCard = unknown> {
   loadingAnatomy?: KanbanCardSkeletonAnatomy
   /** Skeleton cards per column while loading. */
   loadingCount?: number
-  /** Accessible name of the skeleton cards. */
   loadingLabel?: string
   /** Hint of the column selector shown below `md`. */
   mobileColumnHint?: string

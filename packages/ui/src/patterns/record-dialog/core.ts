@@ -15,9 +15,7 @@ export interface RecordDialogProps {
   cancelLabel?: string
   /** Sets the fields inside the form; without it no panel renders. */
   children?: ReactNode
-  /** Adds classes to the popup. */
   className?: string
-  /** Sets the text under the title, which describes the dialog. */
   description?: ReactNode
   /** Renders an alert above the footer. */
   errorMessage?: ReactNode
@@ -29,7 +27,6 @@ export interface RecordDialogProps {
   onOpenChange: (open: boolean) => void
   /** Called on submit, after `preventDefault`; `true` accepts the save, `false`, a rejection or a throw keeps the dialog open. */
   onSubmit: (event: FormEvent<HTMLFormElement>) => RecordDialogSettlement
-  /** Controls whether the dialog is open. */
   open: boolean
   /** Renders a bar of property chips in the header, under the description, or under the title without one. */
   properties?: ReactNode
@@ -41,11 +38,9 @@ export interface RecordDialogProps {
   submitDisabled?: boolean
   /** When true, Cmd+Enter or Ctrl+Enter inside the form submits it, and the submit button shows the key hint. */
   submitOnModEnter?: boolean
-  /** Sets the text of the submit button. */
   submitLabel: string
   /** Sets the text of the submit button while the save has not settled. */
   submittingLabel?: string
-  /** Sets the title, which names the dialog. */
   title: ReactNode
   /** Sets a muted ancestor before a chevron, as `ancestor › title`; without it only the title shows. */
   titleAncestor?: string
@@ -57,21 +52,13 @@ export interface RecordDialogHeadlineProps {
   /** Sets the hidden label of the description field; without it there is no description field. */
   descriptionLabel?: string
   descriptionMinHeight?: boolean
-  /** Sets the `name` of the description field. */
   descriptionName?: string
-  /** Sets the placeholder of the description. */
   descriptionPlaceholder?: string
-  /** Called on every change of the description. */
   onDescriptionChange?: (description: string) => void
-  /** Called on every change of the title. */
   onTitleChange: (title: string) => void
-  /** Sets the value of the title field. */
   title: string
-  /** Sets the hidden label of the title field. */
   titleLabel: string
-  /** Sets the `name` of the title field. */
   titleName?: string
-  /** Sets the placeholder of the title field. */
   titlePlaceholder?: string
 }
 
@@ -99,11 +86,8 @@ export interface RecordDialogBarShellProps {
 }
 
 export interface RecordDialogCreateMoreProps {
-  /** Controls whether the switch is on. */
   checked: boolean
-  /** When true, disables the switch. */
   disabled?: boolean
-  /** Sets the label, which names the switch. */
   label: string
   /** Called when the switch or its label is clicked, with the new state. */
   onCheckedChange: (checked: boolean) => void

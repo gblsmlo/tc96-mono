@@ -32,7 +32,6 @@ export interface DataGridDensityTable {
   }
 }
 
-/** Props of `DataGridDensitySubmenu`. */
 export interface DataGridDensitySubmenuProps<_TData extends RowData = RowData> {
   /** Trigger label. Defaults to `Altura das linhas`. */
   label?: string

@@ -12,11 +12,8 @@ export function DataCollectionLoadSkeleton({
   className,
   label,
 }: Readonly<{
-  /** Content rendered inside the element. */
   children: ReactNode
-  /** Extra classes merged into the root element. */
   className?: string
-  /** Accessible name of the element. */
   label: string
 }>) {
   return (
@@ -40,9 +37,7 @@ export function DataCollectionRowsSkeleton({
 }: Readonly<{
   /** Number of skeleton cells per row. */
   cells: DataCollectionSkeletonColumns
-  /** Grid template of the skeleton cells. */
   grid: string
-  /** Accessible name of the element. */
   label: string
 }>) {
   return (
@@ -125,11 +120,9 @@ export function DataCollectionReloading({
   label,
   reloading,
 }: Readonly<{
-  /** The collection drawn with the records already read. */
   children: ReactNode
   /** Text a screen reader announces while the collection reloads; the block's loading label. */
   label: string
-  /** Whether newer records are being read. */
   reloading: boolean
 }>) {
   return (

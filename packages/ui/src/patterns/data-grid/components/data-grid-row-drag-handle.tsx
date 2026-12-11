@@ -7,7 +7,6 @@ import type { DataGridColumnDef } from '../lib/data-grid-features'
 const ROW_DRAG_TYPE = 'data-grid-row'
 const ROW_SELECTOR = '[data-slot="data-grid-row"]'
 
-/** Options of `createRowDragColumn`. */
 export interface CreateRowDragColumnOptions<TData extends RowData> {
   /** Accessible name of a row drag handle, given the row data. */
   getHandleLabel: (row: TData) => string

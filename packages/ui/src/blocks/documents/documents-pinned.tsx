@@ -15,7 +15,6 @@ import { documentsOpenTrigger } from './documents-records'
 import type { DocumentsRecord } from './types'
 
 export interface DocumentsPinnedProps {
-  /** Labels, callbacks and catalogs the strip renders with. */
   context: DocumentsFieldContext
   /** The pinned records, in display order. */
   records: readonly DocumentsRecord[]

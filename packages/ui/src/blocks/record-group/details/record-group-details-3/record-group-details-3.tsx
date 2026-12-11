@@ -28,7 +28,6 @@ export interface RecordGroupDetails3Props extends RecordGroupBlockProps {
   createdAt?: string
   /** Overrides for the default English labels. */
   labels?: Partial<RecordGroupDetails3Labels>
-  /** Locale of the timestamps. */
   locale?: string
   /** Id of the record, shown with a copy button. */
   recordId: string

@@ -10,45 +10,28 @@ import type { CollectionGroup } from '../../collection/types/collection'
 import { ListRowSkeleton, type ListRowSkeletonAnatomy } from './list-row-skeleton'
 import { ListViewItem } from './list-view-item'
 
-/** Header actions of one group. */
 export interface ListGroupActions {
-  /** Accessible name of the add button. */
   addLabel?: string
   /** Called with the group id; omitted hides the add button. */
   onRecordAdd?: (groupId: string) => void
 }
 
-/** Props of `ListGroup`. */
 export interface ListGroupProps<TRecord> {
-  /** Header actions of the group. */
   actions?: ListGroupActions
-  /** Whether the group is collapsed. */
   collapsed: boolean
-  /** Draws a divider between the rows. */
   separated?: boolean
-  /** Text shown when the group has no rows. */
   emptyGroupLabel: ReactNode
-  /** Accessible name of the collapse button. */
   getGroupToggleLabel?: (group: string, collapsed: boolean) => string
-  /** The group with its records. */
   group: CollectionGroup<TRecord>
-  /** Called when the collapse button is pressed. */
   onCollapsedChange: (collapsed: boolean) => void
-  /** Returns the row of a record. */
   renderRecord: (record: TRecord) => ReactNode
-  /** Replaces the group title. */
   renderGroupTitle?: (group: CollectionGroup<TRecord>) => ReactNode
   /** Sticks the group header below the column header row. */
   stickyBelowHeader?: boolean
-  /** Stable key of a record. */
   getKey: (record: TRecord) => string | number
-  /** Renders skeleton rows. */
   loading?: boolean
-  /** Shape of the skeleton row. */
   loadingAnatomy?: ListRowSkeletonAnatomy
-  /** Skeleton rows while loading. */
   loadingCount?: number
-  /** Accessible name of the skeleton rows. */
   loadingLabel?: string
 }
 

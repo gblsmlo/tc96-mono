@@ -3,11 +3,8 @@ import { cn } from '@tc96/ui/lib/cn'
 import type { ReactElement, ReactNode } from 'react'
 
 export interface ShellContentProps {
-  /** The page content. */
   children?: ReactNode
-  /** Pads the content area. */
   padded: boolean
-  /** Wraps the content in a scroll area. */
   scrollArea: boolean
 }
 

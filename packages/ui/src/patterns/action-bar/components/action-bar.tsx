@@ -9,16 +9,12 @@ import { useMovableOffset } from '../hooks/use-movable-offset'
 import { isRestingOffset } from '../lib/offset'
 
 export interface ActionBarContext<TData = unknown> {
-  /** Number of selected records. */
   selectedCount: number
-  /** The selected records. */
   selectedRows: readonly TData[]
 }
 
 export interface ActionBarItem<TData = unknown> {
-  /** Disables the action. */
   disabled?: boolean
-  /** Icon shown before the label. */
   icon?: ReactNode
   /** Stable key; the label is used when missing. */
   id?: string
@@ -30,14 +26,12 @@ export interface ActionBarItem<TData = unknown> {
   shortcut?: string
   /** Turns the action into a menu of grouped actions. */
   submenu?: ActionBarGroup<TData>[]
-  /** Look of the action. */
   variant?: 'default' | 'primary' | 'destructive'
 }
 
 export interface ActionBarGroup<TData = unknown> {
   /** Stable key; the label, or the item keys joined, is used when missing. */
   id?: string
-  /** Actions of the group. */
   items: ActionBarItem<TData>[]
   /** Title of the group, shown inside submenus. */
   label?: string
@@ -46,17 +40,13 @@ export interface ActionBarGroup<TData = unknown> {
 export interface ActionBarProps<TData = unknown> {
   /** Groups of actions, separated by a divider. */
   actions: ActionBarGroup<TData>[]
-  /** Extra classes for the bar. */
   className?: string
-  /** Accessible name of the clear selection button. */
   clearSelectionLabel?: string
   /** Writes the selection summary from the selected count. */
   formatSelection?: (count: number) => string
-  /** Accessible name of the toolbar. */
   label?: string
   /** Accessible name of the move handle, shown only with `storageKey`. */
   moveLabel?: string
-  /** Message shown above the bar. */
   notice?: string
   /** Called by the clear button, which only shows with a handler. */
   onClearSelection?: () => void

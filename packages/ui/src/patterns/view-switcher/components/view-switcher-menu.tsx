@@ -22,15 +22,11 @@ const triggerVariants = {
   ghost: 'ghost',
 } as const
 
-/** Button variant of the trigger. */
 export type ViewSwitcherMenuVariant = keyof typeof triggerVariants
 
 export interface ViewSwitcherMenuProps {
-  /** Popup content: search, items and the create action. */
   children: ReactNode
-  /** Extra classes for the trigger. */
   className?: string
-  /** Icon shown before the label. */
   icon?: ReactNode
   /** Name of the active view, shown on the trigger and used as the name of the popup. */
   label: string
@@ -69,13 +65,9 @@ export function ViewSwitcherMenu({
 }
 
 export interface ViewSwitcherSearchProps {
-  /** Accessible name of the search box. */
   label?: string
-  /** Called with the text as it changes. */
   onValueChange: (value: string) => void
-  /** Placeholder text. */
   placeholder?: string
-  /** Text of the search box. */
   value: string
 }
 
@@ -101,9 +93,7 @@ export function ViewSwitcherSearch({
 }
 
 export interface ViewSwitcherItemsProps {
-  /** The `ViewSwitcherItem` rows of the group. */
   children?: ReactNode
-  /** Label of the group. */
   label?: string
   /** Shows skeleton rows instead of the children. */
   loading?: boolean
@@ -142,21 +132,15 @@ export interface ViewSwitcherItemProps {
   'aria-label'?: string
   /** Number shown at the end of the row. */
   count?: number | string
-  /** Icon shown before the label. */
   icon?: ReactNode
-  /** Name of the view. */
   label: string
-  /** Called when the view is chosen. */
   onSelect: () => void
   /** Content of the options menu of the row, such as favorite, duplicate and delete. */
   options?: ReactNode
-  /** Accessible name of the options menu. */
   optionsLabel?: string
-  /** Marks the row as the active view. */
   selected?: boolean
 }
 
-/** One saved view in the popup, with an optional count and options menu. */
 export function ViewSwitcherItem({
   'aria-label': ariaLabel,
   count,
@@ -212,9 +196,7 @@ export function ViewSwitcherItem({
 }
 
 export interface ViewSwitcherCreateProps {
-  /** Text of the create action. */
   label?: string
-  /** Called when the action is pressed. */
   onClick: () => void
 }
 

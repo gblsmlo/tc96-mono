@@ -14,13 +14,11 @@ import { slotFromOffset } from '../lib/slot'
 import type { CalendarDay, CalendarSlot } from '../types'
 import { CalendarItemSkeleton } from './calendar-item-skeleton'
 
-/** Props of `CalendarDayColumn`. */
 export interface CalendarDayColumnProps<TRecord> {
   /** Day the column stands for. */
   date: CalendarDay
   /** Whether timed items can be dropped on the column. */
   dropEnabled: boolean
-  /** Screen-reader heading of the column. */
   headingLabel: string
   /** Marks the column as today and shows the "now" line in it. */
   isToday: boolean
@@ -28,7 +26,6 @@ export interface CalendarDayColumnProps<TRecord> {
   lanes: ReadonlyMap<string, TimeGridLane>
   /** Shows one skeleton instead of the segments. */
   loading: boolean
-  /** Accessible name of the skeleton. */
   loadingLabel?: string
   /** Minutos do instante corrente no fuso — posiciona a linha "agora". */
   nowMinutes: number | null

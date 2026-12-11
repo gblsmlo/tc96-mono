@@ -47,7 +47,6 @@ test(
       })
       expect(invited.status()).toBe(200)
       const invitationId = String(((await invited.json()) as { id: string | number }).id)
-      // The invitation reached the sender, with its id and role.
       expect(await waitForMail('invitation', recipient.email)).toMatchObject({
         invitationId,
         organizationId,

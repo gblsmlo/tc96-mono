@@ -7,11 +7,8 @@ import { ToolbarButton } from '@tc96/ui/toolbar'
 import type { ReactNode } from 'react'
 
 export interface ViewSettingsMenuButtonProps {
-  /** Content of the submenu. */
   children: ReactNode
-  /** Icon of the row. */
   icon: PhosphorIcon
-  /** Text of the row. */
   label: string
   /** Content at the end of the row, such as the current value. */
   trailing?: ReactNode

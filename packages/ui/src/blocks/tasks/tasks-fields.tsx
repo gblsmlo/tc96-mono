@@ -45,9 +45,7 @@ export interface TasksFieldContext {
 }
 
 export interface TasksFieldProps {
-  /** Shared data and callbacks of the collection, read by every field. */
   context: TasksFieldContext
-  /** The task the field renders. */
   item: TasksTask
 }
 

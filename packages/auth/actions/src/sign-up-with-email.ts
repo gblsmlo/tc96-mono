@@ -3,7 +3,6 @@ import type { AuthClient, SignUpResult } from './auth-client'
 import { authErrorMessage, EMAIL_TAKEN_CODE } from './auth-messages'
 import { reachClient } from './reach-client'
 
-/** What `signUpWithEmail` may add to the call. */
 export type SignUpOptions = {
   /**
    * Where the verification link lands once the email is verified (Better Auth's `callbackURL`, an absolute URL on a

@@ -8,13 +8,11 @@ export type CollectionToolbarHeadingProps = ComponentProps<'div'>
 
 export interface CollectionToolbarTitleProps {
   children: ReactNode
-  /** Extra classes for the title. */
   className?: string
 }
 
 export interface CollectionToolbarDescriptionProps {
   children?: ReactNode
-  /** Extra classes for the description. */
   className?: string
 }
 

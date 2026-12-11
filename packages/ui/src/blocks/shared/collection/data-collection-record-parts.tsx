@@ -35,7 +35,6 @@ import { Fragment, type ReactNode } from 'react'
 export function DataCollectionCaption({
   parts,
 }: Readonly<{
-  /** The parts of the date to show. */
   parts: readonly string[]
 }>) {
   return parts.map((part, index) => (
@@ -51,9 +50,7 @@ export function DataCollectionTitleCell({
   caption,
   title,
 }: Readonly<{
-  /** Secondary text under the title. */
   caption?: readonly string[]
-  /** Title of the element. */
   title: string
 }>) {
   return (
@@ -98,9 +95,7 @@ export function DataCollectionListHeader({
   columns?: readonly DataCollectionListColumn[]
   /** The rows carry a leading icon: the title column also covers it, so the field titles stay over their fields when the list is narrower than its columns. */
   icon?: boolean
-  /** Selection state of the table. */
   selection: DataCollectionListHeaderSelection
-  /** Title of the element. */
   title: string
 }>) {
   return (
@@ -137,11 +132,9 @@ export function DataCollectionListField({
   className,
   columnId,
 }: Readonly<{
-  /** The field to show. */
   children?: ReactNode
   /** Width class shared with the header cell of the column. */
   className?: string
-  /** Id of the column the field belongs to. */
   columnId: string
 }>) {
   return (
@@ -160,21 +153,16 @@ export interface DataCollectionListRowSelection {
 export interface DataCollectionListRowProps {
   /** Actions rendered at the end of the row or toolbar. */
   actions?: ReactNode
-  /** Secondary text under the title. */
   caption?: readonly string[]
   /** Fields shown on the row or card, in order. */
   fields?: ReactNode
-  /** Icon rendered before the text. */
   icon?: ReactNode
   /** Whether the entry is marked read. */
   mark?: ReactNode
   /** Called with the record the user opens; rows and titles open only when set. */
   onOpen?: () => void
-  /** The open label of the component. */
   openLabel?: string
-  /** Selection state of the table. */
   selection?: DataCollectionListRowSelection
-  /** Title of the element. */
   title: string
 }
 
@@ -248,17 +236,13 @@ export interface DataCollectionKanbanField {
 }
 
 export interface DataCollectionKanbanCardProps {
-  /** Secondary text under the title. */
   caption: readonly string[]
   /** Fields shown on the row or card, in order. */
   fields: readonly DataCollectionKanbanField[]
-  /** Content rendered at the bottom. */
   footer?: ReactNode
   /** Called with the record the user opens; rows and titles open only when set. */
   onOpen?: () => void
-  /** The open label of the component. */
   openLabel?: string
-  /** Title of the element. */
   title: string
 }
 

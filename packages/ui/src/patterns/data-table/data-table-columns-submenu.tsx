@@ -7,11 +7,9 @@ import type React from 'react'
 import type { DataTableColumnMeta } from './data-table-aggregation'
 import type { DataTableTable } from './data-table-features'
 
-/** Props of `DataTableColumnsSubmenu`. */
 export interface DataTableColumnsSubmenuProps<TData extends RowData> {
   /** Trigger label. Defaults to `Colunas`. */
   label?: string
-  /** Table whose hideable columns are listed. */
   table: DataTableTable<TData>
 }
 

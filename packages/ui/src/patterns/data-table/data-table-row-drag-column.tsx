@@ -6,9 +6,7 @@ import type { DataTableColumnDef } from './data-table-features'
 
 const ROW_DRAG_TYPE = 'data-table-row'
 
-/** Options of `createDataTableRowDragColumn`. */
 export interface CreateDataTableRowDragColumnOptions<TData extends RowData> {
-  /** Accessible name of a row's drag handle. */
   getHandleLabel: (row: TData) => string
   /** Screen-reader-only header text. Without it the header is empty. */
   headerLabel?: string

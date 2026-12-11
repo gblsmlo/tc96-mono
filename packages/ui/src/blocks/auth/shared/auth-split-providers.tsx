@@ -8,7 +8,6 @@ import type { AuthCommonLabels, AuthProvider } from './types'
 export interface AuthSplitProvidersProps {
   /** Labels of the provider buttons, already resolved with their defaults. */
   labels: Pick<AuthCommonLabels, 'providerContinue' | 'providersGroup' | 'providersSeparator'>
-  /** Called with the `id` of the provider button the user chose. */
   onSelect?: (id: string) => void
   /** True while the consumer submits: disables the provider buttons. */
   pending?: boolean

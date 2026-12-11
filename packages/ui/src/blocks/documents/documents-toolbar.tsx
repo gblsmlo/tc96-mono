@@ -26,29 +26,22 @@ export interface DocumentsToolbarProps extends Omit<DocumentsCreateMenuProps, 'l
   groupBy: DocumentsGroupBy | null
   /** Texts the component shows; any key left out keeps its pt-BR default. */
   labels: DocumentsLabels
-  /** Content of the left toolbar slot. */
   left: ReactNode
-  /** Shows the loading state. */
   loading: boolean
   /** The active layout. The block keeps it locally when absent. */
   mode: DocumentsMode
   /** Called with the new creator id, or `null`, when the user changes the Criado por filter; the filter shows only when set. */
   onCreatorFilterChange?: (creatorId: string | null) => void
-  /** Called with the new grouping when the user changes it. */
   onGroupByChange?: (groupBy: DocumentsGroupBy | null) => void
-  /** Called with the new layout when the user changes it. */
   onModeChange: (mode: DocumentsMode) => void
   /** Called with the current settings when the user saves the preference; the action shows only when set. */
   onSavePreference?: () => void
-  /** Called with the new sort when the user changes it. */
   onSortChange?: (sort: DocumentsSort | null) => void
-  /** Called with the new type filter when the user changes it. */
   onTypeFilterChange?: (types: DocumentsType[]) => void
   /** People offered in the Criado por filter. */
   people: readonly DocumentsPerson[]
   /** The active sort; `null` means the default order. The block keeps it locally when absent. */
   sort: DocumentsSort | null
-  /** The active type filter. */
   typeFilter: readonly DocumentsType[]
   /** The Exibição menu as data; built from `labels` when absent. */
   viewSettingsSchema?: DocumentsViewSettingsSchema

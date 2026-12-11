@@ -6,16 +6,13 @@ import type { ReactElement, ReactNode, Ref } from 'react'
 export interface AuthSplitLayoutProps {
   /** Ref of the error Alert, which the block focuses when `error` appears. */
   alertRef?: Ref<HTMLDivElement>
-  /** Form and other content of the form column. */
   children: ReactNode
-  /** Text under the title. */
   description?: ReactNode
   /**
    * Message shown in an error Alert above the form; the first invalid control
    * or the alert takes focus when it appears.
    */
   error?: string
-  /** Title of the error Alert. */
   errorTitle: string
   /** Row after the form and the providers, such as the link to sign up. */
   footer?: ReactNode
@@ -28,9 +25,7 @@ export interface AuthSplitLayoutProps {
    * screens.
    */
   media?: ReactNode
-  /** Accessible label of the media pane. */
   mediaLabel: string
-  /** Heading of the form column. */
   title: ReactNode
   /** Ref of the heading, which the block focuses after a state change. */
   titleRef?: Ref<HTMLHeadingElement>

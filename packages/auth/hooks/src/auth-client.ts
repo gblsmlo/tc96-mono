@@ -7,5 +7,4 @@ import { createAuthClient } from 'better-auth/react'
  */
 export { createAuthClient }
 
-/** The client `createAuthClient` returns. */
 export type AuthReactClient = ReturnType<typeof createAuthClient>

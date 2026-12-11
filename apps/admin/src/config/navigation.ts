@@ -1,7 +1,6 @@
 import { CheckSquareIcon, FileTextIcon, type Icon, UsersIcon } from '@phosphor-icons/react'
 import { vocabulary } from './vocabulary'
 
-/** One entry of the sidebar: the page it opens, its name and its icon. */
 export type AdminSection = { to: string; label: string; icon: Icon }
 
 /** The sections of the signed-in admin, in the order the sidebar shows them. */
