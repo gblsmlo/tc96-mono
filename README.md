@@ -36,7 +36,7 @@ O projeto guarda em `.tc96-template.json` a versão do template de que nasceu. `
 
 ## Estrutura
 
-Cada workspace declara no `package.json` um manifesto `tc96` com o seu kind; o `@tc96/boundaries` lê os manifestos e prova, como teste, quem pode importar quem.
+Cada workspace declara no `package.json` um manifesto `tc96` com o seu kind; o `.oxlintrc.json` guarda, por pasta de kind, quem pode importar quem, e o `bun run lint` confere.
 
 ```
 apps/                         app: o que sobe (entre apps, só import type)
@@ -56,7 +56,7 @@ packages/
     actions/ hooks/ forms/    @tc96/auth-actions, -hooks, -forms     client: ações, hooks React e os formulários, a UI injetada
   ui/  utils/                 @tc96/ui, @tc96/utils  ui: os componentes COSS e o cn, só os apps importam
   config/                     @tc96/config   kit: o tsconfig compartilhado
-  tooling/                    boundaries, template (runners); package-checks, test-kit (kits)
+  tooling/                    template, affected-tests (runners); package-checks, test-kit (kits)
 ```
 
 | Kind | Pode importar |
@@ -75,7 +75,7 @@ A arquitetura, com o mapa do repositório, onde vai cada código novo e o porqu�
 
 ## As regras que seguram o desenho
 
-- **A dependência aponta para o domínio** (ports and adapters). O domínio declara as portas de que precisa e não importa a infra; a infra implementa as portas e importa só os tipos do domínio; o api compõe os dois. O `@tc96/boundaries` barra os sentidos errados: `packages/` importando `apps/` (`MONO-02`), domínio importando infra, infra importando valor do domínio ou a família de auth, import entre famílias, import relativo que sai do workspace.
+- **A dependência aponta para o domínio** (ports and adapters). O domínio declara as portas de que precisa e não importa a infra; a infra implementa as portas e importa só os tipos do domínio; o api compõe os dois. O `bun run lint` barra os sentidos errados: `packages/` importando `apps/` (`MONO-02`), domínio importando infra, infra importando valor do domínio ou a família de auth, import entre famílias, import relativo que sai do workspace.
 - **Entre apps, só tipo** (`MONO-03`). O admin importa `type App` do api, e nenhuma linha do servidor vai junto.
 - **O contrato é do domínio.** Ele é escrito à mão em `packages/core/<entidade>/src/contract.ts`, com os tipos inferidos ao lado. As tabelas ficam em `@tc96/database`, e o `test/contracts.test.ts` dele falha quando os dois divergem em chave, tipo ou nulidade.
 - **O que sai é uma lista explícita** (`DRZ-ZOD-03`, OWASP API3:2023). O schema de resposta do contrato decide as colunas que saem, o store seleciona só essas, e os testes fixam a lista: uma coluna nova não sai até alguém decidir.
@@ -108,12 +108,12 @@ bun run build               # os três apps; um só com build:api, build:admin, 
 bun run db:generate         # escreve a migration de uma mudança em packages/infra/database/src/schemas
 bun run db:migrate          # aplica as migrations
 bun run db:seed             # dados de desenvolvimento (recusa NODE_ENV=production)
-bun run check               # o gate: format:check, typecheck, test e test:tooling (o CI roda este)
+bun run check               # o gate: format:check, typecheck, lint, test e test:tooling (o CI roda este)
 bun run test                # os testes de todos os workspaces fora de packages/tooling; o banco em PGlite
-bun run test:tooling        # os kits, os runners e as regras de dependência sobre o repositório real
+bun run test:tooling        # os kits e os runners
 bun run test:e2e            # a suíte de navegador (Playwright sob Bun), fora do gate: veja apps/playwright/README.md
 bun run format              # bun fmt
-bun run lint:generate       # regenera a região [lint] do bunfig.toml depois de mudar um manifesto
+bun run lint                # oxlint e knip: os imports entre workspaces e as dependências não declaradas
 ```
 
 Tudo em containers, depois do `template:init` (o compose lê o segredo de `apps/api/.env`): `docker compose up -d --build` (api em :3001, admin em :4000). A api do compose roda com `NODE_ENV=development`, sem provedor de e-mail: os links de verificação e de redefinição saem em `docker compose logs api`. Traces no Jaeger: `docker compose up -d jaeger` e http://localhost:16686.
@@ -134,4 +134,4 @@ Exemplo: `projects`.
    - Testes em `test/stores/` com os use-cases reais, e o contrato em `test/contracts.test.ts`.
 3. **api:** `apps/api/src/features/projects/` com `index.ts` e `model.ts`; o `app.ts` monta `createProjectStore(db)` e faz `.use(projectsModule(projects, auth))`.
 4. **admin:** `apps/admin/src/features/projects/` e as rotas. O client do api fica na feature que o usa, e vai para `features/core/` quando a terceira feature precisar dele (`REACT-ARCH-08`).
-5. Rode `bun install`, `bun run lint:generate` e `bun run check`.
+5. Rode `bun install` e `bun run check`, e acrescente o nome do workspace às listas do `.oxlintrc.json`.

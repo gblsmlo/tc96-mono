@@ -2,6 +2,11 @@
 
 A versão mais nova primeiro. Cada versão é uma seção `## <semver> — <data>`, com uma linha por mudança e uma linha `Ação no projeto:` quando o projeto nascido do template precisa portar algo à mão. O major sobe quando uma mudança exige ação do projeto. Um projeto guarda em `.tc96-template.json` a versão de que nasceu, e `bun run template:check` lista as entradas posteriores a ela.
 
+## 6.0.0 — 2026-12-10
+
+- O `@tc96/boundaries` e o `bun run lint:generate` saem. O `bun run lint` (`oxlint && knip`) entra no `bun run check` e no `ci:static`: as regras de import entre workspaces vivem no `.oxlintrc.json` e o knip aponta dependência de terceiros não declarada. Deixam de ser conferidos o manifesto `tc96`, o ciclo no grafo declarado, o catálogo da raiz e a varredura de plataforma do repositório inteiro (ela segue por pacote, em `checkEntries`). O Bun sobe para 1.4.5.
+- Ação no projeto: apagar `packages/tooling/boundaries` e a região `[lint]` do `bunfig.toml`, copiar `.oxlintrc.json` e `knip.json`, e acrescentar à mão o nome de cada workspace às listas do `.oxlintrc.json`.
+
 ## 5.1.0 — 2026-12-10
 
 - `.specs/` sai do git e entra no `.gitignore`: é o planejamento local de uma funcionalidade e nunca é commitada. As ADRs, a `TEMPLATE.md`, as specs de funcionalidade e o histórico do tc96-core saem do repositório.

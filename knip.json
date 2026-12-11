@@ -1,0 +1,20 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "include": [
+    "unlisted",
+    "unresolved"
+  ],
+  "workspaces": {
+    "apps/playwright": {
+      "playwright": false,
+      "entry": [
+        "playwright.config.ts",
+        "src/**/*.e2e.ts",
+        "src/global-setup.ts"
+      ]
+    }
+  },
+  "ignoreDependencies": [
+    "vite"
+  ]
+}

@@ -1,0 +1,705 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "ignorePatterns": [
+    "**/drizzle/**",
+    "**/routeTree.gen.ts",
+    "**/.astro/**",
+    "**/dist/**",
+    "**/.output/**",
+    "**/.tanstack/**",
+    "**/.test-output/**"
+  ],
+  "rules": {
+    "typescript/no-explicit-any": "off",
+    "no-restricted-imports": [
+      "error",
+      {
+        "patterns": [
+          {
+            "regex": "^(\\.\\./)+(apps|packages)/|^(\\.\\./)+[^./][^/]*/src/",
+            "message": "A relative import stays inside its workspace: import the package by its name."
+          },
+          {
+            "group": [
+              "@tc96/affected-tests",
+              "@tc96/dev-proxy",
+              "@tc96/env-leak-check",
+              "@tc96/playwright",
+              "@tc96/template"
+            ],
+            "message": "Nobody imports a runner: tooling stays in the repo."
+          }
+        ]
+      }
+    ]
+  },
+  "overrides": [
+    {
+      "files": [
+        "apps/admin/**"
+      ],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^(\\.\\./)+(apps|packages)/|^(\\.\\./)+[^./][^/]*/src/",
+                "message": "A relative import stays inside its workspace: import the package by its name."
+              },
+              {
+                "group": [
+                  "@tc96/affected-tests",
+                  "@tc96/dev-proxy",
+                  "@tc96/env-leak-check",
+                  "@tc96/playwright",
+                  "@tc96/template"
+                ],
+                "message": "Nobody imports a runner: tooling stays in the repo."
+              },
+              {
+                "group": [
+                  "@tc96/admin",
+                  "@tc96/api",
+                  "@tc96/web"
+                ],
+                "allowTypeImports": true,
+                "message": "An app reaches another app only with import type."
+              },
+              {
+                "group": [
+                  "@tc96/auth-api",
+                  "@tc96/auth-config",
+                  "@tc96/database"
+                ],
+                "message": "The admin never imports what runs in the api process."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": [
+        "apps/admin/src/**"
+      ],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^(\\.\\./)+(apps|packages)/|^(\\.\\./)+[^./][^/]*/src/",
+                "message": "A relative import stays inside its workspace: import the package by its name."
+              },
+              {
+                "group": [
+                  "@tc96/affected-tests",
+                  "@tc96/dev-proxy",
+                  "@tc96/env-leak-check",
+                  "@tc96/playwright",
+                  "@tc96/template"
+                ],
+                "message": "Nobody imports a runner: tooling stays in the repo."
+              },
+              {
+                "group": [
+                  "@tc96/admin",
+                  "@tc96/api",
+                  "@tc96/web"
+                ],
+                "allowTypeImports": true,
+                "message": "An app reaches another app only with import type."
+              },
+              {
+                "group": [
+                  "@tc96/auth-api",
+                  "@tc96/auth-config",
+                  "@tc96/database"
+                ],
+                "message": "The admin never imports what runs in the api process."
+              },
+              {
+                "regex": "features/[^/]+/([^i]|i[^n]|in[^d]|ind[^e]|inde[^x]|index[^.]|index\\.[^/]*/)",
+                "message": "A feature is imported only through its index.ts."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": [
+        "apps/api/**"
+      ],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^(\\.\\./)+(apps|packages)/|^(\\.\\./)+[^./][^/]*/src/",
+                "message": "A relative import stays inside its workspace: import the package by its name."
+              },
+              {
+                "group": [
+                  "@tc96/affected-tests",
+                  "@tc96/dev-proxy",
+                  "@tc96/env-leak-check",
+                  "@tc96/playwright",
+                  "@tc96/template"
+                ],
+                "message": "Nobody imports a runner: tooling stays in the repo."
+              },
+              {
+                "group": [
+                  "@tc96/admin",
+                  "@tc96/api",
+                  "@tc96/web"
+                ],
+                "allowTypeImports": true,
+                "message": "An app reaches another app only with import type."
+              },
+              {
+                "group": [
+                  "@tc96/auth-actions",
+                  "@tc96/auth-hooks",
+                  "@tc96/ui"
+                ],
+                "message": "The api never imports what runs in the browser."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": [
+        "apps/api/src/**"
+      ],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^(\\.\\./)+(apps|packages)/|^(\\.\\./)+[^./][^/]*/src/",
+                "message": "A relative import stays inside its workspace: import the package by its name."
+              },
+              {
+                "group": [
+                  "@tc96/affected-tests",
+                  "@tc96/dev-proxy",
+                  "@tc96/env-leak-check",
+                  "@tc96/playwright",
+                  "@tc96/template"
+                ],
+                "message": "Nobody imports a runner: tooling stays in the repo."
+              },
+              {
+                "group": [
+                  "@tc96/admin",
+                  "@tc96/api",
+                  "@tc96/web"
+                ],
+                "allowTypeImports": true,
+                "message": "An app reaches another app only with import type."
+              },
+              {
+                "group": [
+                  "@tc96/auth-actions",
+                  "@tc96/auth-hooks",
+                  "@tc96/ui"
+                ],
+                "message": "The api never imports what runs in the browser."
+              },
+              {
+                "regex": "features/[^/]+/([^i]|i[^n]|in[^d]|ind[^e]|inde[^x]|index[^.]|index\\.[^/]*/)",
+                "message": "A feature is imported only through its index.ts."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": [
+        "apps/web/**"
+      ],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^(\\.\\./)+(apps|packages)/|^(\\.\\./)+[^./][^/]*/src/",
+                "message": "A relative import stays inside its workspace: import the package by its name."
+              },
+              {
+                "group": [
+                  "@tc96/affected-tests",
+                  "@tc96/dev-proxy",
+                  "@tc96/env-leak-check",
+                  "@tc96/playwright",
+                  "@tc96/template"
+                ],
+                "message": "Nobody imports a runner: tooling stays in the repo."
+              },
+              {
+                "group": [
+                  "@tc96/admin",
+                  "@tc96/api",
+                  "@tc96/web"
+                ],
+                "allowTypeImports": true,
+                "message": "An app reaches another app only with import type."
+              },
+              {
+                "group": [
+                  "@tc96/auth-api",
+                  "@tc96/auth-config",
+                  "@tc96/database",
+                  "@tc96/observability"
+                ],
+                "message": "The web never imports what runs in the api process."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": [
+        "apps/web/src/**"
+      ],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^(\\.\\./)+(apps|packages)/|^(\\.\\./)+[^./][^/]*/src/",
+                "message": "A relative import stays inside its workspace: import the package by its name."
+              },
+              {
+                "group": [
+                  "@tc96/affected-tests",
+                  "@tc96/dev-proxy",
+                  "@tc96/env-leak-check",
+                  "@tc96/playwright",
+                  "@tc96/template"
+                ],
+                "message": "Nobody imports a runner: tooling stays in the repo."
+              },
+              {
+                "group": [
+                  "@tc96/admin",
+                  "@tc96/api",
+                  "@tc96/web"
+                ],
+                "allowTypeImports": true,
+                "message": "An app reaches another app only with import type."
+              },
+              {
+                "group": [
+                  "@tc96/auth-api",
+                  "@tc96/auth-config",
+                  "@tc96/database",
+                  "@tc96/observability"
+                ],
+                "message": "The web never imports what runs in the api process."
+              },
+              {
+                "regex": "features/[^/]+/([^i]|i[^n]|in[^d]|ind[^e]|inde[^x]|index[^.]|index\\.[^/]*/)",
+                "message": "A feature is imported only through its index.ts."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": [
+        "apps/admin/src/components/**",
+        "apps/web/src/components/**"
+      ],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^(\\.\\./)+(apps|packages)/|^(\\.\\./)+[^./][^/]*/src/",
+                "message": "A relative import stays inside its workspace: import the package by its name."
+              },
+              {
+                "group": [
+                  "@tc96/affected-tests",
+                  "@tc96/dev-proxy",
+                  "@tc96/env-leak-check",
+                  "@tc96/playwright",
+                  "@tc96/template"
+                ],
+                "message": "Nobody imports a runner: tooling stays in the repo."
+              },
+              {
+                "group": [
+                  "@tc96/admin",
+                  "@tc96/api",
+                  "@tc96/web"
+                ],
+                "allowTypeImports": true,
+                "message": "An app reaches another app only with import type."
+              },
+              {
+                "regex": "(^|/)features(/|$)",
+                "message": "src/components never imports src/features."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": [
+        "packages/core/**"
+      ],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^(\\.\\./)+(apps|packages)/|^(\\.\\./)+[^./][^/]*/src/",
+                "message": "A relative import stays inside its workspace: import the package by its name."
+              },
+              {
+                "group": [
+                  "@tc96/*",
+                  "!@tc96/config",
+                  "!@tc96/lint-rules",
+                  "!@tc96/package-checks",
+                  "!@tc96/test-kit"
+                ],
+                "message": "A domain imports no other workspace."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": [
+        "packages/infra/**"
+      ],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^(\\.\\./)+(apps|packages)/|^(\\.\\./)+[^./][^/]*/src/",
+                "message": "A relative import stays inside its workspace: import the package by its name."
+              },
+              {
+                "group": [
+                  "@tc96/affected-tests",
+                  "@tc96/dev-proxy",
+                  "@tc96/env-leak-check",
+                  "@tc96/playwright",
+                  "@tc96/template"
+                ],
+                "message": "Nobody imports a runner: tooling stays in the repo."
+              },
+              {
+                "group": [
+                  "@tc96/admin",
+                  "@tc96/api",
+                  "@tc96/web",
+                  "@tc96/auth-actions",
+                  "@tc96/auth-hooks",
+                  "@tc96/auth-api",
+                  "@tc96/auth-config",
+                  "@tc96/auth-schemas",
+                  "@tc96/ui",
+                  "@tc96/utils"
+                ],
+                "message": "Infra imports only infra, and a domain's types."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": [
+        "packages/infra/*/src/**"
+      ],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^(\\.\\./)+(apps|packages)/|^(\\.\\./)+[^./][^/]*/src/",
+                "message": "A relative import stays inside its workspace: import the package by its name."
+              },
+              {
+                "group": [
+                  "@tc96/affected-tests",
+                  "@tc96/dev-proxy",
+                  "@tc96/env-leak-check",
+                  "@tc96/playwright",
+                  "@tc96/template"
+                ],
+                "message": "Nobody imports a runner: tooling stays in the repo."
+              },
+              {
+                "group": [
+                  "@tc96/admin",
+                  "@tc96/api",
+                  "@tc96/web",
+                  "@tc96/auth-actions",
+                  "@tc96/auth-hooks",
+                  "@tc96/auth-api",
+                  "@tc96/auth-config",
+                  "@tc96/auth-schemas",
+                  "@tc96/ui",
+                  "@tc96/utils"
+                ],
+                "message": "Infra imports only infra, and a domain's types."
+              },
+              {
+                "group": [
+                  "@tc96/activity",
+                  "@tc96/jobs",
+                  "@tc96/tasks",
+                  "@tc96/users"
+                ],
+                "allowTypeImports": true,
+                "message": "Infra reaches a domain only with import type."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": [
+        "packages/auth/schemas/**"
+      ],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^(\\.\\./)+(apps|packages)/|^(\\.\\./)+[^./][^/]*/src/",
+                "message": "A relative import stays inside its workspace: import the package by its name."
+              },
+              {
+                "group": [
+                  "@tc96/*",
+                  "!@tc96/auth-schemas",
+                  "!@tc96/config",
+                  "!@tc96/lint-rules",
+                  "!@tc96/package-checks",
+                  "!@tc96/test-kit"
+                ],
+                "message": "A contract imports no other workspace."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": [
+        "packages/auth/api/**",
+        "packages/auth/config/**"
+      ],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^(\\.\\./)+(apps|packages)/|^(\\.\\./)+[^./][^/]*/src/",
+                "message": "A relative import stays inside its workspace: import the package by its name."
+              },
+              {
+                "group": [
+                  "@tc96/affected-tests",
+                  "@tc96/dev-proxy",
+                  "@tc96/env-leak-check",
+                  "@tc96/playwright",
+                  "@tc96/template"
+                ],
+                "message": "Nobody imports a runner: tooling stays in the repo."
+              },
+              {
+                "group": [
+                  "@tc96/admin",
+                  "@tc96/api",
+                  "@tc96/web",
+                  "@tc96/activity",
+                  "@tc96/jobs",
+                  "@tc96/tasks",
+                  "@tc96/users",
+                  "@tc96/auth-actions",
+                  "@tc96/auth-hooks",
+                  "@tc96/ui",
+                  "@tc96/utils"
+                ],
+                "message": "An sdk imports only a contract, an sdk, and infra types."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": [
+        "packages/auth/api/src/**",
+        "packages/auth/config/src/**"
+      ],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^(\\.\\./)+(apps|packages)/|^(\\.\\./)+[^./][^/]*/src/",
+                "message": "A relative import stays inside its workspace: import the package by its name."
+              },
+              {
+                "group": [
+                  "@tc96/affected-tests",
+                  "@tc96/dev-proxy",
+                  "@tc96/env-leak-check",
+                  "@tc96/playwright",
+                  "@tc96/template"
+                ],
+                "message": "Nobody imports a runner: tooling stays in the repo."
+              },
+              {
+                "group": [
+                  "@tc96/admin",
+                  "@tc96/api",
+                  "@tc96/web",
+                  "@tc96/activity",
+                  "@tc96/jobs",
+                  "@tc96/tasks",
+                  "@tc96/users",
+                  "@tc96/auth-actions",
+                  "@tc96/auth-hooks",
+                  "@tc96/ui",
+                  "@tc96/utils"
+                ],
+                "message": "An sdk imports only a contract, an sdk, and infra types."
+              },
+              {
+                "group": [
+                  "@tc96/ai",
+                  "@tc96/database",
+                  "@tc96/env",
+                  "@tc96/helpers",
+                  "@tc96/observability",
+                  "@tc96/resend",
+                  "@tc96/storage",
+                  "@tc96/vocabulary"
+                ],
+                "allowTypeImports": true,
+                "message": "An sdk reaches infra only with import type."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": [
+        "packages/auth/actions/**",
+        "packages/auth/hooks/**"
+      ],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^(\\.\\./)+(apps|packages)/|^(\\.\\./)+[^./][^/]*/src/",
+                "message": "A relative import stays inside its workspace: import the package by its name."
+              },
+              {
+                "group": [
+                  "@tc96/affected-tests",
+                  "@tc96/dev-proxy",
+                  "@tc96/env-leak-check",
+                  "@tc96/playwright",
+                  "@tc96/template"
+                ],
+                "message": "Nobody imports a runner: tooling stays in the repo."
+              },
+              {
+                "group": [
+                  "@tc96/admin",
+                  "@tc96/api",
+                  "@tc96/web",
+                  "@tc96/activity",
+                  "@tc96/jobs",
+                  "@tc96/tasks",
+                  "@tc96/users",
+                  "@tc96/ai",
+                  "@tc96/database",
+                  "@tc96/env",
+                  "@tc96/helpers",
+                  "@tc96/observability",
+                  "@tc96/resend",
+                  "@tc96/storage",
+                  "@tc96/vocabulary",
+                  "@tc96/auth-api",
+                  "@tc96/auth-config",
+                  "@tc96/ui",
+                  "@tc96/utils"
+                ],
+                "message": "A client imports only a contract and a client."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": [
+        "packages/ui/**",
+        "packages/utils/**"
+      ],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^(\\.\\./)+(apps|packages)/|^(\\.\\./)+[^./][^/]*/src/",
+                "message": "A relative import stays inside its workspace: import the package by its name."
+              },
+              {
+                "group": [
+                  "@tc96/*",
+                  "!@tc96/ui",
+                  "!@tc96/utils",
+                  "!@tc96/config",
+                  "!@tc96/lint-rules",
+                  "!@tc96/package-checks",
+                  "!@tc96/test-kit"
+                ],
+                "message": "A ui package imports only ui."
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -3,7 +3,7 @@
 Este documento é a **fonte única da arquitetura** do template: o mapa do repositório, como o código é cortado, os kinds e o que cada um importa, onde vai um código novo, o formato de cada unidade e a estrutura de feature dos apps. Ele explica o desenho e o porquê, e nenhum outro arquivo o repete:
 
 - o [`AGENTS.md`](../AGENTS.md) guarda os comandos, as regras gerais e o índice dos documentos, e aponta para cá;
-- o [README do `@tc96/boundaries`](../packages/tooling/boundaries/README.md) diz, ao pé da letra, o que cada regra de fronteira (B1 a B16) recusa, porque é ele que as prova como teste.
+- o [`.oxlintrc.json`](../.oxlintrc.json) guarda as regras de import entre workspaces, uma por pasta de kind, e o `bun run lint` as confere.
 
 **Como decidir.** Este documento diz o que o repositório é; o procedimento de decisão está em duas skills:
 
@@ -59,7 +59,7 @@ As skills `/tc96:arch-monorepo` e `/tc96:arch-app` descrevem a mesma forma com o
 | `exports` `.`, `./contract`, `./gateways` | `.` e `./contract` |
 | o store em `packages/infra/database/src/<c>/` | `src/schemas/<c>.ts` (a tabela) e `src/stores/<c>.ts` (o store) |
 | o módulo do servidor: `<c>.routes.ts`, `<c>.refusals.ts`, `index.ts` | `apps/api/src/features/<c>/index.ts` (as rotas e a tradução de cada recusa num status) e `model.ts` (os schemas que a rota valida) |
-| o portão por Biome | `@tc96/boundaries`, testes sobre o repositório real; o `[lint]` gerado do `bunfig.toml` fica pronto para o `bun lint` |
+| o portão por Biome | `.oxlintrc.json` e `knip.json`, pelo `bun run lint` (oxlint e knip) |
 | `core/shared`, a peça que o terceiro consumidor tira do lugar | ainda não existe entre pacotes; no admin, `features/core/` (seção 8) |
 
 ---
@@ -121,7 +121,6 @@ packages/
   config/                   @tc96/config  kit: o tsconfig compartilhado, só estático
   tooling/                  nunca importado por código de app
     affected-tests/         runner: test:affected e ci:plan
-    boundaries/             runner: as regras de dependência; gera o [lint] do bunfig.toml
     package-checks/         kit: o leitor do manifesto, as varreduras de import e plataforma, checkEntries
     test-kit/               kit: createPgliteDb, os preloads de happy-dom e Testing Library
     template/               runner: template:init e template:check
@@ -155,7 +154,7 @@ A família de auth tem outro formato (contract, sdk, client) porque ela atravess
 
 ## 4. Kinds e direção das dependências
 
-Todo workspace declara o kind no campo `tc96` do `package.json`, e o `@tc96/boundaries` prova as regras como testes:
+Todo workspace declara o kind no campo `tc96` do `package.json`, e o `.oxlintrc.json` guarda as regras de import (o `bun run lint` as confere):
 
 ```jsonc
 "tc96": {
@@ -175,7 +174,7 @@ Todo workspace declara o kind no campo `tc96` do `package.json`, e o `@tc96/boun
 | `sdk` | O código de uma família que roda dentro do processo da api. | `@tc96/auth-config`, `@tc96/auth-api` | `contract`, `sdk` abaixo na família; `infra` só com `import type`, em `devDependencies` (as tabelas chegam por injeção) |
 | `client` | O código de uma família que fala com a api por HTTP: entradas de navegador e de servidor de app. | `@tc96/auth-actions`, `@tc96/auth-hooks` | `contract`, `client` abaixo na família |
 | `ui` | Apresentação como fonte, importada só por apps. | `@tc96/ui`, `@tc96/utils` | `ui` abaixo; só um `app` (ou `runner`) importa um `ui`, e um client recebe a UI por injeção |
-| `runner` | Um processo próprio que age sobre o repositório; ninguém o importa. | `@tc96/boundaries`, `@tc96/template` | todo kind menos `app` e `runner` |
+| `runner` | Um processo próprio que age sobre o repositório; ninguém o importa. | `@tc96/template`, `@tc96/affected-tests` | todo kind menos `app` e `runner` |
 | `kit` | Configura ou testa; devDependency de quem não é tooling, importado só de `test/**`. | `@tc96/test-kit`, `@tc96/config` | `contract`, `kit` |
 
 A plataforma é declarada por entrada de `exports`, porque um client pode ter uma entrada de navegador e uma de servidor. O `@tc96/ui` não declara nenhuma: os `exports` dele são curingas (`./*`) que não nomeiam um arquivo.
@@ -186,7 +185,7 @@ A plataforma é declarada por entrada de `exports`, porque um client pode ter um
 | `browser` | `node:*` e built-ins do Node sem prefixo, `bun`, `Bun.*` |
 | `server` | `window`, `document`, React |
 
-Além da matriz, valem para todo workspace: todo import é declarado e o grafo declarado é acíclico, `devDependencies` incluídas; `sdk` e `client` nunca se importam; nenhum arquivo importa um pacote de outra família (as famílias se compõem no app, por injeção: `createAuth(db, { schema })`); um import relativo nunca sai do workspace; o que um app proíbe em `tc96.forbidden` é o que pertence a outro processo; e `test/**` responde às mesmas regras, com três exceções. O que cada regra recusa, uma a uma (B1 a B16, incluindo o catálogo da raiz e a higiene da raiz), está no [README do `@tc96/boundaries`](../packages/tooling/boundaries/README.md); este documento não as repete.
+Além da matriz, valem para todo workspace: todo import é declarado e o grafo declarado é acíclico, `devDependencies` incluídas; `sdk` e `client` nunca se importam; nenhum arquivo importa um pacote de outra família (as famílias se compõem no app, por injeção: `createAuth(db, { schema })`); um import relativo nunca sai do workspace; o que um app proíbe em `tc96.forbidden` é o que pertence a outro processo; e uma dependência usada por dois workspaces vem do `catalog` da raiz. O `bun run lint` confere os imports da matriz, o import fundo numa feature e o import relativo que sai do workspace; o knip aponta a dependência de terceiros não declarada (não a de outro `@tc96/*`). O grafo declarado acíclico, o manifesto `tc96` válido e o catálogo da raiz ficam por convenção: nada os confere. Quando um workspace nasce ou muda de kind, o nome dele entra à mão nas listas do `.oxlintrc.json`.
 
 ### 4.1 Onde vai um código novo
 
@@ -492,7 +491,7 @@ O passo a passo de decisão é o da `/tc96:arch-monorepo` (nomear a capacidade, 
 3. **Domínio** em `packages/core/<capacidade>`, família com o nome da pasta: contrato, porta, regras se houver, casos de uso e testes sobre uma porta em memória (seção 5).
 4. **Tabela e store** em `@tc96/database`, com os testes do store pelos casos de uso reais e a capacidade no teste de contrato contra tabela (seção 6).
 5. **Api:** o módulo com `index.ts` e `model.ts`, e o store montado no `app.ts`. **Admin e web:** a feature com a mesma chave, na anatomia da seção 7.3.
-6. Criar o workspace como o [`PACKAGES.md`](PACKAGES.md) manda (manifesto `tc96`, dependências declaradas, `bun install`, `bun run lint:generate`) e fechar com `bun run check`.
+6. Criar o workspace como o [`PACKAGES.md`](PACKAGES.md) manda (manifesto `tc96`, dependências declaradas, `bun install`, o nome nas listas do `.oxlintrc.json`) e fechar com `bun run check`.
 
 ---
 

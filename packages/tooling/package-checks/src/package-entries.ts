@@ -14,7 +14,7 @@ import { platformOffences } from './platform-scan'
  * - its source imports its own files by a relative path that never leaves it (no `..`), and from outside only what
  *   `values` allows, plus what `types` allows as `import type`;
  * - the check refuses what the rule forbids (`refuses`, the fixture each package keeps);
- * - its source uses only what its platform allows (B9 of the boundaries rules, the same scan);
+ * - its source uses only what its platform allows (the platform scan of `platform-scan.ts`);
  * - the entry bundled with `Bun.build` for its platform's target (`browser` for an `isomorphic` or `browser` entry,
  *   `node` for a `server` one) exports exactly `publicApi`, the same keys as the source, no `undefined` (the guard of
  *   the `export *` barrels), and imports exactly `bundled`.

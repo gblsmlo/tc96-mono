@@ -22,19 +22,13 @@ export const ROOT_READERS: Record<string, string[]> = {
 }
 
 /**
- * The workspaces whose tests read the files of every other workspace, with no dependency on them: the dependency rules,
+ * The workspaces whose tests read the files of every other workspace, with no dependency on them:
  * the manifest checks, the single source of the roles, the scan for a verified-email bypass, and this runner's own
  * reading of the manifests. A change in any workspace can break them, so they run, without their dependents, whenever a
  * workspace changes. A test
  * that reaches the repository root belongs to one of these or to `ROOT_READERS`, which `test/select.test.ts` checks.
  */
-export const REPOSITORY_WIDE = [
-  '@tc96/affected-tests',
-  '@tc96/api',
-  '@tc96/auth-schemas',
-  '@tc96/boundaries',
-  '@tc96/package-checks',
-]
+export const REPOSITORY_WIDE = ['@tc96/affected-tests', '@tc96/api', '@tc96/auth-schemas', '@tc96/package-checks']
 
 /** The workspaces the root `package.json` lists, read from each folder's own `package.json`. */
 export const readWorkspaces = async (root: string): Promise<Workspace[]> => {

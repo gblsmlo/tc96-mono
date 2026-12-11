@@ -4,9 +4,8 @@ import { dirname, join } from 'node:path'
 
 /**
  * The `tc96` manifest of a workspace `package.json` (`docs/ARCHITECTURE.md` section 4): the family,
- * the kind and the platform of each `exports` entry. It is the one source of the boundary rules, so nothing here lists
- * a package by hand. The one reader of the repository: `checkEntries` reads the manifests through it, and so will the
- * boundaries runner.
+ * the kind and the platform of each `exports` entry. Nothing here lists a package by
+ * hand. `checkEntries` reads the manifests through it.
  */
 
 /** The nine kinds of the template. */

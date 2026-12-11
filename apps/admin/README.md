@@ -79,7 +79,7 @@ src/
 
 - **A rota só carrega e monta.** O loader chama a server function, e o componente da rota monta a página da feature com o que veio. A página de rota (`route/`) lê o cache e passa props à página do estado (`pages/`), que escolhe o estado (lista, uma, erro) e envolve o `WorkspaceLayout`, que é o `PageMain` do `@tc96/ui`: o título, a descrição e as ações no cabeçalho, e o conteúdo rolando embaixo, como nos templates do tc96. Uma organização sem task vê o estado vazio do próprio block Tasks.
 - **`functions/` separa os ambientes.** `<c>.functions.ts` guarda só as server functions (`createServerFn`): validam a entrada e chamam `<c>.server.ts`, que fala com o `apps/api` pelo Eden, traduz a resposta (um 403 vira `Forbidden`, um 404 vira `null` ou `'not-found'`) e lê o pedido ou põe um header da resposta. Componentes e hooks chegam ao servidor só pelas opções de `lib/<c>-queries.ts` e `lib/<c>-mutations.ts`, nunca por um `.server.ts`.
-- **A rota importa a feature só pela porta** (`index.ts`); o `@tc96/boundaries` recusa um import fundo.
+- **A rota importa a feature só pela porta** (`index.ts`); o `bun run lint` recusa um import fundo.
 - **As palavras de uma capacidade vêm do `vocabulary.ts` da feature** (`tasksVocabulary`, `usersVocabulary`, `authVocabulary`), interno a ela e fora do `index.ts`; o `src/config/vocabulary.ts` guarda só as que layouts e features dividem (o shell, a navegação, o acesso negado). A busca de uma lista vem de `config/constants.ts`.
 - **Os tipos vêm de dois lugares, sem nenhum escrito à mão:**
   - as respostas, do `type App` do api;

@@ -4,7 +4,7 @@ import { SESSION_FILE } from './src/session-user'
 import { webServers } from './src/web-servers'
 
 // Run with `bun --bun playwright test` (the `e2e` script): without `--bun`, the CLI runs on Node.js. The wiring lives
-// in `src/`, where @tc96/boundaries checks the imports; this file only assembles it.
+// in `src/`; this file only assembles it.
 const env = readE2eEnv()
 
 export default defineConfig({

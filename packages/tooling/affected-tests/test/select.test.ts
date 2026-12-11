@@ -136,7 +136,7 @@ describe('the repository-wide lists hold for this repository', () => {
 describe('testCommand', () => {
   test('runs the touched workspaces with their dependents and the readers alone, in parallel, past a failure', () => {
     expect(
-      testCommand({ all: false, withDependents: ['@tc96/tasks', '@tc96/vocabulary'], alone: ['@tc96/boundaries'] }),
+      testCommand({ all: false, withDependents: ['@tc96/tasks', '@tc96/vocabulary'], alone: ['@tc96/package-checks'] }),
     ).toEqual([
       'bun',
       'run',
@@ -147,7 +147,7 @@ describe('testCommand', () => {
       '--filter',
       '...@tc96/vocabulary',
       '--filter',
-      '@tc96/boundaries',
+      '@tc96/package-checks',
       'test',
     ])
   })

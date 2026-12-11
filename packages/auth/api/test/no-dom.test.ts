@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 
 // No bunfig.toml preload registers a DOM for @tc96/auth-api: it runs inside the consumer's api process, so its tests run without a DOM.
-// @tc96/boundaries refuses a DOM preload in a package without a browser entry; this proves the tests see none.
+// A package without a browser entry preloads no DOM; this proves its tests see none.
 describe('@tc96/auth-api tests without a DOM', () => {
   // Read off globalThis: the package's tsconfig has no DOM lib, so the bare names would not even typecheck.
   test('there is no document and no window', () => {
