@@ -16,7 +16,6 @@ const suggestionLabelKeys = {
 export interface AuthPasswordFeedbackProps {
   /** Labels of the checklist, already resolved with their defaults. */
   labels: AuthNewPasswordLabels
-  /** Current value of the password field. */
   password: string
   /** Character types the password is checked against. */
   suggestions: readonly AuthPasswordSuggestion[]

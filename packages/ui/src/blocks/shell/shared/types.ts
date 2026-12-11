@@ -115,7 +115,6 @@ export interface AppShellBaseProps {
    * Navigation groups of the sidebar; an item with `items` opens a collapsible sub-list.
    */
   navigation: ShellNavGroup[]
-  /** Called when the sidebar opens or collapses. */
   onOpenChange?: (open: boolean) => void
   /**
    * Called by the sign out action of the account menu; without it the action is not rendered.
@@ -125,9 +124,7 @@ export interface AppShellBaseProps {
    * Called with the theme picked in the account menu; without it the theme group is not rendered.
    */
   onThemeChange?: (theme: ShellTheme) => void
-  /** Called with the workspace id picked in the switcher. */
   onWorkspaceChange?: (workspaceId: string) => void
-  /** Controlled open state of the sidebar. */
   open?: boolean
   /** Pads the content area. */
   padded?: boolean
@@ -149,8 +146,6 @@ export interface AppShellBaseProps {
   user: ShellUser
   /** Extra items of the account menu. */
   userActions?: ShellAction[]
-  /** Id of the current workspace. */
   workspaceId: string
-  /** The workspaces offered by the switcher. */
   workspaces: ShellWorkspace[]
 }

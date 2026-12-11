@@ -6,7 +6,6 @@ import type { ReactElement } from 'react'
 import type { ShellLabels, ShellRenderLink, ShellSettings } from './types'
 
 export interface ShellBackButtonProps {
-  /** The texts of the shell. */
   labels: ShellLabels
   /** Renders the back link when `settings.backHref` is set. */
   renderLink: ShellRenderLink

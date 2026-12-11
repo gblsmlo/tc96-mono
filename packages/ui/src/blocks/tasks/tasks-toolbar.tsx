@@ -59,7 +59,6 @@ export interface TasksToolbarProps {
    * controls.
    */
   loading: boolean
-  /** The layout in use. */
   mode: TasksMode
   /**
    * The layouts the layout tabs offer, in the order Lista, Kanban, Tabela; with
@@ -85,31 +84,24 @@ export interface TasksToolbarProps {
   onCreate?: (optionId?: string) => void
   /** Renders Salvar preferência at the end of Exibição; called when chosen. */
   onSavePreference?: () => void
-  /** Called when the Agrupamento submenu changes the grouping. */
   onGroupByChange: (groupBy: TasksGroupBy | null) => void
   /**
    * Renders the Projeto filter; called with the chosen kind id, or `null` to
    * clear it.
    */
   onKindFilterChange?: (kindId: string | null) => void
-  /** Called when the layout tabs change the layout. */
   onModeChange: (mode: TasksMode) => void
   /**
    * Renders the Prioridade filter; called with the chosen priority, or `null`
    * to clear it.
    */
   onPriorityFilterChange?: (priority: TasksPriorityFilter | null) => void
-  /** Called when the Ordenação submenu changes the sort. */
   onSortChange?: (sort: TasksSort) => void
   /**
    * Renders the Status filter; called with the chosen status, or `null` to
    * clear it.
    */
   onStatusFilterChange?: (status: TasksStatus | null) => void
-  /**
-   * Called with the new list when the Colunas submenu changes the visible
-   * columns.
-   */
   onVisibleColumnsChange?: (columns: TasksColumnId[]) => void
   /**
    * The people: the options of Responsáveis in a row, in the filter and in the
@@ -121,7 +113,6 @@ export interface TasksToolbarProps {
    * off.
    */
   priorityFilter: TasksPriorityFilter | null
-  /** The active sort. */
   sort: TasksSort
   /** The sorts the Ordenação submenu offers; it needs `onSortChange`. */
   sorts: readonly TasksSort[]

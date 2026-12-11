@@ -32,7 +32,6 @@ export interface Login6Props extends AuthBaseProps<Login6Labels> {
    * screens.
    */
   media?: ReactNode
-  /** Called with the `id` of the provider button the user chose. */
   onProviderSelect?: (id: string) => void
   /**
    * Called with the form values after the browser validates them; never called

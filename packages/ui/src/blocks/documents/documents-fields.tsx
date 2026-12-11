@@ -215,7 +215,6 @@ export function DocumentsCreatedByField({
   item,
   variant,
 }: FieldProps & {
-  /** Shows only the avatar, without the name. */
   avatarOnly?: boolean
 }) {
   const { labels, people } = context

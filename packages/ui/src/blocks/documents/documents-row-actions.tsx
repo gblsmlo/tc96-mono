@@ -104,9 +104,7 @@ export function DocumentsRowActions({
   context,
   item,
 }: Readonly<{
-  /** What the block or part is showing: the context of the record. */
   context: DocumentsFieldContext
-  /** The record to render. */
   item: DocumentsRecord
 }>) {
   const groups = documentsRowActionsOf(context, item)

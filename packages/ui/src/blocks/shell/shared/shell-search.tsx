@@ -56,13 +56,10 @@ export function ShellSearchShortcut(): ReactElement {
 }
 
 export interface ShellSearchProps {
-  /** Content of the trigger button. */
   children: ReactNode
   /** The navigation groups whose items become the search results. */
   groups: ShellNavGroup[]
-  /** The texts of the shell. */
   labels: ShellLabels
-  /** Called with the href of the page picked. */
   onNavigate?: (href: string) => void
   /** The element that opens the dialog, rendered as the dialog trigger. */
   trigger: ReactElement

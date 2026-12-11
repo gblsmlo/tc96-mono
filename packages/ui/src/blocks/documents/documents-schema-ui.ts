@@ -104,5 +104,4 @@ export function createDocumentsViewSettings(labels: DocumentsViewSettingsLabels)
   })
 }
 
-/** The menu `createDocumentsViewSettings` builds. */
 export type DocumentsViewSettingsSchema = ReturnType<typeof createDocumentsViewSettings>

@@ -39,7 +39,6 @@ export interface ResetPassword6Props extends AuthBaseProps<ResetPassword6Labels>
    * while `pending`.
    */
   onSubmit: (values: ResetPassword6Values) => void
-  /** Minimum length the new password must have. */
   passwordMinLength?: number
   /**
    * Character types listed as live feedback under the new password; empty hides

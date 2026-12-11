@@ -29,7 +29,6 @@ export interface TasksViewSettingsOffer {
   /** The groupings the Kanban may use, in menu order. */
   kanbanGroupBys: readonly TasksKanbanGroupBy[]
   labels: TasksViewSettingsLabels
-  /** Layouts the tabs offer. */
   modes: readonly TasksMode[]
 }
 
@@ -201,5 +200,4 @@ export function createTasksViewSettings({
   })
 }
 
-/** The menu `createTasksViewSettings` builds. */
 export type TasksViewSettingsSchema = ReturnType<typeof createTasksViewSettings>

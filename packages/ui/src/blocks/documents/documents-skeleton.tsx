@@ -4,7 +4,6 @@ import { DataCollectionRowsSkeleton } from '../shared/collection/data-collection
 export function DocumentsSkeleton({
   label,
 }: Readonly<{
-  /** Accessible name of the element. */
   label: string
 }>) {
   return (

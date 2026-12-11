@@ -149,7 +149,6 @@ export type DocumentsLabelsOverride = Partial<Omit<DocumentsLabels, DocumentsLab
 }
 
 export interface DocumentsProps extends DataCollectionLoadProps {
-  /** Extra classes merged into the root element. */
   className?: string
   /** Ids of the collapsed groups; the block keeps them locally when absent. */
   collapsedGroupIds?: string[]
@@ -173,7 +172,6 @@ export interface DocumentsProps extends DataCollectionLoadProps {
   onBulkDownload?: (recordIds: string[]) => void
   /** Called with the ids of the selected records when the user runs the bulk pin action; the action shows only when set. */
   onBulkPinnedChange?: (recordIds: string[], pinned: boolean) => void
-  /** Called with the collapsed group ids when the user collapses or expands a group. */
   onCollapsedGroupIdsChange?: (groupIds: string[]) => void
   /** Called when the user chooses to create a link; the entry shows only when set. */
   onCreateLink?: () => void
@@ -187,15 +185,11 @@ export interface DocumentsProps extends DataCollectionLoadProps {
   onDelete?: (recordId: string) => void
   /** Called with the id of the record the user downloads; Baixar shows only when set. */
   onDownload?: (recordId: string) => void
-  /** Called with the new grouping when the user changes it. */
   onGroupByChange?: (groupBy: DocumentsGroupBy | null) => void
-  /** Called with the new layout when the user changes it. */
   onModeChange?: (mode: DocumentsMode) => void
   /** Called with the record the user opens; rows and titles open only when set. */
   onOpen?: (recordId: string) => void
-  /** Called with the new page when the user changes it. */
   onPageChange?: (page: number) => void
-  /** Called with the new pinned when it changes. */
   onPinnedChange?: (recordId: string, pinned: boolean) => void
   /** Called with the id of the record the user renames; Renomear shows only when set. */
   onRename?: (recordId: string) => void
@@ -217,19 +211,14 @@ export interface DocumentsProps extends DataCollectionLoadProps {
   onSelectedIdsChange?: (recordIds: string[]) => void
   /** Called with the id of the record the user shares; Compartilhar shows only when set. */
   onShare?: (recordId: string) => void
-  /** Called with the new sort when the user changes it. */
   onSortChange?: (sort: DocumentsSort | null) => void
-  /** Called with the new type filter when the user changes it. */
   onTypeFilterChange?: (types: DocumentsType[]) => void
   /** Called with the files the user picked or dropped; the upload entry shows only when set. */
   onUpload?: (files: File[]) => void
-  /** Called with the new view when the user changes it. */
   onViewChange?: (view: DocumentsView) => void
   /** Current page, starting at 1. */
   page?: number
-  /** Number of pages. */
   pageCount?: number
-  /** Records per page. */
   pageSize?: number
   /** People catalog for the owner, creator and avatar cells. */
   people?: DocumentsPerson[]
@@ -255,9 +244,7 @@ export interface DocumentsProps extends DataCollectionLoadProps {
   timeZone?: string
   /** Total number of records across every page. */
   total?: number
-  /** Tone of each document type. */
   typeColors?: DocumentsTypeColors
-  /** The active type filter. */
   typeFilter?: DocumentsType[]
   /**
    * The Exibição menu as data; defaults to a schema built from `labels`. A

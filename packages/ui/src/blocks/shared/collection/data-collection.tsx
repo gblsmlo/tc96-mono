@@ -32,27 +32,19 @@ export interface DataCollectionProps<TRecord extends RowData> {
   collapseEmptyGroups?: boolean
   /** Ids of the collapsed groups; the block keeps them locally when absent. */
   collapsedGroupIds?: readonly string[]
-  /** Props of the collection pattern that renders the records. */
   collection: DataCollectionDefinition<TRecord>
-  /** Text shown inside a group that has no records. */
   emptyGroupMessage?: string
-  /** Text shown when there are no records. */
   emptyMessage: string
-  /** Content rendered at the bottom. */
   footer?: ReactNode
   /** Props of the gallery layout; the gallery is available only when set. */
   gallery?: CollectionGalleryViewProps<TRecord>
-  /** Returns the accessible name of a group toggle from the group name and its state. */
   getGroupToggleLabel?: (group: string, collapsed: boolean) => string
-  /** Tells whether a record can be opened. */
   getRowCanOpen?: (record: TRecord) => boolean
-  /** Returns the accessible name of the open action of a record. */
   getRowOpenLabel?: (record: TRecord) => string
   /** The grouping of the records; `null` means no grouping. The block keeps it locally when absent. */
   groupBy?: string | null
   /** Props of the Kanban layout; the Kanban is available only when set. */
   kanban?: CollectionKanbanViewProps<TRecord>
-  /** Accessible name of the element. */
   label: string
   /** Props of the list header; the list shows a header only when set. */
   listHeader?: ReactNode
@@ -60,23 +52,16 @@ export interface DataCollectionProps<TRecord extends RowData> {
   loadingMore?: boolean
   /** The active layout. The block keeps it locally when absent. */
   mode: DataCollectionMode
-  /** Called with the collapsed group ids when the user collapses or expands a group. */
   onCollapsedGroupIdsChange?: (groupIds: readonly string[]) => void
   /** Called when the user scrolls to the end of the list. */
   onEndReached?: () => void
-  /** Called with the new grouping when the user changes it. */
   onGroupByChange?: (groupBy: string | null) => void
   /** Called with the record the user opens; rows and titles open only when set. */
   onOpen?: (record: TRecord) => void
-  /** Renders one record as a gallery card. */
   renderGalleryRecord?: (record: TRecord) => ReactNode
-  /** Renders one record as a Kanban card. */
   renderKanbanRecord?: (record: TRecord) => ReactNode
-  /** Renders one record as a list row. */
   renderListRecord?: (record: TRecord) => ReactNode
-  /** Actions of the selection bar. */
   selectionActions?: DataTableSelectionActionsProp<TRecord>
-  /** Props of the table layout. */
   table?: DataTableTable<TRecord>
 }
 

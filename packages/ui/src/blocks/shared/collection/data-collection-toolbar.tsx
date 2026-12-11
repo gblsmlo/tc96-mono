@@ -34,9 +34,7 @@ export const dataCollectionModeIcons = {
 } as const satisfies Record<DataCollectionMode, ViewSettingsMode['icon']>
 
 export interface DataCollectionToolbarButtonProps {
-  /** Content rendered inside the element. */
   children: ReactNode
-  /** Called when the user clicks. */
   onClick: () => void
   /** Which collection the block shows. */
   variant?: ButtonProps['variant']
@@ -56,33 +54,23 @@ export function DataCollectionToolbarButton({
 }
 
 export interface DataCollectionToolbarProps<TMode extends DataCollectionToolbarMode, TStatus extends string> {
-  /** Secondary text under the title. */
   description?: string
   /** Texts the component shows; any key left out keeps its pt-BR default. */
   labels: DataCollectionToolbarLabels
-  /** Content of the left toolbar slot. */
   left?: ReactNode
-  /** Shows the loading state. */
   loading: boolean
   /** The active layout. The block keeps it locally when absent. */
   mode: TMode
-  /** Texts of the layout switch. */
   modeLabels: DataCollectionModeLabels
-  /** Layouts the block offers. */
   modes: readonly TMode[]
   /** Called when the user clicks the primary create action; the action shows only when set. */
   onCreate?: () => void
   /** Called when the user exports; the action shows only when set. */
   onExport?: () => void
-  /** Called with the new layout when the user changes it. */
   onModeChange: (mode: TMode) => void
-  /** Called with the new status filter when the user changes it. */
   onStatusFilterChange: (status: TStatus | null) => void
-  /** The active status filter. */
   statusFilter: TStatus | null
-  /** Label of each status. */
   statusLabels: Record<TStatus, string>
-  /** Statuses the filter offers. */
   statuses: readonly TStatus[]
 }
 

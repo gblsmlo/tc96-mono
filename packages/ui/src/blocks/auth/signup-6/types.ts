@@ -41,14 +41,12 @@ export interface Signup6Props extends AuthBaseProps<Signup6Labels> {
    * screens.
    */
   media?: ReactNode
-  /** Called with the `id` of the provider button the user chose. */
   onProviderSelect?: (id: string) => void
   /**
    * Called with the form values after the browser validates them; never called
    * while `pending`.
    */
   onSubmit: (values: Signup6Values) => void
-  /** Minimum length the new password must have. */
   passwordMinLength?: number
   /**
    * Character types listed as live feedback under the new password; empty hides

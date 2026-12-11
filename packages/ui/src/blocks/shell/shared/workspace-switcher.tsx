@@ -31,13 +31,9 @@ export function WorkspaceLogo({ workspace }: Readonly<WorkspaceLogoProps>): Reac
 export interface WorkspaceSwitcherProps {
   /** Renders the trigger as the logo only. */
   compact?: boolean
-  /** The texts of the shell. */
   labels: ShellLabels
-  /** Called with the workspace id picked. */
   onWorkspaceChange?: (workspaceId: string) => void
-  /** Id of the current workspace. */
   workspaceId: string
-  /** The workspaces offered by the menu. */
   workspaces: ShellWorkspace[]
 }
 

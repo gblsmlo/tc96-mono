@@ -90,7 +90,6 @@ export function TasksListRowFields({
   context: TasksFieldContext
   /** The active grouping; the field it groups by is not repeated in the row. */
   groupBy?: TasksGroupBy | null
-  /** The task the field renders. */
   item: TasksTask
 }>) {
   return (
@@ -126,9 +125,7 @@ export interface TasksListHeaderProps {
   selection?: TasksListHeaderSelection
   /** Called with the column whose header the user clicked. */
   onSort?: (column: TasksSortColumn) => void
-  /** The active sort. */
   sort: TasksSort
-  /** The direction of the active sort. */
   sortDirection: TasksSortDirection
 }
 

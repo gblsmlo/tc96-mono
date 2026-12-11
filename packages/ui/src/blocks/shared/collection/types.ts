@@ -25,7 +25,6 @@ export interface DataCollectionLoadLabels {
 }
 
 export interface DataCollectionLoadProps {
-  /** Shows the error state in place of the data. */
   error?: boolean
   /** Called when the user retries after an error. */
   onRetry?: () => void
