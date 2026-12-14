@@ -119,7 +119,7 @@ packages/
   ui/                       @tc96/ui      ui (navegador): os componentes COSS, como fonte
   config/                   @tc96/config  kit: o tsconfig compartilhado, só estático
   tooling/                  nunca importado por código de app
-    affected-tests/         runner: test:affected e ci:plan
+    affected-tests/         runner: ci:typecheck e o teste do plan.json
     agent-docs/             runner: agent-docs:check, o teto de palavras e os links de cada AGENTS.md
     package-checks/         kit: o leitor do manifesto, as varreduras de import e plataforma, checkEntries
     test-kit/               kit: createPgliteDb, os preloads de happy-dom e Testing Library

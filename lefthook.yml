@@ -1,0 +1,4 @@
+# The hooks come from tc96-ci-kit, pinned by the @tc96/ci-kit devDependency; they call ci:staged, ci:static and
+# ci:affected from package.json. Skip them with LEFTHOOK=0 or --no-verify.
+extends:
+  - node_modules/@tc96/ci-kit/hooks/lefthook.yml

@@ -1,6 +1,7 @@
 {
   "name": "tc96-mono",
   "private": true,
+  "version": "0.2.0",
   "packageManager": "bun@1.4.5",
   "workspaces": [
     "apps/*",
@@ -26,29 +27,36 @@
     "typecheck": "bun run --parallel --filter '*' typecheck",
     "test": "bun run --filter '*' --filter '!./packages/tooling/*' test",
     "test:tooling": "bun run --filter './packages/tooling/*' test",
-    "test:affected": "bun packages/tooling/affected-tests/src/cli.ts",
+    "test:affected": "tc96-affected",
     "test:e2e": "bun run --filter '@tc96/playwright' e2e",
     "test:e2e:install": "bun run --filter '@tc96/playwright' e2e:install",
     "test:e2e:scope": "bun apps/playwright/src/test-scope-cli.ts",
     "format": "bun fmt",
     "format:check": "bun fmt --check",
     "check": "bun run format:check && bun run lint && bun run typecheck && bun run test && bun run test:tooling",
-    "ci:plan": "bun packages/tooling/affected-tests/src/ci.ts plan",
-    "ci:local": "bun packages/tooling/affected-tests/src/ci.ts local",
+    "ci:plan": "tc96-ci plan",
+    "ci:local": "tc96-ci local",
     "agent-docs:check": "bun run --filter '@tc96/agent-docs' check",
     "ci:static": "bun run format:check && bun run lint && bun run --filter '@tc96/agent-docs' test && bun run agent-docs:check",
-    "ci:typecheck": "bun packages/tooling/affected-tests/src/ci.ts typecheck",
-    "ci:unit": "bun packages/tooling/affected-tests/src/ci.ts unit",
+    "ci:typecheck": "bun packages/tooling/affected-tests/src/typecheck.ts",
+    "ci:unit": "tc96-ci unit",
     "ci:build-api": "bun run build:api",
     "ci:env-leak": "bun run --filter '@tc96/env-leak-check' check",
     "ci:workflows": "actionlint && zizmor --min-severity medium .github",
+    "ci:staged": "bun fmt --staged && git diff --cached --name-only --diff-filter=ACMR -z -- '*.ts' '*.tsx' '*.mts' '*.cts' '*.js' '*.jsx' '*.mjs' '*.cjs' | xargs -0 -r oxlint --fix",
+    "ci:affected": "tc96-affected --base origin/main",
     "db:generate": "bun run --filter '@tc96/database' db:generate",
     "db:migrate": "bun run --filter '@tc96/database' db:migrate",
     "db:seed": "bun run --filter '@tc96/database' db:seed",
     "template:init": "bun packages/tooling/template/src/cli.ts init",
     "template:check": "bun packages/tooling/template/src/cli.ts check",
     "env:copy": "bun packages/tooling/template/src/cli.ts env",
-    "lint": "oxlint && knip"
+    "lint": "oxlint && knip",
+    "prepare": "git config core.hooksPath .githooks && lefthook install --force || true"
+  },
+  "devDependencies": {
+    "@tc96/ci-kit": "github:gblsmlo/tc96-ci-kit#50a60c1cba82b55b4b09b13631d6c357f45fcb10",
+    "lefthook": "2.3.2"
   },
   "overrides": {
     "vite": "catalog:"
