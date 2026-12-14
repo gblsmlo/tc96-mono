@@ -25,6 +25,7 @@
               "@tc96/agent-docs",
               "@tc96/dev-proxy",
               "@tc96/env-leak-check",
+              "@tc96/hooks",
               "@tc96/playwright",
               "@tc96/template"
             ],
@@ -54,6 +55,7 @@
                   "@tc96/agent-docs",
                   "@tc96/dev-proxy",
                   "@tc96/env-leak-check",
+                  "@tc96/hooks",
                   "@tc96/playwright",
                   "@tc96/template"
                 ],
@@ -100,6 +102,7 @@
                   "@tc96/agent-docs",
                   "@tc96/dev-proxy",
                   "@tc96/env-leak-check",
+                  "@tc96/hooks",
                   "@tc96/playwright",
                   "@tc96/template"
                 ],
@@ -150,6 +153,7 @@
                   "@tc96/agent-docs",
                   "@tc96/dev-proxy",
                   "@tc96/env-leak-check",
+                  "@tc96/hooks",
                   "@tc96/playwright",
                   "@tc96/template"
                 ],
@@ -196,6 +200,7 @@
                   "@tc96/agent-docs",
                   "@tc96/dev-proxy",
                   "@tc96/env-leak-check",
+                  "@tc96/hooks",
                   "@tc96/playwright",
                   "@tc96/template"
                 ],
@@ -246,6 +251,7 @@
                   "@tc96/agent-docs",
                   "@tc96/dev-proxy",
                   "@tc96/env-leak-check",
+                  "@tc96/hooks",
                   "@tc96/playwright",
                   "@tc96/template"
                 ],
@@ -293,6 +299,7 @@
                   "@tc96/agent-docs",
                   "@tc96/dev-proxy",
                   "@tc96/env-leak-check",
+                  "@tc96/hooks",
                   "@tc96/playwright",
                   "@tc96/template"
                 ],
@@ -345,6 +352,7 @@
                   "@tc96/agent-docs",
                   "@tc96/dev-proxy",
                   "@tc96/env-leak-check",
+                  "@tc96/hooks",
                   "@tc96/playwright",
                   "@tc96/template"
                 ],
@@ -415,6 +423,7 @@
                   "@tc96/agent-docs",
                   "@tc96/dev-proxy",
                   "@tc96/env-leak-check",
+                  "@tc96/hooks",
                   "@tc96/playwright",
                   "@tc96/template"
                 ],
@@ -458,6 +467,7 @@
                   "@tc96/agent-docs",
                   "@tc96/dev-proxy",
                   "@tc96/env-leak-check",
+                  "@tc96/hooks",
                   "@tc96/playwright",
                   "@tc96/template"
                 ],
@@ -541,6 +551,7 @@
                   "@tc96/agent-docs",
                   "@tc96/dev-proxy",
                   "@tc96/env-leak-check",
+                  "@tc96/hooks",
                   "@tc96/playwright",
                   "@tc96/template"
                 ],
@@ -586,6 +597,7 @@
                   "@tc96/agent-docs",
                   "@tc96/dev-proxy",
                   "@tc96/env-leak-check",
+                  "@tc96/hooks",
                   "@tc96/playwright",
                   "@tc96/template"
                 ],
@@ -645,6 +657,7 @@
                   "@tc96/agent-docs",
                   "@tc96/dev-proxy",
                   "@tc96/env-leak-check",
+                  "@tc96/hooks",
                   "@tc96/playwright",
                   "@tc96/template"
                 ],

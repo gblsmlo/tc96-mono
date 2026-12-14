@@ -69,6 +69,7 @@ describe('the tc96 manifests of the repository', () => {
       'packages/tooling/agent-docs': { family: null, kind: 'runner' },
       'packages/tooling/dev-proxy': { family: null, kind: 'runner' },
       'packages/tooling/env-leak-check': { family: null, kind: 'runner' },
+      'packages/tooling/hooks': { family: null, kind: 'runner' },
       'packages/tooling/lint-rules': { family: null, kind: 'kit' },
       'packages/tooling/package-checks': { family: null, kind: 'kit' },
       'packages/tooling/template': { family: null, kind: 'runner' },

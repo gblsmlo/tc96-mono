@@ -54,10 +54,6 @@
     "lint": "oxlint && knip",
     "prepare": "git config core.hooksPath .githooks && lefthook install --force || true"
   },
-  "devDependencies": {
-    "@tc96/ci-kit": "github:gblsmlo/tc96-ci-kit#50a60c1cba82b55b4b09b13631d6c357f45fcb10",
-    "lefthook": "2.3.2"
-  },
   "overrides": {
     "vite": "catalog:"
   },
@@ -66,10 +62,11 @@
     "@electric-sql/pglite": "0.5.12",
     "@elysia/eden": "1.4.10",
     "@opentelemetry/api": "1.10.0",
-    "@phosphor-icons/react": "2.1.10",
     "@opentelemetry/sdk-trace": "3.0.0",
+    "@phosphor-icons/react": "2.1.10",
     "@tailwindcss/vite": "4.3.3",
     "@tanstack/react-form": "1.33.5",
+    "@tc96/ci-kit": "github:gblsmlo/tc96-ci-kit#50a60c1cba82b55b4b09b13631d6c357f45fcb10",
     "@testing-library/react": "16.3.3",
     "@testing-library/user-event": "14.6.8",
     "@types/bun": "1.4.5",

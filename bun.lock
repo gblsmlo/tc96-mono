@@ -4,10 +4,6 @@
   "workspaces": {
     "": {
       "name": "tc96-mono",
-      "devDependencies": {
-        "@tc96/ci-kit": "github:gblsmlo/tc96-ci-kit#50a60c1cba82b55b4b09b13631d6c357f45fcb10",
-        "lefthook": "2.3.2",
-      },
     },
     "apps/admin": {
       "name": "@tc96/admin",
@@ -379,6 +375,7 @@
       "name": "@tc96/affected-tests",
       "version": "0.0.0",
       "devDependencies": {
+        "@tc96/ci-kit": "catalog:",
         "@tc96/config": "workspace:*",
         "@types/bun": "catalog:",
         "typescript": "catalog:",
@@ -413,6 +410,14 @@
         "@tc96/config": "workspace:*",
         "@types/bun": "catalog:",
         "typescript": "catalog:",
+      },
+    },
+    "packages/tooling/hooks": {
+      "name": "@tc96/hooks",
+      "version": "0.0.0",
+      "devDependencies": {
+        "@tc96/ci-kit": "catalog:",
+        "lefthook": "2.3.2",
       },
     },
     "packages/tooling/lint-rules": {
@@ -518,6 +523,7 @@
     "@phosphor-icons/react": "2.1.10",
     "@tailwindcss/vite": "4.3.3",
     "@tanstack/react-form": "1.33.5",
+    "@tc96/ci-kit": "github:gblsmlo/tc96-ci-kit#50a60c1cba82b55b4b09b13631d6c357f45fcb10",
     "@testing-library/react": "16.3.3",
     "@testing-library/user-event": "14.6.8",
     "@types/bun": "1.4.5",
@@ -1163,6 +1169,8 @@
     "@tc96/env-leak-check": ["@tc96/env-leak-check@workspace:packages/tooling/env-leak-check"],
 
     "@tc96/helpers": ["@tc96/helpers@workspace:packages/infra/helpers"],
+
+    "@tc96/hooks": ["@tc96/hooks@workspace:packages/tooling/hooks"],
 
     "@tc96/jobs": ["@tc96/jobs@workspace:packages/core/jobs"],
 

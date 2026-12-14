@@ -71,7 +71,7 @@ O resumo das regras (as deste repositório estão no README do `@tc96/affected-t
 
 - **Antes de abrir o pull request, `bun run check`.** É a prova completa (`format:check`, `typecheck`, `test`, `test:tooling`), e o pull request roda só os testes afetados. O pull request diz o que rodou na máquina.
 - **Para reproduzir o CI, `bun run ci:local --base origin/main`.** Ele imprime o plano e roda os mesmos jobs, pelos mesmos scripts; o `ci:workflows` precisa de `actionlint` e `zizmor` no PATH.
-- **Os hooks do git** vêm do `@tc96/ci-kit` pelo `lefthook.yml` e se instalam no `bun install` (`prepare`, em `.githooks/`): no commit, `ci:staged` (`bun fmt` e `oxlint --fix` só nos arquivos staged); no push, `ci:static` e depois `ci:affected`. Pule com `LEFTHOOK=0` ou `--no-verify`.
+- **Os hooks do git** vêm do `@tc96/ci-kit`, dependência do workspace `@tc96/hooks`, pelo `lefthook.yml` e se instalam no `bun install` (`prepare`, em `.githooks/`): no commit, `ci:staged` (`bun fmt` e `oxlint --fix` só nos arquivos staged); no push, `ci:static` e depois `ci:affected`. Pule com `LEFTHOOK=0` ou `--no-verify`.
 - **Para iterar,** `bun run test:affected` (os testes afetados contra `main`) e os comandos escopados de [`TESTING.md`](TESTING.md), seção 8.
 - **Para testar o YAML,** o `act`, com os eventos falsos de `.github/ci/events/`. Os limites dele (worktree, `-n`) estão no README do `@tc96/affected-tests`.
 
