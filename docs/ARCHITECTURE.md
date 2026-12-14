@@ -119,7 +119,7 @@ packages/
   ui/                       @tc96/ui      ui (navegador): os componentes COSS, como fonte
   config/                   @tc96/config  kit: o tsconfig compartilhado, só estático
   tooling/                  nunca importado por código de app
-    affected-tests/         runner: test:affected e ci:plan
+    affected-tests/         runner: ci:typecheck e o teste do plan.json
     agent-docs/             runner: agent-docs:check, o teto de palavras e os links de cada AGENTS.md
     package-checks/         kit: o leitor do manifesto, as varreduras de import e plataforma, checkEntries
     test-kit/               kit: createPgliteDb, os preloads de happy-dom e Testing Library
@@ -127,6 +127,7 @@ packages/
     env-leak-check/         runner: builda admin e web e falha com uma variável de servidor no bundle do cliente
     dev-proxy/              runner: o layout de hosts de produção em tc96.localhost para o dev local
     lint-rules/             kit: o plugin oxlint das regras do próprio repositório
+    hooks/                  runner: guarda @tc96/ci-kit e lefthook, as ferramentas dos hooks do git
 ```
 
 O `workspaces` do `package.json` da raiz lista `apps/*`, `packages/auth/*`, `packages/config`, `packages/core/*`, `packages/infra/*`, `packages/tooling/*` e `packages/ui`; todo `package.json` de `apps/*` e `packages/**` é um deles (B1). Não há pasta `scripts/`: tooling do repositório é um workspace em `packages/tooling/*`.

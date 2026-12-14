@@ -1,9 +1,11 @@
 name: e2e
 
 # The browser suite (apps/playwright), on demand only: never part of `bun run check`. Run it from the Actions tab
-# (workflow_dispatch) or by adding the `e2e` label to a pull request; each later push to that pull request runs it again.
+# (workflow_dispatch), by adding the `e2e` label to a pull request (each later push to that pull request runs it again),
+# or from nightly.yml (workflow_call).
 on:
   workflow_dispatch:
+  workflow_call:
   pull_request:
     types: [labeled, opened, reopened, synchronize]
 
@@ -16,7 +18,8 @@ permissions:
 
 jobs:
   e2e:
-    if: github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'e2e')
+    # A called workflow sees the caller's event (schedule or workflow_dispatch from nightly.yml), never `workflow_call`.
+    if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'e2e')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     services:

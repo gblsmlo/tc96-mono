@@ -1,0 +1,14 @@
+{
+  "name": "@tc96/hooks",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "tc96": {
+    "family": null,
+    "kind": "runner"
+  },
+  "devDependencies": {
+    "@tc96/ci-kit": "catalog:",
+    "lefthook": "2.3.2"
+  }
+}
