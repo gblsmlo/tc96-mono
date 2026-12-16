@@ -20,6 +20,6 @@ cd packages/core/users && bun test ./test/use-cases.test.ts
 After a contract change, also run `bun run --filter '@tc96/database' test` (`test/contracts.test.ts`) and the api.
 
 ## Read before changing
-- [docs/ARCHITECTURE.md](../../docs/ARCHITECTURE.md) section 5: the inside of a domain.
+- [docs/architecture/overview.md](../../docs/architecture/overview.md) section 5: the inside of a domain.
 - [.oxlintrc.json](../../.oxlintrc.json): the import rules of this folder.
-- [docs/TESTING.md](../../docs/TESTING.md) section 8: what to run for each change.
+- [docs/guidelines/testing.md](../../docs/guidelines/testing.md) section 8: what to run for each change.

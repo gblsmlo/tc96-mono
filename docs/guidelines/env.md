@@ -1,6 +1,6 @@
 # Env
 
-Este documento é a fonte das regras de variáveis de ambiente: onde fica cada `.env`, como ele nasce, a precedência do Bun e como o código lê. O [`AGENTS.md`](../AGENTS.md) só aponta para cá.
+Este documento é a fonte das regras de variáveis de ambiente: onde fica cada `.env`, como ele nasce, a precedência do Bun e como o código lê. O [`AGENTS.md`](../../AGENTS.md) só aponta para cá.
 
 ## Sumário
 

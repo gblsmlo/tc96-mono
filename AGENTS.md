@@ -16,7 +16,7 @@ bun run check                # format:check, typecheck, lint, test, test:tooling
 
 ## Rules
 
-- Read `docs/ARCHITECTURE.md` before placing new code.
+- Read `docs/architecture/overview.md` before placing new code.
 - Name files by their domain, never `types.ts` or `helpers.ts`.
 - A barrel re-exports with `export * from './<file>'`, never `export { x } from './<file>'`.
 - In a client app, a file importing a server-only entry (`@tc96/*/server`) is named `*.server.ts`, outside barrels.
@@ -26,7 +26,7 @@ bun run check                # format:check, typecheck, lint, test, test:tooling
 - The dependency graph between workspaces has no cycle, `devDependencies` included.
 - Every workspace tags itself in its `tc96` manifest: `kind`, `family` (`null` outside one) and, for an entry that runs
   only in the browser or only on the server, `platform`; a new dependency must be one its tags allow.
-- A dependency used by two or more workspaces comes from the root `catalog` (see `docs/PACKAGES.md`).
+- A dependency used by two or more workspaces comes from the root `catalog` (see `docs/guidelines/packages.md`).
 - `bun run lint` runs `oxlint && knip`; a new workspace's name goes by hand into the lists of `.oxlintrc.json`.
 - JSDoc on the declaration (module, function, type), in business words: what it does, for whom, what it refuses.
 - No `//` between members of a type, and no comment, JSDoc included, repeating a name or type
@@ -37,18 +37,17 @@ bun run check                # format:check, typecheck, lint, test, test:tooling
   states what a project must port in the pull request instead.
 - `.specs/` is local planning and never committed; new behaviour lands with its scenarios in `test-cases/`.
 - Code, comments and this file in English; `README.md` and `docs/` in pt-BR.
-- While working, run only the tests in scope of the change ([TESTING, section 8](docs/TESTING.md#8-o-que-rodar));
+- While working, run only the tests in scope of the change ([TESTING, section 8](docs/guidelines/testing.md#8-o-que-rodar));
   run `bun run check` before a pull request.
 - PR title: `[<project_name>] <Title>`.
 
 ## Docs
 
-- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md): repository map, kinds, `tc96` manifest, where new code goes, feature anatomy.
-- [`docs/ENV.md`](docs/ENV.md): where each `.env` lives, how it is created, precedence, how code reads it.
-- [`docs/TESTING.md`](docs/TESTING.md): where each test lives, what each layer proves, what to run.
-- [`docs/CI.md`](docs/CI.md): what CI proves and when; `bun run ci:local --base origin/main` runs its plan.
-- [`docs/PACKAGES.md`](docs/PACKAGES.md): a new package, pinned entries, catalog, peers, `--filter`.
-- [`docs/TEMPLATE.md`](docs/TEMPLATE.md): `template:init`, `template:check`, `CHANGELOG.md`, `.tc96-template.json`.
+- [`docs/README.md`](docs/README.md): the docs index and the ADR status.
+- [`docs/architecture/overview.md`](docs/architecture/overview.md): repository map, kinds, `tc96` manifest, where new code goes, feature anatomy.
+- Guidelines: [env](docs/guidelines/env.md), [testing](docs/guidelines/testing.md), [CI](docs/guidelines/ci.md), [packages](docs/guidelines/packages.md).
+- Waves: [how one runs](docs/process/waves.md), [audit](docs/process/audit.md), [roadmap](docs/waves/foundation/README.md).
+- [`docs/process/template.md`](docs/process/template.md): `template:init`, `template:check`, `CHANGELOG.md`, `.tc96-template.json`.
 - [`.oxlintrc.json`](.oxlintrc.json): the import rules between workspaces, one override per kind folder.
 - [`packages/infra/database/README.md`](packages/infra/database/README.md): tenant table, roles, migrations, seed, deploy.
 - [`test-cases/`](test-cases/README.md): the scenarios and their proofs.

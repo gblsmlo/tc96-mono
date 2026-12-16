@@ -35,5 +35,5 @@ After a permission matrix change run `@tc96/auth-schemas`, `@tc96/auth-config` a
 ## Read before changing
 - [apps/api/AGENTS.md](../../apps/api/AGENTS.md): the routes, the public list and the users rules.
 - [web auth pages](../../apps/web/src/features/auth/AGENTS.md) and [admin session](../../apps/admin/src/features/auth/AGENTS.md): the two client sides.
-- [docs/ARCHITECTURE.md](../../docs/ARCHITECTURE.md) section 4.1: where new auth code goes.
+- [docs/architecture/overview.md](../../docs/architecture/overview.md) section 4.1: where new auth code goes.
 - [.oxlintrc.json](../../.oxlintrc.json): the import rules of this folder.

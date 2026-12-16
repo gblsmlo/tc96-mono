@@ -1,6 +1,6 @@
 # Pacotes e dependências
 
-Este documento é a fonte das regras de pacotes e dependências: como nasce um workspace, o que a lista de exports fixa, o catalog e os peers. O [`AGENTS.md`](../AGENTS.md) só aponta para cá.
+Este documento é a fonte das regras de pacotes e dependências: como nasce um workspace, o que a lista de exports fixa, o catalog e os peers. O [`AGENTS.md`](../../AGENTS.md) só aponta para cá.
 
 ## Sumário
 

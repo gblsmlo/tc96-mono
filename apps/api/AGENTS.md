@@ -28,6 +28,6 @@ Spans export when `OTEL_EXPORTER_OTLP_ENDPOINT` is set; every log line carries `
 
 ## Read before changing
 - [README.md](README.md): routes, statuses, auth and mail setup.
-- [docs/ARCHITECTURE.md](../../docs/ARCHITECTURE.md#71-api): where a new module or file goes.
+- [docs/architecture/overview.md](../../docs/architecture/overview.md#71-api): where a new module or file goes.
 - [packages/auth/AGENTS.md](../../packages/auth/AGENTS.md): the roles, the instance and the auth tables.
-- [docs/TESTING.md](../../docs/TESTING.md#4-apps): what the api tests prove.
+- [docs/guidelines/testing.md](../../docs/guidelines/testing.md#4-apps): what the api tests prove.
