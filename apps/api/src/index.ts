@@ -1,7 +1,7 @@
 import { initTracing, logEvent } from '@tc96/observability/runtime'
 import { createApiApp } from './app'
 import { composeAuth } from './auth-options'
-import { createDb } from '@tc96/database'
+import { assertRowLevelSecurityApplies, createDb } from '@tc96/database'
 import { env } from './env'
 
 /**
@@ -13,6 +13,7 @@ const tracing = initTracing({
   endpoint: env.OTEL_EXPORTER_OTLP_ENDPOINT,
 })
 const db = createDb(env.DATABASE_URL)
+await assertRowLevelSecurityApplies(db)
 // The email senders (AUTH-03) come in here and only here: a real provider is the fourth argument of `composeAuth`
 // (see apps/api/README.md). Without one, the log mailer writes each link to the log outside production; in production,
 // the api refuses to boot.
