@@ -11,15 +11,17 @@ import { absoluteReturnTo, clearReturnToCookie, readReturnTo, returnToCookie } f
  * The session of `request`, read from the api's `GET /me` within `UPSTREAM_TIMEOUT_MS`: its cookie goes to the api; its
  * `Host` and `X-Forwarded-*` are ignored, since the sign-in URL comes back to `returnTo` on `ADMIN_URL`. A failure of
  * the api other than 401 (an error status, unreachable, too slow) throws, for the route's error boundary.
+ * `onSetCookie` receives the session cookies the api answered with the read (renewed, or cleared when expired).
  */
 export async function readSession(
   request: Request,
   returnTo: string,
-  { fetch }: { fetch?: AuthFetch } = {},
+  { fetch, onSetCookie }: { fetch?: AuthFetch; onSetCookie?: (cookies: string[]) => void } = {},
 ): Promise<SessionState> {
   const { API_URL, WEB_URL, ADMIN_URL } = serverEnv()
   const user = await fetchSessionUser<User>(API_URL, request.headers.get('cookie') ?? undefined, {
     fetch: upstreamFetch(fetch),
+    onSetCookie,
   })
   const signInUrl = loginUrl(WEB_URL)
   return user ? { user, signInUrl } : { user, signInUrl, returnTo: absoluteReturnTo(returnTo, ADMIN_URL) }
@@ -47,16 +49,23 @@ export async function signOutOnApi(request: Request, { fetch }: { fetch?: AuthFe
 
 /**
  * The guard's answer for the current request. Without a user, the page asked for is kept in the return-to cookie,
- * never in the URL. The answer depends on the cookie, so it is `no-store`: no cache may keep one visitor's session for
- * another.
+ * never in the URL. The session cookie the api answered with the read goes back to the browser too, so a session
+ * renewed by the api is renewed in the browser. The answer depends on the cookie, so it is `no-store`: no cache may
+ * keep one visitor's session for another.
  */
 export async function sessionOfRequest(returnTo: string) {
   setResponseHeader('cache-control', 'no-store')
-  const { user, signInUrl, returnTo: kept } = await readSession(getRequest(), returnTo)
+  const cookies: string[] = []
+  const {
+    user,
+    signInUrl,
+    returnTo: kept,
+  } = await readSession(getRequest(), returnTo, { onSetCookie: (session) => cookies.push(...session) })
   if (kept) {
     const { RETURN_TO_COOKIE_NAME, ADMIN_URL } = serverEnv()
-    setResponseHeader('set-cookie', returnToCookie(RETURN_TO_COOKIE_NAME, kept, ADMIN_URL))
+    cookies.push(returnToCookie(RETURN_TO_COOKIE_NAME, kept, ADMIN_URL))
   }
+  if (cookies.length > 0) setResponseHeader('set-cookie', cookies)
   return { user, signInUrl }
 }
 

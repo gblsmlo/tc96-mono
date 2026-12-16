@@ -43,4 +43,40 @@ describe('fetchSessionUser', () => {
 
     expect(String(fetch.mock.calls[0]?.[0])).toBe('http://api.internal:3001/v1/me')
   })
+
+  describe('onSetCookie', () => {
+    const renewing = (status: number, ...cookies: string[]) => {
+      const headers = new Headers({ 'content-type': 'application/json' })
+      for (const cookie of cookies) headers.append('set-cookie', cookie)
+      return answering(new Response(JSON.stringify({ id: 1, email: 'ana@example.com' }), { status, headers }))
+    }
+
+    test.each([200, 401])("receives every Set-Cookie of the api's answer on a %d", async (status) => {
+      const fetch = renewing(
+        status,
+        'better-auth.session_token=abc.sig; Max-Age=2592000; Path=/; HttpOnly; SameSite=Lax',
+        'better-auth.session_data=; Max-Age=0; Path=/',
+      )
+      const onSetCookie = mock<(cookies: string[]) => void>()
+
+      await fetchSessionUser<User>(API, 'better-auth.session_token=abc', { fetch, onSetCookie })
+
+      expect(onSetCookie.mock.calls).toEqual([
+        [
+          [
+            'better-auth.session_token=abc.sig; Max-Age=2592000; Path=/; HttpOnly; SameSite=Lax',
+            'better-auth.session_data=; Max-Age=0; Path=/',
+          ],
+        ],
+      ])
+    })
+
+    test('is not called when the api answers no Set-Cookie', async () => {
+      const onSetCookie = mock<(cookies: string[]) => void>()
+
+      await fetchSessionUser<User>(API, 'c=1', { fetch: renewing(200), onSetCookie })
+
+      expect(onSetCookie).not.toHaveBeenCalled()
+    })
+  })
 })
