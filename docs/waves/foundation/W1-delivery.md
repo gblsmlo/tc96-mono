@@ -1,6 +1,6 @@
 # W1: Nota de entrega
 
-Spec: `docs/waves/foundation/W1-green-nightly.md` (branch `docs/waves-structure`, PR #173).
+Spec: [`W1-green-nightly.md`](W1-green-nightly.md).
 
 ## Causa
 
@@ -195,8 +195,8 @@ Nenhuma.
   `bun run test:e2e` falhava com `Invalid environment: E2E_DATABASE_URL, E2E_OWNER_URL, E2E_BETTER_AUTH_SECRET`.
   Mudou: o script `e2e` (`apps/playwright/package.json:11`), o comando do escopo
   (`apps/playwright/src/test-scope-cli.ts:79`) e onde o comando aparece escrito (`apps/playwright/playwright.config.ts:6`,
-  `apps/playwright/README.md:3`, `docs/TESTING.md:119`, `test-cases/README.md:48-50`), mais uma frase em
-  `docs/ENV.md` seção 6. Sem o arquivo, como no CI, o Bun segue sem erro, e o shell continua vencendo o arquivo. Se o
+  `apps/playwright/README.md:3`, `docs/guidelines/testing.md:119`, `test-cases/README.md:48-50`), mais uma frase em
+  `docs/guidelines/env.md` seção 6. Sem o arquivo, como no CI, o Bun segue sem erro, e o shell continua vencendo o arquivo. Se o
   Bun 1.4.5 se comporta diferente não foi conferido.
 
 ## 5. Itens abertos
