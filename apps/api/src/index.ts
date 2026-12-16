@@ -14,7 +14,7 @@ const tracing = initTracing({
 })
 const db = createDb(env.DATABASE_URL)
 await assertRowLevelSecurityApplies(db)
-// The email senders (AUTH-03) come in here and only here: a real provider is the fourth argument of `composeAuth`
+// The email senders come in here and only here: a real provider is the fourth argument of `composeAuth`
 // (see apps/api/README.md). Without one, the log mailer writes each link to the log outside production; in production,
 // the api refuses to boot.
 const auth = composeAuth(db, env, logEvent)
