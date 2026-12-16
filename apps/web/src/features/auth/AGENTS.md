@@ -1,6 +1,6 @@
 # features/auth (web)
 
-The public auth pages: `/sign-in`, `/sign-up`, `/forgot-password` and `/reset-password`.
+The public auth pages: `/sign-in`, `/sign-up`, `/forgot-password` and `/reset-password`, and the "Sair" control of the signed-in screens.
 
 ## Rules
 
@@ -11,6 +11,7 @@ The public auth pages: `/sign-in`, `/sign-up`, `/forgot-password` and `/reset-pa
 - No auth page reads or writes `?redirect=`.
 - Sign-in and sign-up render `SessionCheck` while `useRedirectSignedIn(authClient, adminHome)` is true. Only that hook leaves for the admin home (`lib/admin-home.ts`), when the session store sees the new session. The page does not navigate on success, so there is one navigation.
 - A sign-up that needs email verification shows `CheckEmail` and does not navigate.
+- `SignOutButton` ("Sair") calls `signOut` of `@tc96/auth-actions` and then `redirectTo('/sign-in')`; the signed-in pages mount it in the `account` slot of `app-layout.astro`. The api holds one session for web and admin, so this ends both.
 - `/reset-password` reads `?token=` in an effect and takes the token out of the address bar.
 - Every auth page sends `no-referrer` (`src/layouts/auth-layout.astro`); `test/web-hygiene.test.ts` pins it.
 - No page renders a form in the build's HTML, so a submit before hydration never becomes a native `GET` with the password in the URL.
