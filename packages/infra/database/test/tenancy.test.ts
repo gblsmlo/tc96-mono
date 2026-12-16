@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { and, eq, sql } from 'drizzle-orm'
 import { index, integer, pgPolicy, pgTable, text } from 'drizzle-orm/pg-core'
 import { generateDrizzleJson, generateMigration } from 'drizzle-kit/api'
+import { drizzle } from 'drizzle-orm/pglite'
 import { withOrganization } from '../src'
 import * as schema from '../src/schemas'
 import { organizations } from '../src/schemas'
@@ -110,6 +111,22 @@ describe('the tenant isolation pattern over the schema', () => {
 
   test('every table of the schema is either tenant-owned and isolated, or allowlisted with a reason', async () => {
     expect(await findTenantIsolationViolations(db, schema, { notTenantOwned })).toEqual([])
+  })
+
+  // The server's own print of the predicate is what keeps the check from breaking when a Postgres version prints casts
+  // or parentheses otherwise; a fixed text would agree with this server and still pass every other test here.
+  test('compares each policy with the predicate as this server prints it, not with a fixed text', async () => {
+    const queries: string[] = []
+    const logged = drizzle({
+      client: db.$client,
+      schema,
+      casing: 'snake_case',
+      logger: { logQuery: (query) => queries.push(query) },
+    })
+    expect(await findTenantIsolationViolations(logged, schema, { notTenantOwned })).toEqual([])
+    const reference = queries.filter((query) => /^create policy \w+ on \w+ using \(organization_id = /.test(query))
+    expect(reference).toHaveLength(1)
+    expect(queries.some((query) => query.includes('pg_get_expr(polqual, polrelid)'))).toBe(true)
   })
 
   test('reports an allowlist entry that is not a table, and one without a reason', async () => {
