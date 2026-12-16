@@ -61,8 +61,22 @@ describe('authErrorMessage: the rate limiter', () => {
   })
 })
 
+describe('authErrorMessage: the api codes of @tc96/auth-schemas/errors', () => {
+  test('the limit per email (429 TOO_MANY_ATTEMPTS) has its own message, not the rate limiter one', () => {
+    expect(authErrorMessage({ code: 'TOO_MANY_ATTEMPTS', status: 429, message: 'Too many failed sign-ins' }, 'x')).toBe(
+      'Muitas tentativas para este e-mail. Aguarde alguns minutos e tente de novo.',
+    )
+  })
+
+  test('a refused origin (403 FORBIDDEN_ORIGIN) has the message of a refused origin', () => {
+    expect(authErrorMessage({ code: 'FORBIDDEN_ORIGIN', status: 403, message: 'Forbidden origin' }, 'x')).toBe(
+      'Esta página não está autorizada a acessar sua conta. Fale com o suporte.',
+    )
+  })
+})
+
 describe('AUTH_ERROR_MESSAGES', () => {
-  test('maps the fourteen codes of the email, reset, verification and origin checks to their pt-BR texts', () => {
+  test('maps the sixteen codes of the email, reset, verification, origin checks and the sign-in limit to their pt-BR texts', () => {
     expect(AUTH_ERROR_MESSAGES).toEqual({
       INVALID_EMAIL: 'Informe um e-mail válido.',
       INVALID_PASSWORD: 'Informe sua senha.',
@@ -78,6 +92,8 @@ describe('AUTH_ERROR_MESSAGES', () => {
       INVALID_ORIGIN: 'Esta página não está autorizada a acessar sua conta. Fale com o suporte.',
       INVALID_CALLBACK_URL: 'O endereço de retorno não é permitido. Fale com o suporte.',
       INVALID_REDIRECT_URL: 'O endereço de retorno não é permitido. Fale com o suporte.',
+      FORBIDDEN_ORIGIN: 'Esta página não está autorizada a acessar sua conta. Fale com o suporte.',
+      TOO_MANY_ATTEMPTS: 'Muitas tentativas para este e-mail. Aguarde alguns minutos e tente de novo.',
     })
     expect(EMAIL_TAKEN_CODE).toBe('USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL')
     expect(INVALID_TOKEN_CODE).toBe('INVALID_TOKEN')
