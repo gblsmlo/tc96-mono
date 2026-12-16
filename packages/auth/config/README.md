@@ -44,7 +44,13 @@ export const auth = createAuth(db, {
 
 `Auth` is the type of the instance (`ReturnType<typeof createAuth>`), and `AuthSession` the type `auth.api.getSession` answers.
 
-With `baseURL` on `http` and no `cookieDomain`, the session cookie is `better-auth.session_token`, host-only and without `Secure`. With `baseURL` on `https` and `cookieDomain`, it is `__Secure-better-auth.session_token`, with `Domain=<cookieDomain>`, `Secure`, `HttpOnly` and `SameSite=Lax`.
+With `baseURL` on `http` and no `cookieDomain`, the session cookie is `better-auth.session_token`, host-only and without `Secure`. With `baseURL` on `https` and `cookieDomain`, it is `__Secure-better-auth.session_token`, with `Domain=<cookieDomain>`, `Secure`, `HttpOnly`, `SameSite=Lax` and `Path=/`.
+
+## Session
+
+A session lasts 30 days (`Max-Age=2592000`, and `expiresAt` 30 days ahead in `sessions`). A read of the session made 15 days or more after its expiry was last set (`getSession`, whoever calls it) writes a new 30-day expiry and answers a new `Set-Cookie`; a read before then changes nothing. So a session in use never lapses, and one left unread ends 30 days after its last renewal.
+
+The new `Set-Cookie` only reaches the browser if whoever read the session passes it on: `authPlugin` of `@tc96/auth-api` does it on every route with `{ auth: true }` or `{ permission }`, and the admin's session guard passes on the one its `GET /me` answers. Without that, the browser drops the cookie at its old `Max-Age` while the database still holds the session.
 
 ## Access control (AUTHZ-01)
 

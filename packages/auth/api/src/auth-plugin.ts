@@ -9,7 +9,7 @@ import { PROBLEM_CONTENT_TYPE, unauthorizedProblem } from './unauthorized-proble
  *
  * - `{ auth: true }`: the route receives `user` and `session`, or answers 401 in Problem Details without running the
  *   handler;
- * - `{ permission: { resource, action } }` (AUTHZ-01): the same, and the role of the user in the session's active
+ * - `{ permission: { resource, action } }`: the same, and the role of the user in the session's active
  *   organization must grant that action, or the route answers 403 in Problem Details. The route also receives
  *   `organizationId`, the active organization as a number, which every query of the route must filter by.
  *
@@ -31,8 +31,16 @@ export const authPlugin = (auth: Auth) => {
   // gets the 401 (or the 403) and never learns which body, query or params the route would accept (a 422 would); a
   // body that is not JSON still gets the 400 of the parse. A hook that answers skips the app's onAfterHandle, so it
   // sets the content type itself.
+  //
+  // The read renews a session past half its life and clears an expired one, each with a `Set-Cookie` that goes back
+  // with this answer, 401 included: otherwise the browser keeps the old cookie while the database holds the new expiry.
   const requireSession = async ({ set, status }: Answer, request: Request) => {
-    const session = await auth.api.getSession({ headers: request.headers })
+    const { headers, response: session } = await auth.api.getSession({
+      headers: request.headers,
+      returnHeaders: true,
+    })
+    const cookies = headers.getSetCookie()
+    if (cookies.length > 0) set.headers['set-cookie'] = cookies
     if (!session) {
       set.headers['content-type'] = PROBLEM_CONTENT_TYPE
       throw status(401, unauthorizedProblem())

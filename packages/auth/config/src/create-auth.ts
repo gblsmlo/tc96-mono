@@ -40,6 +40,15 @@ export type ResetPasswordEmailSender = NonNullable<
  */
 export type InvitationEmailSender = NonNullable<OrganizationOptions['sendInvitationEmail']>
 
+const DAY_IN_SECONDS = 60 * 60 * 24
+
+/**
+ * The session lasts 30 days from the last time its expiry was set, and a read made 15 days or more after that sets a
+ * new 30-day expiry (and a new cookie); a read before then leaves both as they are, so a session in use never lapses
+ * and an idle one ends 30 days after its last renewal.
+ */
+const SESSION_POLICY = { expiresIn: 30 * DAY_IN_SECONDS, updateAge: 15 * DAY_IN_SECONDS }
+
 export type AuthOptions = {
   /** The schema namespace of `@tc96/database/schemas`, as the api passes it: the seven tables of `AuthTables`, under these keys. Other keys are ignored. */
   schema: AuthTables & Record<string, unknown>
@@ -96,13 +105,17 @@ export type AuthOptions = {
  * `Number()`. `session.activeOrganizationId` is typed string but arrives as a number (the plugin declares no
  * `references` on it, so the adapter skips its id conversion): always go through `Number()`.
  *
- * Authorization (AUTHZ-01): the organization plugin answers from the roles and grants of `@tc96/auth-schemas/access`
+ * Authorization: the organization plugin answers from the roles and grants of `@tc96/auth-schemas/access`
  * (`accessControl`, `accessRoles`); whoever creates an organization becomes its owner. A new session activates the
  * user's oldest organization where its role manages something, else its oldest one (`pickActiveMembership`), so a
  * member who signs in again is not left without an active one (`hasPermission` answers from the role in the active
  * organization).
  *
- * Email (AUTH-03): the senders are plain functions the app injects. With `sendVerificationEmail`, an email must be
+ * Session: 30 days, extended by a read made 15 days or more after the expiry was last set (`SESSION_POLICY`). Better
+ * Auth writes the new expiry and answers a new `Set-Cookie`; whoever reads the session for a browser relays that
+ * cookie, or the browser keeps the old `Max-Age` and drops a session the database still holds.
+ *
+ * Email: the senders are plain functions the app injects. With `sendVerificationEmail`, an email must be
  * verified before it signs in; with `sendResetPassword`, a password can be reset (and the reset revokes the user's
  * sessions); with `sendInvitationEmail`, an invitation reaches its recipient. Listing, accepting or rejecting an
  * invitation always takes a verified email (`requireEmailVerificationOnInvitation`): the invitation ids are serial,
@@ -118,6 +131,7 @@ export const createAuth = (db: PgDatabase<PgQueryResultHKT, any>, options: AuthO
     baseURL: options.baseURL,
     trustedOrigins: options.trustedOrigins,
     database: drizzleAdapter(db, { provider: 'pg', schema: options.schema, usePlural: true }),
+    session: SESSION_POLICY,
     advanced: {
       database: { generateId: 'serial' },
       ...(options.cookieDomain && { crossSubDomainCookies: { enabled: true, domain: options.cookieDomain } }),
