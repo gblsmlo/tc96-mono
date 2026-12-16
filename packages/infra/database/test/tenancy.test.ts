@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { and, eq, sql } from 'drizzle-orm'
 import { index, integer, pgPolicy, pgTable, text } from 'drizzle-orm/pg-core'
 import { generateDrizzleJson, generateMigration } from 'drizzle-kit/api'
+import { drizzle } from 'drizzle-orm/pglite'
 import { withOrganization } from '../src'
 import * as schema from '../src/schemas'
 import { organizations } from '../src/schemas'
@@ -17,8 +18,10 @@ const notTenantOwned = {
   accounts: 'Better Auth credentials, per user',
   verifications: 'Better Auth tokens, per email',
   organizations: 'the tenant itself',
-  members: 'Better Auth lists the organizations of a user across tenants',
-  invitations: 'Better Auth reads an invitation before the invitee is a member',
+  members:
+    'Better Auth lists the organizations of a user across tenants; the stores filter it by organizationId (test/stores/organization-filter.test.ts)',
+  invitations:
+    'Better Auth reads an invitation before the invitee is a member; the stores filter it by organizationId (test/stores/organization-filter.test.ts)',
 } satisfies Partial<Record<keyof typeof schema, string>>
 
 const id = () => integer().primaryKey().generatedAlwaysAsIdentity()
@@ -37,6 +40,32 @@ const badNoPolicy = pgTable(
   (table) => [index('bad_no_policy_organization_id_idx').on(table.organizationId)],
 )
 const badNoForce = tenantTable('bad_no_force', { id: id() })
+
+// A table shaped like a tenantTable whose one policy is written by hand, `using` and `withCheck` verbatim.
+const withPolicy = (name: string, using: string, withCheck = using) =>
+  pgTable(
+    name,
+    {
+      id: id(),
+      organizationId: integer()
+        .notNull()
+        .references(() => organizations.id, { onDelete: 'cascade' }),
+    },
+    (table) => [
+      index(`${name}_organization_id_idx`).on(table.organizationId),
+      pgPolicy(`${name}_isolation`, { for: 'all', using: sql.raw(using), withCheck: sql.raw(withCheck) }),
+    ],
+  )
+const tenantPredicate = `"organization_id" = nullif(current_setting('app.organization_id', true), '')::integer`
+const otherSpelling = withPolicy(
+  'other_spelling',
+  `( organization_id = NULLIF( CURRENT_SETTING('app.organization_id'::text, TRUE), ''::text )::int4 )`,
+)
+const badPredicate = withPolicy(
+  'bad_predicate',
+  `"organization_id" = nullif(current_setting('app.user_id', true), '')::integer`,
+)
+const badWithCheck = withPolicy('bad_with_check', tenantPredicate, 'true')
 const badOpenPolicy = tenantTable('bad_open_policy', { id: id() }, () => [
   pgPolicy('bad_open_policy_open', { for: 'all', using: sql`true` }),
 ])
@@ -84,6 +113,22 @@ describe('the tenant isolation pattern over the schema', () => {
     expect(await findTenantIsolationViolations(db, schema, { notTenantOwned })).toEqual([])
   })
 
+  // The server's own print of the predicate is what keeps the check from breaking when a Postgres version prints casts
+  // or parentheses otherwise; a fixed text would agree with this server and still pass every other test here.
+  test('compares each policy with the predicate as this server prints it, not with a fixed text', async () => {
+    const queries: string[] = []
+    const logged = drizzle({
+      client: db.$client,
+      schema,
+      casing: 'snake_case',
+      logger: { logQuery: (query) => queries.push(query) },
+    })
+    expect(await findTenantIsolationViolations(logged, schema, { notTenantOwned })).toEqual([])
+    const reference = queries.filter((query) => /^create policy \w+ on \w+ using \(organization_id = /.test(query))
+    expect(reference).toHaveLength(1)
+    expect(queries.some((query) => query.includes('pg_get_expr(polqual, polrelid)'))).toBe(true)
+  })
+
   test('reports an allowlist entry that is not a table, and one without a reason', async () => {
     const violations = await findTenantIsolationViolations(db, schema, {
       notTenantOwned: { ...notTenantOwned, gone: 'was dropped', users: ' ' },
@@ -100,9 +145,21 @@ describe('the isolation check on tables that break the pattern', () => {
   let violations: string[]
   beforeAll(async () => {
     db = await createTestDb()
-    const extra = { probe, badNoOrganization, badNoPolicy, badNoForce, badOpenPolicy }
+    const extra = {
+      probe,
+      badNoOrganization,
+      badNoPolicy,
+      badNoForce,
+      badOpenPolicy,
+      otherSpelling,
+      badPredicate,
+      badWithCheck,
+    }
     await apply(db, await ddlFor(extra))
-    await apply(db, [forceRls('tenancy_probe'), forceRls('bad_open_policy')])
+    await apply(
+      db,
+      ['tenancy_probe', 'bad_open_policy', 'other_spelling', 'bad_predicate', 'bad_with_check'].map(forceRls),
+    )
     await db.execute(sql`create table raw_only (id integer)`)
     violations = await findTenantIsolationViolations(db, { ...schema, ...extra }, { notTenantOwned })
   })
@@ -134,6 +191,22 @@ describe('the isolation check on tables that break the pattern', () => {
 
   test('fails a table with a second permissive policy, which would open it by OR', () => {
     expect(of('bad_open_policy')).toContain('bad_open_policy: expected exactly one permissive policy, found 2')
+  })
+
+  test('accepts the tenant predicate written with other case, spacing, parentheses and casts', () => {
+    expect(of('other_spelling')).toEqual([])
+  })
+
+  test('fails a policy whose predicate reads another setting', () => {
+    expect(of('bad_predicate')).toEqual([
+      'bad_predicate: policy bad_predicate_isolation is not the organization_id = app.organization_id predicate for ALL',
+    ])
+  })
+
+  test('fails a policy whose WITH CHECK is not the tenant predicate', () => {
+    expect(of('bad_with_check')).toEqual([
+      'bad_with_check: policy bad_with_check_isolation is not the organization_id = app.organization_id predicate for ALL',
+    ])
   })
 
   test('fails a table that exists only in the database', () => {
