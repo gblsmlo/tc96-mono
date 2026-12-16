@@ -18,6 +18,7 @@ test-cases/
     abuse.md              AUTH-ABUSE: limite de tentativas, token fora da telemetria, e-mail em produção
   authorization/
     admin-permissions.md  AUTHZ-DENY: o 403 como estado da tela, nunca como redirect
+    tenant-isolation.md   AUTHZ-TENANT: a role do banco que a RLS vale e o filtro de members e invitations
   navigation/
     route-errors.md       NAV-ERROR: o error boundary das rotas e o não encontrado
   tasks/
