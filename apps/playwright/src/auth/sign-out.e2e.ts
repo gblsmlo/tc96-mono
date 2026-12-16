@@ -29,7 +29,8 @@ test(
   '"Sair" ends the session, and the next admin route goes back to sign-in',
   { tag: '@auth' },
   async ({ page, playwright, env }) => {
-    await page.goto(`${env.adminUrl}/users`)
+    // The account menu sits in the sidebar of a main section; under the settings sections (`/users`) it is not shown.
+    await page.goto(`${env.adminUrl}/tasks`)
     await expect(adminAccountMenu(page, account.name)).toBeVisible()
     // A second client holding the cookies the browser has now: it opens the session until the sign-out.
     const replay = await playwright.request.newContext({
@@ -57,11 +58,11 @@ test(
     }
 
     // The next admin route goes back to sign-in; the page asked rides in the admin's cookie, not in the URL.
-    await page.goto(`${env.adminUrl}/users`)
+    await page.goto(`${env.adminUrl}/tasks`)
     await landedOn(page).toMatch(webSignInPage(env))
     expect(new URL(await documentUrl(page)).search).toBe('')
     const kept = (await page.context().cookies(env.adminUrl)).find((cookie) => cookie.name === env.returnToCookie)
     // The admin's router adds the list's default search before the guard runs.
-    expect(decodeURIComponent(kept?.value ?? '')).toBe(`${env.adminUrl}/users?limit=20&offset=0`)
+    expect(decodeURIComponent(kept?.value ?? '')).toBe(`${env.adminUrl}/tasks?limit=20&offset=0`)
   },
 )
