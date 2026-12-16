@@ -19,7 +19,7 @@ Fatos lidos em 2026-12-16, em `main` @ `33259a0`:
 
 `members` e `invitations` **continuam fora do RLS**. O isolamento delas é o filtro por `organizationId` escrito no código, e esse filtro tem prova:
 
-- **Nos stores do template**, toda consulta a `members` ou `invitations` compara `"<tabela>"."organization_id"` com a organização da chamada. `packages/infra/database/test/stores/organization-filter.test.ts` roda cada método do store, captura o SQL e falha quando um comando nessas tabelas perde o filtro ou o liga a outro valor. O mesmo teste falha quando um store novo passa a tocar essas tabelas sem entrar na lista que ele roda.
+- **Nos stores do template**, toda consulta a `members` ou `invitations` compara `"<tabela>"."organization_id"` com a organização da chamada. `packages/infra/database/test/stores/organization-filter.test.ts` prova isso de dois jeitos: captura o SQL de cada método e falha quando um comando nessas tabelas perde o filtro, o liga a outro valor ou o alarga com um `or`; e roda cada método contra duas organizações que dividem um usuário, falhando quando ele lê ou muda uma linha da outra. O mesmo teste falha quando um store novo passa a tocar essas tabelas sem entrar na lista que ele roda.
 - **No Better Auth**, as consultas são dele. Elas são escopadas pelo usuário da sessão ou pelo convite, e a autorização do plugin decide quem lê o quê. O template não as reescreve.
 - **A única leitura do template sem organização** é a de `activateOrganization`, por `userId` do próprio usuário que está entrando, e ela existe justamente para escolher a organização.
 - O motivo de cada uma na allowlist e o README de `@tc96/database` apontam para esta ADR.
