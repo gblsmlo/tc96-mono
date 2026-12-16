@@ -2,7 +2,7 @@
 
 Spec: [`W3-register-sign-in-reset.md`](W3-register-sign-in-reset.md). Critérios: R5 a R15 da issue #136. Cenários: [`sign-up.md`](../../../test-cases/authentication/sign-up.md), [`email-verification.md`](../../../test-cases/authentication/email-verification.md), [`sign-in.md`](../../../test-cases/authentication/sign-in.md), [`forgot-password.md`](../../../test-cases/authentication/forgot-password.md), [`reset-password.md`](../../../test-cases/authentication/reset-password.md) e [`return-to.md`](../../../test-cases/authentication/return-to.md).
 
-A branch saiu de `wave/w2-shared-session` (W2, pull request #177, ainda não mergeado), e `origin/main` (`63c6097`, W1 e W5) foi mergeado nela no início.
+A branch saiu de `wave/w2-shared-session` (W2, pull request #177, ainda não mergeado), e `origin/main` (`63c6097`, W1 e W5) foi mergeado nela no início. Depois da auditoria da W2, `origin/wave/w2-shared-session` (`b33eda7`, com `2073b6c`, `58b6c37` e `b33eda7`) foi mergeado de novo (`e1e9b7e`), sem conflito.
 
 ## 1. Critérios
 
@@ -148,6 +148,18 @@ $ oxlint && knip
 @tc96/admin test: Ran 118 tests across 19 files. [4.81s]
 [...]
 real	2m17.733s
+EXIT=0
+```
+
+Depois do merge da W2 auditada (`e1e9b7e`), `bun run check` de novo (2 min 19 s; 30 workspaces, 1.411 testes, 0 falhas, 0 pulados; o admin passou de 118 para 123 testes, os da W2):
+
+```
+All 969 files are formatted.
+[...]
+@tc96/api test: Ran 182 tests across 16 files. [43.89s]
+@tc96/admin test: Ran 123 tests across 19 files. [5.10s]
+[...]
+real	2m18.627s
 EXIT=0
 ```
 
