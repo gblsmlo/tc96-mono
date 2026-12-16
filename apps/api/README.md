@@ -32,18 +32,25 @@ test/
   users.test.ts           o app inteiro em processo, sobre o createTestDb do @tc96/database, chamado por Eden com sessão
   tasks.test.ts           as rotas de tasks pelos três papéis e por duas organizações (TASKS-01)
   auth.test.ts            cadastro, login, /me e o 401
+  sign-up.test.ts         o cadastro com os senders: o e-mail normalizado, a senha de 8 a 128, nenhuma sessão até o link, o
+                          link que abre a sessão, o e-mail já cadastrado e os campos inválidos que não dizem mais que um novo
+  sign-in.test.ts         o login com os senders: o cookie e o GET /me, uma recusa só para e-mail desconhecido e senha
+                          errada, e a 6ª tentativa depois de 5 falhas de um e-mail (429 TOO_MANY_ATTEMPTS)
+  password-reset.test.ts  a redefinição: o pedido que não diz se a conta existe, o link de 30 minutos do qual só o mais novo
+                          vale, as sessões encerradas sem abrir nenhuma, e as recusas de link e de senha
   route-inventory.test.ts toda rota fora da lista pública responde 401 sem cookie
   openapi.test.ts         o documento lista as rotas, os status de cada uma e o cookie de sessão; /openapi responde sem sessão
   account-takeover.test.ts a regressão da L3b com o reset: o admin de uma organização não troca o e-mail do dono de outra
                           (422), e a cadeia troca-de-e-mail + reset não toma a conta
   compose-auth.test.ts    composeAuth: o log mailer fora de produção, o boot recusado em produção sem provedor, o provedor
-                          que vence, o cadastro que responde igual a um e-mail novo e a um que já tem conta, os avisos de boot, o token do link de reset fora do log de requisição e do span, AUTH_IP_ADDRESS_HEADERS,
+                          que vence, o cadastro que responde igual a um e-mail novo e a um que já tem conta, os avisos de boot, as falhas de login guardadas no banco (sign_in_attempts), o token do link de reset fora do log de requisição e do span, AUTH_IP_ADDRESS_HEADERS,
                           e o rate limit ligado com NODE_ENV sem valor (rate-limit-unset-process.ts, num processo à parte)
   mail.test.ts            o log mailer fora de produção (log e outbox); em produção, o devMailer e o log mailer lançam
   no-verified-bypass.test.ts nenhum src/** do repositório marca emailVerified à mão, fora da allowlist (seeds)
   auth-options.test.ts    authOptionsFrom: Domain=example.com com AUTH_COOKIE_DOMAIN, cookie host-only sem ele; trustedOrigins por origem; a checagem de origem com NODE_ENV=development
   origin-check-process.ts o processo à parte que esse teste roda (não é um *.test.ts)
-  test-auth.ts            createTestAuth(db) (o createAuth com opções fixas, sem ler o .env) e signedInCookie(app)
+  test-auth.ts            createTestAuth(db) (o createAuth com opções fixas, sem ler o .env), createMailedTestAuth(db) (o mesmo com
+                          senders que guardam os links) e signedInCookie(app)
   build.test.ts           o build gera o dist/index.js que o start e o Dockerfile rodam
 ```
 
@@ -92,6 +99,7 @@ O Better Auth vem da família de auth do repositório (`packages/auth/*`): o `in
 - `authOptionsFrom(env)` monta as opções do `createAuth`: `trustedOrigins` com `WEB_URL` (a web faz login direto no api) e `ADMIN_URL` quando definido (o `signOutFn` do admin repassa ao api o `Origin` do navegador, e o Better Auth recusa um `POST` com cookie de origem desconhecida, como o sign-out); e `cookieDomain` com `AUTH_COOKIE_DOMAIN`. Cada URL de `trustedOrigins` vira só a origem (`new URL(x).origin`): o Better Auth compara origens exatas, e `http://localhost:4000/` ou `https://example.com/admin` nunca casariam. `AUTH_COOKIE_DOMAIN` é validado como hostname puro (`example.com` ou `.example.com`, sem esquema, porta nem caminho), e `WEB_URL` e `ADMIN_URL` só aceitam `http` ou `https` (`foo:bar` daria a origem `"null"`): o `apiAuthEnv` de `src/auth-options.ts`, espalhado no env depois do `authEnv`.
 - O Better Auth pula a checagem de origem com `NODE_ENV=test`, então o `test/auth-options.test.ts` roda `test/origin-check-process.ts` num processo à parte, com `NODE_ENV=development` e PGlite: o sign-out com `Origin` do admin responde 200 com `ADMIN_URL` e 403 sem ele.
 - **`AUTH_IP_ADDRESS_HEADERS`** (separado por vírgula, opcional): o cabeçalho de onde o Better Auth lê o IP do cliente (`advanced.ipAddress.ipAddressHeaders`), que é a chave do rate limit. Sem um IP, em produção, todos os clientes caem num balde só por caminho: depois de 3 pedidos por minuto de qualquer um, `request-password-reset` e `send-verification-email` respondem 429 para todo mundo (3 a cada 10 s em `sign-in` e `sign-up`). Defina com o cabeçalho que **o proxy confiável na frente do api** escreve (`x-real-ip` no nginx, `cf-connecting-ip` na Cloudflare), e **nunca** com o api exposto direto à internet: aí o cliente escreve o cabeçalho e escolhe o próprio balde. Sem ela, o Better Auth lê um `x-forwarded-for` de um valor só, e o `composeAuth` avisa no boot em produção.
+- **O limite por e-mail** vale em todo ambiente, ao lado do rate limit por IP: depois de 5 logins recusados com 401 para um e-mail em 15 minutos, o próximo login desse e-mail responde 429 `TOO_MANY_ATTEMPTS`, de qualquer IP e mesmo com a senha certa. O `composeAuth` passa o `createSignInAttemptStore(db)`, então as falhas ficam na tabela `sign_in_attempts` e valem entre processos e depois de um restart.
 - **O rate limit segue o `NODE_ENV` da api**, não a leitura que o Better Auth faz do `process.env`: o `composeAuth` passa `rateLimitEnabled: env.NODE_ENV === 'production'`, e o env da api tem `production` como padrão. Sem isso, um deploy sem `NODE_ENV` rodaria como produção para a api e sem rate limit para o Better Auth. O `Dockerfile` define `ENV NODE_ENV=production` também. Fora de produção o rate limit fica desligado.
 - `AUTH_COOKIE_DOMAIN` fica sem valor em desenvolvimento e no compose (tudo em `localhost`, cookie host-only). Em produção, com web, admin e api em subdomínios de um mesmo domínio, é o domínio pai (`example.com`), para o cookie de sessão chegar ao SSR do admin. Veja "Deploying on subdomains" no README do admin. A variável é do api, não do `authEnv` da família: é uma escolha de deploy, e a família já expõe a opção.
 - O `user` da macro é o do Better Auth, com id em string. Para devolver um usuário, leia `users` pelo `Number(user.id)`, como o `/me` faz, e o `userResponse` decide o que sai.

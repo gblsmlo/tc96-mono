@@ -2,10 +2,11 @@
 
 The contract of the auth family (kind `contract`): the validation rules of sign-in, sign-up and the password reset, the env shape a client app exposes, and the roles and permissions (AUTHZ-01), on `zod` only, with no dependency on any other `@tc96/auth-*` package. Both sides of the api import it: `forms` and `actions` on the client. A source workspace of this repository (no build). The auth tables are not here: they are plain drizzle tables of `@tc96/database` (`src/schemas/auth.ts`, phase 2 of TPL-01).
 
-Three entries, chosen explicitly (there is no `.` entry), all isomorphic:
+Four entries, chosen explicitly (there is no `.` entry), all isomorphic:
 
 - `@tc96/auth-schemas/validators`: the zod schemas and field validators of sign-in and sign-up, and the bodies of the password reset.
 - `@tc96/auth-schemas/access`: the roles (`ROLES`, `roleSchema`, `CREATOR_ROLE`), the resources and their actions (`STATEMENTS`), and what each role may do (`ROLE_GRANTS`, `roleCan`). `@tc96/auth-config` builds Better Auth's access control from it.
+- `@tc96/auth-schemas/errors`: the error codes the api of the family answers beyond Better Auth's own: `TOO_MANY_ATTEMPTS_CODE` (`TOO_MANY_ATTEMPTS`, the sixth sign-in of an email after 5 failures in 15 minutes, 429) and `FORBIDDEN_ORIGIN_CODE` (`FORBIDDEN_ORIGIN`, a mutation from a refused origin). No import: `@tc96/auth-config` throws them, `@tc96/auth-actions` turns them into pt-BR messages.
 - `@tc96/auth-schemas/env`: `authClientEnv`, the zod shape of the env a client app exposes to the browser (`PUBLIC_API_URL`, `PUBLIC_ADMIN_URL`, each an `http:` or `https:` URL), moved here from `@tc96/auth-config` (T49 of CORE-04). The web validates it once in `apps/web/src/env.ts` (`createEnv(authClientEnv, …)`).
 
 Dependency: `zod 4.6.7`, at the version the whole repository pins.
@@ -20,6 +21,8 @@ Zod 4 schemas with the pt-BR messages of the tc96-mono web app, and Better Auth'
 | `nameSchema` | trimmed, then not empty | `Informe seu nome.` |
 | `requiredPasswordSchema` | not empty, any length (sign-in) | `Informe sua senha.` |
 | `passwordSchema` | 8 to 128 characters (sign-up) | `A senha precisa ter ao menos 8 caracteres.` / `A senha pode ter no máximo 128 caracteres.` |
+
+`normalizeEmail(email)` trims the email and lowers its case: the one spelling the api keeps and looks up, so `" Ana@X.com "` and `ana@x.com` are one account (`@tc96/auth-config` applies it to sign-up, sign-in and a reset request).
 
 `signInInput` (`email`, `password`) and `signUpInput` (`name`, `email`, `password`) validate a whole body (a route, a test), with the types `SignInInput` and `SignUpInput`. `validateEmail`, `validateName`, `validateRequiredPassword` and `validatePassword` validate one field, for a form that validates field by field (TanStack Form): each returns the first message of its schema, or `undefined`.
 
@@ -64,9 +67,9 @@ bun test              # the validators, the env shape, entry purity and the bund
 bun run typecheck
 ```
 
-- `test/validators.test.ts`: each validator's messages and limits, and the parsed (trimmed) values; `test/password-reset.test.ts`: the reset token.
+- `test/validators.test.ts`: each validator's messages and limits, the parsed (trimmed) values and `normalizeEmail`; `test/password-reset.test.ts`: the reset token.
 - `test/env.test.ts`: `authClientEnv` accepts the two http(s) URLs and refuses anything else (another scheme included, such as `foo:bar`, whose origin is `"null"`), naming the key.
 - `test/access.test.ts`: the roles and `roleSchema`, `CREATOR_ROLE`, every grant inside `STATEMENTS`, and `roleCan` on the matrix.
 - `test/access-single-source.test.ts`: no role in code (a literal in any quote, or a key) in `src/**` outside `src/access/`, comments stripped, but the allowlist, each entry with its reason and still present; the patterns and the comment stripping pin their own examples.
-- `test/entries.test.ts` pins the imports of each entry (`zod` only), in the source and in the bundle, and the public export lists.
+- `test/entries.test.ts` pins the imports of each entry (`zod` only; none for `./errors`), in the source and in the bundle, and the public export lists.
 - `test/no-dom.test.ts` proves the tests run without a DOM.

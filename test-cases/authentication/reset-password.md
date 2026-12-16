@@ -1,6 +1,6 @@
 # Authentication · Definir a senha nova
 
-A redefinição derruba as sessões do usuário (`revokeSessionsOnPasswordReset: true`, `packages/auth/config/src/create-auth.ts:132`). O link vale 1 h, o padrão do Better Auth 1.7.14 (`node_modules/better-auth/dist/api/routes/password.mjs:73`, `resetPasswordTokenExpiresIn || 3600`).
+A redefinição derruba as sessões do usuário (`revokeSessionsOnPasswordReset: true`, `packages/auth/config/src/create-auth.ts:132`). O link vale 30 minutos (`resetPasswordTokenExpiresIn`, `packages/auth/config/src/password-reset.ts`), e um pedido novo apaga os links anteriores do usuário, então só o mais novo funciona (`dropEarlierResetLinks`). A redefinição não abre sessão: a página vai para `/sign-in`.
 
 | ID | Scenario | Type | Level | Priority | Tags | Proof |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -14,9 +14,25 @@ A redefinição derruba as sessões do usuário (`revokeSessionsOnPasswordReset:
 | AUTH-RESET-08 | Sem token, a página diz que o link é inválido sem chamar o api | automated | integration | high | regression | `apps/web/test/auth-pages.test.tsx::the reset password page > without a token says the link is invalid and never calls the api` |
 | AUTH-RESET-09 | Um link que o api recusa mostra a mensagem pt-BR de link inválido | automated | unit | high | regression | `packages/auth/actions/test/reset-password.test.ts::resetPassword > an expired or already used token resolves with INVALID_TOKEN and its pt-BR message` |
 | AUTH-RESET-10 | Uma senha nova com menos de 8 caracteres é recusada antes de chegar ao api | automated | integration | high | regression | `apps/web/test/auth-field-errors.test.ts::the field errors of the auth blocks > a new password shorter than the minimum fails on sign-up and on reset` |
-| AUTH-RESET-11 | Um link com mais de 1 h é recusado | automated | integration | high | security | `packages/auth/config/test/email.test.ts::link and invitation lifetimes > a reset link works one second before its hour ends, and is refused one second after` |
+| AUTH-RESET-12 | O link funciona 1 s antes dos 30 minutos | automated | integration | critical | regression | `apps/api/test/password-reset.test.ts::the reset link > works one second before its 30 minutes end`; `packages/auth/config/test/email.test.ts::link and invitation lifetimes > a reset link works one second before its 30 minutes end, and is refused one second after` |
+| AUTH-RESET-13 | 1 s depois dos 30 minutos o link é recusado com 400 `INVALID_TOKEN`, e a senha não muda | automated | integration | critical | security | `apps/api/test/password-reset.test.ts::the reset link > is refused with 400 INVALID_TOKEN one second after its 30 minutes, and the password stays` |
+| AUTH-RESET-14 | De dois links, o anterior é recusado com 400 `INVALID_TOKEN` e não muda nada | automated | integration | critical | security | `apps/api/test/password-reset.test.ts::the reset link > of two links, the earlier is refused with 400 INVALID_TOKEN and the newer works`; `packages/auth/config/test/email.test.ts::with sendResetPassword > of two links, only the newer works: the earlier is refused with INVALID_TOKEN and changes nothing` |
+| AUTH-RESET-15 | De dois links, o mais novo funciona; o link novo de um usuário não derruba o de outro | automated | integration | high | regression | `apps/api/test/password-reset.test.ts::the reset link > of two links, the earlier is refused with 400 INVALID_TOKEN and the newer works`; `packages/auth/config/test/email.test.ts::with sendResetPassword > a new link for one user leaves the link of another user working` |
+| AUTH-RESET-16 | Um token que nenhum link levou é recusado com 400 `INVALID_TOKEN` | automated | integration | high | security | `apps/api/test/password-reset.test.ts::POST /api/auth/reset-password > %s is refused with 400 INVALID_TOKEN` |
+| AUTH-RESET-17 | Um link expirado ou trocado, aberto no navegador, leva à página com `error=INVALID_TOKEN`, nunca com o token | automated | integration | high | security | `apps/api/test/password-reset.test.ts::the reset link > opened in the browser after it expired or was replaced, leads to the page with error=INVALID_TOKEN, never with a token` |
+| AUTH-RESET-18 | Sem token, a api recusa com 400 `INVALID_TOKEN` | automated | integration | high | regression | `apps/api/test/password-reset.test.ts::POST /api/auth/reset-password > %s is refused with 400 INVALID_TOKEN` |
+| AUTH-RESET-19 | Uma senha nova de 7 caracteres é recusada pela api com 400 `PASSWORD_TOO_SHORT`, e o link continua valendo | automated | integration | high | regression | `apps/api/test/password-reset.test.ts::POST /api/auth/reset-password > a new password of %p characters is refused with 400 %s, and the link still works` |
+| AUTH-RESET-20 | Uma senha nova de 129 caracteres é recusada pela api com 400 `PASSWORD_TOO_LONG`, e o link continua valendo | automated | integration | normal | regression | `apps/api/test/password-reset.test.ts::POST /api/auth/reset-password > a new password of %p characters is refused with 400 %s, and the link still works` |
+| AUTH-RESET-21 | Toda sessão aberta antes da redefinição responde 401 | automated | integration | critical | security | `apps/api/test/password-reset.test.ts::POST /api/auth/reset-password > the new password signs in, the old one fails, every earlier session answers 401, and no session is opened`; `packages/auth/config/test/email.test.ts::with sendResetPassword > the reset ends every earlier session of the user and opens none` |
+| AUTH-RESET-22 | A redefinição não abre sessão: a resposta não traz cookie de sessão | automated | integration | high | security | `apps/api/test/password-reset.test.ts::POST /api/auth/reset-password > the new password signs in, the old one fails, every earlier session answers 401, and no session is opened` |
+| AUTH-RESET-23 | Depois da redefinição a página vai para `/sign-in`, nunca para o admin | automated | integration | high | regression | `apps/web/test/auth-pages.test.tsx::the reset password page > takes the token from the URL, drops it from the address bar, and goes to sign-in on success` |
+| AUTH-RESET-24 | As sessões de outro usuário continuam valendo depois da redefinição | automated | integration | high | regression | `apps/api/test/password-reset.test.ts::POST /api/auth/reset-password > another user's sessions survive the reset` |
 
 ## Lacunas
 
-- AUTH-RESET-04: provado só em e2e (`password-reset.e2e.ts:69`, `/me` responde 401 depois do reset). Inferência: o teste de `packages/auth/config/test/email.test.ts` já tem a sessão e o token, então provaria a regra em integração, rodando no gate. Decide: dono do repositório.
-- AUTH-RESET-09: a prova é a tradução do código `INVALID_TOKEN` com um cliente falso; a recusa de verdade de um link usado é AUTH-RESET-03, e a de um link expirado é AUTH-RESET-11.
+- AUTH-RESET-04: a jornada é provada em e2e (`password-reset.e2e.ts`); a regra também é provada em integração por AUTH-RESET-21.
+- AUTH-RESET-09: a prova é a tradução do código `INVALID_TOKEN` com um cliente falso; a recusa de verdade de um link usado é AUTH-RESET-03, e a de um link expirado é AUTH-RESET-13.
+
+## Aposentados
+
+- AUTH-RESET-11: "Um link com mais de 1 h é recusado". Aposentado em 2026-12-16: o link passou a valer 30 minutos (#136, R13), e AUTH-RESET-12 e AUTH-RESET-13 tomam o lugar.
