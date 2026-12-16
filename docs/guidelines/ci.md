@@ -1,6 +1,6 @@
 # CI do tc96-mono
 
-Este documento define o que pretendemos do CI: o que ele prova, quando roda cada prova e por quê. Os comandos ficam no [`AGENTS.md`](../AGENTS.md); as regras exatas do plano (quais jobs e quais testes cada mudança roda) ficam no [`@tc96/ci-kit`](https://github.com/gblsmlo/tc96-ci-kit), fixado por commit no `package.json` da raiz, e as deste repositório em [`.github/ci/plan.json`](../.github/ci/plan.json), explicadas no [README do `@tc96/affected-tests`](../packages/tooling/affected-tests/README.md). Quando o código e este documento divergirem, o código diz o que o CI faz e este documento diz o que pretendíamos: a divergência é um defeito de um dos dois, e se corrige no que estiver errado.
+Este documento define o que pretendemos do CI: o que ele prova, quando roda cada prova e por quê. Os comandos ficam no [`AGENTS.md`](../../AGENTS.md); as regras exatas do plano (quais jobs e quais testes cada mudança roda) ficam no [`@tc96/ci-kit`](https://github.com/gblsmlo/tc96-ci-kit), fixado por commit no `package.json` da raiz, e as deste repositório em [`.github/ci/plan.json`](../../.github/ci/plan.json), explicadas no [README do `@tc96/affected-tests`](../../packages/tooling/affected-tests/README.md). Quando o código e este documento divergirem, o código diz o que o CI faz e este documento diz o que pretendíamos: a divergência é um defeito de um dos dois, e se corrige no que estiver errado.
 
 ## Sumário
 
@@ -32,9 +32,9 @@ Este documento define o que pretendemos do CI: o que ele prova, quando roda cada
 
 | Workflow | Quando roda | O que faz | No portão (`ci-ok`) |
 | --- | --- | --- | --- |
-| [`ci.yml`](../.github/workflows/ci.yml) | todo pull request (aberto, novo push, reaberto, saído do rascunho), push em `main`, `workflow_dispatch` | o plano e os jobs que ele escolhe, em paralelo; o `ci-ok` junta | é o portão |
-| [`e2e.yml`](../.github/workflows/e2e.yml) | `workflow_dispatch`, um pull request com o label `e2e`, ou chamado pelo `nightly.yml` | a suíte Playwright de `apps/playwright` sobre os três apps, num Postgres de serviço, com o relatório como artefato por 14 dias | não |
-| [`nightly.yml`](../.github/workflows/nightly.yml) | todo dia às 04:41 UTC, ou `workflow_dispatch` | o `e2e.yml`, só quando `main` mudou desde o último nightly verde; mantém aberta uma issue com o label `nightly-red` enquanto ele falha | não |
+| [`ci.yml`](../../.github/workflows/ci.yml) | todo pull request (aberto, novo push, reaberto, saído do rascunho), push em `main`, `workflow_dispatch` | o plano e os jobs que ele escolhe, em paralelo; o `ci-ok` junta | é o portão |
+| [`e2e.yml`](../../.github/workflows/e2e.yml) | `workflow_dispatch`, um pull request com o label `e2e`, ou chamado pelo `nightly.yml` | a suíte Playwright de `apps/playwright` sobre os três apps, num Postgres de serviço, com o relatório como artefato por 14 dias | não |
+| [`nightly.yml`](../../.github/workflows/nightly.yml) | todo dia às 04:41 UTC, ou `workflow_dispatch` | o `e2e.yml`, só quando `main` mudou desde o último nightly verde; mantém aberta uma issue com o label `nightly-red` enquanto ele falha | não |
 
 Um push novo num pull request cancela o `ci.yml` que ainda roda nele; em `main`, cada commit guarda o próprio resultado.
 
@@ -72,7 +72,7 @@ O resumo das regras (as deste repositório estão no README do `@tc96/affected-t
 - **Antes de abrir o pull request, `bun run check`.** É a prova completa (`format:check`, `typecheck`, `test`, `test:tooling`), e o pull request roda só os testes afetados. O pull request diz o que rodou na máquina.
 - **Para reproduzir o CI, `bun run ci:local --base origin/main`.** Ele imprime o plano e roda os mesmos jobs, pelos mesmos scripts; o `ci:workflows` precisa de `actionlint` e `zizmor` no PATH.
 - **Os hooks do git** vêm do `@tc96/ci-kit`, dependência do workspace `@tc96/hooks`, pelo `lefthook.yml` e se instalam no `bun install` (`prepare`, em `.githooks/`): no commit, `ci:staged` (`bun fmt` e `oxlint --fix` só nos arquivos staged); no push, `ci:static` e depois `ci:affected`. Pule com `LEFTHOOK=0` ou `--no-verify`.
-- **Para iterar,** `bun run test:affected` (os testes afetados contra `main`) e os comandos escopados de [`TESTING.md`](TESTING.md), seção 8.
+- **Para iterar,** `bun run test:affected` (os testes afetados contra `main`) e os comandos escopados de [`TESTING.md`](testing.md), seção 8.
 - **Para testar o YAML,** o `act`, com os eventos falsos de `.github/ci/events/`. Os limites dele (worktree, `-n`) estão no README do `@tc96/affected-tests`.
 
 ---

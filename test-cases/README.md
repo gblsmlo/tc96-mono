@@ -2,7 +2,7 @@
 
 O que precisa ser verdade, por capacidade: área → feature → cenário. Cada cenário tem um ID estável (`<AREA>-<FEATURE>-NN`), o tipo, a camada, a prioridade, as tags e a prova (o teste que falha se o cenário for falso). Uma prova vazia é uma lacuna e aparece em `## Lacunas` do arquivo. Um ID nunca é renumerado nem reusado: um cenário removido vai para `## Aposentados`.
 
-Onde mora cada teste e por quê está em [`docs/TESTING.md`](../docs/TESTING.md). Este diretório não roda nada: ele diz o que cada teste prova.
+Onde mora cada teste e por quê está em [`docs/guidelines/testing.md`](../docs/guidelines/testing.md). Este diretório não roda nada: ele diz o que cada teste prova.
 
 ```
 test-cases/
@@ -28,7 +28,7 @@ test-cases/
 
 ## As camadas
 
-Onde cada teste mora, o que a camada `unit`, `integration` e `e2e` prova, e por que a integração do admin não clica: [`docs/TESTING.md`](../docs/TESTING.md), seções 1 e 4.
+Onde cada teste mora, o que a camada `unit`, `integration` e `e2e` prova, e por que a integração do admin não clica: [`docs/guidelines/testing.md`](../docs/guidelines/testing.md), seções 1 e 4.
 
 ## Tags
 
@@ -39,7 +39,7 @@ Onde cada teste mora, o que a camada `unit`, `integration` e `e2e` prova, e por 
 
 ## Rodar só o que mudou
 
-A forma do filtro, o que cada mudança pede e o que um escopo não substitui estão em [`docs/TESTING.md`](../docs/TESTING.md), seção 8. Abaixo, os arquivos de cada área deste catálogo.
+A forma do filtro, o que cada mudança pede e o que um escopo não substitui estão em [`docs/guidelines/testing.md`](../docs/guidelines/testing.md), seção 8. Abaixo, os arquivos de cada área deste catálogo.
 
 | Camada | Comando, da raiz do workspace | Escopo inteiro |
 | --- | --- | --- |

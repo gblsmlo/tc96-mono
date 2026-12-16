@@ -3,7 +3,7 @@ import { type Dirent, existsSync, readdirSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 
 /**
- * The `tc96` manifest of a workspace `package.json` (`docs/ARCHITECTURE.md` section 4): the family,
+ * The `tc96` manifest of a workspace `package.json` (`docs/architecture/overview.md` section 4): the family,
  * the kind and the platform of each `exports` entry. Nothing here lists a package by
  * hand. `checkEntries` reads the manifests through it.
  */

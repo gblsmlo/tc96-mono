@@ -19,5 +19,5 @@ bun run test:affected --dry-run
 
 ## Read before changing
 - [.oxlintrc.json](../../.oxlintrc.json): the import rules between workspaces.
-- [docs/ARCHITECTURE.md](../../docs/ARCHITECTURE.md) section 4.1: where a new runner or kit goes.
+- [docs/architecture/overview.md](../../docs/architecture/overview.md) section 4.1: where a new runner or kit goes.
 - [affected-tests README](affected-tests/README.md): how the scoped run selects workspaces.

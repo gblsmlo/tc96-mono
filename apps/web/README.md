@@ -21,7 +21,7 @@ src/
   env.ts        a única leitura do ambiente
 ```
 
-O que vai em cada pasta, e por quê, está em [`docs/ARCHITECTURE.md`](../../docs/ARCHITECTURE.md), seção 7.
+O que vai em cada pasta, e por quê, está em [`docs/architecture/overview.md`](../../docs/architecture/overview.md), seção 7.
 
 ## Telas de tasks
 

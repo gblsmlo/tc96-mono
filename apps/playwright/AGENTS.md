@@ -25,5 +25,5 @@ bun test                                               # in apps/playwright, no 
 
 ## Read before changing
 - [README.md](README.md): clean-clone steps, env, how the suite works.
-- [docs/TESTING.md](../../docs/TESTING.md#7-specs-de-navegador): browser spec rules.
+- [docs/guidelines/testing.md](../../docs/guidelines/testing.md#7-specs-de-navegador): browser spec rules.
 - [test-cases/](../../test-cases/README.md): the scenario each journey proves.
