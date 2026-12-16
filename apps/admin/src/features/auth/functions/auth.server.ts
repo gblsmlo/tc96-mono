@@ -1,4 +1,4 @@
-import { getRequest, getRequestHeader, setResponseHeader } from '@tanstack/react-start/server'
+import { appendResponseHeader, getRequest, getRequestHeader, setResponseHeader } from '@tanstack/react-start/server'
 import type { AuthFetch } from '@tc96/auth-actions'
 import { fetchSessionUser, loginUrl, proxyAuthRequest } from '@tc96/auth-actions/server'
 import type { User } from '@tc96/users/contract'
@@ -65,7 +65,7 @@ export async function sessionOfRequest(returnTo: string) {
     const { RETURN_TO_COOKIE_NAME, ADMIN_URL } = serverEnv()
     cookies.push(returnToCookie(RETURN_TO_COOKIE_NAME, kept, ADMIN_URL))
   }
-  if (cookies.length > 0) setResponseHeader('set-cookie', cookies)
+  if (cookies.length > 0) appendResponseHeader('set-cookie', cookies)
   return { user, signInUrl }
 }
 
@@ -73,17 +73,20 @@ export async function sessionOfRequest(returnTo: string) {
 export async function signOutOfRequest() {
   setResponseHeader('cache-control', 'no-store')
   const cleared = await signOutOnApi(getRequest())
-  if (cleared.length > 0) setResponseHeader('set-cookie', cleared)
+  if (cleared.length > 0) appendResponseHeader('set-cookie', cleared)
 }
 
 /**
  * The page the return-to cookie kept, read once: the cookie is dropped whether it held a page or not. `null` sends the
  * admin's home to its default page.
+ *
+ * Every `Set-Cookie` here is appended, never set: on a page rendered on the server, the guard and the home answer in one
+ * response, and setting the header would drop the session cookie the guard passed on.
  */
 export function takeReturnTo() {
   const { ADMIN_URL, RETURN_TO_COOKIE_NAME } = serverEnv()
   setResponseHeader('cache-control', 'no-store')
   const target = readReturnTo(RETURN_TO_COOKIE_NAME, getRequestHeader('cookie'), ADMIN_URL)
-  setResponseHeader('set-cookie', clearReturnToCookie(RETURN_TO_COOKIE_NAME, ADMIN_URL))
+  appendResponseHeader('set-cookie', clearReturnToCookie(RETURN_TO_COOKIE_NAME, ADMIN_URL))
   return target
 }
