@@ -186,14 +186,14 @@ describe('the limit of failed sign-ins per email', () => {
   )
 
   test(
-    'the refused sixth attempt is not counted either: the window still ends 15 minutes after the fifth failure',
+    'the refused attempts are not counted either: the window still ends 15 minutes after the fifth failure',
     async () => {
       const ana = account()
       await signUp(auth, ana)
       await fail(auth, ana.email, 5)
 
       at(10 * MINUTE)
-      expect((await signIn(auth, ana.email, 'a wrong password')).status).toBe(429)
+      for (let i = 0; i < 5; i += 1) expect((await signIn(auth, ana.email, 'a wrong password')).status).toBe(429)
 
       at(15 * MINUTE + SECOND)
       expect((await signIn(auth, ana.email, ana.password)).status).toBe(200)
