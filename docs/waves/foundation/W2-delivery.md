@@ -7,7 +7,7 @@ Spec: [`W2-shared-session.md`](W2-shared-session.md). Critérios: R1 a R4 e R16 
 | ID | Onde | Como foi conferido |
 | --- | --- | --- |
 | W2-AC1 (R1) | `packages/auth/config/src/create-auth.ts:50` (`SESSION_POLICY`), `:134` | `apps/api/test/session.test.ts:89`, `:103`, `:126` (AUTH-SESS-01 a 07, 10, 11); `apps/api/test/auth-options.test.ts:45`, `:49` (06, 07) |
-| W2-AC2 (R2) | `packages/auth/config/src/create-auth.ts:50`; `packages/auth/api/src/auth-plugin.ts:38-43`; `packages/auth/actions/src/fetch-session-user.ts:25-26`; `apps/admin/src/features/auth/functions/auth.server.ts:63-68` | `apps/api/test/session.test.ts:134`, `:145`, `:162` (AUTH-SESS-08 a 11); `packages/auth/api/test/auth-plugin.test.ts:178`, `:187`, `packages/auth/actions/test/fetch-session-user.test.ts:47`, `apps/admin/test/auth-request.test.ts:94`, `:104` (AUTH-SESS-20) |
+| W2-AC2 (R2) | `packages/auth/config/src/create-auth.ts:50`; `packages/auth/api/src/auth-plugin.ts:38-43`; `packages/auth/actions/src/fetch-session-user.ts:25-26`; `apps/admin/src/features/auth/functions/auth.server.ts:63-68`, `:90`; `apps/admin/src/features/core/api/api-client.ts:25-45` | `apps/api/test/session.test.ts:134`, `:145`, `:162` (AUTH-SESS-08 a 11); `packages/auth/api/test/auth-plugin.test.ts:178`, `:187`, `packages/auth/actions/test/fetch-session-user.test.ts:47`, `apps/admin/test/auth-request.test.ts:94`, `:104`, `:114`, `apps/admin/test/api-client.test.ts:87`, `:98`, `apps/admin/test/tasks.test.ts:100` (AUTH-SESS-20) |
 | W2-AC3 (R3, R4) | `apps/api/src/features/me/index.ts:17-21`; Better Auth `POST /api/auth/sign-out` por `packages/auth/api/src/auth-plugin.ts` | `apps/api/test/session.test.ts:174`, `:185`, `:192`, `:196` (AUTH-SESS-12 a 16); `:208`, `:217` (AUTH-SESS-17 a 19) |
 | W2-AC4 (R16, R17) | A sessão é o cookie do api, do host em local e no domínio pai em produção; `apps/admin/src/features/auth/lib/require-session.ts:15-17`; `apps/admin/src/features/auth/lib/return-to.server.ts:43-44` | `apps/playwright/src/auth/shared-session.e2e.ts:35` (AUTH-SESSION-13), `:102` (AUTH-RETURN-12); `apps/admin/test/auth-request.test.ts:36` (AUTH-RETURN-13); as provas que já existiam de AUTH-SESSION-01, 03 e AUTH-RETURN-01, 02, 05, 09, 11 |
 | W2-AC5 (R19, R20) | `apps/web/src/features/auth/components/sign-out-button.tsx:12-38`; `apps/web/src/layouts/app-layout.astro:25-32`; `apps/web/src/pages/tasks/index.astro:9`, `detail.astro:9`; o "Sair" do admin já existia | `apps/web/test/sign-out-button.test.tsx:31`, `:39` e `apps/playwright/src/auth/shared-session.e2e.ts:55` (AUTH-SESSION-16, 17); `shared-session.e2e.ts:77` (AUTH-SESSION-18); `apps/playwright/src/auth/sign-out.e2e.ts:28` (AUTH-SESSION-10, 15) |
@@ -177,7 +177,6 @@ Nenhuma.
 
 ## 5. Itens abertos
 
-- As server functions de dados do admin (tasks, users) chamam o api com o cookie do visitante e não repassam um `Set-Cookie`. Inferência: se uma delas for a primeira leitura depois dos 15 dias (um refetch fora de uma navegação), o banco renova e o navegador fica com o cookie antigo, porque a próxima leitura da guarda já não renova. Numa navegação a guarda lê primeiro, então o caso comum está coberto.
 - AUTH-SESS-20 não tem prova no navegador (mover o relógio dos três processos); está em `## Lacunas` de `session.md`.
 - O botão "Sair" da web aparece também quando a página de tasks mostra "sem sessão".
 - `apps/api/test/auth-options.test.ts` (o processo com `NODE_ENV=development`) passa de 60 s com a máquina carregada.
@@ -189,8 +188,69 @@ Um projeto nascido antes desta wave:
 
 - tem sessões de 7 dias renovadas a cada dia (o padrão do Better Auth): falta `session: { expiresIn: 30 dias, updateAge: 15 dias }` em `createAuth` (`packages/auth/config/src/create-auth.ts`);
 - perde o cookie renovado nas rotas do api: o `authPlugin` lia a sessão sem `returnHeaders` e descartava o `Set-Cookie` (`packages/auth/api/src/auth-plugin.ts`);
-- perde o cookie renovado no admin: falta `onSetCookie` em `fetchSessionUser` (`packages/auth/actions/src/fetch-session-user.ts`) e o repasse em `sessionOfRequest` (`apps/admin/src/features/auth/functions/auth.server.ts`);
+- perde o cookie renovado no admin: falta `onSetCookie` em `fetchSessionUser` (`packages/auth/actions/src/fetch-session-user.ts`), o repasse em `sessionOfRequest` e o `appendResponseHeader` no lugar de `setResponseHeader('set-cookie')` (`apps/admin/src/features/auth/functions/auth.server.ts`), e o repasse do client de dados (`visitorFetcher` em `apps/admin/src/features/core/api/api-client.ts`);
 - não tem "Sair" na web: faltam `SignOutButton`, o slot `account` do `app-layout.astro`, as duas páginas de tasks montando o botão e `vocabulary.auth.signOut`;
-- não tem os testes e cenários: `apps/api/test/session.test.ts`, `apps/web/test/sign-out-button.test.tsx`, `apps/playwright/src/auth/shared-session.e2e.ts`, os casos novos em `auth-plugin.test.ts`, `fetch-session-user.test.ts`, `apps/admin/test/session.test.ts` e `auth-request.test.ts`, e `test-cases/authentication/session.md` com as linhas novas de `admin-session.md` e `return-to.md`.
+- não tem os testes e cenários: `apps/api/test/session.test.ts`, `apps/web/test/sign-out-button.test.tsx`, `apps/playwright/src/auth/shared-session.e2e.ts`, os casos novos em `auth-plugin.test.ts`, `fetch-session-user.test.ts`, `apps/admin/test/session.test.ts`, `auth-request.test.ts`, `api-client.test.ts` e `tasks.test.ts`, e `test-cases/authentication/session.md` com as linhas novas de `admin-session.md` e `return-to.md`.
 
 Fora desta wave e intocados: cadastro, limite de sign-in e redefinição de senha (W3, R5 a R15), CORS e a checagem de `Origin` (W4, R21 e R22), permissão por rota (W8).
+
+## Resposta do implementador
+
+Auditoria: [`W2-audit-1.md`](../../audits/W2-audit-1.md), rodada 1, veredito FAIL sobre `b779c43`. Correção nos commits `2073b6c` e `58b6c37`.
+
+### Achado 1 (Major): as chamadas de dados do admin descartavam o cookie renovado
+
+Concordo. A nota tratava o caso como item aberto; a spec o põe em escopo ("pelo admin").
+
+- Reprodução, antes da correção: `apps/admin/test/tasks.test.ts:100` faz o passo do auditor por uma server function real (`listTasks` dentro de uma requisição do Start, o api respondendo `200` com o `Set-Cookie` renovado) e confere o `Set-Cookie` da resposta ao navegador. Rodado contra `b779c43`:
+
+  ```
+  (fail) the renewed session cookie > a tasks read that renews the session on the api hands the new cookie to the browser
+  ```
+
+- Correção: `apps/admin/src/features/core/api/api-client.ts:25-45`. Quando o client usa o cookie da requisição em curso (o caso de toda server function de tasks e users), o `visitorFetcher` passa todo `Set-Cookie` da resposta do api, em qualquer status, para a resposta ao navegador com `appendResponseHeader`. Um cookie passado à mão não é o do visitante e nada é repassado.
+- Um segundo defeito no mesmo caminho, achado pelo teste de `auth-request.test.ts:114`: numa página renderizada no servidor, a guarda e a home respondem juntas, e a home usava `setResponseHeader('set-cookie', …)` para apagar o cookie de retorno, o que jogava fora o cookie renovado que a guarda tinha passado. As três funções de `apps/admin/src/features/auth/functions/auth.server.ts` (`:68`, `:76`, `:90`) agora usam `appendResponseHeader`, que o Start mescla por nome de cookie.
+- Provas novas, cada uma vista falhar com a regra quebrada e passar depois de restaurada:
+
+  | Quebra | Falharam |
+  | --- | --- |
+  | `visitorFetcher` sem `appendResponseHeader` | `apps/admin/test/api-client.test.ts:87` ("…with any answer, a refusal included"), `:98` ("keeps every cookie when one request calls the api more than once"), `apps/admin/test/tasks.test.ts:100` |
+  | `takeReturnTo` com `setResponseHeader('set-cookie', …)` | `apps/admin/test/auth-request.test.ts:114` ("the renewed session cookie survives the home dropping the return-to cookie") |
+
+- As server functions de users passam pelo mesmo `createApiClient()` sem argumento (`apps/admin/src/features/users/functions/users.server.ts:6`, `:18`, `:30`), então a prova do client cobre as duas features; o teste por feature ficou só em tasks.
+
+### Achado 2 (Minor): a lacuna de AUTH-SESS-20 estava errada
+
+Concordo. `test-cases/authentication/session.md`: a linha de AUTH-SESS-20 passa a dizer "toda chamada do admin ao api (a guarda, a home e as server functions de dados)", com as provas novas, e a lacuna nomeia os dois caminhos do admin até o api (`fetchSessionUser` e `createApiClient`), os dois repassando o `Set-Cookie`.
+
+### Comandos desta rodada
+
+Com `TMPDIR=/home/gabs/.cache/w2-tmp` (o `/tmp` estava em 78%).
+
+`bun run --filter @tc96/admin test` (5,6 s):
+
+```
+@tc96/admin test:  123 pass
+@tc96/admin test:  0 fail
+@tc96/admin test: Ran 123 tests across 19 files. [5.60s]
+```
+
+`bun run check` (1 min 55 s, `EXIT=0`, 1318 testes em 154 arquivos, 0 falhas, 0 pulados):
+
+```
+All 955 files are formatted.
+[...]
+EXIT=0
+```
+
+`bun run test:e2e` (2 min 19 s, `EXIT=0`, 20 arquivos), com `tc96-mono-db-1` ligado só durante a rodada:
+
+```
+@tc96/playwright e2e:   35 passed (2.3m)
+```
+
+### Observações da auditoria que ficam como estão
+
+- A renovação a 15 dias exatos (`<=` do Better Auth) contra o "mais de 15 dias" da R2: a diferença é de um instante, sem efeito para o usuário; não mudei.
+- O status `Draft` da spec, os `export { X } from` antigos do barrel da web e os READMEs em inglês dos pacotes de auth já existiam antes da wave e ficam fora de escopo.
+- A W5 com Postgres real e a role `tc96_api`: o e2e acima roda na `main` desta branch, que ainda não tem a W5; não conferido.
