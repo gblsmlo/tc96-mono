@@ -113,3 +113,21 @@ export const invitations = pgTable(
     index('invitations_email_idx').on(table.email),
   ],
 )
+
+/**
+ * One failed sign-in for an email, which the api counts to refuse the sixth within 15 minutes. Not a Better Auth
+ * table: the api writes it beside Better Auth, before any user or organization is known, so it holds no tenant data and
+ * no user id (an unknown email fails too). Rows older than the window are deleted by the next failure.
+ */
+export const signInAttempts = pgTable(
+  'sign_in_attempts',
+  {
+    id: id(),
+    email: text().notNull(),
+    attemptedAt: timestamp({ withTimezone: true }).notNull(),
+  },
+  (table) => [
+    index('sign_in_attempts_email_attempted_at_idx').on(table.email, table.attemptedAt),
+    index('sign_in_attempts_attempted_at_idx').on(table.attemptedAt),
+  ],
+)
