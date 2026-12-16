@@ -22,7 +22,7 @@ let account: Account
 test.beforeEach(async ({ request, signUpThroughApi, createOrganization }) => {
   account = newAccount()
   await signUpThroughApi(account)
-  // AUTHZ-01: the account owns an organization, which the sign-in activates, so the admin lists the users.
+  // AUTHZ-01: the account owns an organization, which the sign-in activates, so the admin lists the tasks.
   await createOrganization(request)
 })
 
@@ -41,7 +41,8 @@ test(
   'an admin route without a session goes to sign-in and comes back to it',
   { tag: '@auth' },
   async ({ page, env }) => {
-    const asked = `${env.adminUrl}/users?limit=5&offset=0`
+    // Under the settings sections (`/users`) the sidebar has no account menu: the page asked is a main section.
+    const asked = `${env.adminUrl}/tasks?limit=5&offset=0`
     await page.goto(asked)
 
     // The sign-in URL carries nothing of the page asked: the admin keeps it in an HttpOnly cookie of its own.
@@ -55,7 +56,7 @@ test(
 
     await signInOnTheWeb(page, account)
     await landedOn(page).toBe(asked)
-    await expect(page.getByRole('heading', { level: 1, name: 'Usuários' })).toBeVisible()
+    await expect(page.getByRole('heading', { level: 1, name: 'Tasks' })).toBeVisible()
     await expect(adminAccountMenu(page, account.name)).toBeVisible()
     // Read once: the admin's home dropped the cookie on the way.
     const left = (await page.context().cookies(env.adminUrl)).find((cookie) => cookie.name === env.returnToCookie)

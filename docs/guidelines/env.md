@@ -44,6 +44,8 @@ Commitados: `.env.example` (o modelo) e `.env.test` (valores de teste). Ignorado
 
 `bun run` não repassa o `.env` a processos filhos que rodam no Node: o admin recebe o `.env` do Nitro, e o `drizzle-kit` não recebe nada. Use `bun --bun drizzle-kit …` quando ele precisar de `DATABASE_URL`.
 
+Um comando chamado pelo nome do pacote (`bun --bun <bin>`, como o `playwright`) recebe o `.env` do workspace por `--env-file=.env`, explícito: o Bun 1.4.6 deixou de carregá-lo sozinho nesse caso, e o comando não pode depender da versão do Bun. Sem o arquivo (o CI), o Bun segue sem erro, e o shell continua vencendo o arquivo.
+
 ## 7. Como o código lê
 
 As variáveis se leem por `createEnv` de `@tc96/env`, validadas uma vez na fronteira do app (por exemplo `apps/api/src/env.ts`), não com `process.env` cru no código. A web é a exceção: como cliente, ela não importa infra e valida com `zod` direto em `apps/web/src/env.ts`.
