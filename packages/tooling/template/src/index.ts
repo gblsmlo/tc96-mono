@@ -2,4 +2,5 @@
 export * from './changelog'
 export * from './cli'
 export * from './env-files'
+export * from './git-env'
 export * from './rename'

@@ -2,7 +2,7 @@ import { afterAll, describe, expect, test } from 'bun:test'
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { mkdir, mkdtemp, rm } from 'node:fs/promises'
 import { join } from 'node:path'
-import { type CliIo, filesToRename, main, scopeProblem, spawnRun, textFilesOf } from '../src'
+import { type CliIo, filesToRename, gitEnv, main, scopeProblem, spawnRun, textFilesOf } from '../src'
 
 const OUTPUT = join(import.meta.dir, '..', '.test-output')
 const created: string[] = []
@@ -187,12 +187,42 @@ describe('init renames @tc96/ to the scope', () => {
     expect(new Uint8Array(readFileSync(join(root, 'apps/web/public/logo.png')))).toEqual(binary)
   })
 
-  test('in a git checkout, renames only what git knows: an ignored file stays', async () => {
+  const renamesOnlyWhatGitKnows = async () => {
     const root = await repository({ '.gitignore': 'notes.local\n', 'notes.local': 'mine: `@tc96/api`\n' })
-    expect(Bun.spawnSync(['git', 'init', '-q'], { cwd: root }).exitCode).toBe(0)
+    expect(Bun.spawnSync(['git', 'init', '-q'], { cwd: root, env: gitEnv() }).exitCode).toBe(0)
     expect(await main(['init', 'acme', '--skip-db'], fakeIo(root).io)).toBe(0)
     expect(read(root, 'notes.local')).toBe('mine: `@tc96/api`\n')
     expect(read(root, 'AGENTS.md')).toBe('Packages: `@acme/api` (Elysia).\n')
+  }
+
+  test('in a git checkout, renames only what git knows: an ignored file stays', renamesOnlyWhatGitKnows)
+
+  test('inside a git hook, leaves the repository named by GIT_DIR untouched', async () => {
+    await mkdir(OUTPUT, { recursive: true })
+    const hookRepository = await mkdtemp(join(OUTPUT, 'hook-repo-'))
+    created.push(hookRepository)
+    expect(Bun.spawnSync(['git', 'init', '-q'], { cwd: hookRepository, env: gitEnv() }).exitCode).toBe(0)
+    const gitDir = join(hookRepository, '.git')
+    const configBefore = readFileSync(join(gitDir, 'config'), 'utf8')
+
+    const saved = { GIT_DIR: process.env.GIT_DIR, GIT_WORK_TREE: process.env.GIT_WORK_TREE }
+    process.env.GIT_DIR = gitDir
+    process.env.GIT_WORK_TREE = hookRepository
+    try {
+      await renamesOnlyWhatGitKnows()
+    } finally {
+      for (const [name, value] of Object.entries(saved))
+        if (value === undefined) delete process.env[name]
+        else process.env[name] = value
+    }
+    expect(readFileSync(join(gitDir, 'config'), 'utf8')).toBe(configBefore)
+    expect(Bun.spawnSync(['git', 'ls-files'], { cwd: hookRepository, env: gitEnv() }).stdout.toString()).toBe('')
+  })
+
+  test('gitEnv drops the variables that select a repository and keeps the rest', () => {
+    expect(
+      gitEnv({ GIT_DIR: '/x/.git', GIT_WORK_TREE: '/x', GIT_INDEX_FILE: '/x/i', GIT_AUTHOR_NAME: 'a', PATH: '/bin' }),
+    ).toEqual({ GIT_AUTHOR_NAME: 'a', PATH: '/bin' })
   })
 
   test('prints what each step did, and is idempotent with the same scope', async () => {

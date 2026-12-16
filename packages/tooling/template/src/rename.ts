@@ -1,5 +1,6 @@
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { gitEnv } from './git-env'
 
 /** The npm scope of the template, renamed by `init`. */
 export const TEMPLATE_SCOPE = '@tc96'
@@ -73,7 +74,10 @@ const walk = (root: string, dir = ''): string[] =>
 // and the worktrees stay out). `null` when `root` is not the top of a git checkout.
 const gitFilesOf = (root: string): string[] | null => {
   if (!existsSync(join(root, '.git'))) return null
-  const listed = Bun.spawnSync(['git', 'ls-files', '-z', '--cached', '--others', '--exclude-standard'], { cwd: root })
+  const listed = Bun.spawnSync(['git', 'ls-files', '-z', '--cached', '--others', '--exclude-standard'], {
+    cwd: root,
+    env: gitEnv(),
+  })
   if (listed.exitCode !== 0) return null
   return [...new Set(listed.stdout.toString().split('\0').filter(Boolean))]
     .filter((path) => existsSync(join(root, path)))
