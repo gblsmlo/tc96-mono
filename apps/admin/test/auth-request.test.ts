@@ -111,6 +111,23 @@ describe("sessionOfRequest: the api's session cookie", () => {
   })
 })
 
+describe('the guard and the home in one request', () => {
+  test('the renewed session cookie survives the home dropping the return-to cookie', async () => {
+    const renewed = 'better-auth.session_token=abc.sig; Max-Age=2592000; Path=/; HttpOnly; SameSite=Lax'
+    answering(() => {
+      const response = Response.json(ada)
+      response.headers.append('set-cookie', renewed)
+      return response
+    })
+    const { headers } = await respondIn(request('better-auth.session_token=abc'), async () => {
+      await sessionOfRequest('/')
+      return takeReturnTo()
+    })
+
+    expect(headers.getSetCookie()).toEqual([renewed, clearReturnToCookie(RETURN_TO_COOKIE_NAME, ADMIN_URL)])
+  })
+})
+
 describe('signOutOfRequest', () => {
   test("relays every Set-Cookie of the api's sign-out to the browser, uncached", async () => {
     answering(() => {

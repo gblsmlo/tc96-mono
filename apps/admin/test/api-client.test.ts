@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, spyOn, test } from 'bun:test'
 import { createApiClient } from '../src/features/core/api/api-client'
 import { UpstreamError } from '../src/server/upstream'
-import { inRequest, visitorRequest } from './start-request'
+import { inRequest, respondIn, visitorRequest } from './start-request'
 
 // The api client forwards the visitor's cookie: every users route of the api requires a session. API_URL comes from
 // .env.test; the network is a spy on fetch.
@@ -73,5 +73,54 @@ describe('createApiClient', () => {
     expect(data).toBeNull()
     expect(error?.status as number | undefined).toBe(503)
     expect(error?.value).toBeInstanceOf(UpstreamError)
+  })
+})
+
+describe("createApiClient: the api's session cookie", () => {
+  const renewed = 'better-auth.session_token=abc.sig; Max-Age=2592000; Path=/; HttpOnly; SameSite=Lax'
+  const renewing = (body: () => Response) => {
+    const response = body()
+    response.headers.append('set-cookie', renewed)
+    return response
+  }
+
+  test('passes on to the browser the session cookie the api renewed with any answer, a refusal included', async () => {
+    for (const answered of [emptyPage, () => Response.json({ status: 403 }, { status: 403 })]) {
+      spyOn(globalThis, 'fetch').mockImplementation(answer(() => renewing(answered)))
+      const { headers } = await respondIn(visitorRequest('better-auth.session_token=abc'), () =>
+        createApiClient().users.get({ query: { limit: 20, offset: 0 } }),
+      )
+      expect(headers.getSetCookie()).toEqual([renewed])
+      ;(globalThis.fetch as unknown as { mockRestore: () => void }).mockRestore()
+    }
+  })
+
+  test('keeps every cookie when one request calls the api more than once', async () => {
+    const cleared = 'better-auth.session_data=; Max-Age=0; Path=/'
+    let call = 0
+    spyOn(globalThis, 'fetch').mockImplementation(
+      answer(() => {
+        call += 1
+        const response = emptyPage()
+        response.headers.append('set-cookie', call === 1 ? renewed : cleared)
+        return response
+      }),
+    )
+    const { headers } = await respondIn(visitorRequest('better-auth.session_token=abc'), async () => {
+      await createApiClient().users.get({ query: { limit: 20, offset: 0 } })
+      await createApiClient().users.get({ query: { limit: 20, offset: 0 } })
+    })
+
+    expect(headers.getSetCookie()).toEqual([renewed, cleared])
+  })
+
+  test('without a request being served, still answers and sets nothing', async () => {
+    spyOn(globalThis, 'fetch').mockImplementation(answer(() => renewing(emptyPage)))
+
+    const { data } = await createApiClient('better-auth.session_token=xyz').users.get({
+      query: { limit: 20, offset: 0 },
+    })
+
+    expect(data).toEqual({ items: [], total: 0, hasMore: false })
   })
 })
