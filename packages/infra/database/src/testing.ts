@@ -21,7 +21,31 @@ export async function createTestDb({ role }: CreateTestDbOptions = {}) {
 
 export type TestDb = Awaited<ReturnType<typeof createTestDb>>
 
-const POLICY_PREDICATE = `(organization_id = (NULLIF(current_setting('${ORGANIZATION_SETTING}'::text, true), ''::text))::integer)`
+// Written as source, not as Postgres prints it back: `policyPredicate` has the server deparse it, so the comparison is
+// between two outputs of the same deparser and survives a Postgres upgrade that prints casts or parentheses otherwise.
+// Kept apart from `tenantTable`'s own expression on purpose: sharing it would make the check agree with any change there.
+const POLICY_PREDICATE_SOURCE = `organization_id = nullif(current_setting('${ORGANIZATION_SETTING}', true), '')::integer`
+const REFERENCE_TABLE = 'tc96_policy_reference'
+
+/** The tenant predicate as this server deparses it, read from a policy on a temporary table that is dropped after. */
+async function policyPredicate(db: TestDb): Promise<string> {
+  await db.execute(sql.raw(`create temporary table ${REFERENCE_TABLE} (organization_id integer)`))
+  try {
+    await db.execute(
+      sql.raw(
+        `create policy ${REFERENCE_TABLE}_isolation on ${REFERENCE_TABLE} using (${POLICY_PREDICATE_SOURCE}) with check (${POLICY_PREDICATE_SOURCE})`,
+      ),
+    )
+    const [reference] = await rows<{ qual: string | null }>(
+      db,
+      sql`select pg_get_expr(polqual, polrelid) as qual from pg_policy where polrelid = ${`pg_temp.${REFERENCE_TABLE}`}::regclass`,
+    )
+    if (!reference?.qual) throw new Error('the reference policy has no USING expression')
+    return reference.qual
+  } finally {
+    await db.execute(sql.raw(`drop table pg_temp.${REFERENCE_TABLE}`))
+  }
+}
 
 type Row = Record<string, unknown>
 
@@ -62,6 +86,7 @@ export async function findTenantIsolationViolations(
     if (!reason.trim()) violations.push(`${name}: in the allowlist without a reason`)
   }
 
+  const predicate = await policyPredicate(db)
   for (const name of declared.filter((name) => inDatabase.includes(name) && !(name in notTenantOwned))) {
     const table = `public.${name}`
     const [column] = await rows<{ type: string; notnull: boolean }>(
@@ -118,7 +143,7 @@ export async function findTenantIsolationViolations(
       violations.push(`${name}: expected exactly one permissive policy, found ${permissive.length}`)
     }
     for (const policy of permissive) {
-      if (policy.cmd !== 'ALL' || policy.qual !== POLICY_PREDICATE || policy.with_check !== POLICY_PREDICATE) {
+      if (policy.cmd !== 'ALL' || policy.qual !== predicate || policy.with_check !== predicate) {
         violations.push(
           `${name}: policy ${policy.policyname} is not the organization_id = ${ORGANIZATION_SETTING} predicate for ALL`,
         )

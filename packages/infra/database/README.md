@@ -15,6 +15,7 @@ src/
   stores/               os adaptadores das portas dos domínios: createUserStore (UsersGateway), createTaskStore (TasksGateway)
   clients/postgres.ts   createDb(url) e o tipo Database
   organization-scope.ts withOrganization: a transação que fixa a organização da request
+  role-guard.ts         assertRowLevelSecurityApplies: a api não sobe com uma role que ignora a RLS
   seeds/                dados de desenvolvimento, com drizzle-seed; run.ts é o script db:seed
   testing.ts            PGlite migrado pelas migrations deste pacote; findTenantIsolationViolations
 docker/init-roles.sql   cria os roles tc96_app e tc96_api no Postgres local do compose
@@ -27,6 +28,7 @@ test/
   seed.test.ts          o seed cabe na tabela e passa no createUserBody do domínio
   testing.test.ts       o banco de teste sai das migrations, em snake_case
   tenancy.test.ts       o padrão de isolamento: o verificador sobre o schema e o acesso entre organizações
+  role-guard.test.ts    a guarda de boot: cada role que ignora a RLS é recusada, a da aplicação passa
 ```
 
 ## O que exporta
@@ -42,6 +44,7 @@ test/
 | `@tc96/database/seeds` | `seedUsers(db, count?)` | os dados de desenvolvimento, para o script e para os testes |
 | `@tc96/database/tenancy` | `tenantTable`, `APP_ROLE`, `ORGANIZATION_SETTING` | o wrapper que declara uma tabela de tenant (ver abaixo); só `drizzle-orm` e `drizzle-orm/pg-core` |
 | `@tc96/database` | `withOrganization(db, organizationId, run)` | abre a transação com `app.organization_id` fixado, para a RLS ver só aquela organização |
+| | `assertRowLevelSecurityApplies(db)`, `findRowLevelSecurityBypasses(db)` | a guarda de boot: recusa a conexão cuja role ignora a RLS (superusuário, `BYPASSRLS`, dona de tabela de tenant); a segunda devolve os motivos, `[]` quando a RLS vale |
 | `@tc96/database/testing` | `createTestDb({ role? })` | um Postgres em memória (PGlite) com as migrations aplicadas; `role: APP_ROLE` roda a sessão como o role da aplicação, que a RLS vale |
 | | `findTenantIsolationViolations(db, schema, { notTenantOwned })` | as violações do padrão de isolamento, uma mensagem cada; `[]` quando o padrão vale |
 
@@ -80,12 +83,14 @@ Uma tabela que pertence a uma organização entra no isolamento com uma declara�
 3. O store da tabela (`src/stores/`) abre `withOrganization(db, organizationId, (tx) => ...)` em cada chamada e continua filtrando por `organizationId`; a RLS é a segunda linha. O domínio e a api não sabem do helper. Uma query fora dele não vê nenhuma linha de tenant e não grava: o isolamento falha fechado. Veja `src/stores/tasks.ts`.
 4. Uma tabela que não é de tenant (identidade, Better Auth) entra na allowlist `notTenantOwned` de `test/tenancy.test.ts`, com o motivo. Tabela de negócio não entra nela.
 
+`members` e `invitations` têm `organization_id` e mesmo assim ficam fora do RLS: o Better Auth as lê antes de haver organização ativa (as organizações de quem entra, o convite de quem ainda não é membro). O isolamento delas é o filtro por `organizationId` dos stores, e `test/stores/organization-filter.test.ts` captura o SQL de cada método e roda cada um contra duas organizações que dividem um usuário: falha quando um comando nelas perde o filtro, o alarga com um `or` ou toca uma linha da outra organização. A decisão e as alternativas estão na [ADR 0014](../../../docs/architecture/decisions/0014-members-invitations-outside-rls.md).
+
 O que `findTenantIsolationViolations` verifica em cada tabela fora da allowlist, e `test/tenancy.test.ts` espera `[]`:
 
 - as tabelas do schema e as do banco migrado são as mesmas (pega tabela criada só por SQL);
 - coluna `organization_id` `integer not null`, FK para `organizations` com cascade e um índice que começa nela;
 - `ENABLE` e `FORCE ROW LEVEL SECURITY`;
-- exatamente uma política permissiva, `FOR ALL`, com o predicado do `tenantTable` no `USING` e no `WITH CHECK` (uma segunda política, como `USING (true)`, abre a tabela por OR);
+- exatamente uma política permissiva, `FOR ALL`, com o predicado do `tenantTable` no `USING` e no `WITH CHECK` (uma segunda política, como `USING (true)`, abre a tabela por OR). O predicado de referência é escrito como fonte e o próprio servidor o devolve na forma que imprime, numa tabela temporária: a comparação não depende de como uma versão do Postgres escreve casts e parênteses;
 - `tc96_app` com `SELECT`, `INSERT`, `UPDATE` e `DELETE`;
 - cada entrada da allowlist é uma tabela do schema e tem motivo.
 
@@ -98,6 +103,7 @@ O mesmo teste prova o comportamento numa tabela-sonda, como `tc96_app` (não sup
 - Local: o compose monta `docker/init-roles.sql`, que cria `tc96_api`. O init só roda com volume vazio: quem já tem o banco roda `docker compose down -v`.
 - Produção: o operador roda uma vez `CREATE ROLE tc96_api LOGIN PASSWORD '…' IN ROLE tc96_app;`. A senha não entra em migration.
 - Backfill: num Postgres gerenciado o dono das migrations não é superusuário, e com `FORCE` ele não vê as linhas de uma tabela de tenant. O backfill faz `set_config('app.organization_id', ..., true)` por organização ou usa um role com `BYPASSRLS`.
+- A api confere a conexão no boot (`assertRowLevelSecurityApplies`, logo depois do `createDb`) e não sobe se a role com que ela autenticou (`session_user`) ou a role em uso (`current_user`) for superusuário, tiver `BYPASSRLS` ou for dona de uma tabela com RLS, nem se for membro de uma role assim (um membro faz `SET ROLE` para ela, com ou sem `INHERIT`). Um `DATABASE_URL` com o usuário `postgres` para no boot com o motivo, inclusive com `?options=-c role=tc96_api`: a conexão voltaria a `postgres` com `RESET ROLE`. A conferência é só no boot: uma role mudada com a api no ar só é vista no próximo boot.
 - Os default privileges do `0003` valem para tabelas criadas pelo role que rodou a migration; se as migrations passarem a rodar com outro usuário, a checagem de `tc96_app` do verificador falha.
 - Roles são globais no cluster: dois produtos no mesmo cluster disputam o nome `tc96_app`.
 
