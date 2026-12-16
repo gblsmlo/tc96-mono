@@ -45,9 +45,9 @@ A forma do filtro, o que cada mudança pede e o que um escopo não substitui est
 | --- | --- | --- |
 | `unit` e `integration` do admin | `bun test ./test/session.test.ts` (um arquivo) | `bun run --filter '@tc96/admin' test` |
 | `integration` da api | `bun test ./test/users.test.ts` | `bun run --filter '@tc96/api' test` |
-| `e2e` de uma capacidade | `bun run test:e2e:scope tasks` (da raiz; imprime os indicadores) ou `bun --bun playwright test src/tasks/` (em `apps/playwright`) | `bun run test:e2e` |
-| `e2e` por tag | `bun --bun playwright test --grep @smoke` | |
-| Listar sem rodar | `bun --bun playwright test --list src/tasks/` | |
+| `e2e` de uma capacidade | `bun run test:e2e:scope tasks` (da raiz; imprime os indicadores) ou `bun --bun --env-file=.env playwright test src/tasks/` (em `apps/playwright`) | `bun run test:e2e` |
+| `e2e` por tag | `bun --bun --env-file=.env playwright test --grep @smoke` | |
+| Listar sem rodar | `bun --bun --env-file=.env playwright test --list src/tasks/` | |
 | Tasks no admin | `bun test ./test/tasks.test.ts ./test/tasks-lib.test.ts ./test/pages.test.tsx` (em `apps/admin`) | `bun run --filter '@tc96/admin' test` |
 | Users no admin | `bun test ./test/users.test.ts ./test/users-lib.test.ts ./test/user-edit-form.test.tsx ./test/pages.test.tsx` (em `apps/admin`) | `bun run --filter '@tc96/admin' test` |
 | Auth no admin | `bun test ./test/session.test.ts ./test/sign-out.test.ts ./test/return-to.test.ts ./test/auth-request.test.ts ./test/leave-for-home.test.ts` (em `apps/admin`) | `bun run --filter '@tc96/admin' test` |

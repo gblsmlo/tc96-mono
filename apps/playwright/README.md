@@ -1,6 +1,6 @@
 # @tc96/playwright
 
-A suíte de navegador do template (kind `runner`, privado): Playwright rodando sob Bun (`bun --bun playwright test`), contra a api, a web e o admin de verdade, num banco só seu. Fica fora do `bun run check`; no CI roda só sob demanda (`.github/workflows/e2e.yml`).
+A suíte de navegador do template (kind `runner`, privado): Playwright rodando sob Bun (`bun --bun --env-file=.env playwright test`), contra a api, a web e o admin de verdade, num banco só seu. Fica fora do `bun run check`; no CI roda só sob demanda (`.github/workflows/e2e.yml`).
 
 ```
 playwright.config.ts      só monta o que está em src/ (o `.oxlintrc.json` não cobre arquivos de config)

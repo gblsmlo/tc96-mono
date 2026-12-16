@@ -8,7 +8,7 @@
     "kind": "runner"
   },
   "scripts": {
-    "e2e": "bun --bun playwright test",
+    "e2e": "bun --bun --env-file=.env playwright test",
     "e2e:install": "bunx playwright install --with-deps chromium",
     "typecheck": "tsc --noEmit",
     "test": "bun test"

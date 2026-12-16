@@ -76,7 +76,7 @@ const playwright = () => {
   if (specs.length === 0) return Promise.resolve<StepResult>({ step, seconds: 0, status: 'skipped', note: 'no spec' })
   return timed(async () => {
     mkdirSync(reportDir, { recursive: true })
-    const command = ['bun', '--bun', 'playwright', 'test', '--project=chromium', '--workers=1']
+    const command = ['bun', '--bun', '--env-file=.env', 'playwright', 'test', '--project=chromium', '--workers=1']
     if (listOnly) command.push('--list')
     command.push('--reporter=list,json', ...scopes.map((scope) => scope.filter))
     const run = Bun.spawn(command, {
