@@ -52,9 +52,9 @@ dela pede a causa lida do trace de uma execução que falha, e nenhuma falhou.
 
 ## 2. Comandos rodados
 
-Bun 1.4.6 na máquina (o `package.json` fixa `bun@1.4.5`). Com ele, o `bun --bun playwright test` não carrega o
-`apps/playwright/.env` sozinho (ver "Itens abertos"), então os comandos de navegador rodaram com
-`bun --env-file=apps/playwright/.env run test:e2e …`, que só põe no ambiente o mesmo `.env` que o README manda copiar.
+Bun 1.4.6 na máquina (o `package.json` fixa `bun@1.4.5`). Com ele, o `bun --bun playwright test` não carregava o
+`apps/playwright/.env` sozinho, então os comandos de navegador abaixo, até a seção "Depois do `--env-file`", rodaram
+com `bun --env-file=apps/playwright/.env run test:e2e …`. A seção "Depois do `--env-file`" roda os comandos padrão.
 
 Reprodução, antes da correção (51 s, 2 arquivos, 6 testes, 4 passaram, 2 falharam, 0 pulados):
 
@@ -139,6 +139,49 @@ Running 31 tests using 1 worker
   31 passed (2.1m)
 ```
 
+### Depois do `--env-file`
+
+Comandos padrão, sem `--env-file` digitado.
+
+`bun run test:e2e:scope auth --list` (0,7 s, 11 arquivos, 21 testes listados, sai com 0):
+
+```
+Total: 21 tests in 11 files
+
+scope auth (list only)
+step    time  ok   files  tests  passed  failed  skipped
+format  0.0s  yes  9
+list    0.6s  yes  11     21
+TOTAL   0.6s  yes
+```
+
+`bun run test:e2e`, da raiz (2 min 15 s, 19 arquivos, 31 testes, 31 passaram, 0 falharam, 0 pulados):
+
+```
+$ bun run --filter '@tc96/playwright' e2e
+[...]
+Running 31 tests using 1 worker
+[...]
+  31 passed (2.2m)
+```
+
+`bun test` em `apps/playwright` (6 arquivos, 100 testes, 100 passaram, 0 falharam, 0 pulados):
+
+```
+ 100 pass
+ 0 fail
+Ran 100 tests across 6 files. [138.00ms]
+```
+
+`bun run check` (2 min 5 s; 30 suítes, 152 arquivos, 1288 testes, 1288 passaram, 0 falharam, 0 pulados; os mesmos 9
+avisos do lint, em arquivos que esta wave não toca):
+
+```
+$ bun fmt --check
+All 950 files are formatted.
+[...]
+```
+
 ## 3. Dependências adicionadas
 
 Nenhuma.
@@ -147,10 +190,17 @@ Nenhuma.
 
 - O roteiro de demo e o AC1 pedem `bun run test:e2e:scope auth`; a reprodução e o AC1 rodaram os dois arquivos com
   `bun run test:e2e -- <arquivos>`, o outro caminho que a tarefa permite, pelo carregamento do `.env` (abaixo).
+- Fora da spec, a pedido do dono: toda chamada do Playwright passa `--env-file=.env` explícito. Com Bun 1.4.6,
+  `bun --bun playwright test` em `apps/playwright` não carregava o `.env` da pasta (`bun -e` na mesma pasta carrega), e
+  `bun run test:e2e` falhava com `Invalid environment: E2E_DATABASE_URL, E2E_OWNER_URL, E2E_BETTER_AUTH_SECRET`.
+  Mudou: o script `e2e` (`apps/playwright/package.json:11`), o comando do escopo
+  (`apps/playwright/src/test-scope-cli.ts:79`) e onde o comando aparece escrito (`apps/playwright/playwright.config.ts:6`,
+  `apps/playwright/README.md:3`, `docs/TESTING.md:119`, `test-cases/README.md:48-50`), mais uma frase em
+  `docs/ENV.md` seção 6. Sem o arquivo, como no CI, o Bun segue sem erro, e o shell continua vencendo o arquivo. Se o
+  Bun 1.4.5 se comporta diferente não foi conferido.
 
 ## 5. Itens abertos
 
-- Com Bun 1.4.6, `bun --bun playwright test` em `apps/playwright` não carrega o `.env` da pasta (`bun -e` na mesma pasta carrega); `bun run test:e2e` falha com `Invalid environment: E2E_DATABASE_URL, E2E_OWNER_URL, E2E_BETTER_AUTH_SECRET`. O projeto fixa 1.4.5; não conferido com 1.4.5.
 - #115 continua aberta: não reproduziu em 20 execuções, e a causa não foi lida de um trace.
 
 ## 6. O que um projeto perde
@@ -159,3 +209,7 @@ Um projeto nascido antes desta wave tem os dois specs abrindo `/users` e falhand
 `bun run test:e2e`) desde que a barra de configurações esconde o menu da conta. Para portar: em
 `apps/playwright/src/auth/admin-guard.e2e.ts` e `apps/playwright/src/auth/sign-out.e2e.ts`, trocar `/users` por
 `/tasks`, o título `Usuários` por `Tasks` e o cookie esperado por `/tasks?limit=20&offset=0`.
+
+Também perde o `--env-file=.env` do Playwright: com Bun 1.4.6, `bun run test:e2e` e `bun run test:e2e:scope` param em
+`Invalid environment`. Para portar: `--env-file=.env` depois de `--bun` no script `e2e` de `apps/playwright/package.json`
+e no comando de `apps/playwright/src/test-scope-cli.ts`.
