@@ -1,11 +1,20 @@
 import { CREATOR_ROLE } from '@tc96/auth-schemas/access'
 import type * as databaseSchema from '@tc96/database/schemas'
 import { drizzleAdapter } from 'better-auth/adapters/drizzle'
+import { createAuthMiddleware } from 'better-auth/api'
 import { type BetterAuthOptions, betterAuth } from 'better-auth/minimal'
 import { organization, type OrganizationOptions } from 'better-auth/plugins/organization'
 import type { PgDatabase, PgQueryResultHKT } from 'drizzle-orm/pg-core'
 import { accessControl, accessRoles } from './access-control'
 import { activateOrganization } from './active-organization'
+import { bodyWithNormalizedEmail } from './email-normalization'
+import { dropEarlierResetLinks, RESET_LINK_LIFETIME_SECONDS } from './password-reset'
+import {
+  createMemorySignInAttempts,
+  recordSignInFailure,
+  refuseSignInOverLimit,
+  type SignInAttemptGateway,
+} from './sign-in-limit'
 
 /**
  * The seven tables Better Auth reads and writes, typed from `@tc96/database/schemas` by `import type` only (sdk may
@@ -28,7 +37,8 @@ export type VerificationEmailSender = NonNullable<
 
 /**
  * Sends the link that resets a password: `url` opens Better Auth's `GET /api/auth/reset-password/:token`, and `token`
- * is what `POST /api/auth/reset-password` takes with the new password. One use, one hour.
+ * is what `POST /api/auth/reset-password` takes with the new password. One use, 30 minutes, and only the newest link
+ * of a user works.
  */
 export type ResetPasswordEmailSender = NonNullable<
   NonNullable<BetterAuthOptions['emailAndPassword']>['sendResetPassword']
@@ -75,6 +85,12 @@ export type AuthOptions = {
    */
   rateLimitEnabled?: boolean
   /**
+   * Where the failed sign-ins of each email are counted (5 in 15 minutes, then 429 `TOO_MANY_ATTEMPTS`). The limit is
+   * always on; unset, the failures live in this process only (`createMemorySignInAttempts`), so an api passes its
+   * database store.
+   */
+  signInAttempts?: SignInAttemptGateway
+  /**
    * Sends the email verification link. With it, sign-up sends the link, an unverified email cannot sign in
    * (`requireEmailVerification`), and opening the link signs the user in. Without it, nobody can verify an email.
    */
@@ -115,9 +131,15 @@ export type AuthOptions = {
  * Auth writes the new expiry and answers a new `Set-Cookie`; whoever reads the session for a browser relays that
  * cookie, or the browser keeps the old `Max-Age` and drops a session the database still holds.
  *
+ * Email: `" Ana@X.com "` and `ana@x.com` are one account: sign-up, sign-in and a reset request trim the email and lower
+ * its case before Better Auth reads it (`bodyWithNormalizedEmail`).
+ *
+ * Sign-in: after 5 failures (401) of one email within 15 minutes, the next sign-in of that email is refused with 429
+ * `TOO_MANY_ATTEMPTS`, whatever its password and IP (`signInAttempts`), beside Better Auth's own limit per IP.
+ *
  * Email: the senders are plain functions the app injects. With `sendVerificationEmail`, an email must be
- * verified before it signs in; with `sendResetPassword`, a password can be reset (and the reset revokes the user's
- * sessions); with `sendInvitationEmail`, an invitation reaches its recipient. Listing, accepting or rejecting an
+ * verified before it signs in; with `sendResetPassword`, a password can be reset through a link of 30 minutes, of which
+ * only the newest works, and the reset revokes the user's sessions and opens none; with `sendInvitationEmail`, an invitation reaches its recipient. Listing, accepting or rejecting an
  * invitation always takes a verified email (`requireEmailVerificationOnInvitation`): the invitation ids are serial,
  * so knowing one proves nothing. Only Better Auth's own verification link marks an email verified: never set the
  * column on a path a visitor reaches (apps/api/test/no-verified-bypass.test.ts).
@@ -125,8 +147,9 @@ export type AuthOptions = {
  * `db` is any drizzle Postgres database (node-postgres, Bun SQL, PGlite) whatever its schema generic: the adapter
  * reads the tables from `options.schema`, not from the client.
  */
-export const createAuth = (db: PgDatabase<PgQueryResultHKT, any>, options: AuthOptions) =>
-  betterAuth({
+export const createAuth = (db: PgDatabase<PgQueryResultHKT, any>, options: AuthOptions) => {
+  const signInAttempts = options.signInAttempts ?? createMemorySignInAttempts()
+  return betterAuth({
     secret: options.secret,
     baseURL: options.baseURL,
     trustedOrigins: options.trustedOrigins,
@@ -143,6 +166,7 @@ export const createAuth = (db: PgDatabase<PgQueryResultHKT, any>, options: AuthO
       requireEmailVerification: options.sendVerificationEmail !== undefined,
       ...(options.sendResetPassword && {
         sendResetPassword: options.sendResetPassword,
+        resetPasswordTokenExpiresIn: RESET_LINK_LIFETIME_SECONDS,
         revokeSessionsOnPasswordReset: true,
       }),
     },
@@ -153,7 +177,22 @@ export const createAuth = (db: PgDatabase<PgQueryResultHKT, any>, options: AuthO
         autoSignInAfterVerification: true,
       },
     }),
-    databaseHooks: { session: { create: { before: activateOrganization } } },
+    hooks: {
+      before: createAuthMiddleware(async (ctx) => {
+        const body = bodyWithNormalizedEmail(ctx.path, ctx.body)
+        if (!body) return
+        if (ctx.path === '/sign-in/email') await refuseSignInOverLimit(signInAttempts, body.email)
+        return { context: { body } }
+      }),
+      after: createAuthMiddleware(async (ctx) => {
+        if (ctx.path !== '/sign-in/email' || typeof ctx.body?.email !== 'string') return
+        await recordSignInFailure(signInAttempts, ctx.body.email, ctx.context.returned)
+      }),
+    },
+    databaseHooks: {
+      session: { create: { before: activateOrganization } },
+      verification: { create: { before: dropEarlierResetLinks } },
+    },
     plugins: [
       organization({
         ac: accessControl,
@@ -166,6 +205,7 @@ export const createAuth = (db: PgDatabase<PgQueryResultHKT, any>, options: AuthO
       }),
     ],
   })
+}
 
 export type Auth = ReturnType<typeof createAuth>
 export type AuthSession = Auth['$Infer']['Session']

@@ -182,6 +182,82 @@ describe('with sendResetPassword', () => {
     SLOW,
   )
 
+  test(
+    'of two links, only the newer works: the earlier is refused with INVALID_TOKEN and changes nothing',
+    async () => {
+      const ada = account()
+      await signUpVerified(ada)
+      await call(auth, '/request-password-reset', { body: { email: ada.email } })
+      const earlier = mail.lastLink('reset', ada.email).token
+      await call(auth, '/request-password-reset', { body: { email: ada.email } })
+      const newer = mail.lastLink('reset', ada.email).token
+      expect(newer).not.toBe(earlier)
+
+      const refused = await call(auth, '/reset-password', {
+        body: { token: earlier, newPassword: 'from the old link' },
+      })
+      expect(refused.status).toBe(400)
+      expect(await errorCode(refused)).toBe('INVALID_TOKEN')
+      expect((await signIn(auth, ada)).status).toBe(200)
+
+      const accepted = await call(auth, '/reset-password', { body: { token: newer, newPassword: 'from the new link' } })
+      expect(accepted.status).toBe(200)
+      expect((await signIn(auth, { ...ada, password: 'from the new link' })).status).toBe(200)
+    },
+    SLOW,
+  )
+
+  test(
+    'a new link for one user leaves the link of another user working',
+    async () => {
+      const ada = account()
+      const bia = account()
+      await signUpVerified(ada)
+      await signUpVerified(bia)
+      await call(auth, '/request-password-reset', { body: { email: ada.email } })
+      await call(auth, '/request-password-reset', { body: { email: bia.email } })
+
+      const res = await call(auth, '/reset-password', {
+        body: { token: mail.lastLink('reset', ada.email).token, newPassword: 'ada new passphrase' },
+      })
+      expect(res.status).toBe(200)
+    },
+    SLOW,
+  )
+
+  test(
+    'the reset ends every earlier session of the user and opens none',
+    async () => {
+      const ada = account()
+      const first = await signUpVerified(ada)
+      const second = cookieOf(await signIn(auth, ada))
+      await call(auth, '/request-password-reset', { body: { email: ada.email } })
+
+      const reset = await call(auth, '/reset-password', {
+        body: { token: mail.lastLink('reset', ada.email).token, newPassword: 'a brand new passphrase' },
+      })
+      expect(reset.status).toBe(200)
+      expect(cookieOf(reset)).not.toContain('session_token')
+      for (const cookie of [first, second]) {
+        expect(await auth.api.getSession({ headers: new Headers({ cookie }) })).toBeNull()
+      }
+    },
+    SLOW,
+  )
+
+  test(
+    'a request for the email with spaces and capitals reaches the account',
+    async () => {
+      const ada = account()
+      await signUpVerified(ada)
+
+      const res = await call(auth, '/request-password-reset', { body: { email: ` ${ada.email.toUpperCase()} ` } })
+      expect(res.status).toBe(200)
+      expect(mail.outbox.reset.map(({ email }) => email)).toEqual([ada.email])
+    },
+    SLOW,
+  )
+
   test('an unknown email gets the same answer and sends nothing', async () => {
     const res = await call(auth, '/request-password-reset', { body: { email: 'nobody@example.com' } })
     expect(res.status).toBe(200)
@@ -340,10 +416,11 @@ describe('without senders', () => {
   )
 })
 
-// Better Auth 1.7.14's defaults, which createAuth does not override: a reset link and a verification link last one
-// hour, an invitation 48 hours. Every check reads `new Date()` or `Date.now()`, so `setSystemTime` moves them.
+// A reset link lasts 30 minutes (createAuth); a verification link one hour and an invitation 48 hours, Better Auth
+// 1.7.14's defaults, which createAuth does not override. Every check reads `new Date()` or `Date.now()`, so `setSystemTime` moves them.
 describe('link and invitation lifetimes', () => {
   const HOUR = 60 * 60 * 1000
+  const MINUTE = 60 * 1000
   const SECOND = 1000
   const start = new Date(Math.floor(Date.now() / SECOND) * SECOND)
   const at = (offset: number) => setSystemTime(new Date(start.getTime() + offset))
@@ -352,7 +429,7 @@ describe('link and invitation lifetimes', () => {
   afterEach(() => setSystemTime())
 
   test(
-    'a reset link works one second before its hour ends, and is refused one second after',
+    'a reset link works one second before its 30 minutes end, and is refused one second after',
     async () => {
       const early = account()
       const late = account()
@@ -362,13 +439,13 @@ describe('link and invitation lifetimes', () => {
       await call(auth, '/request-password-reset', { body: { email: late.email } })
       const newPassword = 'a brand new passphrase'
 
-      at(HOUR - SECOND)
+      at(30 * MINUTE - SECOND)
       const inTime = await call(auth, '/reset-password', {
         body: { token: mail.lastLink('reset', early.email).token, newPassword },
       })
       expect(inTime.status).toBe(200)
 
-      at(HOUR + SECOND)
+      at(30 * MINUTE + SECOND)
       const expired = await call(auth, '/reset-password', {
         body: { token: mail.lastLink('reset', late.email).token, newPassword },
       })
