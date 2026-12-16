@@ -21,6 +21,6 @@ bun run db:migrate
 ```
 
 ## Read before changing
-- [docs/ARCHITECTURE.md](../../docs/ARCHITECTURE.md) section 6: the inside of infra.
+- [docs/architecture/overview.md](../../docs/architecture/overview.md) section 6: the inside of infra.
 - [database README](database/README.md): "Tabela de tenant" and "Roles" before a tenant table; "Como uma tabela muda" before a migration.
 - [.oxlintrc.json](../../.oxlintrc.json): the import rules of this folder.

@@ -24,7 +24,7 @@ bun run typecheck                       # runs astro sync first
 
 ## Read before changing
 - [README.md](README.md): env variables and the auth and tasks screens.
-- [docs/ARCHITECTURE.md](../../docs/ARCHITECTURE.md#73-a-feature-de-cliente-a-anatomia-de-auth): where a file goes in a feature; section 7.5 for the web.
+- [docs/architecture/overview.md](../../docs/architecture/overview.md#73-a-feature-de-cliente-a-anatomia-de-auth): where a file goes in a feature; section 7.5 for the web.
 - [src/features/auth/AGENTS.md](src/features/auth/AGENTS.md): the auth pages.
-- [docs/TESTING.md](../../docs/TESTING.md#4-apps): what each web test layer proves.
+- [docs/guidelines/testing.md](../../docs/guidelines/testing.md#4-apps): what each web test layer proves.
 - [test-cases/](../../test-cases/README.md): scenarios for sign-in, sign-up and password reset.

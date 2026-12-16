@@ -16,6 +16,6 @@ How the admin adopts the session the api holds.
 ## Read before changing
 
 - [apps/admin/AGENTS.md](../../../AGENTS.md): the rules and commands of the admin.
-- [docs/ARCHITECTURE.md](../../../../../docs/ARCHITECTURE.md#74-admin): where a private page, a server function and an api call go (sections 7.3 and 7.4).
+- [docs/architecture/overview.md](../../../../../docs/architecture/overview.md#74-admin): where a private page, a server function and an api call go (sections 7.3 and 7.4).
 - [packages/auth/AGENTS.md](../../../../../packages/auth/AGENTS.md): what the api answers to a session and a permission.
 - [test-cases/authentication/](../../../../../test-cases/README.md): the session and return-to scenarios.

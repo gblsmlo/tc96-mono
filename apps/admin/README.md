@@ -2,7 +2,7 @@
 
 TanStack Start, organizado por capacidade, com a sidebar flutuante do `@tc96/ui` (`AppShellFloatingSidebar`) em volta das telas. Lê os usuários e as tasks do api por Eden, sempre de dentro de server functions, para que o endereço do api nunca chegue ao navegador. Toda tela pede sessão: sem ela, o admin manda o visitante para o `/sign-in` da web, que volta para a página pedida depois do login.
 
-O que vai em cada pasta, e por quê, está em [`docs/ARCHITECTURE.md`](../../docs/ARCHITECTURE.md), seção 7.
+O que vai em cada pasta, e por quê, está em [`docs/architecture/overview.md`](../../docs/architecture/overview.md), seção 7.
 
 ## Estrutura
 

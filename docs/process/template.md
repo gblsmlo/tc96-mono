@@ -1,6 +1,6 @@
 # Template
 
-Este documento é a fonte das regras do template: como um projeto nasce de um clone, como o `CHANGELOG.md` e a versão registrada andam juntos e quando uma mudança começa aqui ou no projeto. O [`AGENTS.md`](../AGENTS.md) só aponta para cá.
+Este documento é a fonte das regras do template: como um projeto nasce de um clone, como o `CHANGELOG.md` e a versão registrada andam juntos e quando uma mudança começa aqui ou no projeto. O [`AGENTS.md`](../../AGENTS.md) só aponta para cá.
 
 ## Sumário
 
@@ -17,7 +17,7 @@ Este documento é a fonte das regras do template: como um projeto nasce de um cl
 
 - Renomeia `@tc96/` para `@<scope>/` em todo lugar, menos em `.specs/**`, `CHANGELOG.md`, `.tc96-template.json`, `bun.lock` e no código do próprio runner.
 - Roda `bun install`.
-- Prepara os arquivos de env ([Env, seção 2](ENV.md#2-como-os-arquivos-nascem)).
+- Prepara os arquivos de env ([Env, seção 2](../guidelines/env.md#2-como-os-arquivos-nascem)).
 - Roda `docker compose up -d --wait db` e `bun run db:migrate` (`--skip-db` pula os dois).
 
 É idempotente com o mesmo scope, e um passo que falha se nomeia e lista o que ainda falta rodar. O banco, o usuário dele e os nomes do compose continuam `tc96`.

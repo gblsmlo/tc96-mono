@@ -2,8 +2,8 @@
 
 Este documento é a **fonte única da arquitetura** do template: o mapa do repositório, como o código é cortado, os kinds e o que cada um importa, onde vai um código novo, o formato de cada unidade e a estrutura de feature dos apps. Ele explica o desenho e o porquê, e nenhum outro arquivo o repete:
 
-- o [`AGENTS.md`](../AGENTS.md) guarda os comandos, as regras gerais e o índice dos documentos, e aponta para cá;
-- o [`.oxlintrc.json`](../.oxlintrc.json) guarda as regras de import entre workspaces, uma por pasta de kind, e o `bun run lint` as confere.
+- o [`AGENTS.md`](../../AGENTS.md) guarda os comandos, as regras gerais e o índice dos documentos, e aponta para cá;
+- o [`.oxlintrc.json`](../../.oxlintrc.json) guarda as regras de import entre workspaces, uma por pasta de kind, e o `bun run lint` as confere.
 
 **Como decidir.** Este documento diz o que o repositório é; o procedimento de decisão está em duas skills:
 
@@ -248,7 +248,7 @@ packages/core/<capacidade>/
   - Seleciona as colunas públicas pelo nome, com `satisfies Record<keyof User, PgColumn>`, então o typecheck falha quando o store e o contrato divergem.
   - Guarda o SQL inteiro: os filtros por organização, o `for update` em ordem estável e as escritas com colunas nomeadas.
   - Os testes compõem o store com os casos de uso reais do domínio, no PGlite (`test/stores/`).
-- **Tabela de tenant:** [README do `@tc96/database`](../packages/infra/database/README.md#tabela-de-tenant) e [Roles](../packages/infra/database/README.md#roles).
+- **Tabela de tenant:** [README do `@tc96/database`](../../packages/infra/database/README.md#tabela-de-tenant) e [Roles](../../packages/infra/database/README.md#roles).
 - **Migrations:** escritas pelo drizzle-kit, só para frente, aplicadas antes da api subir e nunca pelo processo da api. Os comandos estão no README de `@tc96/database`, em "Como uma tabela muda" e "Deploy".
 - **Contrato contra tabela:** como o contrato é escrito à mão, o `test/contracts.test.ts` o compara com a tabela. Cada chave da resposta tem de ser uma coluna com o mesmo tipo e a mesma nulidade, e uma coluna que o contrato não decidiu falha.
 - **Ajudantes de teste** de um serviço de infra moram na entrada `./testing` do próprio pacote (`createTestDb` de `@tc96/database/testing`, que monta um PGlite com as migrations reais). O `@tc96/test-kit` guarda só ajudantes genéricos, que não conhecem workspace. Quem roda um ajudante no PGlite declara `@electric-sql/pglite` em `devDependencies`.
@@ -283,7 +283,7 @@ apps/api/src/
   - Cada handler valida pelo model, chama um caso de uso com a porta e traduz a resposta num status. O que outra feature lê sai pelo `index.ts`, porque uma feature só é alcançada de fora por ele.
   - O `model.ts` reúne os schemas do contrato, mais o parâmetro de rota, que é assunto só dessa porta HTTP.
   - Nenhuma feature importa `@tc96/database` nem monta um store: isso é do `app.ts`.
-- Auth: [`apps/api/AGENTS.md`](../apps/api/AGENTS.md) e [`packages/auth/AGENTS.md`](../packages/auth/AGENTS.md).
+- Auth: [`apps/api/AGENTS.md`](../../apps/api/AGENTS.md) e [`packages/auth/AGENTS.md`](../../packages/auth/AGENTS.md).
 - Todo erro sai em Problem Details (RFC 9457).
 
 ### 7.2 O que vale para todo app cliente
@@ -420,8 +420,8 @@ apps/web/src/
 
 - A rota do Astro (`src/pages/tasks/index.astro`) monta o documento (`app-layout.astro`) e a página da feature (`TasksPage`, com `client:load`).
 - **A api pelo navegador.** O client Eden de tasks (`features/tasks/lib/api-client.ts`) manda o cookie da sessão (`credentials: 'include'`), e a api aceita a origem da web. Sem sessão, a página de erro leva para o login. Como o site é estático, a task única lê o id da query (`/tasks/detail?id=7`) depois da hidratação.
-- As páginas de auth: [`apps/web/src/features/auth/AGENTS.md`](../apps/web/src/features/auth/AGENTS.md).
-- `form-example` é a referência de um formulário que não é de auth (como ele é escrito: [`apps/web/AGENTS.md`](../apps/web/AGENTS.md)).
+- As páginas de auth: [`apps/web/src/features/auth/AGENTS.md`](../../apps/web/src/features/auth/AGENTS.md).
+- `form-example` é a referência de um formulário que não é de auth (como ele é escrito: [`apps/web/AGENTS.md`](../../apps/web/AGENTS.md)).
 
 ---
 
@@ -496,13 +496,13 @@ O passo a passo de decisão é o da `/tc96:arch-monorepo` (nomear a capacidade, 
 3. **Domínio** em `packages/core/<capacidade>`, família com o nome da pasta: contrato, porta, regras se houver, casos de uso e testes sobre uma porta em memória (seção 5).
 4. **Tabela e store** em `@tc96/database`, com os testes do store pelos casos de uso reais e a capacidade no teste de contrato contra tabela (seção 6).
 5. **Api:** o módulo com `index.ts` e `model.ts`, e o store montado no `app.ts`. **Admin e web:** a feature com a mesma chave, na anatomia da seção 7.3.
-6. Criar o workspace como o [`PACKAGES.md`](PACKAGES.md) manda (manifesto `tc96`, dependências declaradas, `bun install`, o nome nas listas do `.oxlintrc.json`) e fechar com `bun run check`.
+6. Criar o workspace como o [`PACKAGES.md`](../guidelines/packages.md) manda (manifesto `tc96`, dependências declaradas, `bun install`, o nome nas listas do `.oxlintrc.json`) e fechar com `bun run check`.
 
 ---
 
 ## 12. Como a arquitetura é verificada
 
-O `bun run check` é o portão local; o que o CI roda está em [`CI.md`](CI.md). Onde cada teste mora e o que ele prova está em [`TESTING.md`](TESTING.md). Duas provas são desta arquitetura e não estão naquele mapa:
+O `bun run check` é o portão local; o que o CI roda está em [`CI.md`](../guidelines/ci.md). Onde cada teste mora e o que ele prova está em [`TESTING.md`](../guidelines/testing.md). Duas provas são desta arquitetura e não estão naquele mapa:
 
 - Toda página privada do admin fica em `_authed/`, na forma de pasta: `apps/admin/test/routes.test.ts`.
 - A lista pública de cada entrada de `contract`, `sdk` e `client`: `test/entries.test.ts` de cada pacote (`checkEntries`).

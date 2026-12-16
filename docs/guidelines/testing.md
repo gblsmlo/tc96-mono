@@ -1,6 +1,6 @@
 # Testing
 
-Este documento é a fonte das regras de teste: onde cada um mora, o que prova, como se escreve, o que rodar e como conferir a prova. Os cenários, com o que precisa ser verdade, ficam em [`test-cases/`](../test-cases/README.md). A arquitetura que os testes seguem está em [`ARCHITECTURE.md`](ARCHITECTURE.md). O [`AGENTS.md`](../AGENTS.md) só aponta para cá.
+Este documento é a fonte das regras de teste: onde cada um mora, o que prova, como se escreve, o que rodar e como conferir a prova. Os cenários, com o que precisa ser verdade, ficam em [`test-cases/`](../../test-cases/README.md). A arquitetura que os testes seguem está em [`ARCHITECTURE.md`](../architecture/overview.md). O [`AGENTS.md`](../../AGENTS.md) só aponta para cá.
 
 A regra que atravessa todas as camadas: **cada coisa é testada onde mora, e um teste falha se a regra que ele afirma for falsa.** Uma regra de negócio se prova no domínio; o SQL, na infra; o status HTTP, no app. A camada é a mais baixa que consegue provar a regra. Uma regra sobre dados é integração; só o que precisa de um navegador de verdade (foco, navegação, sessão entre apps) é e2e. Um clique no admin não tem prova abaixo do navegador: vira spec de navegador ou lacuna em `test-cases/`, nunca um teste de render que passa.
 
@@ -150,7 +150,7 @@ Durante o trabalho, rode o menor conjunto que cobre a mudança. Antes do pull re
 - `bun run test` roda `bun test` em todo workspace fora de `packages/tooling/*` (`apps/playwright` entra: o `test/` dela prova a fiação da suíte, nunca um navegador). `bun run test:tooling` roda `packages/tooling/*`, os kits e os runners. Ele faz parte do `bun run check`.
 - `bun run test:affected` roda os workspaces mudados, os dependentes e, sem os deles, os workspaces cujos testes leem o repositório inteiro, contra `main` ou `--base <ref>`. Um documento só na raiz não testa nada. Não use `bun test --changed` entre workspaces: o grafo de import perde um import pelo nome do pacote. Não substitui `bun run check`.
 - O `bun test` casa uma palavra solta por substring. Passe `./test/<arquivo>.test.ts`. Um filtro que não acha nada sai com `had no matches`. `bun test` sem filtro roda o workspace inteiro.
-- O Playwright lê o filtro como regex sobre o caminho: termine a pasta com `/` e liste antes de rodar, `bun --bun --env-file=.env.example playwright test --list src/<capacidade>/`. Rodar precisa do Postgres (`docker compose up -d --wait db`), do `apps/playwright/.env` da suíte e dos três apps, que o Playwright sobe. Sem o `.env`, o `playwright.config.ts` para em `Invalid environment: E2E_DATABASE_URL, E2E_OWNER_URL, E2E_BETTER_AUTH_SECRET`. Para só listar, `--env-file=.env.example` basta. O arquivo nasce pelo [Env, seção 2](ENV.md#2-como-os-arquivos-nascem).
+- O Playwright lê o filtro como regex sobre o caminho: termine a pasta com `/` e liste antes de rodar, `bun --bun --env-file=.env.example playwright test --list src/<capacidade>/`. Rodar precisa do Postgres (`docker compose up -d --wait db`), do `apps/playwright/.env` da suíte e dos três apps, que o Playwright sobe. Sem o `.env`, o `playwright.config.ts` para em `Invalid environment: E2E_DATABASE_URL, E2E_OWNER_URL, E2E_BETTER_AUTH_SECRET`. Para só listar, `--env-file=.env.example` basta. O arquivo nasce pelo [Env, seção 2](env.md#2-como-os-arquivos-nascem).
 - Um processo de teste por vez, no máximo dois workers. A suíte de navegador usa um worker, porque os specs dividem um banco e uma sessão salva.
 - O `bun test` não checa tipos. `bun run typecheck` (`tsc --noEmit` em todo workspace; a web roda `astro sync` antes, então arquivos `.astro` não entram na checagem de tipos) é um passo à parte.
 - **Nenhum `test.only` vai para o commit:** ele faz o resto do arquivo passar sem rodar.
@@ -165,4 +165,4 @@ Durante o trabalho, rode o menor conjunto que cobre a mudança. Antes do pull re
 ## 10. Regras de escrita
 
 - O teste fica em `test/` do workspace que ele prova. Dois arquivos de `test/` com o mesmo conteúdo são recusados: um helper compartilhado vai para um kit.
-- O teste não lê o `.env` de quem o roda. Como o `bun test` carrega os arquivos e o que o teste passa ao `createEnv` está no [Env, seção 5](ENV.md#5-testes).
+- O teste não lê o `.env` de quem o roda. Como o `bun test` carrega os arquivos e o que o teste passa ao `createEnv` está no [Env, seção 5](env.md#5-testes).

@@ -1,6 +1,6 @@
 # Users · As telas de users do admin
 
-A lista, a tela de um membro e o salvar do nome não têm critério escrito próprio: os cenários marcados `proposed` vêm do código e da estrutura de `docs/ARCHITECTURE.md` § 7.4. O 403 e o não encontrado já têm cenários próprios: AUTHZ-DENY-01 a 04 e 08 a 11 em [admin-permissions.md](../authorization/admin-permissions.md), e NAV-ERROR-09 (um usuário que não é membro) em [route-errors.md](../navigation/route-errors.md).
+A lista, a tela de um membro e o salvar do nome não têm critério escrito próprio: os cenários marcados `proposed` vêm do código e da estrutura de `docs/architecture/overview.md` § 7.4. O 403 e o não encontrado já têm cenários próprios: AUTHZ-DENY-01 a 04 e 08 a 11 em [admin-permissions.md](../authorization/admin-permissions.md), e NAV-ERROR-09 (um usuário que não é membro) em [route-errors.md](../navigation/route-errors.md).
 
 | ID | Scenario | Type | Level | Priority | Tags | Proof |
 | --- | --- | --- | --- | --- | --- | --- |
