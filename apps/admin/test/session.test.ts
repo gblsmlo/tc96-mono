@@ -78,6 +78,14 @@ describe('requireSession', () => {
   test('with a user, answers the route context with it', () => {
     expect(requireSession({ user: ada, signInUrl })).toEqual({ user: ada, signInUrl })
   })
+
+  test('a user with no role and no organization enters: the guard asks the session for nothing else', async () => {
+    // GET /me answers the users row only: no role, no membership, no active organization.
+    const fetch = answering(Response.json(ada))
+    const session = await readSession(visitor({ cookie: 'better-auth.session_token=abc' }), path, { fetch })
+
+    expect(requireSession(session)).toEqual({ user: ada, signInUrl })
+  })
 })
 
 describe('returnTo', () => {

@@ -15,6 +15,8 @@ Os cenários `proposed` vêm da proposta de guard e redirect de 2026-12-05 (`lea
 | AUTH-RETURN-09 | Um cookie que o visitante escreveu apontando para outro host vira a home | automated | unit | critical | security | `apps/admin/test/return-to.test.ts::the return-to cookie > a cookie the visitor wrote to another host falls back to the home` |
 | AUTH-RETURN-10 | Sem página guardada, a home vai para `/tasks` na primeira página | automated | unit | normal, proposed | regression | `apps/admin/test/leave-for-home.test.ts::leaveForHome > without one, redirects to the tasks list on its first page` |
 | AUTH-RETURN-11 | Um `?redirect=` para outro host no sign-in é ignorado | automated | e2e | critical | security | `apps/playwright/src/auth/admin-guard.e2e.ts::?redirect=${redirect} is ignored and lands on the admin's home` |
+| AUTH-RETURN-12 | Um cookie de retorno para outro host, posto no navegador antes do login, leva à home do admin, sem navegar para fora | automated | e2e | critical | security | `apps/playwright/src/auth/shared-session.e2e.ts::a kept page on another host is never opened: the sign-in leads to the admin home` |
+| AUTH-RETURN-13 | A home lê um cookie de retorno para outro host como "nenhuma página" e apaga o cookie | automated | integration | high | security | `apps/admin/test/auth-request.test.ts::takeReturnTo > a kept page on another host answers null, so the home opens, and the cookie is still dropped` |
 
 ## Lacunas
 

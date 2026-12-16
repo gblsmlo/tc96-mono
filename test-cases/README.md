@@ -9,6 +9,7 @@ test-cases/
   authentication/
     admin-session.md      AUTH-SESSION: a guarda das rotas privadas do admin
     return-to.md          AUTH-RETURN: a página pedida, guardada e devolvida depois do login
+    session.md            AUTH-SESS: o cookie da sessão, os 30 dias, a renovação, o GET /me e o sign-out
     sign-in.md            AUTH-SIGNIN: entrar pela web
     sign-up.md            AUTH-SIGNUP: criar conta
     email-verification.md AUTH-VERIFY: verificar o e-mail

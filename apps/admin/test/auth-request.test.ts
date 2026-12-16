@@ -33,6 +33,14 @@ describe('takeReturnTo', () => {
     expect(headers.get('cache-control')).toBe('no-store')
   })
 
+  test('a kept page on another host answers null, so the home opens, and the cookie is still dropped', async () => {
+    const forged = `${RETURN_TO_COOKIE_NAME}=${encodeURIComponent('https://evil.example/tasks')}`
+    const { value, headers } = await respondIn(request(forged), async () => takeReturnTo())
+
+    expect(value).toBeNull()
+    expect(headers.getSetCookie()).toEqual([clearReturnToCookie(RETURN_TO_COOKIE_NAME, ADMIN_URL)])
+  })
+
   test('without the cookie, answers null and still drops it', async () => {
     const { value, headers } = await respondIn(request(), async () => takeReturnTo())
 
