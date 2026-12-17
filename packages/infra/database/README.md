@@ -89,6 +89,10 @@ Uma tabela que pertence a uma organização entra no isolamento com uma declara�
 
 `members` e `invitations` têm `organization_id` e mesmo assim ficam fora do RLS: o Better Auth as lê antes de haver organização ativa (as organizações de quem entra, o convite de quem ainda não é membro). O isolamento delas é o filtro por `organizationId` dos stores, e `test/stores/organization-filter.test.ts` captura o SQL de cada método e roda cada um contra duas organizações que dividem um usuário: falha quando um comando nelas perde o filtro, o alarga com um `or` ou toca uma linha da outra organização. A decisão e as alternativas estão na [ADR 0014](../../../docs/architecture/decisions/0014-members-invitations-outside-rls.md).
 
+`teams` e `team_members` (os workspaces, o `team` do Better Auth) também ficam fora do RLS: o Better Auth as lê pelo adapter dele, e a lista de workspaces de uma pessoa atravessa organizações. O isolamento delas é o do plugin, que busca cada workspace junto com a organização e confere que quem pede é membro dela; os testes de `@tc96/auth-config` provam isso com duas organizações, e nenhum store do template toca essas tabelas. A decisão está na [ADR 0015](../../../docs/architecture/decisions/0015-workspaces-as-teams-and-platform-admin.md).
+
+As colunas `role`, `banned`, `ban_reason` e `ban_expires` de `users` são do plugin `admin` do Better Auth: o papel da plataforma, acima das organizações, e o banimento. Nenhuma rota dá o papel de admin da plataforma; quem opera o banco o dá com `update users set role = 'admin' where email = '<e-mail>'`, e a pessoa entra de novo.
+
 O que `findTenantIsolationViolations` verifica em cada tabela fora da allowlist, e `test/tenancy.test.ts` espera `[]`:
 
 - as tabelas do schema e as do banco migrado são as mesmas (pega tabela criada só por SQL);

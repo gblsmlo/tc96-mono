@@ -49,8 +49,9 @@ describe('the users contract against the users table', () => {
     expect(drift(users, userResponse.shape)).toEqual([])
   })
 
-  test('userResponse leaves out no column: a new one fails here until someone decides', () => {
-    expect(leftOut(users, userResponse.shape)).toEqual([])
+  test('userResponse leaves out only the platform role and the ban: a new column fails here until someone decides', () => {
+    // Better Auth's admin plugin owns them, above every organization: an organization's admin never reads them.
+    expect(leftOut(users, userResponse.shape)).toEqual(['banExpires', 'banReason', 'banned', 'role'])
   })
 
   test('every key of createUserBody is a column', () => {

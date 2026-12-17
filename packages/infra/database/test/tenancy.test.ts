@@ -23,6 +23,10 @@ const notTenantOwned = {
     'Better Auth lists the organizations of a user across tenants; the stores filter it by organizationId (test/stores/organization-filter.test.ts)',
   invitations:
     'Better Auth reads an invitation before the invitee is a member; the stores filter it by organizationId (test/stores/organization-filter.test.ts)',
+  teams:
+    "a workspace, read by Better Auth's adapter across the organizations of a user; the plugin looks a team up with its organization and checks the caller is a member (docs/architecture/decisions/0015-workspaces-as-teams-and-platform-admin.md)",
+  team_members:
+    "the members of a workspace, read by Better Auth's adapter only through a team of the caller's organization; no store of the template touches it (docs/architecture/decisions/0015-workspaces-as-teams-and-platform-admin.md)",
 } satisfies Record<string, string>
 
 const id = () => integer().primaryKey().generatedAlwaysAsIdentity()
