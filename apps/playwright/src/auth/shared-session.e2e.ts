@@ -41,13 +41,13 @@ test(
     await signUpThroughApi(account)
 
     await signInOnTheWeb(page, account)
-    await landedOn(page).toMatch(adminTasksPage(env))
-    // No organization, so no role: the admin shows why the screen is empty instead of sending back to sign-in.
-    await expect(page.getByTestId('no-permission')).toBeVisible()
+    // No organization, so no role: the admin opens on its onboarding screen instead of sending back to sign-in.
+    await landedOn(page).toBe(`${env.adminUrl}/onboarding`)
+    await expect(page.getByRole('heading', { level: 1, name: 'Crie a sua organização' })).toBeVisible()
 
     await page.goto(`${env.adminUrl}/users`)
-    await landedOn(page).toMatch(new RegExp(`^${env.adminUrl}/users`))
-    await expect(page.getByTestId('no-permission')).toBeVisible()
+    await landedOn(page).toBe(`${env.adminUrl}/onboarding`)
+    await expect(adminAccountMenu(page, account.name)).toBeVisible()
     await expect(page.getByRole('button', { name: 'Entrar' })).toHaveCount(0)
   },
 )
