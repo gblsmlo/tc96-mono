@@ -21,12 +21,15 @@ test-cases/
   authorization/
     admin-permissions.md  AUTHZ-DENY: o 403 como estado da tela, nunca como redirect
     tenant-isolation.md   AUTHZ-TENANT: a role do banco que a RLS vale e o filtro de members e invitations
+    platform-admin.md     AUTHZ-PLATFORM: o admin da plataforma lista e bane pessoas, e ninguém personifica
   organization/
     onboarding.md         ORG-ONBOARD: a primeira organização, pela tela de onboarding
     switch.md             ORG-SWITCH: a organização ativa e a troca no admin
     members.md            ORG-MEMBERS: os membros, o papel, trocar e remover
+    workspaces.md         ORG-TEAMS: os workspaces da organização e os membros de cada um
   navigation/
     route-errors.md       NAV-ERROR: o error boundary das rotas e o não encontrado
+    page-layout.md        NAV-LAYOUT: o nome do layout de página
   tasks/
     admin-tasks.md        TASKS-ADMIN: a lista, a task, a criação e o concluir no admin
   users/
@@ -58,5 +61,6 @@ A forma do filtro, o que cada mudança pede e o que um escopo não substitui est
 | Tasks no admin | `bun test ./test/tasks.test.ts ./test/tasks-lib.test.ts ./test/pages.test.tsx` (em `apps/admin`) | `bun run --filter '@tc96/admin' test` |
 | Users no admin | `bun test ./test/users.test.ts ./test/users-lib.test.ts ./test/user-edit-form.test.tsx ./test/pages.test.tsx` (em `apps/admin`) | `bun run --filter '@tc96/admin' test` |
 | Organização no admin | `bun test ./test/organization.test.ts ./test/organization-pages.test.tsx` (em `apps/admin`) | `bun run --filter '@tc96/admin' test` |
+| Workspaces e plataforma no admin | `bun test ./test/workspaces.test.ts ./test/platform.test.ts ./test/workspaces-pages.test.tsx` (em `apps/admin`) | `bun run --filter '@tc96/admin' test` |
 | Auth no admin | `bun test ./test/session.test.ts ./test/sign-out.test.ts ./test/return-to.test.ts ./test/auth-request.test.ts ./test/leave-for-home.test.ts` (em `apps/admin`) | `bun run --filter '@tc96/admin' test` |
 
