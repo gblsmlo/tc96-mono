@@ -3,7 +3,7 @@ import * as schema from '@tc96/database/schemas'
 import { createTestDb } from '@tc96/database/testing'
 import { createEnv, logEnv } from '@tc96/env'
 import { createApiApp } from '../src/app'
-import { composeAuth } from '../src/auth-options'
+import { allowedOriginsFrom, composeAuth } from '../src/auth-options'
 import type { MailSenders } from '../src/utils/mail/log-mailer'
 
 /**
@@ -19,6 +19,7 @@ const env = {
   BETTER_AUTH_SECRET: 'test-secret-at-least-32-characters-long',
   BETTER_AUTH_URL: 'http://localhost:3001',
   WEB_URL: 'http://localhost:3000',
+  ADMIN_URL: 'http://localhost:4000',
   AUTH_IP_ADDRESS_HEADERS: ['x-real-ip'],
   NODE_ENV,
 }
@@ -45,10 +46,13 @@ const statuses = async (app: { handle: (request: Request) => Response | Promise<
   return { clientA, clientB: await reset('198.51.100.20') }
 }
 
-const composed = await statuses(createApiApp({ db, auth: composeAuth(db, env, () => {}, mail) }))
+const composed = await statuses(
+  createApiApp({ db, allowedOrigins: allowedOriginsFrom(env), auth: composeAuth(db, env, () => {}, mail) }),
+)
 const bare = await statuses(
   createApiApp({
     db,
+    allowedOrigins: allowedOriginsFrom(env),
     auth: createAuth(db, {
       schema,
       secret: env.BETTER_AUTH_SECRET,

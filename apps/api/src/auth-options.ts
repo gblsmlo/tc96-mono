@@ -38,14 +38,16 @@ export const httpUrlSchema = z.url({ protocol: /^https?$/ })
 /**
  * The api's own auth keys, spread into its env after the family's `authEnv`: `WEB_URL` narrowed to http(s), and the
  * deployment choices of this api (not of the auth family), which `authOptionsFrom` reads:
- * - `ADMIN_URL`: the admin's origin, trusted by Better Auth because the admin's sign-out forwards the browser's `Origin`;
+ * - `ADMIN_URL`: the admin's origin, required: with the web's, the only origins the api answers with CORS and accepts
+ *   a mutation from (`allowedOriginsFrom`), and trusted by Better Auth because the admin's sign-out forwards the
+ *   browser's `Origin`;
  * - `AUTH_COOKIE_DOMAIN`: the parent domain of web, admin and api in production; unset, the cookie is host-only.
  * - `AUTH_IP_ADDRESS_HEADERS`: the header the trusted proxy in front of the api sets with the client's IP, so the
  *   rate limit keeps one bucket per client; never set when the api is reached directly (a client could forge it).
  */
 export const apiAuthEnv = {
   WEB_URL: httpUrlSchema,
-  ADMIN_URL: httpUrlSchema.optional(),
+  ADMIN_URL: httpUrlSchema,
   AUTH_COOKIE_DOMAIN: cookieDomainSchema.optional(),
   AUTH_IP_ADDRESS_HEADERS: ipAddressHeadersSchema.optional(),
 }
@@ -55,25 +57,33 @@ export type AuthEnv = {
   BETTER_AUTH_SECRET: string
   BETTER_AUTH_URL: string
   WEB_URL: string
-  ADMIN_URL?: string
+  ADMIN_URL: string
   AUTH_COOKIE_DOMAIN?: string
   AUTH_IP_ADDRESS_HEADERS?: string[]
 }
 
 /**
+ * The origins a browser may call the api from: the web, which signs in and reads tasks straight against the api, and
+ * the admin, whose sign-out server function forwards the browser's `Origin`. A browser's `Origin` never has a path or
+ * a trailing slash, so each URL is reduced to its origin (`http://localhost:4000/`, `https://example.com/admin`
+ * would otherwise never match).
+ */
+export const allowedOriginsFrom = (env: Pick<AuthEnv, 'WEB_URL' | 'ADMIN_URL'>): string[] => [
+  ...new Set([env.WEB_URL, env.ADMIN_URL].map((url) => new URL(url).origin)),
+]
+
+/**
  * The options of `createAuth`, but the schema, read from the api's env:
  *
- * - `trustedOrigins`: the web, which signs in straight against the api, and the admin when set, whose sign-out server
- *   function forwards the browser's `Origin` (Better Auth refuses a cookie-carrying POST, as sign-out, from an origin it
- *   does not trust). Better Auth compares origins exactly, so each URL is reduced to its origin: a trailing slash or
- *   a path (`http://localhost:4000/`, `https://example.com/admin`) would otherwise never match.
+ * - `trustedOrigins`: `allowedOriginsFrom(env)`, the same list `crossOriginPolicy` checks in front of every route
+ *   (Better Auth also judges the `callbackURL` and `redirectTo` a request carries against it).
  * - `cookieDomain`: the parent domain web, admin and api share in production (`example.com`), so the session cookie
  *   reaches every subdomain. Unset in development: the cookie is host-only on `localhost`, which ignores the port.
  */
 export const authOptionsFrom = (env: AuthEnv): Omit<AuthOptions, 'schema'> => ({
   secret: env.BETTER_AUTH_SECRET,
   baseURL: env.BETTER_AUTH_URL,
-  trustedOrigins: [env.WEB_URL, env.ADMIN_URL].flatMap((url) => (url ? [new URL(url).origin] : [])),
+  trustedOrigins: allowedOriginsFrom(env),
   ...(env.AUTH_COOKIE_DOMAIN && { cookieDomain: env.AUTH_COOKIE_DOMAIN }),
   ...(env.AUTH_IP_ADDRESS_HEADERS && { ipAddressHeaders: env.AUTH_IP_ADDRESS_HEADERS }),
 })

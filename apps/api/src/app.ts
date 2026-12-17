@@ -1,8 +1,7 @@
-import { cors } from '@elysiajs/cors'
 import { Elysia, ElysiaCustomStatusResponse } from 'elysia'
 import { z } from 'zod'
 import type { LogEvent } from '@tc96/observability/runtime'
-import { authPlugin } from '@tc96/auth-api'
+import { authPlugin, crossOriginPolicy } from '@tc96/auth-api'
 import type { Auth } from '@tc96/auth-config'
 import type { Database } from '@tc96/database'
 import { createTaskStore, createUserStore } from '@tc96/database/stores'
@@ -14,10 +13,16 @@ import { apiDocs } from './utils/openapi'
 import { PROBLEM_CONTENT_TYPE, problem } from './utils/problem'
 
 /**
- * What the api needs from outside, injected by `index.ts` (or by a test): the database and the
- * Better Auth instance built on it. A test passes PGlite, so the whole app runs in-process.
+ * What the api needs from outside, injected by `index.ts` (or by a test): the database, the Better Auth instance built
+ * on it, and the origins a browser may call it from (the web's and the admin's, `allowedOriginsFrom`). A test passes
+ * PGlite, so the whole app runs in-process.
  */
-export type ApiDeps = { db: Database; auth: Auth; log?: (event: LogEvent) => void; webUrl?: string }
+export type ApiDeps = {
+  db: Database
+  auth: Auth
+  allowedOrigins: readonly string[]
+  log?: (event: LogEvent) => void
+}
 
 const OWNED_HERE: ReadonlySet<unknown> = new Set([
   'VALIDATION',
@@ -35,16 +40,19 @@ const OWNED_HERE: ReadonlySet<unknown> = new Set([
  * This is where the ports meet their adapters: the stores of `@tc96/database/stores` are built here, on the
  * database `index.ts` opened, and handed to each feature's module, which passes them to the use-cases of the domain
  * packages. No feature imports `@tc96/database`.
+ *
+ * `crossOriginPolicy` comes before every route, so a route added below, or by a feature, has it without asking: CORS
+ * only for `allowedOrigins`, and a mutation from any other `Origin` refused with 403 before its session is read.
  */
-export const createApiApp = ({ db, auth, log, webUrl }: ApiDeps) => {
+export const createApiApp = ({ db, auth, allowedOrigins, log }: ApiDeps) => {
   const users = createUserStore(db)
   const tasks = createTaskStore(db)
   return new Elysia()
-    .use(cors({ origin: webUrl ?? false, credentials: true }))
     .use(observability(log))
     .onRequest(({ set }) => {
       set.headers['cache-control'] = 'no-store'
     })
+    .use(crossOriginPolicy({ allowedOrigins }))
     .onError(({ code, error, set, status }) => {
       if (OWNED_HERE.has(code)) set.headers['content-type'] = PROBLEM_CONTENT_TYPE
       switch (code) {
@@ -83,6 +91,6 @@ export const createApiApp = ({ db, auth, log, webUrl }: ApiDeps) => {
 }
 
 /**
- * The contract a front end reads with Eden, always through `import type` (MONO-03).
+ * The contract a front end reads with Eden, always through `import type`: a front end never bundles the api.
  */
 export type App = ReturnType<typeof createApiApp>

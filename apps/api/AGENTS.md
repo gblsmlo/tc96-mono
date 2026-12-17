@@ -12,9 +12,10 @@ Elysia HTTP api: validates, calls the domain packages and answers in Problem Det
 - The build bundles its dependencies into `dist/index.js`; the image holds only `dist/`. `test/build.test.ts` runs the build script.
 - The 401 and the 403 come before body, query and params are validated, and after the parse: a malformed body still answers 400. Every query of a `permission` route filters by the `organizationId` the macro resolves.
 - The public list is `ALL /api/auth/*`, `GET /health`, `GET /openapi`, `GET /openapi/json` and the CORS preflight.
+- `crossOriginPolicy` (`@tc96/auth-api`) guards every route in `app.ts`: CORS for `WEB_URL` and `ADMIN_URL` only, 403 `FORBIDDEN_ORIGIN` to a foreign mutation; no `Origin` passes. Never per route, never by `NODE_ENV`.
 - `users` is identity across tenants: `/users` routes ask `user:<action>` and reach only the members of the active organization. An outsider answers 404, never 403; a session with no organization answers 403.
 - `DELETE /users/:id` removes the membership, never the user, and refuses the last owner and the caller (409). `PATCH /users/:id` changes only the name: a body with `email` answers 422, because the row is shared by every organization of the user. Only the person changes their email, through Better Auth's verified `changeEmail`.
-- On subdomains, `AUTH_COOKIE_DOMAIN` (the parent domain) shares the session cookie with the admin, and `ADMIN_URL` puts the admin in Better Auth's `trustedOrigins` (`authOptionsFrom` in `src/auth-options.ts`).
+- On subdomains, `AUTH_COOKIE_DOMAIN` (the parent domain) shares the session cookie with the admin, and `ADMIN_URL` puts the admin in `allowedOriginsFrom` (`src/auth-options.ts`).
 
 ## Commands
 ```sh

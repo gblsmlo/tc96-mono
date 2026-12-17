@@ -2,6 +2,12 @@ import { createAuth } from '@tc96/auth-config'
 import type { Database } from '@tc96/database'
 import * as schema from '@tc96/database/schemas'
 
+/** The web's and the admin's origins in every test: the api's `allowedOrigins`, and the `Origin` a test's browser sends. */
+export const testOrigins = { web: 'http://localhost:3000', admin: 'http://localhost:4000' } as const
+
+/** `createApiApp`'s `allowedOrigins` in a test: the web and the admin, as `allowedOriginsFrom` builds it. */
+export const testAllowedOrigins = [testOrigins.web, testOrigins.admin]
+
 const testOptions = { schema, secret: 'test-secret-at-least-32-characters-long', baseURL: 'http://localhost:3000' }
 
 // Fixed options, so no test reads a developer's .env.
@@ -39,7 +45,7 @@ const post = (app: Handles, path: string, body: unknown, cookie?: string) =>
   app.handle(
     new Request(`http://localhost${path}`, {
       method: 'POST',
-      headers: { 'content-type': 'application/json', origin: 'http://localhost:3000', ...(cookie && { cookie }) },
+      headers: { 'content-type': 'application/json', origin: testOrigins.web, ...(cookie && { cookie }) },
       body: JSON.stringify(body),
     }),
   )

@@ -2,7 +2,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:tes
 import { createTestDb } from '@tc96/database/testing'
 import { sql } from 'drizzle-orm'
 import { createApiApp } from '../src/app'
-import { createMailedTestAuth } from './test-auth'
+import { createMailedTestAuth, testAllowedOrigins } from './test-auth'
 
 // The sign-in a browser sends through the api, with the email senders on, as production runs it: valid credentials
 // open a session GET /me reads, an unknown email and a wrong password get one refusal, and the sixth attempt after five
@@ -22,7 +22,7 @@ let api: ReturnType<typeof createApiApp>
 beforeEach(async () => {
   await db.execute(sql`truncate table users restart identity cascade`)
   mailed = createMailedTestAuth(db)
-  api = createApiApp({ db, auth: mailed.auth })
+  api = createApiApp({ db, allowedOrigins: testAllowedOrigins, auth: mailed.auth })
 })
 
 const post = (path: string, body: unknown) =>

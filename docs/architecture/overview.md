@@ -272,7 +272,7 @@ apps/api/src/
 ├── index.ts               a raiz de composição do processo: lê o env, abre o banco, monta o Better Auth e os senders de e-mail
 ├── app.ts                 monta os stores sobre esse banco e os entrega aos módulos; type App sai daqui para os clientes
 ├── env.ts                 createEnv, com authEnv espalhado
-├── auth-options.ts        as opções do Better Auth que vêm do env (cookie de subdomínio, trustedOrigins)
+├── auth-options.ts        as opções do Better Auth que vêm do env (cookie de subdomínio, trustedOrigins) e as origens aceitas
 ├── features/<capacidade>/
 │   ├── index.ts           o módulo do Elysia: as rotas e a tradução de cada recusa num status
 │   └── model.ts           os schemas do contrato que a rota valida, mais o parâmetro de rota

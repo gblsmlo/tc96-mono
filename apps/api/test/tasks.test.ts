@@ -4,7 +4,7 @@ import { taskResponse } from '@tc96/tasks'
 import { sql } from 'drizzle-orm'
 import { createApiApp } from '../src/app'
 import { createTestDb } from '@tc96/database/testing'
-import { createOrganization, createTestAuth, signedInCookie, signInCookie } from './test-auth'
+import { createOrganization, createTestAuth, signedInCookie, signInCookie, testAllowedOrigins } from './test-auth'
 
 // The tasks routes in-process, through Eden, as the admin calls them (TASKS-01). Every test runs signed in as
 // `operator`, owner of the organization it creates, active in its session. PGlite runs these as a superuser, so the
@@ -24,7 +24,7 @@ beforeEach(async () => {
 })
 afterAll(() => db.$client.close())
 
-const app = () => createApiApp({ db, auth: createTestAuth(db) })
+const app = () => createApiApp({ db, allowedOrigins: testAllowedOrigins, auth: createTestAuth(db) })
 const api = () => treaty(app(), { headers: { cookie } })
 const raw = (path: string, init: RequestInit = {}) =>
   app().handle(new Request(`http://localhost${path}`, { ...init, headers: { ...init.headers, cookie } }))

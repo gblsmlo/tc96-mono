@@ -3,7 +3,7 @@ import { sessions, users } from '@tc96/database/schemas'
 import { createTestDb } from '@tc96/database/testing'
 import { eq, sql } from 'drizzle-orm'
 import { createApiApp } from '../src/app'
-import { createMailedTestAuth } from './test-auth'
+import { createMailedTestAuth, testAllowedOrigins } from './test-auth'
 
 // The sign-up a browser sends through the api, with the email senders on, as production runs it: the email is
 // normalized, the password is 8 to 128 characters, no session is opened before the email is confirmed, the link signs
@@ -22,7 +22,7 @@ let api: ReturnType<typeof createApiApp>
 beforeEach(async () => {
   await db.execute(sql`truncate table users restart identity cascade`)
   mailed = createMailedTestAuth(db)
-  api = createApiApp({ db, auth: mailed.auth })
+  api = createApiApp({ db, allowedOrigins: testAllowedOrigins, auth: mailed.auth })
 })
 
 const post = (path: string, body: unknown) =>

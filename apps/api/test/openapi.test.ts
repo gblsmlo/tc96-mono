@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { createApiApp } from '../src/app'
 import { createTestDb } from '@tc96/database/testing'
-import { createTestAuth } from './test-auth'
+import { createTestAuth, testAllowedOrigins } from './test-auth'
 
 type Operation = { operationId?: string; security?: unknown[]; responses?: Record<string, unknown> }
 type Document = { openapi: string; paths: Record<string, Record<string, Operation>> }
@@ -12,7 +12,7 @@ beforeAll(async () => {
 })
 afterAll(() => db.$client.close())
 
-const app = () => createApiApp({ db, auth: createTestAuth(db), log: () => {} })
+const app = () => createApiApp({ db, allowedOrigins: testAllowedOrigins, auth: createTestAuth(db), log: () => {} })
 const get = (path: string) => app().handle(new Request(`http://localhost${path}`))
 const fetchDocument = async () => (await (await get('/openapi/json')).json()) as Document
 

@@ -139,13 +139,13 @@
       "version": "0.0.0",
       "dependencies": {
         "@tc96/auth-config": "workspace:*",
+        "@tc96/auth-schemas": "workspace:*",
         "elysia": "catalog:",
         "zod": "catalog:",
       },
       "devDependencies": {
         "@electric-sql/pglite": "catalog:",
         "@elysia/eden": "catalog:",
-        "@tc96/auth-schemas": "workspace:*",
         "@tc96/config": "workspace:*",
         "@tc96/database": "workspace:*",
         "@tc96/package-checks": "workspace:*",

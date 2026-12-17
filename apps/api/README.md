@@ -8,11 +8,11 @@ Os pacotes de domínio atrás de HTTP. Hoje, o CRUD de usuários, as tasks da or
 src/
   index.ts                raiz de composição: lê o env, abre o banco com createDb, escolhe os senders de e-mail, cria o
                           auth com createAuth, injeta
-  app.ts                  createApiApp({ db, auth }): monta createUserStore(db) e createTaskStore(db); erros, health, auth,
-                          módulos; export type App
-  env.ts                  DATABASE_URL, PORT, o authEnv do @tc96/auth-config (BETTER_AUTH_SECRET, BETTER_AUTH_URL, WEB_URL), ADMIN_URL, AUTH_COOKIE_DOMAIN, AUTH_IP_ADDRESS_HEADERS, NODE_ENV e MAIL_OUTBOX_FILE, validados no boot
-  auth-options.ts         authOptionsFrom(env): as opções do createAuth (secret, baseURL, trustedOrigins, cookieDomain,
-                          ipAddressHeaders); composeAuth(db, env, log, mail?): o createAuth com os senders e os avisos de boot
+  app.ts                  createApiApp({ db, auth, allowedOrigins }): monta createUserStore(db) e createTaskStore(db);
+                          crossOriginPolicy na frente de toda rota; erros, health, auth, módulos; export type App
+  env.ts                  DATABASE_URL, PORT, o authEnv do @tc96/auth-config (BETTER_AUTH_SECRET, BETTER_AUTH_URL, WEB_URL), ADMIN_URL (obrigatório), AUTH_COOKIE_DOMAIN, AUTH_IP_ADDRESS_HEADERS, NODE_ENV e MAIL_OUTBOX_FILE, validados no boot
+  auth-options.ts         allowedOriginsFrom(env): as origens da web e do admin; authOptionsFrom(env): as opções do
+                          createAuth (secret, baseURL, trustedOrigins, cookieDomain, ipAddressHeaders); composeAuth(db, env, log, mail?): o createAuth com os senders e os avisos de boot
   features/
     me/
       index.ts            GET /me: o usuário da sessão, lido de users sem escopo de organização (getSessionUser)
@@ -38,7 +38,10 @@ test/
                           errada, e a 6ª tentativa depois de 5 falhas de um e-mail (429 TOO_MANY_ATTEMPTS)
   password-reset.test.ts  a redefinição: o pedido que não diz se a conta existe, o link de 30 minutos do qual só o mais novo
                           vale, as sessões encerradas sem abrir nenhuma, e as recusas de link e de senha
-  route-inventory.test.ts toda rota fora da lista pública responde 401 sem cookie
+  route-inventory.test.ts toda rota fora da lista pública responde 401 sem cookie; toda rota, pública ou não, e uma rota
+                          criada depois do app, responde 403 FORBIDDEN_ORIGIN a uma mudança de outra origem
+  cross-origin.test.ts    o CORS só para a web e o admin, e a mudança de outra origem recusada sem mudar nada (cadastro,
+                          login, sign-out, tasks, users), antes da sessão e da validação, com NODE_ENV=test
   openapi.test.ts         o documento lista as rotas, os status de cada uma e o cookie de sessão; /openapi responde sem sessão
   account-takeover.test.ts a regressão da L3b com o reset: o admin de uma organização não troca o e-mail do dono de outra
                           (422), e a cadeia troca-de-e-mail + reset não toma a conta
@@ -47,7 +50,7 @@ test/
                           e o rate limit ligado com NODE_ENV sem valor (rate-limit-unset-process.ts, num processo à parte)
   mail.test.ts            o log mailer fora de produção (log e outbox); em produção, o devMailer e o log mailer lançam
   no-verified-bypass.test.ts nenhum src/** do repositório marca emailVerified à mão, fora da allowlist (seeds)
-  auth-options.test.ts    authOptionsFrom: Domain=example.com com AUTH_COOKIE_DOMAIN, cookie host-only sem ele; trustedOrigins por origem; a checagem de origem com NODE_ENV=development
+  auth-options.test.ts    authOptionsFrom: Domain=example.com com AUTH_COOKIE_DOMAIN, cookie host-only sem ele; allowedOriginsFrom e trustedOrigins por origem; WEB_URL e ADMIN_URL obrigatórios; o sign-out pelo admin com NODE_ENV=development
   origin-check-process.ts o processo à parte que esse teste roda (não é um *.test.ts)
   test-auth.ts            createTestAuth(db) (o createAuth com opções fixas, sem ler o .env), createMailedTestAuth(db) (o mesmo com
                           senders que guardam os links) e signedInCookie(app)
@@ -96,8 +99,8 @@ O Better Auth vem da família de auth do repositório (`packages/auth/*`): o `in
 ```
 
 - O handler fica só em `/api/auth/*`, não em `.mount(auth.handler)`: sem caminho, o mount toma `/*`, e o 404 das rotas desconhecidas deixaria de ser Problem Details. Com caminho, o mount corta o prefixo e o Better Auth não acha o `basePath`.
-- `authOptionsFrom(env)` monta as opções do `createAuth`: `trustedOrigins` com `WEB_URL` (a web faz login direto no api) e `ADMIN_URL` quando definido (o `signOutFn` do admin repassa ao api o `Origin` do navegador, e o Better Auth recusa um `POST` com cookie de origem desconhecida, como o sign-out); e `cookieDomain` com `AUTH_COOKIE_DOMAIN`. Cada URL de `trustedOrigins` vira só a origem (`new URL(x).origin`): o Better Auth compara origens exatas, e `http://localhost:4000/` ou `https://example.com/admin` nunca casariam. `AUTH_COOKIE_DOMAIN` é validado como hostname puro (`example.com` ou `.example.com`, sem esquema, porta nem caminho), e `WEB_URL` e `ADMIN_URL` só aceitam `http` ou `https` (`foo:bar` daria a origem `"null"`): o `apiAuthEnv` de `src/auth-options.ts`, espalhado no env depois do `authEnv`.
-- O Better Auth pula a checagem de origem com `NODE_ENV=test`, então o `test/auth-options.test.ts` roda `test/origin-check-process.ts` num processo à parte, com `NODE_ENV=development` e PGlite: o sign-out com `Origin` do admin responde 200 com `ADMIN_URL` e 403 sem ele.
+- `authOptionsFrom(env)` monta as opções do `createAuth`: `trustedOrigins` com `allowedOriginsFrom(env)`, a mesma lista do CORS (seção "Origens"): `WEB_URL` (a web faz login direto no api) e `ADMIN_URL` (o `signOutFn` do admin repassa ao api o `Origin` do navegador); e `cookieDomain` com `AUTH_COOKIE_DOMAIN`. Cada URL vira só a origem (`new URL(x).origin`): o navegador manda origens exatas, e `http://localhost:4000/` ou `https://example.com/admin` nunca casariam. `AUTH_COOKIE_DOMAIN` é validado como hostname puro (`example.com` ou `.example.com`, sem esquema, porta nem caminho), e `WEB_URL` e `ADMIN_URL` só aceitam `http` ou `https` (`foo:bar` daria a origem `"null"`): o `apiAuthEnv` de `src/auth-options.ts`, espalhado no env depois do `authEnv`.
+- O Better Auth pula a checagem de origem dele com `NODE_ENV=test`, então o `test/auth-options.test.ts` roda `test/origin-check-process.ts` num processo à parte, com `NODE_ENV=development` e PGlite: o sign-out com `Origin` do admin responde 200, e com outra origem, 403. A checagem da api (seção "Origens") não lê `NODE_ENV` e é provada no próprio `bun test`.
 - **`AUTH_IP_ADDRESS_HEADERS`** (separado por vírgula, opcional): o cabeçalho de onde o Better Auth lê o IP do cliente (`advanced.ipAddress.ipAddressHeaders`), que é a chave do rate limit. Sem um IP, em produção, todos os clientes caem num balde só por caminho: depois de 3 pedidos por minuto de qualquer um, `request-password-reset` e `send-verification-email` respondem 429 para todo mundo (3 a cada 10 s em `sign-in` e `sign-up`). Defina com o cabeçalho que **o proxy confiável na frente do api** escreve (`x-real-ip` no nginx, `cf-connecting-ip` na Cloudflare), e **nunca** com o api exposto direto à internet: aí o cliente escreve o cabeçalho e escolhe o próprio balde. Sem ela, o Better Auth lê um `x-forwarded-for` de um valor só, e o `composeAuth` avisa no boot em produção.
 - **O limite por e-mail** vale em todo ambiente, ao lado do rate limit por IP: depois de 5 logins recusados com 401 para um e-mail em 15 minutos, o próximo login desse e-mail responde 429 `TOO_MANY_ATTEMPTS`, de qualquer IP e mesmo com a senha certa. O `composeAuth` passa o `createSignInAttemptStore(db)`, então as falhas ficam na tabela `sign_in_attempts` e valem entre processos e depois de um restart.
 - **O rate limit segue o `NODE_ENV` da api**, não a leitura que o Better Auth faz do `process.env`: o `composeAuth` passa `rateLimitEnabled: env.NODE_ENV === 'production'`, e o env da api tem `production` como padrão. Sem isso, um deploy sem `NODE_ENV` rodaria como produção para a api e sem rate limit para o Better Auth. O `Dockerfile` define `ENV NODE_ENV=production` também. Fora de produção o rate limit fica desligado.
@@ -107,7 +110,25 @@ O Better Auth vem da família de auth do repositório (`packages/auth/*`): o `in
 - **Escopo (AUTHZ-01):** `users` é identidade entre tenants, e toda rota de `/users` age só sobre os membros da organização ativa: a macro entrega o `organizationId` e o `@tc96/users` filtra por ele. Um usuário de outra organização responde 404, igual a um que não existe, então a existência não vaza. O `POST` cria o usuário e a linha de `members` numa transação que o controller abre. O `DELETE` tira o membro da organização (apaga só a linha de `members`): o usuário, as contas, as sessões e as outras participações ficam; só um dono tira ou altera um dono (403 `missing-permission` para os outros, a regra do `remove-member` do Better Auth); ele recusa com 409 o próprio chamador (para sair, `POST /api/auth/organization/leave` do Better Auth); o 409 do último dono fica para quem chama `removeMember` direto, porque as duas regras já o guardam pela rota. O `PATCH` e o `DELETE` rodam numa transação que trava as participações que leem, então a regra do dono e a mudança veem os mesmos papéis, e quem saiu da organização no meio recebe 403. O 403 traz `reason` (`no-organization` ou `missing-permission`).
 - **Lacuna L3b (AUTHZ-01, a opção do dono: o e-mail sai do PATCH, decidida em 2026-11-15):** o `PATCH` não troca o e-mail; um corpo com `email` responde 422. A identidade é uma só, então um `admin` da organização A que trocasse o e-mail de quem é dono da B, somado à redefinição de senha, tomaria a conta desse dono. Só a própria pessoa troca o próprio e-mail, pelo `changeEmail` do Better Auth, com verificação (ligado pela #71). O que segue aberto: o `PATCH` ainda renomeia, e um nome novo aparece em todas as organizações do usuário; o `409` de e-mail em uso do `POST` conta que o e-mail existe em alguma organização, e o `POST` ainda ocupa um e-mail (achado F3).
 - As rotas do módulo levam `/users` no caminho, sem `prefix` no módulo: com prefixo, o `authPlugin` montaria um segundo `/users/api/auth/*`.
-- `test/route-inventory.test.ts` percorre as rotas do `createApiApp` e exige 401 em Problem Details sem cookie de todas, menos `ALL /api/auth/*` (só a rota do Better Auth, fixada com método e caminho exatos), `GET /health`, `GET /openapi`, `GET /openapi/json` e o preflight de CORS. Uma rota nova falha nele até declarar `auth: true` ou `permission`, ou entrar na lista com o motivo.
+- `test/route-inventory.test.ts` percorre as rotas do `createApiApp` e exige 401 em Problem Details sem cookie de todas, menos `ALL /api/auth/*` (só a rota do Better Auth, fixada com método e caminho exatos), `GET /health`, `GET /openapi`, `GET /openapi/json` e o preflight de CORS (`OPTIONS /` e `OPTIONS /*`). Uma rota nova falha nele até declarar `auth: true` ou `permission`, ou entrar na lista com o motivo.
+
+## Origens
+
+Só a web (`WEB_URL`) e o admin (`ADMIN_URL`) falam com a api pelo navegador. As duas variáveis são obrigatórias, e `allowedOriginsFrom(env)` as reduz à origem. O `crossOriginPolicy({ allowedOrigins })` do `@tc96/auth-api` fica no `app.ts` antes de qualquer rota e decide no `onRequest`, antes do roteamento, então toda rota tem a regra sem declarar nada, as do Better Auth e as que vierem depois inclusive:
+
+- **CORS**: um `Origin` da lista recebe `Access-Control-Allow-Origin` com essa origem e `Access-Control-Allow-Credentials: true`, e o preflight dele recebe os métodos e os cabeçalhos que pediu. Qualquer outra origem (outro host, porta ou esquema, ou `null`) não recebe cabeçalho de CORS nenhum, e o navegador esconde a resposta da página. Toda resposta leva `Vary: Origin`.
+- **A checagem de `Origin`**: uma requisição que não é leitura (tudo menos `GET`, `HEAD` e `OPTIONS`) com `Origin` fora da lista responde 403 em Problem Details, antes do parse, da sessão e do handler, e não muda nada:
+
+  ```http
+  HTTP/1.1 403 Forbidden
+  content-type: application/problem+json
+
+  {"type":"about:blank","title":"Forbidden","status":403,"code":"FORBIDDEN_ORIGIN","detail":"Origin not allowed"}
+  ```
+
+  O `code` é o campo que o cliente do Better Auth lê, e a web mostra a mensagem em português de origem recusada (`AUTH_ERROR_MESSAGES` do `@tc96/auth-actions`).
+- **Sem `Origin`, a requisição passa** (decisão Q10 da #136). Os navegadores mandam `Origin` em toda requisição que não é `GET` nem `HEAD` (`null` quando escondem a origem, e `null` é recusado), então uma mudança sem `Origin` não vem de uma página: vem de um servidor, como as server functions do admin, que chamam a api repassando só o cookie do visitante. O sign-out do admin repassa o `Origin` do navegador, que é o do admin.
+- A regra não lê `NODE_ENV`: vale igual em teste, desenvolvimento e produção. O `test/cross-origin.test.ts` roda com `NODE_ENV=test`, onde a checagem do próprio Better Auth fica desligada.
 
 ## E-mail (AUTH-03)
 
