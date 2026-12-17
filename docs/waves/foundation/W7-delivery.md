@@ -83,7 +83,7 @@ Corrigida em `a5a5b27`. `page-layout-name.test.ts` lê os fontes de toda app e t
 
 ### O navegador
 
-`bun run test:e2e` e os specs novos com `--repeat-each 3` ainda não rodaram: falta `apps/playwright/.env` nesta worktree, e ela não é criada por cópia. Os specs passam no typecheck e na listagem do Playwright, e nada além disso foi conferido.
+`bun run test:e2e` e os specs novos com `--repeat-each 3` ainda não rodaram: falta `apps/playwright/.env` nesta worktree, e ela não é criada por cópia. Os specs passam no typecheck. Nem a listagem do Playwright roda sem esse arquivo (`Invalid environment: E2E_DATABASE_URL, E2E_OWNER_URL, E2E_BETTER_AUTH_SECRET`).
 
 ### Cada teste novo falha quando a regra dele é falsa
 
