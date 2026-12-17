@@ -23,12 +23,14 @@ src/
     create-task.e2e.ts    o diálogo Nova task cria a task, que a lista mostra (TASKS-ADMIN-06)
     complete-task.e2e.ts  o status Concluído conclui a task (TASKS-ADMIN-07)
     open-task.e2e.ts      a prévia abre, e "Abrir a task" leva à tela dela (TASKS-ADMIN-10)
-    no-organization.e2e.ts  "Sem permissão" sem organização, e o "Verificar de novo" (TASKS-ADMIN-11 e 12)
   users/                  @users: as telas de users do admin, uma conta e uma organização novas por teste
     users-fixtures.ts     owner (único membro de uma organização nova), outsider (sem organização)
     open-user.e2e.ts      o link abre a tela do membro (USERS-ADMIN-08)
     rename-user.e2e.ts    salvar o nome avisa, e a lista mostra o nome novo (USERS-ADMIN-07)
-    no-organization.e2e.ts  "Sem permissão" sem organização, e o "Verificar de novo" (USERS-ADMIN-09 e 10)
+  organization/           @organization: o onboarding, a troca da organização ativa e o convite pelas telas
+    onboarding.e2e.ts     sem organização, toda página privada leva ao onboarding, que cria a organização (ORG-ONBOARD-02 e 08)
+    switch-organization.e2e.ts  a troca na barra lateral muda a lista de tasks (ORG-SWITCH-01)
+    invitation.e2e.ts     convidar pelo admin, cadastrar e aceitar pelo link da web; um member sem o formulário (AUTH-INVITE-08, 10 e 11)
   auth.setup.e2e.ts       projeto setup: cria a conta e a organização dela pela api, entra pela web, salva .auth/user.json
   auth.teardown.e2e.ts    teardown do setup: remove o usuário da sessão
   smoke/                  @smoke: a fiação de ponta a ponta

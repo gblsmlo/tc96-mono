@@ -16,9 +16,9 @@ import {
 // Journey 1 (#80): a visitor creates an account on the web, which opens no session until the email is verified
 // (AUTH-03): the web shows its "Confira seu e-mail" screen and stays. A sign-in before the link is opened is refused
 // with the hint to open it. The link the api sent (read from its log mailer's outbox) verifies the email, signs the
-// browser in and lands on the admin, where the sign-up's `callbackURL` points. A new account belongs to no organization
-// (AUTHZ-01), so the admin shows its "Sem permissão" page first; once the account owns an organization, "Verificar de
-// novo" brings the list, with the user in it.
+// browser in and lands on the admin, where the sign-up's `callbackURL` points. A new account belongs to no organization,
+// so the admin opens on its onboarding screen, never on "Sem permissão"; the organization named there makes the account
+// its owner, and the admin shows its tasks.
 test.use({ storageState: { cookies: [], origins: [] } })
 
 let account: Account
@@ -38,9 +38,9 @@ const VERIFICATION_SENT =
   'Se este e-mail puder ser usado, enviamos um link para confirmá-lo. Confira sua caixa de entrada.'
 
 test(
-  'a new email creates the account, waits on "confirme seu e-mail", verifies it through the emailed link, lands on the admin without permission, and sees the users once it owns an organization',
+  'a new email creates the account, waits on "confirme seu e-mail", verifies it through the emailed link, lands on the onboarding screen, and sees the tasks once it names its organization',
   { tag: '@auth' },
-  async ({ page, env, findUser, createOrganization }) => {
+  async ({ page, env, findUser }) => {
     await page.goto('/sign-up')
     await hydrated(page)
     await page.getByRole('textbox', { name: 'Nome' }).fill(account.name)
@@ -75,18 +75,20 @@ test(
     const { url } = await waitForMail('verification', account.email)
     await page.goto(url)
 
-    // The admin's home sends a signed-in visitor to its tasks list, which answers 403 no-organization.
-    await landedOn(page).toMatch(adminTasksPage(env))
-    await expect(page.getByRole('heading', { level: 1, name: 'Sem permissão' })).toBeVisible()
-    await expect(page.getByText('Sua conta ainda não faz parte de nenhuma organização.')).toBeVisible()
+    // The admin's home sends a signed-in visitor with no organization to the onboarding screen.
+    await landedOn(page).toBe(`${env.adminUrl}/onboarding`)
+    await expect(page.getByRole('heading', { level: 1, name: 'Crie a sua organização' })).toBeVisible()
+    await expect(page.getByText('Sem permissão')).toHaveCount(0)
     await expect(adminAccountMenu(page, account.name)).toBeVisible()
 
-    // The account creates an organization through the api, with the browser's own session (`page.request`): it owns
-    // it, and it is the session's active one. Checking again reloads the tasks, none yet.
-    await createOrganization(page.request)
-    const checkAgain = page.getByRole('button', { name: 'Verificar de novo' })
-    await reactHydrated(checkAgain)
-    await checkAgain.click()
+    // The slug starts with "e2e-", from the name: `cleanupUser` removes the organization once it has no member.
+    const create = page.getByRole('button', { name: 'Criar organização' })
+    await reactHydrated(create)
+    await page
+      .getByRole('textbox', { name: 'Nome da organização' })
+      .fill(`E2E Cadastro ${crypto.randomUUID().slice(0, 8)}`)
+    await create.click()
+    await landedOn(page).toMatch(adminTasksPage(env))
     await expect(page.getByRole('heading', { level: 1, name: 'Tasks' })).toBeVisible()
     await expect(page.getByText('Nenhuma task ainda.')).toBeVisible()
   },
