@@ -16,6 +16,8 @@ export const vocabulary = {
     invitations: 'Convites',
     tasks: 'Tasks',
     documents: 'Documentos',
+    workspaces: 'Workspaces',
+    platform: 'Plataforma',
   },
   access: {
     title: 'Sem permissão',

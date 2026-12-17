@@ -22,6 +22,10 @@ src/
         index.tsx           ("Papéis") põe os membros no cache e monta MembersRoutePage
       invitations/
         index.tsx           ("Convites") põe os convites no cache e monta InvitationsRoutePage
+      workspaces/
+        index.tsx           ("Workspaces") põe os workspaces da organização ativa no cache e monta WorkspacesRoutePage
+      platform/
+        index.tsx           ("Plataforma") põe as pessoas de todas as organizações no cache e monta PlatformRoutePage
       tasks/
         index.tsx           põe a lista no cache e monta TasksRoutePage
         $id.tsx             põe a task no cache e monta TaskRoutePage
@@ -67,6 +71,16 @@ src/
       hooks/                use-switch-organization: troca a ativa e invalida o router
       components/           organization-create-form, invite-member-form, invitations-list, members-list
       pages/                onboarding-page, invitations-page, members-page, organization-error-page
+    workspaces/
+      functions/            workspaces.functions.ts (as server functions), workspaces.server.ts (as rotas de team do Better Auth: listar, criar, renomear, apagar, pôr e tirar membros, sempre com a organização ativa como texto)
+      lib/                  workspaces-view (os tipos da tela), queries e mutations
+      components/           workspace-create-form, workspace-card (um workspace, com os controles que o papel permite)
+      pages/                workspaces-page, workspaces-error-page
+    platform/
+      functions/            platform.functions.ts (as server functions), platform.server.ts (as rotas do plugin admin do Better Auth: listar pessoas, banir, desbanir)
+      lib/                  platform-users (os tipos da tela e o estado recusado), queries e mutations
+      components/           platform-users-list
+      pages/                platform-users-page, platform-error-page ("Sem permissão" para quem não é admin da plataforma, qualquer que seja o papel na organização)
     users/
       functions/            users.functions.ts (listUsersFn, getUserFn, updateUserFn), users.server.ts (as chamadas ao api)
       lib/                  user-id, users-queries, users-mutations: as opções de query e de mutation
