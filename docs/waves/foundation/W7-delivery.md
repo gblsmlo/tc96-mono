@@ -1,6 +1,6 @@
 # W7: nota de entrega
 
-Branch `claude/wave-w7-workspaces-admin-f4ee9e`, a partir da branch da W6 (`claude/wave-w6-organization-onboarding-9e1b81` @ `5b67b22`), que ainda não está em `main`. O pull request espera a W6 entrar em `main` e ser mesclada nesta branch (merge commit).
+Branch `claude/wave-w7-workspaces-admin-f4ee9e`, a partir da branch da W6 (`claude/wave-w6-organization-onboarding-9e1b81` @ `5b67b22`), que ainda não está em `main`. Os dois commits seguintes da W6 (até `6511569`: specs de navegador e a nota da W6) entraram por merge commit, sem conflito, depois do `check`. O pull request espera a W6 entrar em `main` e ser mesclada nesta branch (merge commit).
 
 ## 1. Critérios
 
