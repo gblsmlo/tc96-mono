@@ -1,6 +1,6 @@
 # W7: nota de entrega
 
-Branch `claude/wave-w7-workspaces-admin-f4ee9e`, a partir da branch da W6 (`claude/wave-w6-organization-onboarding-9e1b81` @ `5b67b22`), que ainda não está em `main`. Os dois commits seguintes da W6 (até `6511569`: specs de navegador e a nota da W6) entraram por merge commit, sem conflito, depois do `check`. O pull request espera a W6 entrar em `main` e ser mesclada nesta branch (merge commit).
+Branch `claude/wave-w7-workspaces-admin-f4ee9e`. Ela foi cortada da branch da W6 (`claude/wave-w6-organization-onboarding-9e1b81` @ `5b67b22`). Os dois commits seguintes da W6, até `6511569`, entraram por merge commit. Depois, `origin/main` @ `9f8b70f` entrou também por merge commit: é a W6 em squash (#181), com a mesma árvore de `6511569`. Os conflitos desse merge vieram só do squash repetir a W6, e foram resolvidos com o lado desta branch, que já continha `6511569`. A árvore depois do merge é igual à de antes.
 
 ## 1. Critérios
 
@@ -19,7 +19,7 @@ Os cenários estão em `test-cases/organization/workspaces.md` (ORG-TEAMS-01 a 1
 
 ## 2. Comandos rodados
 
-Sobre `a5a5b27`, a partir da branch da W6 @ `5b67b22`. Nada rodou em paralelo: cada comando rodou sozinho na máquina.
+A primeira rodada final do `check` foi sobre `a5a5b27`. Depois do merge de `origin/main` @ `9f8b70f`, ele rodou de novo sobre `95c26b6`: `exit=0 seconds=162`, 1046 arquivos formatados, 1574 testes (1449 de `test`, 125 de `test:tooling`), 0 falhas, 0 pulados. Nada rodou em paralelo: cada comando rodou sozinho na máquina. A saída abaixo é a da rodada sobre `a5a5b27`.
 
 ```
 $ bun install --frozen-lockfile
