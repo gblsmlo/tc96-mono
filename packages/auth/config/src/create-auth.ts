@@ -199,6 +199,14 @@ export const createAuth = (db: PgDatabase<PgQueryResultHKT, any>, options: AuthO
     emailAndPassword: {
       enabled: true,
       requireEmailVerification: options.sendVerificationEmail !== undefined,
+      // The answer to a taken e-mail is a made-up user; the admin plugin gives a real one its role in a create hook
+      // that the made-up one skips, so without this the role alone tells a taken e-mail from a new one.
+      customSyntheticUser: ({ coreFields, additionalFields, id }) => ({
+        ...coreFields,
+        role: DEFAULT_PLATFORM_ROLE,
+        ...additionalFields,
+        id,
+      }),
       ...(options.sendResetPassword && {
         sendResetPassword: options.sendResetPassword,
         resetPasswordTokenExpiresIn: RESET_LINK_LIFETIME_SECONDS,
