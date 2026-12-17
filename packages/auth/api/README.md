@@ -37,6 +37,8 @@ export const createApiApp = ({ auth }: { auth: Auth }) =>
 | `forbiddenProblemSchema` | Its zod 4 schema (a discriminated union on `reason`), for `response: { 403: forbiddenProblemSchema }`. |
 | `FORBIDDEN_REASONS` | `['no-organization', 'missing-permission']`. |
 
+The session read of the macros passes on every `Set-Cookie` Better Auth answers with it: the renewed 30-day cookie of a session read 15 days or more after its expiry was set (see `@tc96/auth-config`), and the cleared cookie of an expired one, on the 401 too. A route's answer can therefore carry a `Set-Cookie` its handler never wrote.
+
 Without a valid session cookie, a route with `{ auth: true }` answers:
 
 ```http

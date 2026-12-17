@@ -1,3 +1,4 @@
+export * from './components/sign-out-button'
 export { ForgotPasswordPage } from './pages/forgot-password-page'
 export { ResetPasswordPage } from './pages/reset-password-page'
 export { SignInPage } from './pages/sign-in-page'

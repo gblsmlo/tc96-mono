@@ -58,6 +58,24 @@ checkEntries({
         ],
       },
     },
+    './errors': {
+      values: [],
+      // The codes the family's api answers beyond Better Auth's own: a new export lands here on purpose.
+      publicApi: ['FORBIDDEN_ORIGIN_CODE', 'TOO_MANY_ATTEMPTS_CODE'],
+      bundled: [],
+      refuses: {
+        code: fixture,
+        offenders: [
+          'drizzle-orm/pg-core',
+          'drizzle-orm/pglite',
+          'type @tc96/auth-config',
+          'zod',
+          '../validators',
+          './../validators',
+          'better-auth',
+        ],
+      },
+    },
     './validators': {
       values: ['zod'],
       publicApi: [
@@ -65,6 +83,7 @@ checkEntries({
         'MIN_PASSWORD_LENGTH',
         'emailSchema',
         'nameSchema',
+        'normalizeEmail',
         'passwordSchema',
         'requiredPasswordSchema',
         'resetTokenSchema',

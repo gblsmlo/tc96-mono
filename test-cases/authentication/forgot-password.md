@@ -12,6 +12,10 @@ A página usa o bloco `ForgotPassword6` com os textos neutros passados em `label
 | AUTH-FORGOT-06 | Um pedido que falha mostra a mensagem sem sair do formulário | automated | integration | high | regression | `apps/web/test/auth-pages.test.tsx::the forgot password page > a failed request shows the message and stays on the form` |
 | AUTH-FORGOT-07 | O 4º pedido em 60 s do mesmo IP responde 429 | automated | integration | high | security | `packages/auth/config/test/rate-limit.test.ts::the rate limit of a password reset, in production > with ipAddressHeaders, each client IP gets its own bucket` |
 | AUTH-FORGOT-08 | O 429 do pedido aparece com a mensagem pt-BR | automated | unit | normal | regression | `packages/auth/actions/test/request-password-reset.test.ts::requestPasswordReset > the rate limiter (429, no code) resolves with the pt-BR message, not the English one` |
+| AUTH-FORGOT-09 | Um e-mail conhecido e um desconhecido recebem o mesmo status e o mesmo corpo; só o conhecido recebe link | automated | integration | critical | security | `apps/api/test/password-reset.test.ts::POST /api/auth/request-password-reset > a known and an unknown email get the same status and body; only the known one gets a link` |
+| AUTH-FORGOT-10 | Uma conta com e-mail ainda não confirmado recebe a mesma resposta de um e-mail desconhecido | automated | integration | high | security | `apps/api/test/password-reset.test.ts::POST /api/auth/request-password-reset > an account whose email is not yet confirmed gets the same answer as an unknown email` |
+| AUTH-FORGOT-11 | `" Ana@X.com "` chega à conta `ana@x.com` | automated | integration | high | regression | `apps/api/test/password-reset.test.ts::POST /api/auth/request-password-reset > " Ana@X.com " reaches the account ana@x.com`; `packages/auth/config/test/email.test.ts::with sendResetPassword > a request for the email with spaces and capitals reaches the account` |
+| AUTH-FORGOT-12 | Cada pedido manda um link novo, com outro token | automated | integration | normal | regression | `apps/api/test/password-reset.test.ts::POST /api/auth/request-password-reset > each request sends a new link` |
 
 ## Lacunas
 

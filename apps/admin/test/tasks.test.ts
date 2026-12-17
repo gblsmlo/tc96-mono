@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, spyOn, test } from 'bun:test'
 import { createTask, getTask, listTasks, updateTask } from '../src/features/tasks/functions/tasks.server'
-import { inRequest, visitorRequest } from './start-request'
+import { inRequest, respondIn, visitorRequest } from './start-request'
 
 // The tasks server functions run as the server runs them: inside a request of a signed-in visitor, with the real api
 // client and the api answered by a spy on fetch. API_URL comes from .env.test.
@@ -93,5 +93,21 @@ describe('updateTask', () => {
       (error: { status: number }) => error,
     )
     expect(failure).toMatchObject({ status: 500 })
+  })
+})
+
+describe('the renewed session cookie', () => {
+  test('a tasks read that renews the session on the api hands the new cookie to the browser', async () => {
+    // The api renews a session read 15 days or more after its expiry was set, on any protected route; the guard's
+    // next GET /me then renews nothing, so this answer is the only one that carries the new cookie.
+    const renewed = 'better-auth.session_token=abc.sig; Max-Age=2592000; Path=/; HttpOnly; SameSite=Lax'
+    answering(() => {
+      const response = Response.json({ items: [task], total: 1, hasMore: false })
+      response.headers.append('set-cookie', renewed)
+      return response
+    })
+    const { headers } = await respondIn(visitorRequest(cookie), () => listTasks({ limit: 20, offset: 0 }))
+
+    expect(headers.getSetCookie()).toEqual([renewed])
   })
 })

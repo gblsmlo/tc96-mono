@@ -3,12 +3,19 @@
  * writing it inline, so a wording change is one edit and every screen says a thing the same way. Grouped by the
  * capability or the layout that shows them.
  *
- * The auth screens take their messages from the auth family (`authFeedback` of `@tc96/auth-actions`), not from here.
+ * The auth screens take their messages from the auth family (`authFeedback` of `@tc96/auth-actions`), not from here;
+ * only the label of the sign-out control lives here.
  */
 export const vocabulary = {
   workspace: {
     brand: 'tc96',
     dismiss: 'Fechar aviso',
+  },
+  auth: {
+    signOut: {
+      idle: 'Sair',
+      pending: 'Saindo…',
+    },
   },
   tasks: {
     title: 'Tasks',

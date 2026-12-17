@@ -4,6 +4,7 @@ import {
   MAX_PASSWORD_LENGTH,
   MIN_PASSWORD_LENGTH,
   nameSchema,
+  normalizeEmail,
   signInInput,
   signUpInput,
   validateEmail,
@@ -18,6 +19,13 @@ const messagesOf = (result: { success: boolean; error?: { issues: { path: Proper
 describe('password limits', () => {
   test('are the Better Auth defaults', () => {
     expect([MIN_PASSWORD_LENGTH, MAX_PASSWORD_LENGTH]).toEqual([8, 128])
+  })
+})
+
+describe('normalizeEmail', () => {
+  test('drops the spaces around the email and lowers its case, so both spellings are one account', () => {
+    expect(normalizeEmail(' Ana@X.com ')).toBe('ana@x.com')
+    expect(normalizeEmail('ana@x.com')).toBe('ana@x.com')
   })
 })
 

@@ -1,6 +1,7 @@
 import { type AuthOptions, createAuth } from '@tc96/auth-config'
 import type { Database } from '@tc96/database'
 import * as schema from '@tc96/database/schemas'
+import { createSignInAttemptStore } from '@tc96/database/stores'
 import type { LogEvent } from '@tc96/observability'
 import { z } from 'zod'
 import { type DevMailerEnv, devMailer, type MailSenders } from './utils/mail/log-mailer'
@@ -81,7 +82,9 @@ export const authOptionsFrom = (env: AuthEnv): Omit<AuthOptions, 'schema'> => ({
 export type ComposeAuthEnv = AuthEnv & DevMailerEnv
 
 /**
- * Better Auth as `src/index.ts` composes it: the options of `authOptionsFrom(env)`, plus the email senders. `mail`
+ * Better Auth as `src/index.ts` composes it: the options of `authOptionsFrom(env)`, plus the email senders and the
+ * failed sign-ins kept in the database (`sign_in_attempts`), so the limit per email holds across restarts and
+ * processes. `mail`
  * is where a real provider comes in (`src/index.ts` passes it, see the README); without it, the log mailer outside
  * production, and in production the boot fails (`devMailer`). In production it also warns at boot about what the env
  * leaves unsafe or ignored: no `AUTH_IP_ADDRESS_HEADERS` (one rate-limit bucket for every client) and a
@@ -108,5 +111,11 @@ export const composeAuth = (
   }
   // The api's NODE_ENV (default `production`), not Better Auth's own reading of `process.env`: with NODE_ENV unset,
   // Better Auth alone would leave its rate limit off in production.
-  return createAuth(db, { schema, ...authOptionsFrom(env), rateLimitEnabled: env.NODE_ENV === 'production', ...mail })
+  return createAuth(db, {
+    schema,
+    ...authOptionsFrom(env),
+    rateLimitEnabled: env.NODE_ENV === 'production',
+    signInAttempts: createSignInAttemptStore(db),
+    ...mail,
+  })
 }

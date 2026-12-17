@@ -115,6 +115,20 @@ describe('the sign-in page', () => {
     expect(screen.getByRole('alert').textContent).toContain('E-mail ou senha')
     expect(assign).not.toHaveBeenCalled()
   })
+
+  test('the sixth attempt after five failures (429 TOO_MANY_ATTEMPTS) shows the pt-BR message of the limit and stays', async () => {
+    authClient.signIn.email.mockResolvedValueOnce({
+      error: { code: 'TOO_MANY_ATTEMPTS', status: 429, message: 'Too many failed sign-ins for this email.' },
+    })
+    render(<SignInPage />)
+    type(/^E-mail/, 'ana@example.com')
+    type(/^Senha/, 'senha-certa-1')
+    await submit(/^Entrar$/)
+    expect(screen.getByRole('alert').textContent).toContain(
+      'Muitas tentativas para este e-mail. Aguarde alguns minutos e tente de novo.',
+    )
+    expect(assign).not.toHaveBeenCalled()
+  })
 })
 
 describe('the sign-up page', () => {
@@ -151,6 +165,27 @@ describe('the sign-up page', () => {
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Confirme seu e-mail')
     expect(screen.getByRole('status').textContent).toContain('Confira sua caixa de entrada.')
     expect(assign).not.toHaveBeenCalled()
+  })
+
+  test('a password of 129 characters is refused on the field and never reaches the api', async () => {
+    render(<SignUpPage />)
+    fill()
+    type(/^Senha/, 'x'.repeat(129))
+    type(/^Confirm/, 'x'.repeat(129))
+    await submit(/^Criar conta$/)
+    expect(screen.getByText('A senha pode ter no máximo 128 caracteres.')).toBeTruthy()
+    expect(authClient.signUp.email).not.toHaveBeenCalled()
+  })
+
+  test('an invalid field is named under that field, and the sign-up never reaches the api', async () => {
+    render(<SignUpPage />)
+    fill()
+    type(/^Nome/, '   ')
+    await submit(/^Criar conta$/)
+    expect(screen.getByLabelText(/^Nome/).getAttribute('aria-invalid')).toBe('true')
+    expect(screen.getByText('Informe seu nome.')).toBeTruthy()
+    expect(screen.getByLabelText(/^E-mail/).getAttribute('aria-invalid')).not.toBe('true')
+    expect(authClient.signUp.email).not.toHaveBeenCalled()
   })
 
   test('a refused sign-up shows the alert and never marks the email field, so it never tells an email has an account', async () => {

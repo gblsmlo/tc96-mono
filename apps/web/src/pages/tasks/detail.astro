@@ -1,9 +1,11 @@
 ---
 import { vocabulary } from '../../config/vocabulary'
+import { SignOutButton } from '../../features/auth'
 import { TaskSinglePage } from '../../features/tasks'
 import AppLayout from '../../layouts/app-layout.astro'
 ---
 
 <AppLayout title={vocabulary.tasks.title}>
+  <SignOutButton slot="account" client:load />
   <TaskSinglePage client:load />
 </AppLayout>

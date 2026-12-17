@@ -1,11 +1,11 @@
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
+import { afterAll, afterEach, beforeAll, describe, expect, setSystemTime, test } from 'bun:test'
 import { treaty } from '@elysia/eden'
 import type { Auth } from '@tc96/auth-config'
 import { eq } from 'drizzle-orm'
 import { Elysia } from 'elysia'
 import { z } from 'zod'
 import { authPlugin, PROBLEM_CONTENT_TYPE, unauthorizedProblem, unauthorizedProblemSchema } from '../src'
-import { users } from '@tc96/database/schemas'
+import { sessions, users } from '@tc96/database/schemas'
 import { createTestDb, type TestDb } from '@tc96/database/testing'
 import { createTestAuth } from './test-auth'
 
@@ -154,6 +154,45 @@ describe('authPlugin: /api/auth/*', () => {
   })
 })
 
+describe('authPlugin: the renewed session cookie', () => {
+  const DAY = 24 * 60 * 60 * 1000
+  const MINUTE = 60 * 1000
+  const signedInAt = new Date('2026-01-01T12:00:00Z')
+
+  afterEach(() => {
+    setSystemTime()
+  })
+
+  // Signs in at `signedInAt` and reads `/private` `elapsed` later, with the cookie the sign-in answered.
+  const readAfter = async (elapsed: number) => {
+    const { app } = createApp(auth)
+    setSystemTime(signedInAt)
+    const cookie = sessionCookieOf(await post(app, '/api/auth/sign-in/email', credentials)).split(';')[0] ?? ''
+    const token = decodeURIComponent(cookie.split('=')[1] ?? '').split('.')[0] ?? ''
+    setSystemTime(new Date(signedInAt.getTime() + elapsed))
+    const res = await app.handle(new Request('http://localhost/private', { headers: { cookie } }))
+    const [row] = await db.select().from(sessions).where(eq(sessions.token, token))
+    return { res, expiresAt: row?.expiresAt }
+  }
+
+  test('a read 15 days and a minute after sign-in answers a new 30-day cookie with the route', async () => {
+    const { res, expiresAt } = await readAfter(15 * DAY + MINUTE)
+
+    expect(res.status).toBe(200)
+    const renewed = res.headers.getSetCookie().find((value) => value.startsWith('better-auth.session_token='))
+    expect(renewed).toContain('Max-Age=2592000')
+    expect(expiresAt?.getTime()).toBe(signedInAt.getTime() + 15 * DAY + MINUTE + 30 * DAY)
+  })
+
+  test('a read a minute short of 15 days answers no cookie and keeps the expiry', async () => {
+    const { res, expiresAt } = await readAfter(15 * DAY - MINUTE)
+
+    expect(res.status).toBe(200)
+    expect(res.headers.getSetCookie()).toEqual([])
+    expect(expiresAt?.getTime()).toBe(signedInAt.getTime() + 30 * DAY)
+  })
+})
+
 describe('authPlugin: the auth macro', () => {
   test('gives a route with { auth: true } the user, with a string id, and the session', async () => {
     const { app, calls } = createApp(auth)
@@ -245,7 +284,7 @@ describe('authPlugin: the auth macro', () => {
       api: {
         getSession: async () => {
           calls += 1
-          return real
+          return { headers: new Headers(), response: real }
         },
       },
     } as unknown as Auth

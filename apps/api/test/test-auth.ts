@@ -2,9 +2,33 @@ import { createAuth } from '@tc96/auth-config'
 import type { Database } from '@tc96/database'
 import * as schema from '@tc96/database/schemas'
 
+const testOptions = { schema, secret: 'test-secret-at-least-32-characters-long', baseURL: 'http://localhost:3000' }
+
 // Fixed options, so no test reads a developer's .env.
-export const createTestAuth = (db: Database) =>
-  createAuth(db, { schema, secret: 'test-secret-at-least-32-characters-long', baseURL: 'http://localhost:3000' })
+export const createTestAuth = (db: Database) => createAuth(db, testOptions)
+
+/** A link the api handed to a sender: the email it went to, the URL to open and its token. */
+export type SentLink = { email: string; url: string; token: string }
+
+/**
+ * Better Auth as production runs it, with email senders, so an email must be verified before it signs in and a
+ * password can be reset. The senders keep every link in `outbox`, by kind, newest last.
+ */
+export const createMailedTestAuth = (db: Database) => {
+  const outbox = { verification: [] as SentLink[], reset: [] as SentLink[] }
+  const auth = createAuth(db, {
+    ...testOptions,
+    sendVerificationEmail: async ({ user, url, token }) =>
+      void outbox.verification.push({ email: user.email, url, token }),
+    sendResetPassword: async ({ user, url, token }) => void outbox.reset.push({ email: user.email, url, token }),
+  })
+  const lastLink = (kind: keyof typeof outbox, email: string) => {
+    const link = outbox[kind].findLast((message) => message.email === email)
+    if (!link) throw new Error(`setup: no ${kind} email for ${email}`)
+    return link
+  }
+  return { auth, outbox, lastLink }
+}
 
 /** The account `signedInCookie` signs up, unless a test passes its own. */
 export const operator = { name: 'Grace Hopper', email: 'grace@example.com', password: 'correct horse battery' }

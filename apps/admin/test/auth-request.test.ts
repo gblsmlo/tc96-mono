@@ -33,6 +33,14 @@ describe('takeReturnTo', () => {
     expect(headers.get('cache-control')).toBe('no-store')
   })
 
+  test('a kept page on another host answers null, so the home opens, and the cookie is still dropped', async () => {
+    const forged = `${RETURN_TO_COOKIE_NAME}=${encodeURIComponent('https://evil.example/tasks')}`
+    const { value, headers } = await respondIn(request(forged), async () => takeReturnTo())
+
+    expect(value).toBeNull()
+    expect(headers.getSetCookie()).toEqual([clearReturnToCookie(RETURN_TO_COOKIE_NAME, ADMIN_URL)])
+  })
+
   test('without the cookie, answers null and still drops it', async () => {
     const { value, headers } = await respondIn(request(), async () => takeReturnTo())
 
@@ -70,6 +78,53 @@ describe('sessionOfRequest', () => {
     expect(value).toEqual({ user: ada, signInUrl } as never)
     expect(headers.getSetCookie()).toEqual([])
     expect(headers.get('cache-control')).toBe('no-store')
+  })
+})
+
+describe("sessionOfRequest: the api's session cookie", () => {
+  const renewed = 'better-auth.session_token=abc.sig; Max-Age=2592000; Path=/; HttpOnly; SameSite=Lax'
+  const cleared = 'better-auth.session_token=; Max-Age=0; Path=/; HttpOnly; SameSite=Lax'
+  const answeringWith = (status: number, body: unknown, setCookie: string) =>
+    answering(() => {
+      const headers = new Headers({ 'content-type': 'application/json' })
+      headers.append('set-cookie', setCookie)
+      return new Response(JSON.stringify(body), { status, headers })
+    })
+
+  test('with a session the api renewed, passes the renewed cookie on to the browser', async () => {
+    answeringWith(200, ada, renewed)
+    const { value, headers } = await respondIn(request('better-auth.session_token=abc'), () =>
+      sessionOfRequest('/tasks'),
+    )
+
+    expect(value).toEqual({ user: ada, signInUrl } as never)
+    expect(headers.getSetCookie()).toEqual([renewed])
+  })
+
+  test('with a session the api found expired, passes the cleared cookie on next to the return-to cookie', async () => {
+    answeringWith(401, { title: 'Unauthorized', status: 401 }, cleared)
+    const { headers } = await respondIn(request('better-auth.session_token=abc'), () =>
+      sessionOfRequest('/tasks?limit=20&offset=0'),
+    )
+
+    expect(headers.getSetCookie()).toEqual([cleared, returnToCookie(RETURN_TO_COOKIE_NAME, page, ADMIN_URL)])
+  })
+})
+
+describe('the guard and the home in one request', () => {
+  test('the renewed session cookie survives the home dropping the return-to cookie', async () => {
+    const renewed = 'better-auth.session_token=abc.sig; Max-Age=2592000; Path=/; HttpOnly; SameSite=Lax'
+    answering(() => {
+      const response = Response.json(ada)
+      response.headers.append('set-cookie', renewed)
+      return response
+    })
+    const { headers } = await respondIn(request('better-auth.session_token=abc'), async () => {
+      await sessionOfRequest('/')
+      return takeReturnTo()
+    })
+
+    expect(headers.getSetCookie()).toEqual([renewed, clearReturnToCookie(RETURN_TO_COOKIE_NAME, ADMIN_URL)])
   })
 })
 

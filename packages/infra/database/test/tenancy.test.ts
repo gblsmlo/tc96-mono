@@ -17,12 +17,13 @@ const notTenantOwned = {
   sessions: 'Better Auth: read before any organization is active',
   accounts: 'Better Auth credentials, per user',
   verifications: 'Better Auth tokens, per email',
+  sign_in_attempts: 'failed sign-ins per email, counted before any user or organization is known: no tenant data',
   organizations: 'the tenant itself',
   members:
     'Better Auth lists the organizations of a user across tenants; the stores filter it by organizationId (test/stores/organization-filter.test.ts)',
   invitations:
     'Better Auth reads an invitation before the invitee is a member; the stores filter it by organizationId (test/stores/organization-filter.test.ts)',
-} satisfies Partial<Record<keyof typeof schema, string>>
+} satisfies Record<string, string>
 
 const id = () => integer().primaryKey().generatedAlwaysAsIdentity()
 

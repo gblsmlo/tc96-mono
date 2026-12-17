@@ -1,8 +1,12 @@
+import { FORBIDDEN_ORIGIN_CODE, TOO_MANY_ATTEMPTS_CODE } from '@tc96/auth-schemas/errors'
 import type { AuthErrorLike } from './auth-client'
 
+const REFUSED_ORIGIN_MESSAGE = 'Esta página não está autorizada a acessar sua conta. Fale com o suporte.'
+
 /**
- * The Better Auth error codes the email flows can hit (its base `emailAndPassword` routes, the password reset, the
- * email verification and the origin checks of the URLs they carry), in pt-BR.
+ * The error codes the email flows can hit, in pt-BR: Better Auth's (its base `emailAndPassword` routes, the password
+ * reset, the email verification and the origin checks of the URLs they carry) and the api's own
+ * (`@tc96/auth-schemas/errors`: the limit of failed sign-ins per email, and a mutation from a refused origin).
  */
 export const AUTH_ERROR_MESSAGES: Readonly<Record<string, string>> = {
   INVALID_EMAIL: 'Informe um e-mail válido.',
@@ -18,9 +22,11 @@ export const AUTH_ERROR_MESSAGES: Readonly<Record<string, string>> = {
   USER_NOT_FOUND: 'Não encontramos essa conta.',
   // The api refused the page's origin or a URL it sent (`callbackURL`, `redirectTo`): a deploy whose URLs do not
   // match, which the visitor cannot fix.
-  INVALID_ORIGIN: 'Esta página não está autorizada a acessar sua conta. Fale com o suporte.',
+  INVALID_ORIGIN: REFUSED_ORIGIN_MESSAGE,
+  [FORBIDDEN_ORIGIN_CODE]: REFUSED_ORIGIN_MESSAGE,
   INVALID_CALLBACK_URL: 'O endereço de retorno não é permitido. Fale com o suporte.',
   INVALID_REDIRECT_URL: 'O endereço de retorno não é permitido. Fale com o suporte.',
+  [TOO_MANY_ATTEMPTS_CODE]: 'Muitas tentativas para este e-mail. Aguarde alguns minutos e tente de novo.',
 }
 
 /** The code of a sign-up whose email is already registered: the one error shown on a field (`email`). */

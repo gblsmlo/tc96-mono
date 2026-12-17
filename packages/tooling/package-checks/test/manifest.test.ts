@@ -23,7 +23,7 @@ describe('the tc96 manifests of the repository', () => {
   })
 
   // `schemas` is a contract with its
-  // `./env` entry (T49), its `./access` entry (AUTHZ-01) and no `./tables` (phase 2), and actions has its browser
+  // `./env` entry (T49), its `./access` entry (AUTHZ-01), its `./errors` entry and no `./tables` (phase 2), and actions has its browser
   // entry and its ./server entry. The apps fence the other side of auth with `forbidden` (issue #77).
   test('each workspace declares the family, kind and platforms of the TPL-01 table (item 4, decision 2)', () => {
     expect(Object.fromEntries(workspaces.map(({ dir, tc96 }) => [dir, tc96]))).toEqual({
@@ -50,7 +50,12 @@ describe('the tc96 manifests of the repository', () => {
       'packages/auth/schemas': {
         family: 'auth',
         kind: 'contract',
-        platform: { './access': 'isomorphic', './env': 'isomorphic', './validators': 'isomorphic' },
+        platform: {
+          './access': 'isomorphic',
+          './env': 'isomorphic',
+          './errors': 'isomorphic',
+          './validators': 'isomorphic',
+        },
       },
       'packages/config': { family: null, kind: 'kit' },
       'packages/core/activity': { family: 'activity', kind: 'domain' },

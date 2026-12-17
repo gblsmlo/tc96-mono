@@ -6,6 +6,12 @@ const EMAIL_FORMAT = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 export const MIN_PASSWORD_LENGTH = 8
 export const MAX_PASSWORD_LENGTH = 128
 
+/**
+ * The one spelling of an email the api keeps and looks up: without the spaces around it and in lower case, so
+ * `" Ana@X.com "` and `ana@x.com` reach the same account on sign-up, sign-in and a reset request.
+ */
+export const normalizeEmail = (email: string): string => email.trim().toLowerCase()
+
 export const emailSchema = z.string().trim().regex(EMAIL_FORMAT, 'Informe um e-mail válido.')
 export const nameSchema = z.string().trim().min(1, 'Informe seu nome.')
 /** Sign-in only asks for a password: its length is the server's business, not the form's. */

@@ -154,6 +154,23 @@ describe('composeAuth', () => {
   })
 })
 
+describe('the failed sign-ins of an email', () => {
+  test('are kept in the database: the sixth attempt is refused by a new composeAuth on the same database', async () => {
+    const env = { ...base, NODE_ENV: 'development' as const }
+    const before = compose(env, silentProvider)
+    const person = account()
+    for (let i = 0; i < 5; i += 1) {
+      const res = await before.call('/api/auth/sign-in/email', { email: person.email, password: 'a wrong password' })
+      expect(res.status).toBe(401)
+    }
+
+    const restarted = compose(env, silentProvider)
+    const refused = await restarted.call('/api/auth/sign-in/email', { email: person.email, password: 'any password' })
+    expect(refused.status).toBe(429)
+    expect(((await refused.json()) as { code?: string }).code).toBe('TOO_MANY_ATTEMPTS')
+  }, 30_000)
+})
+
 describe('a reset link in the request logs and spans', () => {
   test('the token in GET /api/auth/reset-password/<token> reaches no log line, span name or span attribute', async () => {
     const { events, call } = compose(base)

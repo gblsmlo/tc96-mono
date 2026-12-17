@@ -3,7 +3,8 @@ import { join } from 'node:path'
 
 /**
  * The static invariant of `config`: the source imports its own files by a relative path, `better-auth`
- * (and its subpaths), the family's contract `@tc96/auth-schemas/access` (AUTHZ-01) and `zod` as values, and
+ * (and its subpaths), the family's contract (`@tc96/auth-schemas/access`, `/errors` and `/validators`) and `zod` as
+ * values, and
  * `drizzle-orm` and `@tc96/database/schemas` only as types (`AuthTables`, `import type`): the consumer's client and
  * schema come in as arguments, so neither reaches the bundle. No other package of the family, nothing else.
  */
@@ -11,7 +12,14 @@ checkEntries({
   root: join(import.meta.dir, '..'),
   entries: {
     '.': {
-      values: ['better-auth', 'better-auth/*', '@tc96/auth-schemas/access', 'zod'],
+      values: [
+        'better-auth',
+        'better-auth/*',
+        '@tc96/auth-schemas/access',
+        '@tc96/auth-schemas/errors',
+        '@tc96/auth-schemas/validators',
+        'zod',
+      ],
       types: ['drizzle-orm', 'drizzle-orm/*', '@tc96/database/schemas'],
       // The runtime values, as the README documents them (`AuthOptions`, `Auth` and `AuthSession` are types, pinned by
       // tsc): a new export lands here on purpose. `authClientEnv` left for `@tc96/auth-schemas/env` (T49).
@@ -21,7 +29,10 @@ checkEntries({
       // @tc96/database/schemas) are erased.
       bundled: [
         '@tc96/auth-schemas/access',
+        '@tc96/auth-schemas/errors',
+        '@tc96/auth-schemas/validators',
         'better-auth/adapters/drizzle',
+        'better-auth/api',
         'better-auth/minimal',
         'better-auth/plugins/access',
         'better-auth/plugins/organization',
@@ -38,7 +49,7 @@ checkEntries({
           `import { eq } from 'drizzle-orm'`,
           `import { drizzle } from 'drizzle-orm/pglite'`,
           `import { users } from '@tc96/database/schemas'`,
-          `import type { signInInput } from '@tc96/auth-schemas/validators'`,
+          `import type { authClientEnv } from '@tc96/auth-schemas/env'`,
           `import type { App } from '@tc96/auth-api'`,
           `import '../test/schema'`,
           `export * from './../test/db'`,
@@ -48,7 +59,7 @@ checkEntries({
           'drizzle-orm',
           'drizzle-orm/pglite',
           '@tc96/database/schemas',
-          'type @tc96/auth-schemas/validators',
+          'type @tc96/auth-schemas/env',
           'type @tc96/auth-api',
           './../test/db',
           '../test/schema',

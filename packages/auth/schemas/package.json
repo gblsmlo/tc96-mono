@@ -6,6 +6,7 @@
   "exports": {
     "./access": "./src/access/index.ts",
     "./env": "./src/env/index.ts",
+    "./errors": "./src/errors/index.ts",
     "./validators": "./src/validators/index.ts"
   },
   "tc96": {
@@ -14,6 +15,7 @@
     "platform": {
       "./access": "isomorphic",
       "./env": "isomorphic",
+      "./errors": "isomorphic",
       "./validators": "isomorphic"
     }
   },
