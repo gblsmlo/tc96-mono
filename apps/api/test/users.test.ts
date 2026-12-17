@@ -6,7 +6,14 @@ import { members, sessions, users } from '@tc96/database/schemas'
 import { eq, sql } from 'drizzle-orm'
 import { createApiApp } from '../src/app'
 import { createTestDb } from '@tc96/database/testing'
-import { createOrganization, createTestAuth, operator, signedInCookie, signInCookie } from './test-auth'
+import {
+  createOrganization,
+  createTestAuth,
+  operator,
+  signedInCookie,
+  signInCookie,
+  testAllowedOrigins,
+} from './test-auth'
 
 // The whole api in-process: the app on PGlite, migrated by @tc96/database, called through Eden with
 // no network and no port. The same client type the admin uses.
@@ -28,7 +35,7 @@ beforeEach(async () => {
 })
 afterAll(() => db.$client.close())
 
-const app = () => createApiApp({ db, auth: createTestAuth(db) })
+const app = () => createApiApp({ db, allowedOrigins: testAllowedOrigins, auth: createTestAuth(db) })
 const api = () => treaty(app(), { headers: { cookie } })
 const raw = (path: string, init: RequestInit = {}) =>
   app().handle(new Request(`http://localhost${path}`, { ...init, headers: { ...init.headers, cookie } }))
@@ -273,7 +280,9 @@ describe('AUTHZ-01: the permission check and the scope name the same organizatio
         },
       },
     } as unknown as typeof auth
-    const asMallory = treaty(createApiApp({ db, auth: flipping }), { headers: { cookie: cookieOfMallory } })
+    const asMallory = treaty(createApiApp({ db, allowedOrigins: testAllowedOrigins, auth: flipping }), {
+      headers: { cookie: cookieOfMallory },
+    })
     const repin = () =>
       db
         .update(sessions)

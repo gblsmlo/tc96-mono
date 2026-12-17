@@ -5,7 +5,7 @@ import { createTestDb } from '@tc96/database/testing'
 import { sql } from 'drizzle-orm'
 import { createApiApp } from '../src/app'
 import { createEnv } from '@tc96/env'
-import { apiAuthEnv, type AuthEnv, authOptionsFrom, cookieDomainSchema } from '../src/auth-options'
+import { allowedOriginsFrom, apiAuthEnv, type AuthEnv, authOptionsFrom, cookieDomainSchema } from '../src/auth-options'
 
 // The composition of Better Auth from the api's env, as src/index.ts does it, with a fixed env instead of the
 // developer's .env.
@@ -14,6 +14,7 @@ const env: AuthEnv = {
   BETTER_AUTH_SECRET: 'test-secret-at-least-32-characters-long',
   BETTER_AUTH_URL: 'http://localhost:3001',
   WEB_URL: 'http://localhost:3000',
+  ADMIN_URL: 'http://localhost:4000',
 }
 
 let db: Awaited<ReturnType<typeof createTestDb>>
@@ -27,7 +28,11 @@ afterAll(() => db.$client.close())
 
 /** The session cookie the sign-up answers, as Set-Cookie, from an api composed with `authOptionsFrom(apiEnv)`. */
 const sessionSetCookie = async (apiEnv: AuthEnv) => {
-  const app = createApiApp({ db, auth: createAuth(db, { schema, ...authOptionsFrom(apiEnv) }) })
+  const app = createApiApp({
+    db,
+    allowedOrigins: allowedOriginsFrom(apiEnv),
+    auth: createAuth(db, { schema, ...authOptionsFrom(apiEnv) }),
+  })
   const res = await app.handle(
     new Request('http://localhost/api/auth/sign-up/email', {
       method: 'POST',
@@ -50,21 +55,21 @@ describe('authOptionsFrom', () => {
     expect((await sessionSetCookie(env)).toLowerCase()).not.toContain('domain=')
   })
 
-  test('trusts the web, and the admin when ADMIN_URL is set, since its proxy forwards the Origin', () => {
-    expect(authOptionsFrom(env).trustedOrigins).toEqual([env.WEB_URL])
-    expect(authOptionsFrom({ ...env, ADMIN_URL: 'http://localhost:4000' }).trustedOrigins).toEqual([
-      env.WEB_URL,
-      'http://localhost:4000',
-    ])
+  test('trusts the web and the admin, the same list the api answers with CORS', () => {
+    expect(authOptionsFrom(env).trustedOrigins).toEqual([env.WEB_URL, env.ADMIN_URL])
+    expect(authOptionsFrom(env).trustedOrigins).toEqual(allowedOriginsFrom(env))
   })
 
-  test('reduces each trusted URL to its origin: Better Auth compares origins exactly', () => {
-    const options = authOptionsFrom({
-      ...env,
-      WEB_URL: 'https://example.com/',
-      ADMIN_URL: 'https://example.com:8443/admin',
-    })
-    expect(options.trustedOrigins).toEqual(['https://example.com', 'https://example.com:8443'])
+  test("reduces each URL to its origin: a browser's Origin never has a path or a trailing slash", () => {
+    const urls = { WEB_URL: 'https://example.com/', ADMIN_URL: 'https://example.com:8443/admin' }
+    expect(allowedOriginsFrom(urls)).toEqual(['https://example.com', 'https://example.com:8443'])
+    expect(authOptionsFrom({ ...env, ...urls }).trustedOrigins).toEqual(allowedOriginsFrom(urls))
+  })
+
+  test('lists one origin once when the web and the admin share it', () => {
+    expect(allowedOriginsFrom({ WEB_URL: 'https://example.com/', ADMIN_URL: 'https://example.com/admin' })).toEqual([
+      'https://example.com',
+    ])
   })
 })
 
@@ -115,11 +120,11 @@ describe('the origin check, outside NODE_ENV=test', () => {
   }
 
   test(
-    'a sign-out through the admin proxy (Origin: ADMIN_URL) answers 200 with ADMIN_URL set, and 403 without',
+    'a sign-out through the admin proxy (Origin: ADMIN_URL) answers 200, and 403 from an origin that is not ADMIN_URL',
     async () => {
       const [trusted, untrusted, withSlash] = await Promise.all([
         run(ADMIN, ADMIN),
-        run(ADMIN),
+        run(ADMIN, 'http://localhost:4001'),
         run(ADMIN, `${ADMIN}/`),
       ])
       expect(trusted).toEqual({ nodeEnv: 'development', signUp: 200, signOut: 200 })
@@ -135,9 +140,15 @@ describe('WEB_URL and ADMIN_URL', () => {
   test('are http(s) URLs: any other scheme fails at boot (`foo:bar` has the origin "null")', () => {
     const valid = { WEB_URL: 'https://web.example.com', ADMIN_URL: 'http://localhost:4000' }
     expect(createEnv(apiAuthEnv, valid)).toEqual(valid)
-    expect(createEnv(apiAuthEnv, { WEB_URL: 'http://localhost:3000' })).toEqual({ WEB_URL: 'http://localhost:3000' })
     for (const key of ['WEB_URL', 'ADMIN_URL'] as const)
       for (const value of ['foo:bar', 'javascript:alert(1)', 'ftp://example.com'])
         expect(() => createEnv(apiAuthEnv, { ...valid, [key]: value })).toThrow(key)
+  })
+
+  test('are both required: without the admin, the api would refuse it or let another origin in its place', () => {
+    for (const key of ['WEB_URL', 'ADMIN_URL'] as const) {
+      const { [key]: _, ...rest } = { WEB_URL: 'https://web.example.com', ADMIN_URL: 'https://admin.example.com' }
+      expect(() => createEnv(apiAuthEnv, rest)).toThrow(key)
+    }
   })
 })

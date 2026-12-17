@@ -7,7 +7,7 @@ import { userResponse } from '@tc96/users'
 import { eq, sql } from 'drizzle-orm'
 import { authOptionsFrom } from '../src/auth-options'
 import { createApiApp } from '../src/app'
-import { createTestAuth, operator, signedInCookie } from './test-auth'
+import { createTestAuth, operator, signedInCookie, testAllowedOrigins } from './test-auth'
 
 // The session a browser holds, through the api as it runs: the cookie of a sign-in, its 30 days and the renewal after
 // 15, GET /me, and the sign-out. The clock is moved with `setSystemTime`, which Better Auth reads for every expiry.
@@ -33,7 +33,7 @@ afterAll(() => db.$client.close())
 
 type App = ReturnType<typeof createApiApp>
 
-const app = () => createApiApp({ db, auth: createTestAuth(db) })
+const app = () => createApiApp({ db, allowedOrigins: testAllowedOrigins, auth: createTestAuth(db) })
 const later = (elapsed: number) => setSystemTime(new Date(signedInAt.getTime() + elapsed))
 
 const signIn = (api: App) =>
@@ -107,10 +107,11 @@ describe("a sign-in's session cookie", () => {
         BETTER_AUTH_SECRET: 'test-secret-at-least-32-characters-long',
         BETTER_AUTH_URL: 'https://api.example.com',
         WEB_URL: 'https://app.example.com',
+        ADMIN_URL: 'https://admin.example.com',
         AUTH_COOKIE_DOMAIN: 'example.com',
       }),
     })
-    const { res } = await signedIn(createApiApp({ db, auth }))
+    const { res } = await signedIn(createApiApp({ db, allowedOrigins: testAllowedOrigins, auth }))
 
     expect(sessionCookieOf(res)).toMatchObject({
       name: '__Secure-better-auth.session_token',

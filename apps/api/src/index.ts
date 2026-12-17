@@ -1,6 +1,6 @@
 import { initTracing, logEvent } from '@tc96/observability/runtime'
 import { createApiApp } from './app'
-import { composeAuth } from './auth-options'
+import { allowedOriginsFrom, composeAuth } from './auth-options'
 import { assertRowLevelSecurityApplies, createDb } from '@tc96/database'
 import { env } from './env'
 
@@ -18,7 +18,7 @@ await assertRowLevelSecurityApplies(db)
 // (see apps/api/README.md). Without one, the log mailer writes each link to the log outside production; in production,
 // the api refuses to boot.
 const auth = composeAuth(db, env, logEvent)
-const app = createApiApp({ db, auth, webUrl: env.WEB_URL }).listen(env.PORT)
+const app = createApiApp({ db, auth, allowedOrigins: allowedOriginsFrom(env) }).listen(env.PORT)
 
 console.log(`api on http://${app.server?.hostname}:${app.server?.port}`)
 

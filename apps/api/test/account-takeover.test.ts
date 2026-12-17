@@ -6,7 +6,7 @@ import { users } from '@tc96/database/schemas'
 import { createTestDb } from '@tc96/database/testing'
 import { eq } from 'drizzle-orm'
 import { createApiApp } from '../src/app'
-import { createOrganization } from './test-auth'
+import { createOrganization, testAllowedOrigins } from './test-auth'
 
 // Regression of L3b (AUTHZ-01) with AUTH-03's password reset: an admin of organization A must not be able to take
 // over the owner of organization B, a member of A too, by changing that owner's email through `PATCH /users/:id` and
@@ -35,7 +35,7 @@ beforeAll(async () => {
     trustedOrigins: ['http://localhost:3000'],
     ...senders,
   })
-  app = createApiApp({ db, auth })
+  app = createApiApp({ db, allowedOrigins: testAllowedOrigins, auth })
 }, 60_000)
 afterAll(() => db.$client.close())
 

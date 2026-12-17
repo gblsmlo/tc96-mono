@@ -7,7 +7,7 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createApiApp } from '../src/app'
-import { apiAuthEnv, type ComposeAuthEnv, composeAuth } from '../src/auth-options'
+import { allowedOriginsFrom, apiAuthEnv, type ComposeAuthEnv, composeAuth } from '../src/auth-options'
 import type { MailSenders } from '../src/utils/mail/log-mailer'
 
 // `composeAuth`, the composition `src/index.ts` runs (AUTH-03): which email senders reach Better Auth for each
@@ -18,6 +18,7 @@ const base: ComposeAuthEnv = {
   BETTER_AUTH_SECRET: 'test-secret-at-least-32-characters-long',
   BETTER_AUTH_URL: 'http://localhost:3001',
   WEB_URL: 'http://localhost:3000',
+  ADMIN_URL: 'http://localhost:4000',
   NODE_ENV: 'development',
 }
 
@@ -45,7 +46,7 @@ const compose = (env: ComposeAuthEnv, mail?: MailSenders) => {
   const events: LogEvent[] = []
   const log = (event: LogEvent) => void events.push(event)
   const auth = mail ? composeAuth(db, env, log, mail) : composeAuth(db, env, log)
-  const app = createApiApp({ db, auth, log })
+  const app = createApiApp({ db, auth, allowedOrigins: allowedOriginsFrom(env), log })
   clientSerial += 1
   const ip = `198.51.100.${clientSerial}`
   const call = async (path: string, body?: unknown) => {

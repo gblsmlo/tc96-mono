@@ -1,8 +1,8 @@
 # @tc96/auth-api
 
-The HTTP side of auth in the auth family: `authPlugin(auth)` puts the [Better Auth](https://better-auth.com) instance built by `@tc96/auth-config` inside an [Elysia](https://elysiajs.com) app. It serves Better Auth's handler on `/api/auth/*` and adds two macros: a route with `{ auth: true }` receives `user` and `session`, or answers 401 in Problem Details (RFC 9457) without running its handler; a route with `{ permission: { resource, action } }` (AUTHZ-01) also needs the role of the user in the session's active organization to grant that action, or answers 403 in Problem Details.
+The HTTP side of auth in the auth family: `crossOriginPolicy({ allowedOrigins })` decides which browser origins may call the api, and `authPlugin(auth)` puts the [Better Auth](https://better-auth.com) instance built by `@tc96/auth-config` inside an [Elysia](https://elysiajs.com) app. It serves Better Auth's handler on `/api/auth/*` and adds two macros: a route with `{ auth: true }` receives `user` and `session`, or answers 401 in Problem Details (RFC 9457) without running its handler; a route with `{ permission: { resource, action } }` (AUTHZ-01) also needs the role of the user in the session's active organization to grant that action, or answers 403 in Problem Details.
 
-It imports `@tc96/auth-config` (`Auth`) and `@tc96/auth-schemas/access` (`Permission`) from the family, and only as types: the instance comes in as an argument, and the roles and grants live in the contract. One entry, `.`.
+It imports `@tc96/auth-config` (`Auth`) and `@tc96/auth-schemas/access` (`Permission`) from the family only as types: the instance comes in as an argument, and the roles and grants live in the contract. The one value it takes from the family is the `FORBIDDEN_ORIGIN` code of `@tc96/auth-schemas/errors`, which the client turns into its pt-BR message. One entry, `.`.
 
 Dependencies: `elysia 1.4.30`, `better-auth 1.7.14` and `zod 4.6.7`, at the versions the whole repository pins, one hoisted copy each (the bundle imports `zod` at runtime for `unauthorizedProblemSchema` and `forbiddenProblemSchema`).
 
@@ -36,6 +36,10 @@ export const createApiApp = ({ auth }: { auth: Auth }) =>
 | `forbiddenProblem(cause)` | `{ type: 'about:blank', title: 'Forbidden', status: 403, reason, detail }`, the body of the `permission` macro's 403. `reason` is the machine-readable extension member (RFC 9457, section 3.2) a client branches on: `'no-organization'` (detail `'No active organization'`) or `'missing-permission'` (detail `` `Missing permission ${resource}:${action}` ``). |
 | `forbiddenProblemSchema` | Its zod 4 schema (a discriminated union on `reason`), for `response: { 403: forbiddenProblemSchema }`. |
 | `FORBIDDEN_REASONS` | `['no-organization', 'missing-permission']`. |
+| `crossOriginPolicy({ allowedOrigins })` | The Elysia plugin, named `'cross-origin-policy'` (seeded by the list): CORS with credentials for the listed origins only, and 403 `FORBIDDEN_ORIGIN` to a mutation from any other `Origin`, before routing. Throws at construction on an entry that is not an exact http(s) origin. |
+| `CrossOriginPolicyOptions` | `{ allowedOrigins: readonly string[] }`. |
+| `forbiddenOriginProblem()` | `{ type: 'about:blank', title: 'Forbidden', status: 403, code: 'FORBIDDEN_ORIGIN', detail: 'Origin not allowed' }`, the body of that 403. |
+| `forbiddenOriginProblemSchema` | Its zod 4 schema. |
 
 The session read of the macros passes on every `Set-Cookie` Better Auth answers with it: the renewed 30-day cookie of a session read 15 days or more after its expiry was set (see `@tc96/auth-config`), and the cleared cookie of an expired one, on the 401 too. A route's answer can therefore carry a `Set-Cookie` its handler never wrote.
 
@@ -66,6 +70,22 @@ content-type: application/problem+json
 {"type":"about:blank","title":"Forbidden","status":403,"reason":"missing-permission","detail":"Missing permission user:list"}
 ```
 
+## Cross-origin
+
+Use the policy first, before any route, with the web's and the admin's origins:
+
+```ts
+new Elysia()
+  .use(crossOriginPolicy({ allowedOrigins: ['https://app.example.com', 'https://admin.example.com'] }))
+  .use(authPlugin(auth))
+```
+
+- An `Origin` in the list gets `Access-Control-Allow-Origin` with that origin and `Access-Control-Allow-Credentials: true`; its preflight also gets the methods (`GET, HEAD, POST, PUT, PATCH, DELETE`), the headers it asked for and a 600 s `Access-Control-Max-Age`. Any other `Origin`, `null` and near misses (another port, scheme or a longer host) included, gets no CORS header. Every answer carries `Vary: Origin`.
+- A request that is not a read (anything but `GET`, `HEAD` and `OPTIONS`) with an `Origin` outside the list answers 403 in Problem Details with `code: 'FORBIDDEN_ORIGIN'`, before the body is parsed, the session read or the handler run.
+- A request without `Origin` passes: browsers send it on every request that is not a `GET` or a `HEAD`, so its absence means a server (the admin's server functions call the api that way).
+- Every preflight (`OPTIONS`) is answered by the policy's `onRequest` with 204, before routing: otherwise a route such as `ALL /api/auth/*` would take it. `OPTIONS /` and `OPTIONS /*` are declared too, so a route listing shows the preflight.
+- It reads no env and no `NODE_ENV`: Better Auth's own origin check is skipped under `NODE_ENV=test`, this one never is.
+
 ## Decisions
 
 - **The handler takes `/api/auth/*`, not `.mount`.** A `.mount(auth.handler)` without a path claims `/*`, and every route the app does not declare would get Better Auth's 404 instead of the app's own. A mount with a path strips that path, and Better Auth no longer finds its `basePath` (`/api/auth`). `.all('/api/auth/*', ({ request }) => auth.handler(request), { parse: 'none' })` keeps the full URL and leaves the body unread for Better Auth; `detail: { hide: true }` keeps it out of the app's OpenAPI document (Better Auth documents its own routes).
@@ -89,4 +109,5 @@ The tests build on the test database of `@tc96/database` (`createTestDb()` of `@
 
 - `test/auth-plugin.test.ts`: sign-up (200, an `HttpOnly` `better-auth.session_token` cookie, the `users` row `1`), sign-in (200) and the wrong password (Better Auth's 401); the plugin used in two modules mounts one handler; `GET /private` with `{ auth: true }` answers 200 with `user.id` as a string and the `session`, and 401 `application/problem+json` without a cookie or with a forged one, without `WWW-Authenticate` and without running the handler, typed for Eden; under a module `prefix` the handler is mounted again at `/<prefix>/api/auth/*` and the macro still answers 401; `GET /nope` answers the app's 404, not Better Auth's.
 - `test/permission.test.ts`: the `permission` macro over an organization whose roles come from `createAuth`: an owner and an admin get 200, with the user and the `organizationId` as a number; a member gets 403 `Missing permission user:list`, a session without an active organization 403 `No active organization`, and no cookie or a forged one 401, none running the handler; 401 and 403 come before a 422; a user removed from the organization gets 403 on the session it still holds; a failing `hasPermission` answers 500; the 403 reaches Eden typed; `forbiddenProblem` carries `reason`, and its schema refuses a reason that does not match the detail.
-- `test/entries.test.ts` pins the imports of the source and of the bundle (`elysia` and `zod` only, `@tc96/auth-config` and `@tc96/auth-schemas/access` as types), and the public export list (`authPlugin`, `FORBIDDEN_REASONS`, `forbiddenProblem`, `forbiddenProblemSchema`, `PROBLEM_CONTENT_TYPE`, `unauthorizedProblem`, `unauthorizedProblemSchema`).
+- `test/cross-origin-policy.test.ts`: the policy on a bare Elysia app: the preflight and the read of the web and the admin get CORS with credentials, any other origin none; every mutation method (and any method that is not a read) from a foreign, `null` or near-miss origin answers 403 `FORBIDDEN_ORIGIN` without running the handler, even on a route that does not exist; the web, the admin and a request without `Origin` reach the handler; an entry that is not an exact origin fails at construction.
+- `test/entries.test.ts` pins the imports of the source and of the bundle (`elysia`, `zod` and `@tc96/auth-schemas/errors`, `@tc96/auth-config` and `@tc96/auth-schemas/access` as types), and the public export list (`authPlugin`, `crossOriginPolicy`, `FORBIDDEN_REASONS`, `forbiddenOriginProblem`, `forbiddenOriginProblemSchema`, `forbiddenProblem`, `forbiddenProblemSchema`, `PROBLEM_CONTENT_TYPE`, `unauthorizedProblem`, `unauthorizedProblemSchema`).

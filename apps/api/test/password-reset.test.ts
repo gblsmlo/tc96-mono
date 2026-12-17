@@ -2,7 +2,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, setSystem
 import { createTestDb } from '@tc96/database/testing'
 import { sql } from 'drizzle-orm'
 import { createApiApp } from '../src/app'
-import { createMailedTestAuth } from './test-auth'
+import { createMailedTestAuth, testAllowedOrigins } from './test-auth'
 
 // The password reset a browser goes through on the api, with the email senders on: a request that tells nothing about
 // the account, a link of 30 minutes of which only the newest works, a reset that ends every session and opens none,
@@ -27,7 +27,7 @@ beforeEach(async () => {
   await db.execute(sql`truncate table users restart identity cascade`)
   at(0)
   mailed = createMailedTestAuth(db)
-  api = createApiApp({ db, auth: mailed.auth })
+  api = createApiApp({ db, allowedOrigins: testAllowedOrigins, auth: mailed.auth })
 })
 afterEach(() => setSystemTime())
 
