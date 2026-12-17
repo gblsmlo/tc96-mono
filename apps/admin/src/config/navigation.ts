@@ -1,4 +1,4 @@
-import { CheckSquareIcon, FileTextIcon, type Icon, UsersIcon } from '@phosphor-icons/react'
+import { CheckSquareIcon, EnvelopeSimpleIcon, FileTextIcon, type Icon, UsersIcon } from '@phosphor-icons/react'
 import { vocabulary } from './vocabulary'
 
 export type AdminSection = { to: string; label: string; icon: Icon }
@@ -15,6 +15,7 @@ export const NAVIGATION: readonly AdminSection[] = [
  */
 export const SETTINGS_NAVIGATION: readonly AdminSection[] = [
   { to: '/users', label: vocabulary.navigation.members, icon: UsersIcon },
+  { to: '/invitations', label: vocabulary.navigation.invitations, icon: EnvelopeSimpleIcon },
 ]
 
 export const SETTINGS_BACK = '/tasks'
