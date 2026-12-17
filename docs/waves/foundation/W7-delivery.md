@@ -83,7 +83,59 @@ Corrigida em `a5a5b27`. `page-layout-name.test.ts` lê os fontes de toda app e t
 
 ### O navegador
 
-`bun run test:e2e` e os specs novos com `--repeat-each 3` ainda não rodaram: falta `apps/playwright/.env` nesta worktree, e ela não é criada por cópia. Os specs passam no typecheck. Nem a listagem do Playwright roda sem esse arquivo (`Invalid environment: E2E_DATABASE_URL, E2E_OWNER_URL, E2E_BETTER_AUTH_SECRET`).
+O dono criou `apps/playwright/.env` nesta worktree, uma cópia de `.env.example`. O banco veio de um Postgres novo, o projeto compose `w7-e2e`, na porta 5432, com os apps em 3200 a 3202. A suíte rodou sobre `a6db39d`, sozinha na máquina.
+
+A primeira rodada não subiu os apps: o banco `tc96_e2e` não existia, que é o defeito conhecido. O Playwright não mostrou o erro da api, só o tempo esgotado:
+
+```
+$ bun run test:e2e
+@tc96/playwright e2e: Error: Timed out waiting 120000ms from config.webServer.
+@tc96/playwright e2e: error: "playwright" exited with code 1
+exit=1 seconds=121
+```
+
+Rodei uma vez `docker compose -p w7-e2e exec -T db createdb -U postgres tc96_e2e`, que criou o banco vazio, e rodei a suíte de novo:
+
+```
+$ bun run test:e2e
+[...]
+@tc96/playwright e2e:   ✓  30 [chromium] › src/organization/workspaces.e2e.ts:24:1 › an owner creates a workspace, puts a member in it and sees it listed; the member sees it with no control @organization (7.2s)
+@tc96/playwright e2e:   ✓  31 [chromium] › src/platform/ban-user.e2e.ts:21:1 › the platform admin bans a user of another organization: the user's session ends and sign-in is refused until the unban @platform (4.3s)
+@tc96/playwright e2e:   ✓  32 [chromium] › src/platform/ban-user.e2e.ts:64:1 › an organization owner who is not a platform admin gets "Sem permissão" on the platform screen @platform (602ms)
+[...]
+@tc96/playwright e2e:   39 passed (2.7m)
+exit=0 seconds=162
+```
+
+Foram 39 testes em 23 arquivos, o setup e o teardown incluídos: 39 passaram, 0 falharam, 0 foram pulados.
+
+```
+$ bun --bun --env-file=.env playwright test --repeat-each 3 src/organization/workspaces.e2e.ts src/platform/
+[...]
+  11 passed (53.9s)
+exit=0 seconds=54
+```
+
+São os três specs novos, 3 vezes cada (9 passaram, 0 falharam), mais o setup e o teardown.
+
+Cada spec novo também falha quando a sua regra é falsa. Fiz uma rodada com três quebras independentes, uma para cada spec, e desfiz as três depois (`git checkout`):
+
+- **E1:** a tela de workspaces oferece renomear a qualquer papel.
+- **E2:** o 403 da plataforma deixa de ser o estado recusado.
+- **E3:** o admin da plataforma perde o `ban` em `PLATFORM_ROLE_GRANTS`.
+
+```
+  ✘  2 [chromium] › src/organization/workspaces.e2e.ts:24:1 › an owner creates a workspace, puts a member in it and sees it listed; the member sees it with no control @organization (10.9s)
+  ✘  3 [chromium] › src/platform/ban-user.e2e.ts:21:1 › the platform admin bans a user of another organization: the user's session ends and sign-in is refused until the unban @platform (9.1s)
+  ✘  4 [chromium] › src/platform/ban-user.e2e.ts:64:1 › an organization owner who is not a platform admin gets "Sem permissão" on the platform screen @platform (5.6s)
+    > 63 |       await expect(seen.getByRole('button')).toHaveCount(0)
+    > 47 |       await expect(page.getByRole('status').filter({ hasText: `${target.name} foi banida` })).toBeVisible()
+    > 72 |     await expect(page.getByRole('heading', { level: 1, name: 'Sem permissão' })).toBeVisible()
+  3 failed
+  2 passed (40.5s)
+```
+
+No fim, `docker compose -p w7-e2e down -v` parou o banco e apagou o volume. As portas 5432 e 3200 a 3202 ficaram livres.
 
 ### Cada teste novo falha quando a regra dele é falsa
 
@@ -191,7 +243,7 @@ Nenhuma. O plugin `admin` e os times vêm do `better-auth` que já está no cat�
 
 - A tabela de ADRs de `docs/README.md` não tem a linha da 0014. A falta é anterior a esta wave.
 - O `WorkspaceSwitcher` e o `ShellWorkspace` do shell de `@tc96/ui` ainda usam a palavra "workspace" para a organização.
-- Num Postgres novo, `bun run test:e2e` falha com `database 'tc96_e2e' does not exist`, até alguém rodar `createdb tc96_e2e` à mão. É o defeito conhecido das waves anteriores.
+- Num Postgres novo, `bun run test:e2e` falha com `database 'tc96_e2e' does not exist`, até alguém rodar `createdb tc96_e2e` à mão. É o defeito conhecido das waves anteriores, e esta wave também precisou da criação à mão. Quando ele acontece, o Playwright mostra só `Timed out waiting 120000ms from config.webServer`, sem o erro da api.
 - Um `member` não vê os membros de um workspace em que não está, porque o Better Auth responde 403. A tela diz isso, e a regra não foi decidida.
 - O aviso `no-empty-pattern` do oxlint em `apps/playwright/src/fixtures.ts:163` é anterior a esta wave.
 
