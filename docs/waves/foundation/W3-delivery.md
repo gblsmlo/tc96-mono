@@ -11,7 +11,7 @@ A branch saiu de `wave/w2-shared-session` (W2, pull request #177, ainda não mer
 | W3-AC1 (R5, R6) | `packages/auth/schemas/src/validators/credentials.ts:13` (`normalizeEmail`); `packages/auth/config/src/email-normalization.ts:4-15`, aplicado no `hooks.before` de `packages/auth/config/src/create-auth.ts:180-186`; a verificação já existia (`create-auth.ts:166`) | `apps/api/test/sign-up.test.ts:56`, `:61`, `:75`, `:85` (AUTH-SIGNUP-15, 19, 21 a 24), `:92` (AUTH-SIGNUP-18), `:100` (AUTH-VERIFY-09); `apps/api/test/sign-in.test.ts:74` (AUTH-VERIFY-10); `apps/web/test/auth-pages.test.tsx` (AUTH-SIGNUP-25); as provas que já existiam de AUTH-SIGNUP-01 a 03, 06, 07 e AUTH-VERIFY-03 |
 | W3-AC2 (R7) | O Better Auth com `requireEmailVerification` responde igual a um e-mail novo e a um já cadastrado; a normalização faz a grafia em maiúsculas cair na mesma conta | `apps/api/test/sign-up.test.ts:67` (AUTH-SIGNUP-20), `:117` (16), `:126` (17), `:137` (26 a 28); `apps/web/test/auth-pages.test.tsx` (AUTH-SIGNUP-29); `packages/auth/actions/test/auth-messages.test.ts` (30); AUTH-SIGNUP-08 e 13 já existiam |
 | W3-AC3 (R8, R9) | Better Auth `POST /api/auth/sign-in/email`, com o e-mail normalizado (`create-auth.ts:180-186`) | `apps/api/test/sign-in.test.ts:55` (AUTH-SIGNIN-13), `:67` (14 a 16), `:84` (18, 19), `:96` (31); `packages/auth/schemas/test/validators.test.ts` (17); AUTH-SIGNIN-25 em `packages/auth/config/test/sign-in-limit.test.ts:145` |
-| W3-AC4 (R10) | Sem mudança: a página guardada no cookie do admin (W2 e antes) | No navegador: `apps/playwright/src/auth/admin-guard.e2e.ts:40` (AUTH-RETURN-01), `apps/playwright/src/auth/sign-in.e2e.ts:31` (AUTH-SIGNIN-01); `apps/admin/test/leave-for-home.test.ts:18` (AUTH-RETURN-10). **A suíte de navegador não rodou nesta entrega** (seção 2) |
+| W3-AC4 (R10) | Sem mudança: a página guardada no cookie do admin (W2 e antes) | No navegador: `apps/playwright/src/auth/admin-guard.e2e.ts:40` (AUTH-RETURN-01), `apps/playwright/src/auth/sign-in.e2e.ts:31` (AUTH-SIGNIN-01); `apps/admin/test/leave-for-home.test.ts:18` (AUTH-RETURN-10). Os dois specs passaram na suíte completa e nas 3 repetições (seção 2) |
 | W3-AC5 (R11) | `packages/auth/config/src/sign-in-limit.ts:16-67` (o limite, a janela, o que conta); `create-auth.ts:151`, `:180-190` (os hooks); a tabela `packages/infra/database/src/schemas/auth.ts:122` e a migration `packages/infra/database/drizzle/0008_sign_in_attempts.sql`; o store `packages/infra/database/src/stores/auth.ts:15`; a api passa o store em `apps/api/src/auth-options.ts:118`; as mensagens em `packages/auth/actions/src/auth-messages.ts:26`, `:29` | `packages/auth/config/test/sign-in-limit.test.ts:76` (AUTH-SIGNIN-20), `:90` (21), `:104` (23), `:118` (24), `:132` (26), `:145` (25), `:158` (27), `:174` (28), `:188` (29), `:206`; `apps/api/test/sign-in.test.ts:104` (20, pela api); `apps/api/test/compose-auth.test.ts:158` e `packages/infra/database/test/stores/auth.test.ts:27`, `:39`, `:57`, `:78` (22, com o banco); `apps/web/test/auth-pages.test.tsx` e `packages/auth/actions/test/auth-messages.test.ts` (30) |
 | W3-AC6 (R12, R13) | `packages/auth/config/src/password-reset.ts:4` (30 minutos), `:18-28` (apaga os links anteriores do usuário), ligados em `create-auth.ts:169` e `:194` | `apps/api/test/password-reset.test.ts:70` (AUTH-FORGOT-09), `:81` (10), `:89` (11), `:95` (12), `:106` (AUTH-RESET-12), `:113` (13), `:123` (14, 15), `:137` (03), `:147` (17); `packages/auth/config/test/email.test.ts` (o link de 30 minutos, os dois links, o link de outro usuário); AUTH-FORGOT-02 já existia |
 | W3-AC7 (R14, R15) | `create-auth.ts:170` (`revokeSessionsOnPasswordReset`, que já existia); a redefinição não abre sessão (Better Auth); a página vai para `/sign-in` (já existia) | `apps/api/test/password-reset.test.ts:167` (AUTH-RESET-21, 22, 01, 02), `:180` (24), `:188` (16, 18), `:198` (19, 20); `packages/auth/config/test/email.test.ts` (21); `apps/web/test/auth-pages.test.tsx` (23); AUTH-RESET-04 e 10 já existiam |
@@ -170,7 +170,24 @@ EXIT=0
 @tc96/agent-docs check: Exited with code 0
 ```
 
-`bun run test:e2e`: **não rodou**. O worktree não tem `apps/playwright/.env`, e o agente não pode criá-lo (regra de negação); o pedido foi feito ao dono. Até lá, AUTH-RETURN-01, AUTH-SIGNIN-01, AUTH-SIGNUP-03, AUTH-VERIFY-03 e AUTH-RESET-04 não foram vistos passar nesta branch, e as 3 repetições dos specs de auth não foram feitas.
+`bun run test:e2e`, num Postgres só desta execução (`docker compose -p w3-e2e up -d --wait db`, removido com o volume no fim), com o `apps/playwright/.env` criado pelo dono (link para o da W2): 2 min 40 s.
+
+```
+@tc96/playwright e2e: Running 35 tests using 1 worker
+[...]
+@tc96/playwright e2e:   35 passed (2.7m)
+@tc96/playwright e2e: Exited with code 0
+```
+
+`bun run test:e2e -- src/auth/ --repeat-each 3`: 4 min 59 s, os 23 testes de `src/auth/` três vezes, mais o setup e o teardown.
+
+```
+@tc96/playwright e2e: Running 71 tests using 1 worker
+[...]
+@tc96/playwright e2e:   71 passed (5.0m)
+```
+
+A primeira tentativa num Postgres novo parou antes dos testes: `Error: Timed out waiting 120000ms from config.webServer.` A api recusa subir sem o banco `tc96_e2e` (`assertRowLevelSecurityApplies` consulta o banco no boot: `PostgresError: database "tc96_e2e" does not exist`), e o global setup só cria esse banco depois que os servidores sobem. Um `createdb -U postgres tc96_e2e` vazio antes da execução destravou; o global setup o apaga e recria em seguida. Item aberto na seção 5.
 
 ## 3. Dependências adicionadas
 
@@ -192,7 +209,7 @@ Nenhuma. O `@tc96/auth-config` passa a importar `better-auth/api` (`createAuthMi
 - Um 429 `TOO_MANY_ATTEMPTS` diz que o e-mail teve 5 falhas recentes (não que a conta existe: um e-mail desconhecido é limitado igual, AUTH-SIGNIN-25). Quem conhece o e-mail de alguém pode bloquear o login dessa pessoa por 15 minutos, de qualquer IP; é o efeito pedido pela R11.
 - `sign_in_attempts` guarda e-mails em claro por até 15 minutos depois da última falha de qualquer e-mail (a limpeza roda a cada falha nova; sem falhas novas, as linhas antigas ficam até a próxima).
 - O pedido de reenvio do link de verificação (`/send-verification-email`) não passa pela normalização do e-mail: só cadastro, login e pedido de redefinição passam, como a #147 pede.
-- A suíte de navegador não rodou (seção 2).
+- Num Postgres novo, `bun run test:e2e` não sobe: a api consulta o banco `tc96_e2e` no boot, antes de o global setup criá-lo, e o Playwright estoura os 120 s do `webServer` (seção 2). Vem da checagem de RLS no boot (W5), não desta wave; contorno: `createdb tc96_e2e` uma vez.
 
 ## 6. O que um projeto perde
 
