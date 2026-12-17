@@ -13,7 +13,7 @@ import { UsersPage } from '../src/features/users/pages/users-page'
 
 // The admin's pages, one test per state, rendered to HTML (the admin has no DOM preload) inside a bare router, since
 // their links and their retry need one, and a query client, since the tasks forms and retry use one. Each page wraps
-// the workspace layout, so each state has its title.
+// the page layout, so each state has its title.
 
 const inRouter = (page: ReactNode) => {
   const router = createRouter({ routeTree: createRootRoute(), history: createMemoryHistory() })
@@ -141,7 +141,7 @@ describe('UserSinglePage', () => {
 })
 
 describe('SessionErrorPage', () => {
-  test('a failure to read the session alerts and offers to try again, inside the workspace layout', () => {
+  test('a failure to read the session alerts and offers to try again, inside the page layout', () => {
     const html = inRouter(<SessionErrorPage reset={() => {}} />)
     expect(html).toContain('>Sessão</span></h1>')
     expect(html).toContain('role="alert"')

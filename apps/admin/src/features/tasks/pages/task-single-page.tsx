@@ -1,7 +1,7 @@
 import { Link } from '@tanstack/react-router'
 import type { Task } from '@tc96/tasks/contract'
 import { FIRST_PAGE } from '../../../config/constants'
-import { WorkspaceLayout } from '../../../layouts/workspace-layout'
+import { PageLayout } from '../../../layouts/page-layout'
 import { type Forbidden, isForbidden } from '../../core'
 import { TaskCompletedToggle } from '../components/task-completed-toggle'
 import { tasksVocabulary } from '../vocabulary'
@@ -15,7 +15,7 @@ export function TaskSinglePage({ result }: { result: Task | Forbidden | null }) 
   if (result === null) return <TaskErrorPage failure="not-found" />
   if (isForbidden(result)) return <TaskErrorPage failure={result.reason} />
   return (
-    <WorkspaceLayout title={result.title}>
+    <PageLayout title={result.title}>
       <div className="flex items-center gap-3" data-testid="task">
         <TaskCompletedToggle task={result} />
         <span>{result.completed ? tasksVocabulary.completed : tasksVocabulary.open}</span>
@@ -23,6 +23,6 @@ export function TaskSinglePage({ result }: { result: Task | Forbidden | null }) 
       <Link search={FIRST_PAGE} to="/tasks">
         {tasksVocabulary.back}
       </Link>
-    </WorkspaceLayout>
+    </PageLayout>
   )
 }

@@ -19,7 +19,7 @@ It is a repo-owned ui component, built on the Base UI `useRender` hook like `Bad
 ## Dependents
 
 - `packages/ui/src/patterns`: `toolbar` (`collection-toolbar-heading.tsx`), `kanban-card` (`kanban-card.tsx`).
-- `apps/admin/src/layouts/workspace-layout.tsx`.
+- `apps/admin/src/layouts/page-layout.tsx`.
 
 ## Invariants
 

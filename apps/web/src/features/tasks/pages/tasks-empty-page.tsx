@@ -1,15 +1,15 @@
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from '@tc96/ui/empty'
 import { vocabulary } from '../../../config/vocabulary'
-import { WorkspaceLayout } from '../../../layouts/workspace-layout'
+import { PageLayout } from '../../../layouts/page-layout'
 import { TaskCreateForm } from '../components/task-create-form'
 
 /**
- * The screen of an organization with no task yet, inside the workspace layout: what the screen is for, and the form to
+ * The screen of an organization with no task yet, inside the page layout: what the screen is for, and the form to
  * create the first task. `onCreated` reloads the tasks, and the list takes this screen's place.
  */
 export function TasksEmptyPage({ onCreated }: { onCreated: () => void }) {
   return (
-    <WorkspaceLayout description={vocabulary.tasks.description} title={vocabulary.tasks.title}>
+    <PageLayout description={vocabulary.tasks.description} title={vocabulary.tasks.title}>
       <Empty data-testid="tasks-empty">
         <EmptyHeader>
           <EmptyTitle>{vocabulary.tasks.empty.title}</EmptyTitle>
@@ -19,6 +19,6 @@ export function TasksEmptyPage({ onCreated }: { onCreated: () => void }) {
           <TaskCreateForm onCreated={onCreated} />
         </EmptyContent>
       </Empty>
-    </WorkspaceLayout>
+    </PageLayout>
   )
 }

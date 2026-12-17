@@ -2,15 +2,15 @@ import type { Task } from '@tc96/tasks/contract'
 import { Checkbox } from '@tc96/ui/checkbox'
 import { useState } from 'react'
 import { vocabulary } from '../../../config/vocabulary'
-import { useWorkspace } from '../../../layouts/workspace-layout'
+import { usePage } from '../../../layouts/page-layout'
 import { updateTask } from '../lib/tasks-requests'
 
 /**
- * Marks a task done or not done. The saved task goes to `onSaved`, and a notice to the workspace layout; a refusal
+ * Marks a task done or not done. The saved task goes to `onSaved`, and a notice to the page layout; a refusal
  * shows its reason beside the box and changes nothing.
  */
 export function TaskCompletedToggle({ task, onSaved }: { task: Task; onSaved: (task: Task) => void }) {
-  const notify = useWorkspace((state) => state.notify)
+  const notify = usePage((state) => state.notify)
   const [failure, setFailure] = useState<string>()
 
   const toggle = async (completed: boolean) => {

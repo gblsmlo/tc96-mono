@@ -9,7 +9,7 @@ Astro site with React islands: public auth pages and the tasks screens. Static b
 - Auth pages render the `@tc96/ui` auth blocks and call `@tc96/auth-actions`; validation comes from `@tc96/auth-schemas/validators`. No auth page reads or writes `?redirect=`.
 - A form that is not auth follows `src/features/form-example`: a Zod schema in a file named by its domain, the values type from `z.infer`, TanStack Form validating by that schema on the form and on each field, and `@tc96/ui` components imported by the app. The web declares `zod` for it.
 - The tasks client calls the api from the browser with `credentials: 'include'`; there is no `server/`, `api/` or `functions/` folder.
-- A screen is one page per state, each wrapping a layout; `WorkspaceLayout` creates its store per mount, never a module store.
+- A screen is one page per state, each wrapping a layout; `PageLayout` creates its store per mount, never a module store.
 - Words live in `src/config/vocabulary.ts`, fixed values in `src/config/constants.ts`.
 - A missing or invalid `PUBLIC_*` variable fails `astro build` by name; `test/env.test.ts` covers it.
 

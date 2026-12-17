@@ -14,7 +14,7 @@ type NoPermissionProps = {
 
 /**
  * Why the api refused a screen with 403 (AUTHZ-01), and what the visitor can do: the content of an error page, inside
- * its workspace layout, which carries the title. The message is a status, not an alert: it is the screen's content,
+ * its page layout, which carries the title. The message is a status, not an alert: it is the screen's content,
  * not an interruption. Checking again helps only a visitor with no organization, once an invitation is accepted; a
  * role changes only by someone else's act, and an older session by signing out and in again.
  */

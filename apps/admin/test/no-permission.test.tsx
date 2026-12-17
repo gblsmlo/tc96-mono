@@ -6,7 +6,7 @@ import { usersVocabulary } from '../src/features/users/vocabulary'
 
 // The 403 content of the users and tasks screens (AUTHZ-01), rendered to HTML: the admin has no DOM preload, and the
 // content has no effect to run. What it must say, per reason, and that it is the screen's content, not an alert. The
-// title is the error page's, through its workspace layout (test/pages.test.tsx).
+// title is the error page's, through its page layout (test/pages.test.tsx).
 
 const render = (reason: Parameters<typeof NoPermission>[0]['reason'], onCheckAgain?: () => void) =>
   renderToStaticMarkup(

@@ -1,5 +1,5 @@
 import type { User } from '@tc96/users/contract'
-import { WorkspaceLayout } from '../../../layouts/workspace-layout'
+import { PageLayout } from '../../../layouts/page-layout'
 import { type Forbidden, isForbidden } from '../../core'
 import { UserEditForm } from '../components/user-edit-form'
 import { usersVocabulary } from '../vocabulary'
@@ -13,8 +13,8 @@ export function UserSinglePage({ result }: { result: User | Forbidden | null }) 
   if (result === null) return <UserErrorPage failure="not-found" />
   if (isForbidden(result)) return <UserErrorPage failure={result.reason} />
   return (
-    <WorkspaceLayout title={usersVocabulary.edit}>
+    <PageLayout title={usersVocabulary.edit}>
       <UserEditForm user={result} />
-    </WorkspaceLayout>
+    </PageLayout>
   )
 }

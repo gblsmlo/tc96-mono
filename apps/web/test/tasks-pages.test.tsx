@@ -5,7 +5,7 @@ import { env } from '../src/env'
 
 // The tasks pages rendered with Testing Library, under the StrictMode of the @tc96/test-kit preload, with the real api
 // client and the api answered by a spy on fetch: a small in-memory api that keeps the tasks and records each request.
-// Each test checks what the person sees: the list, the empty page, the error page, the notice of the workspace layout.
+// Each test checks what the person sees: the list, the empty page, the error page, the notice of the page layout.
 
 type Task = { id: number; title: string; completed: boolean; createdAt: string; updatedAt: string }
 type Request = { method: string; path: string; body: unknown }
@@ -100,7 +100,7 @@ describe('TasksPage', () => {
     expect(screen.getByText('Task criada.')).toBeDefined()
   })
 
-  test('creating a task from the list posts a notice to the workspace layout and reloads the list', async () => {
+  test('creating a task from the list posts a notice to the page layout and reloads the list', async () => {
     tasks = [task(1, 'Escrever a spec')]
     render(<TasksPage />)
     await screen.findByText('Escrever a spec')

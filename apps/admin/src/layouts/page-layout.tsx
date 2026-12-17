@@ -1,13 +1,13 @@
-import { WorkspaceNotice, WorkspaceProvider } from '@tc96/ui/layouts/workspace-layout'
+import { PageNotice, PageProvider } from '@tc96/ui/layouts/page-layout'
 import { PageMain } from '@tc96/ui/patterns'
 import { Stack } from '@tc96/ui/stack'
 import { Text } from '@tc96/ui/text'
 import type { ReactNode } from 'react'
 import { vocabulary } from '../config/vocabulary'
 
-export { useWorkspace, WorkspaceProvider } from '@tc96/ui/layouts/workspace-layout'
+export { usePage, PageProvider } from '@tc96/ui/layouts/page-layout'
 
-type WorkspaceLayoutProps = {
+type PageLayoutProps = {
   title: ReactNode
   description?: string
   actions?: ReactNode
@@ -17,12 +17,12 @@ type WorkspaceLayoutProps = {
 /**
  * The frame of one admin screen inside `AdminShell`: the `PageMain` of `@tc96/ui`, whose header holds the screen's
  * title, its description and its actions (the "Nova task" button), and whose content scrolls under it, with the
- * workspace notice above the content. It holds a workspace store of its own, so a component inside posts a notice with
- * `useWorkspace((state) => state.notify)`.
+ * page notice above the content. It holds a page store of its own, so a component inside posts a notice with
+ * `usePage((state) => state.notify)`.
  */
-export function WorkspaceLayout({ title, description, actions, children }: WorkspaceLayoutProps) {
+export function PageLayout({ title, description, actions, children }: PageLayoutProps) {
   return (
-    <WorkspaceProvider>
+    <PageProvider>
       <PageMain
         header={
           <Stack align="center" direction="row" justify="between">
@@ -43,10 +43,10 @@ export function WorkspaceLayout({ title, description, actions, children }: Works
         }
       >
         <Stack gap="4">
-          <WorkspaceNotice dismissLabel={vocabulary.shell.dismiss} />
+          <PageNotice dismissLabel={vocabulary.shell.dismiss} />
           {children}
         </Stack>
       </PageMain>
-    </WorkspaceProvider>
+    </PageProvider>
   )
 }

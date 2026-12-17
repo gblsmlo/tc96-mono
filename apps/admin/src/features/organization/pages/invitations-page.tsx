@@ -1,5 +1,5 @@
 import { roleCan } from '@tc96/auth-schemas/access'
-import { WorkspaceLayout } from '../../../layouts/workspace-layout'
+import { PageLayout } from '../../../layouts/page-layout'
 import { type Forbidden, isForbidden } from '../../core'
 import { InvitationsList } from '../components/invitations-list'
 import { InviteMemberForm } from '../components/invite-member-form'
@@ -16,12 +16,12 @@ export function InvitationsPage({ result }: { result: InvitationsView | Forbidde
   if (isForbidden(result)) return <OrganizationErrorPage failure={result.reason} screen="invitations" />
   const { role, invitations } = result
   return (
-    <WorkspaceLayout
+    <PageLayout
       description={organizationVocabulary.invitations.description}
       title={organizationVocabulary.invitations.title}
     >
       {role && roleCan(role, 'invitation', 'create') ? <InviteMemberForm /> : null}
       <InvitationsList canCancel={Boolean(role && roleCan(role, 'invitation', 'cancel'))} invitations={invitations} />
-    </WorkspaceLayout>
+    </PageLayout>
   )
 }

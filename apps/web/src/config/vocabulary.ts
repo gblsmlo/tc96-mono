@@ -9,7 +9,7 @@ import { type Role, roleSchema } from '@tc96/auth-schemas/access'
  * only the label of the sign-out control lives here.
  */
 export const vocabulary = {
-  workspace: {
+  page: {
     brand: 'tc96',
     dismiss: 'Fechar aviso',
   },

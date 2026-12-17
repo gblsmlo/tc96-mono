@@ -1,7 +1,7 @@
 import { useRouter } from '@tanstack/react-router'
 import { Button } from '@tc96/ui/button'
 import { vocabulary } from '../../../config/vocabulary'
-import { WorkspaceLayout } from '../../../layouts/workspace-layout'
+import { PageLayout } from '../../../layouts/page-layout'
 import { authVocabulary } from '../vocabulary'
 
 /**
@@ -17,13 +17,13 @@ export function SessionErrorPage({ reset }: { reset: () => void }) {
   }
 
   return (
-    <WorkspaceLayout title={authVocabulary.session.title}>
+    <PageLayout title={authVocabulary.session.title}>
       <p data-testid="session-error" role="alert">
         {authVocabulary.session.failed}
       </p>
       <Button onClick={retry} type="button" variant="outline">
         {vocabulary.access.retry}
       </Button>
-    </WorkspaceLayout>
+    </PageLayout>
   )
 }

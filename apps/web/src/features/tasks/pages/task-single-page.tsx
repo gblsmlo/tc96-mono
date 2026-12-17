@@ -1,7 +1,7 @@
 import { ROUTES } from '../../../config/constants'
 import { vocabulary } from '../../../config/vocabulary'
 import { useHydrated } from '../../../hooks/use-hydrated'
-import { WorkspaceLayout } from '../../../layouts/workspace-layout'
+import { PageLayout } from '../../../layouts/page-layout'
 import { TaskCompletedToggle } from '../components/task-completed-toggle'
 import { taskIdOf, useTask } from '../hooks/use-task'
 import { TaskErrorPage } from './task-error-page'
@@ -18,7 +18,7 @@ export function TaskSinglePage() {
   if (view.status === 'failed') return <TaskErrorPage failure={view.failure} onRetry={reload} />
 
   return (
-    <WorkspaceLayout title={view.status === 'ready' ? view.task.title : vocabulary.tasks.title}>
+    <PageLayout title={view.status === 'ready' ? view.task.title : vocabulary.tasks.title}>
       {view.status === 'loading' ? (
         <p className="text-muted-foreground text-sm" role="status">
           {vocabulary.tasks.loading}
@@ -30,6 +30,6 @@ export function TaskSinglePage() {
         </div>
       )}
       <a href={ROUTES.tasks}>{vocabulary.tasks.back}</a>
-    </WorkspaceLayout>
+    </PageLayout>
   )
 }
