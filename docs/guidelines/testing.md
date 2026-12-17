@@ -116,11 +116,11 @@ Um teste de regressão prova que um defeito corrigido não volta.
 
 ## 7. Specs de navegador
 
-- A suíte é `bun run test:e2e` (`@tc96/playwright` em `apps/playwright`: Playwright sob o Bun, `bun --bun --env-file=.env playwright test`, no banco `tc96_e2e` e nas portas 3200, 3201 e 3202; o README dela tem os passos). Não faz parte do `bun run check`. O CI roda só sob demanda (`.github/workflows/e2e.yml`: `workflow_dispatch` ou o label `e2e`). Um spec é `src/<capacidade>/*.e2e.ts`, nunca `*.spec.ts` (que o `bun test` coleta), com tag (`@smoke`, `@auth`, `@tasks`, `@users`, `@organization`), um e-mail único por teste e os dados removidos pelas fixtures (`cleanupUser`), nunca SQL cru. Enquanto se escrevem os specs de uma pasta, rode `bun run test:e2e:scope <pasta sob src>` da raiz (`--deps` soma os dependentes que `apps/playwright/scopes.json` declara, `--list` lista sem servidor): imprime tempo, arquivos, testes, aprovados, falhas e pulados por passo, e não substitui `bun run test:e2e`.
+- A suíte é `bun run test:e2e` (`@tc96/playwright` em `apps/playwright`: Playwright sob o Bun, `bun --bun --env-file=.env playwright test`, no banco `tc96_e2e` e nas portas 3200, 3201 e 3202; o README dela tem os passos). Não faz parte do `bun run check`. O CI roda só sob demanda (`.github/workflows/e2e.yml`: `workflow_dispatch` ou o label `e2e`). Um spec é `src/<capacidade>/*.e2e.ts`, nunca `*.spec.ts` (que o `bun test` coleta), com tag (`@smoke`, `@auth`, `@tasks`, `@users`, `@organization`, `@platform`), um e-mail único por teste e os dados removidos pelas fixtures (`cleanupUser`), nunca SQL cru. Enquanto se escrevem os specs de uma pasta, rode `bun run test:e2e:scope <pasta sob src>` da raiz (`--deps` soma os dependentes que `apps/playwright/scopes.json` declara, `--list` lista sem servidor): imprime tempo, arquivos, testes, aprovados, falhas e pulados por passo, e não substitui `bun run test:e2e`.
 - Uma pasta por capacidade, com o nome dos apps (`src/auth/`, `src/tasks/`), e `src/smoke/` para a lista curta; os projetos `setup` e `teardown` ficam na raiz de `src/`. `playwright.config.ts` tem `testDir: 'src'`.
 - As fixtures da capacidade ficam ao lado dos specs em `src/<capacidade>/<capacidade>-fixtures.ts`, estendendo `test` de `src/fixtures.ts`: uma conta por teste (`owner`, autenticada com uma organização nova; `outsider`, sem nenhuma), os dados criados pela api (`createTask`), tudo removido depois do teste. Um spec com a própria conta começa deslogado: `test.use({ storageState: { cookies: [], origins: [] } })`.
 - Espere a hidratação antes do primeiro clique: `reactHydrated(locator)` no admin, `hydrated(page)` na web. Depois de um clique que troca de app, `await landedOn(page)`; nunca `waitForURL` nem `toHaveURL` (`apps/playwright/README.md`).
-- Cada teste leva a tag da capacidade (`@auth`, `@tasks`, `@users`, `@organization`), `@regression` para a jornada de um defeito corrigido, `@smoke` para a lista curta.
+- Cada teste leva a tag da capacidade (`@auth`, `@tasks`, `@users`, `@organization`, `@platform`), `@regression` para a jornada de um defeito corrigido, `@smoke` para a lista curta.
 
 ## 8. O que rodar
 
@@ -144,7 +144,7 @@ Durante o trabalho, rode o menor conjunto que cobre a mudança. Antes do pull re
 | um arquivo | `bun test ./test/<arquivo>.test.ts`, um ou mais, com `./` |
 | testes pelo nome | `bun test -t "<parte do nome>"` |
 | só o que a mudança toca | `bun run test:affected` |
-| a suíte de navegador por tag | `bun run test:e2e -- --grep @smoke` (ou `@auth`, `@tasks`, `@users`, `@organization`, `@regression`) |
+| a suíte de navegador por tag | `bun run test:e2e -- --grep @smoke` (ou `@auth`, `@tasks`, `@users`, `@organization`, `@platform`, `@regression`) |
 | tudo, como o CI | `bun run check` |
 
 - `bun run test` roda `bun test` em todo workspace fora de `packages/tooling/*` (`apps/playwright` entra: o `test/` dela prova a fiação da suíte, nunca um navegador). `bun run test:tooling` roda `packages/tooling/*`, os kits e os runners. Ele faz parte do `bun run check`.

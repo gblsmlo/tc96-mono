@@ -1,5 +1,6 @@
 import { type APIRequestContext, test as base, expect, type Locator, type Page } from '@playwright/test'
 import type { Database } from '@tc96/database'
+import { platformRoleSchema } from '@tc96/auth-schemas/access'
 import { members, organizations, users } from '@tc96/database/schemas'
 import { and, eq, like, notExists } from 'drizzle-orm'
 import { openE2eDatabase } from './e2e-database'
@@ -143,6 +144,11 @@ type TestFixtures = {
    * api reused on another database fails the spec instead of passing on the wrong one.
    */
   findUser: (email: string) => Promise<StoredUser | undefined>
+  /**
+   * Makes the user with that email a platform admin, as whoever operates the database does (no route grants it): the
+   * next request of any of the user's sessions reads the new role.
+   */
+  grantPlatformAdmin: (email: string) => Promise<void>
 }
 
 type WorkerFixtures = {
@@ -195,6 +201,16 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
     await use(async (email) => {
       const [user] = await db.select({ id: users.id, email: users.email }).from(users).where(eq(users.email, email))
       return user
+    })
+  },
+  grantPlatformAdmin: async ({ db }, use) => {
+    await use(async (email) => {
+      const granted = await db
+        .update(users)
+        .set({ role: platformRoleSchema.enum.admin })
+        .where(eq(users.email, email))
+        .returning({ id: users.id })
+      expect(granted, `no user ${email} to make a platform admin`).toHaveLength(1)
     })
   },
   verifyEmail: async ({ request }, use) => {

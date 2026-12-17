@@ -31,6 +31,9 @@ src/
     onboarding.e2e.ts     sem organização, toda página privada leva ao onboarding, que cria a organização (ORG-ONBOARD-02 e 08)
     switch-organization.e2e.ts  a troca na barra lateral muda a lista de tasks (ORG-SWITCH-01)
     invitation.e2e.ts     convidar pelo admin, cadastrar e aceitar pelo link da web; um member sem o formulário (AUTH-INVITE-08, 10 e 11)
+    workspaces.e2e.ts     um owner cria um workspace e põe um membro nele; o membro o vê sem controle (ORG-TEAMS-17)
+  platform/               @platform: a tela do admin da plataforma
+    ban-user.e2e.ts       banir encerra a sessão e recusa o login até desbanir; um owner vê "Sem permissão" (AUTHZ-PLATFORM-15 e 16)
   auth.setup.e2e.ts       projeto setup: cria a conta e a organização dela pela api, entra pela web, salva .auth/user.json
   auth.teardown.e2e.ts    teardown do setup: remove o usuário da sessão
   smoke/                  @smoke: a fiação de ponta a ponta
