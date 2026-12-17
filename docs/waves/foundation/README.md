@@ -36,7 +36,7 @@ O que já foi entregue antes de as waves existirem. A fonte de cada linha é o [
 | [W4](W4-cross-origin.md) | A api só responde às origens do site e do admin | #142, #158, #159, #160 | W2 | Draft |
 | [W5](W5-tenant-isolation.md) | A api não sobe com uma role que ignora o isolamento por tenant | #52 | W1 | Draft |
 | [W6](W6-organization-onboarding.md) | Quem se cadastra entra no admin com uma organização, convida e gerencia membros | — | W3 | Approved |
-| [W7](W7-workspaces-and-admin.md) | Uma organização tem workspaces, e existe o papel de admin | — | W6 | Draft |
+| [W7](W7-workspaces-and-admin.md) | Uma organização tem workspaces com os seus membros, e um admin da plataforma lista e bane pessoas | — | W6 | Approved |
 | [W8](W8-route-permissions.md) | Uma rota do admin é barrada pela permissão antes de carregar | #117 | W6 | Draft |
 | [W9](W9-auth-family.md) | A família de auth tem um nome só, envia e-mail de verdade e documenta o que faz | #167, #168, #169 | W4 | Draft |
 | [W10](W10-only-the-base.md) | O scaffold só tem o que é base, e nenhum nome fixo do template sobra | #170, #33 | W8 | Draft |

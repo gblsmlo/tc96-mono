@@ -38,5 +38,6 @@ As ADRs saíram do repositório na versão 5.1.0 e voltaram aqui com o texto de 
 | [0011](architecture/decisions/0011-domain-ports-infra-adapters.md) | O domínio declara portas, a infra as implementa | Accepted | — |
 | [0012](architecture/decisions/0012-browser-suite-in-apps.md) | A suíte de navegador em `apps/playwright` | Accepted | O caminho dos specs foi trocado pela 0013 |
 | [0013](architecture/decisions/0013-browser-specs-by-capability.md) | Specs de navegador em `src/<capacidade>/` | Accepted | — |
+| [0015](architecture/decisions/0015-workspaces-as-teams-and-platform-admin.md) | Workspace é o `team` do Better Auth, e o admin da plataforma vem do plugin `admin` | Proposed | — |
 
 Uma ADR `Accepted` não é editada: uma decisão nova entra como ADR nova, que diz qual substitui. Nenhuma wave começa antes de as ADRs de que depende estarem `Accepted` pelo dono.
