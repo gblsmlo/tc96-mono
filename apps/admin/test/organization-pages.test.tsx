@@ -6,6 +6,7 @@ import type { ReactNode } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { NAVIGATION, SETTINGS_BACK, SETTINGS_NAVIGATION } from '../src/config/navigation'
 import { InvitationsPage } from '../src/features/organization/pages/invitations-page'
+import { MembersPage } from '../src/features/organization/pages/members-page'
 import { OnboardingPage } from '../src/features/organization/pages/onboarding-page'
 import { AdminShell } from '../src/layouts/admin-shell'
 
@@ -71,6 +72,37 @@ describe('InvitationsPage', () => {
     const html = inRouter(<InvitationsPage result={{ forbidden: true, reason: 'no-organization' }} />)
     expect(html).toContain('Sem permissão')
     expect(html).not.toContain('aria-label="Convidar pessoa"')
+  })
+})
+
+describe('MembersPage', () => {
+  const members = [
+    { id: '11', name: 'Ana', email: 'ana@example.com', role: owner },
+    { id: '12', name: 'Bea', email: 'bea@example.com', role: member },
+  ]
+
+  test('an owner or an admin changes the role of and removes everyone but themself', () => {
+    for (const role of [owner, admin]) {
+      const html = inRouter(<MembersPage result={{ members, self: { id: '11', role } }} />)
+      expect(html).toContain('Ana (você)')
+      expect(html).toContain('aria-label="Papel de Bea"')
+      expect(html).toContain('aria-label="Remover Bea da organização"')
+      expect(html).not.toContain('aria-label="Papel de Ana"')
+      expect(html).not.toContain('aria-label="Remover Ana da organização"')
+    }
+  })
+
+  test('a member sees every member and their role, with no control', () => {
+    const html = inRouter(<MembersPage result={{ members, self: { id: '12', role: member } }} />)
+    expect(html.match(/data-testid="member-row"/g)).toHaveLength(2)
+    expect(html).toContain('Proprietário')
+    expect(html).not.toContain('aria-label="Papel de')
+    expect(html).not.toContain('aria-label="Remover')
+  })
+
+  test('a 403 is the no-permission page', () => {
+    const html = inRouter(<MembersPage result={{ forbidden: true, reason: 'missing-permission' }} />)
+    expect(html).toContain('Sem permissão')
   })
 })
 

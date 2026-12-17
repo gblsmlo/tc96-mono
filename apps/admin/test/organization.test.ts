@@ -6,8 +6,11 @@ import {
   createOrganization,
   inviteMember,
   listInvitations,
+  listMembers,
   readOrganizations,
+  removeMember,
   setActiveOrganization,
+  updateMemberRole,
 } from '../src/features/organization/functions/organization.server'
 import { organizationSlug } from '../src/features/organization/lib/organization-slug'
 import { requireOrganization } from '../src/features/organization/lib/organization-state'
@@ -21,7 +24,7 @@ afterEach(() => {
   ;(globalThis.fetch as unknown as { mockRestore?: () => void }).mockRestore?.()
 })
 
-const { admin, member } = roleSchema.enum
+const { owner, admin, member } = roleSchema.enum
 const ADMIN_ORIGIN = 'http://admin.test:4000'
 const COOKIE = 'better-auth.session_token=abc'
 
@@ -248,5 +251,60 @@ describe('the calls to the api', () => {
 
     api({ '/api/auth/organization/cancel-invitation': refused(502) })
     expect(respondIn(fromAdminPage(), () => cancelInvitation('3'))).rejects.toThrow('cancel-invitation answered 502')
+  })
+
+  test('listMembers: the members oldest first, with string ids and their role, and who is looking', async () => {
+    const person = (name: string) => ({ name, email: `${name.toLowerCase()}@example.com` })
+    api({
+      '/api/auth/organization/list-members': () =>
+        Response.json({
+          members: [
+            { id: 12, role: member, createdAt: '2026-12-15T00:00:00Z', user: person('Bea') },
+            { id: 11, role: owner, createdAt: '2026-12-14T00:00:00Z', user: person('Ana') },
+          ],
+          total: 2,
+        }),
+      '/api/auth/organization/get-active-member': () => Response.json({ id: 11, role: owner }),
+    })
+    expect((await respondIn(fromAdminPage(), () => listMembers())).value).toEqual({
+      members: [
+        { id: '11', role: owner, name: 'Ana', email: 'ana@example.com' },
+        { id: '12', role: member, name: 'Bea', email: 'bea@example.com' },
+      ],
+      self: { id: '11', role: owner },
+    })
+  })
+
+  test('listMembers: no active organization and not a member are the no-permission states', async () => {
+    for (const [status, reason] of [
+      [400, 'no-organization'],
+      [403, 'missing-permission'],
+    ] as const) {
+      api({
+        '/api/auth/organization/list-members': refused(status),
+        '/api/auth/organization/get-active-member': refused(400),
+      })
+      expect((await respondIn(fromAdminPage(), () => listMembers())).value).toEqual({ forbidden: true, reason })
+      ;(globalThis.fetch as unknown as { mockRestore: () => void }).mockRestore()
+    }
+  })
+
+  test('updateMemberRole and removeMember: send the membership id; a 403 is the role refusing', async () => {
+    const calls = api({
+      '/api/auth/organization/update-member-role': () => Response.json({ id: 12 }),
+      '/api/auth/organization/remove-member': refused(403, 'YOU_ARE_NOT_ALLOWED_TO_DELETE_THIS_MEMBER'),
+    })
+    expect((await respondIn(fromAdminPage(), () => updateMemberRole({ memberId: '12', role: admin }))).value).toEqual({
+      ok: true,
+    })
+    expect((await respondIn(fromAdminPage(), () => removeMember('12'))).value).toEqual({
+      ok: false,
+      forbidden: true,
+      code: 'YOU_ARE_NOT_ALLOWED_TO_DELETE_THIS_MEMBER',
+    })
+    expect(calls.map(({ method, url, body }) => ({ method, path: url.pathname, body }))).toEqual([
+      { method: 'POST', path: '/api/auth/organization/update-member-role', body: { memberId: '12', role: admin } },
+      { method: 'POST', path: '/api/auth/organization/remove-member', body: { memberIdOrEmail: '12' } },
+    ])
   })
 })

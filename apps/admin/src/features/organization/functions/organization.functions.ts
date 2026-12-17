@@ -6,14 +6,18 @@ import {
   createOrganization,
   inviteMember,
   listInvitations,
+  listMembers,
   readOrganizations,
+  removeMember,
   setActiveOrganization,
+  updateMemberRole,
 } from './organization.server'
 
 /** The name of a new organization: what the onboarding screen asks for. */
 export const organizationNameSchema = z.string().trim().min(2).max(80)
 
-const organizationId = z.string().regex(/^\d+$/)
+const storedId = z.string().regex(/^\d+$/)
+const organizationId = storedId
 
 /** The organizations of the signed-in person and the active one, for the private routes' guard. */
 export const getOrganizationsFn = createServerFn({ method: 'GET' }).handler(async () => readOrganizations())
@@ -39,5 +43,15 @@ export const inviteMemberFn = createServerFn({ method: 'POST' })
   .handler(async ({ data }) => inviteMember(data))
 
 export const cancelInvitationFn = createServerFn({ method: 'POST' })
-  .validator(z.object({ invitationId: z.string().regex(/^\d+$/) }))
+  .validator(z.object({ invitationId: storedId }))
   .handler(async ({ data }) => cancelInvitation(data.invitationId))
+
+export const listMembersFn = createServerFn({ method: 'GET' }).handler(async () => listMembers())
+
+export const updateMemberRoleFn = createServerFn({ method: 'POST' })
+  .validator(z.object({ memberId: storedId, role: roleSchema }))
+  .handler(async ({ data }) => updateMemberRole(data))
+
+export const removeMemberFn = createServerFn({ method: 'POST' })
+  .validator(z.object({ memberId: storedId }))
+  .handler(async ({ data }) => removeMember(data.memberId))

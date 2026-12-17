@@ -1,12 +1,16 @@
 import { type Role, roleSchema } from '@tc96/auth-schemas/access'
 import { type AuthApiAnswer, createAuthApi, type Forbidden } from '../../core'
 import { organizationSlug } from '../lib/organization-slug'
+import type { Member, MembersView } from '../lib/organization-members'
 import type { OrganizationState, OrganizationSummary } from '../lib/organization-state'
+import type { OrganizationWrite } from '../lib/organization-write'
 import { type InvitationsView, pendingInvitations } from '../lib/pending-invitations'
 
 type StoredId = string | number
 
 type StoredOrganization = { id: StoredId; name: string; slug: string }
+
+type StoredMember = { id: StoredId; role: string; createdAt: string; user: { name: string; email: string } }
 
 type StoredInvitation = { id: StoredId; email: string; role: string; status: string; expiresAt: string }
 
@@ -76,15 +80,37 @@ export async function listInvitations(now = new Date()): Promise<InvitationsView
   if (!list.ok && list.status === 400) return forbidden('no-organization')
   if (!list.ok && list.status === 403) return forbidden('missing-permission')
   if (!list.ok) throw failure('GET /organization/list-invitations', list)
-  const role = member.ok ? roleSchema.safeParse(member.data.role) : undefined
   const invitations = list.data.map((invitation) => ({ ...invitation, id: String(invitation.id) }))
-  return { invitations: pendingInvitations(invitations, now), role: role?.success ? role.data : null }
+  return { invitations: pendingInvitations(invitations, now), role: roleOf(member) }
 }
 
-/** What an invitation write answers: done, refused by the role (403), or refused for a reason Better Auth names. */
-export type InvitationWrite = { ok: true } | { ok: false; forbidden: boolean; code?: string }
+const roleOf = (answer: AuthApiAnswer<{ role: string }>) => {
+  const role = answer.ok ? roleSchema.safeParse(answer.data.role) : undefined
+  return role?.success ? role.data : null
+}
 
-const writeOf = (path: string, answer: AuthApiAnswer<unknown>): InvitationWrite => {
+/**
+ * The members of the active organization, with their role (`GET /organization/list-members`, which Better Auth reads
+ * only for the session's active organization), and the person's own membership (`GET /organization/get-active-member`).
+ * Without an active organization it answers `Forbidden` (`no-organization`), and a person who is not a member of it
+ * `missing-permission`; any other failure throws.
+ */
+export async function listMembers(): Promise<MembersView | Forbidden> {
+  const api = createAuthApi()
+  const [list, self] = await Promise.all([
+    api.get<{ members: StoredMember[] }>('/organization/list-members'),
+    api.get<{ id: StoredId; role: string }>('/organization/get-active-member'),
+  ])
+  if (!list.ok && list.status === 400) return forbidden('no-organization')
+  if (!list.ok && list.status === 403) return forbidden('missing-permission')
+  if (!list.ok) throw failure('GET /organization/list-members', list)
+  const members: Member[] = [...list.data.members]
+    .sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime())
+    .map(({ id, role, user }) => ({ id: String(id), role, name: user.name, email: user.email }))
+  return { members, self: self.ok ? { id: String(self.data.id), role: roleOf(self) } : null }
+}
+
+const writeOf = (path: string, answer: AuthApiAnswer<unknown>): OrganizationWrite => {
   if (answer.ok) return { ok: true }
   if (answer.status >= 500) throw failure(path, answer)
   return { ok: false, forbidden: answer.status === 403, ...(answer.code && { code: answer.code }) }
@@ -104,5 +130,27 @@ export async function cancelInvitation(invitationId: string) {
   return writeOf(
     'POST /organization/cancel-invitation',
     await createAuthApi().post('/organization/cancel-invitation', { invitationId }),
+  )
+}
+
+/**
+ * Gives a member of the active organization another role (`POST /organization/update-member-role`): `member:update`
+ * (`ROLE_GRANTS`). Better Auth also refuses an admin who changes an owner or makes someone owner.
+ */
+export async function updateMemberRole(input: { memberId: string; role: Role }) {
+  return writeOf(
+    'POST /organization/update-member-role',
+    await createAuthApi().post('/organization/update-member-role', input),
+  )
+}
+
+/**
+ * Removes a member from the active organization (`POST /organization/remove-member`): `member:delete`
+ * (`ROLE_GRANTS`). Better Auth also refuses an admin who removes an owner, and the removal of the last owner.
+ */
+export async function removeMember(memberId: string) {
+  return writeOf(
+    'POST /organization/remove-member',
+    await createAuthApi().post('/organization/remove-member', { memberIdOrEmail: memberId }),
   )
 }

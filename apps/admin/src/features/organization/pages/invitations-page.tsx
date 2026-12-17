@@ -5,7 +5,7 @@ import { InvitationsList } from '../components/invitations-list'
 import { InviteMemberForm } from '../components/invite-member-form'
 import type { InvitationsView } from '../lib/pending-invitations'
 import { organizationVocabulary } from '../vocabulary'
-import { InvitationsErrorPage } from './invitations-error-page'
+import { OrganizationErrorPage } from './organization-error-page'
 
 /**
  * The invitations of the active organization (`/invitations`): the form that invites by email with a role, for a role
@@ -13,7 +13,7 @@ import { InvitationsErrorPage } from './invitations-error-page'
  * `invitation:cancel`. A 403 is the error page.
  */
 export function InvitationsPage({ result }: { result: InvitationsView | Forbidden }) {
-  if (isForbidden(result)) return <InvitationsErrorPage failure={result.reason} />
+  if (isForbidden(result)) return <OrganizationErrorPage failure={result.reason} screen="invitations" />
   const { role, invitations } = result
   return (
     <WorkspaceLayout

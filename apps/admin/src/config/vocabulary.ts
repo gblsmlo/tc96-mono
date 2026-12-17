@@ -12,6 +12,7 @@ export const vocabulary = {
   },
   navigation: {
     members: 'Membros',
+    roles: 'Papéis',
     invitations: 'Convites',
     tasks: 'Tasks',
     documents: 'Documentos',

@@ -7,13 +7,16 @@ import { type ForbiddenReason, NoPermission } from '../../core'
 import { organizationQueries } from '../lib/organization-queries'
 import { organizationVocabulary } from '../vocabulary'
 
+type OrganizationErrorPageProps = { screen: 'invitations' | 'members'; failure: ForbiddenReason | 'failed' }
+
 /**
- * The invitations screen with nothing to show: a 403 (no active organization, or not a member of it) is a state that
- * says why; a failure of the api offers to try again.
+ * An organization screen (the invitations, the members) with nothing to show: a 403 (no active organization, or not
+ * a member of it) is a state that says why; a failure of the api offers to try again.
  */
-export function InvitationsErrorPage({ failure }: { failure: ForbiddenReason | 'failed' }) {
+export function OrganizationErrorPage({ screen, failure }: OrganizationErrorPageProps) {
   const router = useRouter()
   const queryClient = useQueryClient()
+  const words = organizationVocabulary[screen]
   const reload = async () => {
     await queryClient.invalidateQueries({ queryKey: organizationQueries.all, refetchType: 'none' })
     await router.invalidate()
@@ -22,18 +25,13 @@ export function InvitationsErrorPage({ failure }: { failure: ForbiddenReason | '
   if (failure !== 'failed') {
     return (
       <WorkspaceLayout title={vocabulary.access.title}>
-        <NoPermission
-          onCheckAgain={reload}
-          reason={failure}
-          statement={organizationVocabulary.invite.forbidden}
-          subject={organizationVocabulary.invitations.subject}
-        />
+        <NoPermission onCheckAgain={reload} reason={failure} statement={words.forbidden} subject={words.subject} />
       </WorkspaceLayout>
     )
   }
   return (
-    <WorkspaceLayout title={organizationVocabulary.invitations.title}>
-      <p role="alert">{organizationVocabulary.invitations.failed}</p>
+    <WorkspaceLayout title={words.title}>
+      <p role="alert">{words.failed}</p>
       <Button onClick={reload} type="button" variant="outline">
         {vocabulary.access.retry}
       </Button>
