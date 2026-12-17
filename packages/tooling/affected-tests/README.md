@@ -23,7 +23,7 @@ bun run ci:typecheck --scope affected       # all | affected | none; sem argumen
 - `unlabeled`: os três. Sem o label `ci`, um pull request roda cada job cujos globs casam com um arquivo mudado. Um arquivo fora de todo workspace (lockfile, config da raiz, `.github/`) roda todos os testes, mas só os jobs do repositório cujos globs ele casa; com o label `ci`, roda todos.
 - `documents`: `README.md`, `AGENTS.md` e `docs/` não selecionam teste nenhum. Um `README.md` ou `AGENTS.md` fora de um workspace (como `packages/tooling/AGENTS.md`) também é documento.
 - `readers`: `CHANGELOG.md` e `.tc96-template.json` selecionam só `@tc96/template`, sem os dependentes, porque o teste dele os lê.
-- `repositoryWide`: quando algum workspace muda, entram também, sem os dependentes, os que leem os arquivos de todos os outros sem depender deles: `@tc96/package-checks`, `@tc96/auth-schemas` (a fonte única dos papéis), `@tc96/api` (a varredura do `emailVerified`) e este runner.
+- `repositoryWide`: quando algum workspace muda, entram também, sem os dependentes, os que leem os arquivos de todos os outros sem depender deles: `@tc96/package-checks`, `@tc96/auth-schemas` (a fonte única dos papéis), `@tc96/api` (a varredura do `emailVerified`), `@tc96/ui` (os nomes antigos do layout de página) e este runner.
 
 ## Limites
 
