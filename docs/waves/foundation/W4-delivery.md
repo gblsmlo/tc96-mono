@@ -35,6 +35,19 @@ Bun 1.4.6 na máquina (o `package.json` fixa `bun@1.4.5`). `TMPDIR` em `/home/ga
 531 packages installed [2.07s]
 ```
 
+Esse `bun install` rodou antes de o `@elysiajs/cors` sair do `package.json`, e o `bun.lock` commitado ficou com ele. O job `static` do CI do pull request falhou no `bun install --frozen-lockfile`:
+
+```
+error: lockfile had changes, but lockfile is frozen
+```
+
+Um `bun install` novo tirou a entrada (`1 package removed`), e o lockfile foi commitado à parte (`8056c83`). Depois:
+
+```
+bun install --frozen-lockfile
+Checked 535 installs across 794 packages (no changes) [63.00ms]
+```
+
 Testes de escopo, durante o trabalho:
 
 ```
