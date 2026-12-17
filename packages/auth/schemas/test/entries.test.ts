@@ -25,9 +25,24 @@ checkEntries({
   entries: {
     './access': {
       values: ['zod'],
-      // The roles, the statements and the grants (AUTHZ-01): a new export lands here on purpose. The types (`Role`,
+      // The roles, the statements and the grants, of the organization and of the platform: a new export lands here on
+      // purpose. The types (`Role`,
       // `Resource`, `Action`, `Permission`, `Statements`, `RoleGrants`) are pinned by tsc.
-      publicApi: ['CREATOR_ROLE', 'DEFAULT_ROLE', 'ROLES', 'ROLE_GRANTS', 'STATEMENTS', 'roleCan', 'roleSchema'],
+      publicApi: [
+        'CREATOR_ROLE',
+        'DEFAULT_PLATFORM_ROLE',
+        'DEFAULT_ROLE',
+        'PLATFORM_ROLES',
+        'PLATFORM_ROLE_GRANTS',
+        'PLATFORM_STATEMENTS',
+        'ROLES',
+        'ROLE_GRANTS',
+        'STATEMENTS',
+        'platformRoleCan',
+        'platformRoleSchema',
+        'roleCan',
+        'roleSchema',
+      ],
       bundled: ['zod'],
       refuses: {
         code: fixture,

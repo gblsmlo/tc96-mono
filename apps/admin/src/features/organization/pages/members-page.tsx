@@ -1,5 +1,5 @@
 import { roleCan } from '@tc96/auth-schemas/access'
-import { WorkspaceLayout } from '../../../layouts/workspace-layout'
+import { PageLayout } from '../../../layouts/page-layout'
 import { type Forbidden, isForbidden } from '../../core'
 import { MembersList } from '../components/members-list'
 import type { MembersView } from '../lib/organization-members'
@@ -14,16 +14,13 @@ export function MembersPage({ result }: { result: MembersView | Forbidden }) {
   if (isForbidden(result)) return <OrganizationErrorPage failure={result.reason} screen="members" />
   const role = result.self?.role ?? null
   return (
-    <WorkspaceLayout
-      description={organizationVocabulary.members.description}
-      title={organizationVocabulary.members.title}
-    >
+    <PageLayout description={organizationVocabulary.members.description} title={organizationVocabulary.members.title}>
       <MembersList
         canRemove={Boolean(role && roleCan(role, 'member', 'delete'))}
         canUpdate={Boolean(role && roleCan(role, 'member', 'update'))}
         members={result.members}
         selfId={result.self?.id ?? null}
       />
-    </WorkspaceLayout>
+    </PageLayout>
   )
 }

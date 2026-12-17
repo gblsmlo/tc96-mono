@@ -3,7 +3,7 @@ import { useNavigate } from '@tanstack/react-router'
 import type { Task, TaskPage } from '@tc96/tasks/contract'
 import { Tasks, type TasksColumnId, type TasksGroupBy, type TasksMode, type TasksTask } from '@tc96/ui/blocks/tasks'
 import { useMemo, useState } from 'react'
-import { useWorkspace } from '../../../layouts/workspace-layout'
+import { usePage } from '../../../layouts/page-layout'
 import { isForbidden } from '../../core'
 import { tasksMutations } from '../lib/tasks-mutations'
 import { tasksVocabulary } from '../vocabulary'
@@ -45,7 +45,7 @@ const toBlockTask = (task: Task): TasksTask => ({
 export function TasksList({ page, limit, offset }: TasksListProps) {
   const navigate = useNavigate()
   const update = useMutation(tasksMutations.update)
-  const notify = useWorkspace((state) => state.notify)
+  const notify = usePage((state) => state.notify)
   const [failure, setFailure] = useState<string>()
   const [previewedId, setPreviewedId] = useState<string | null>(null)
   const [mode, setMode] = useState<TasksMode>('list')

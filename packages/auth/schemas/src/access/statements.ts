@@ -5,6 +5,9 @@
  * `createAccessControl(STATEMENTS)` from it, and its tests fail when a Better Auth upgrade changes the defaults: this
  * copy follows every upgrade by hand.
  *
+ * `team` is a workspace: a group of members inside the organization. Its actions create, rename and delete one;
+ * putting a member in a workspace or taking one out asks `member:update` and `member:delete`, as Better Auth does.
+ *
  * The `user` actions act on the members of the session's active organization only (AUTHZ-01): `list` and `read` see
  * its members, `create` makes a user and adds it as a member, `update` changes a member's identity, and `delete`
  * removes the member from the organization (its `members` row), never the user, whose identity, accounts, sessions

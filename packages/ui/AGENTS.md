@@ -14,7 +14,7 @@ Presentation as source (kind `ui`), imported only by apps. React and `@base-ui/r
 ```sh
 bun run --filter '@tc96/ui' test
 bun run --filter '@tc96/ui' typecheck
-cd packages/ui && bun test ./test/workspace-store.test.ts
+cd packages/ui && bun test ./test/page-store.test.ts
 ```
 
 ## Read before changing

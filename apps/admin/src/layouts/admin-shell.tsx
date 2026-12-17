@@ -40,7 +40,7 @@ const crumb = (pathname: string, section: AdminSection | undefined): ShellBreadc
  * with the breadcrumb of the active section. On a page under a settings section the sidebar shows the settings
  * navigation instead, with a way back. It knows no capability: the private layout route (`routes/_authed/route.tsx`)
  * passes the sections and the account. The shell does not scroll; each screen is a `PageMain`, through
- * `WorkspaceLayout`, that scrolls its own content under its header. `notice` sits in the header, for a message about
+ * `PageLayout`, that scrolls its own content under its header. `notice` sits in the header, for a message about
  * the account such as a failed sign-out. With `organizations`, the switcher at the top of the sidebar shows the active
  * organization and lists the others, and the account menu offers to create one; without any, it shows the brand.
  */

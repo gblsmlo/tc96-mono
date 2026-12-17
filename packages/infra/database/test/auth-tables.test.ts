@@ -3,7 +3,17 @@ import { eq, getTableName, is } from 'drizzle-orm'
 import { toSnakeCase } from 'drizzle-orm/casing'
 import { getTableConfig, PgTable } from 'drizzle-orm/pg-core'
 import * as schema from '../src/schemas'
-import { accounts, invitations, members, organizations, sessions, users, verifications } from '../src/schemas'
+import {
+  accounts,
+  invitations,
+  members,
+  organizations,
+  sessions,
+  teamMembers,
+  teams,
+  users,
+  verifications,
+} from '../src/schemas'
 import { createTestDb, type TestDb } from '../src/testing'
 
 // What the drizzle snapshot cannot see, and what the 21 tests of the former authSchema factory guarded (phase 2 review
@@ -20,6 +30,7 @@ describe('updated_at', () => {
       'accounts',
       'sessions',
       'tasks',
+      'teams',
       'users',
       'verifications',
     ])
@@ -34,7 +45,7 @@ describe('updated_at', () => {
   })
 })
 
-describe('the columns of the six auth tables', () => {
+describe('the columns of the eight auth tables', () => {
   test('are pinned: a new or dropped column fails here until someone decides', () => {
     expect({
       organizations: columnsOf(organizations),
@@ -43,6 +54,8 @@ describe('the columns of the six auth tables', () => {
       verifications: columnsOf(verifications),
       members: columnsOf(members),
       invitations: columnsOf(invitations),
+      teams: columnsOf(teams),
+      teamMembers: columnsOf(teamMembers),
     }).toEqual({
       organizations: ['id', 'name', 'slug', 'logo', 'metadata', 'created_at'],
       sessions: [
@@ -53,6 +66,8 @@ describe('the columns of the six auth tables', () => {
         'user_agent',
         'user_id',
         'active_organization_id',
+        'active_team_id',
+        'impersonated_by',
         'created_at',
         'updated_at',
       ],
@@ -73,7 +88,19 @@ describe('the columns of the six auth tables', () => {
       ],
       verifications: ['id', 'identifier', 'value', 'expires_at', 'created_at', 'updated_at'],
       members: ['id', 'organization_id', 'user_id', 'role', 'created_at'],
-      invitations: ['id', 'organization_id', 'email', 'role', 'status', 'expires_at', 'inviter_id', 'created_at'],
+      invitations: [
+        'id',
+        'organization_id',
+        'email',
+        'role',
+        'status',
+        'expires_at',
+        'inviter_id',
+        'team_id',
+        'created_at',
+      ],
+      teams: ['id', 'name', 'organization_id', 'member_count', 'created_at', 'updated_at'],
+      teamMembers: ['id', 'team_id', 'user_id', 'membership_key', 'created_at'],
     })
   })
 })

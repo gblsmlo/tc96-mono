@@ -2,7 +2,7 @@ import { PlusIcon } from '@phosphor-icons/react'
 import type { TaskPage } from '@tc96/tasks/contract'
 import { Button } from '@tc96/ui/button'
 import { useState } from 'react'
-import { WorkspaceLayout } from '../../../layouts/workspace-layout'
+import { PageLayout } from '../../../layouts/page-layout'
 import { type Forbidden, isForbidden } from '../../core'
 import { TaskCreateDialog } from '../components/task-create-dialog'
 import { TasksList } from '../components/tasks-list'
@@ -25,7 +25,7 @@ export function TasksPage({ result, search }: TasksPageProps) {
   const [creating, setCreating] = useState(false)
   if (isForbidden(result)) return <TaskErrorPage failure={result.reason} />
   return (
-    <WorkspaceLayout
+    <PageLayout
       actions={
         <Button onClick={() => setCreating(true)} size="sm">
           <PlusIcon aria-hidden="true" />
@@ -37,6 +37,6 @@ export function TasksPage({ result, search }: TasksPageProps) {
     >
       <TasksList limit={search.limit} offset={search.offset} page={result} />
       <TaskCreateDialog onOpenChange={setCreating} open={creating} />
-    </WorkspaceLayout>
+    </PageLayout>
   )
 }

@@ -292,8 +292,8 @@ O admin e a web seguem a mesma forma (`/tc96:arch-app`):
 
 - **A rota só monta.** O arquivo do router (`src/pages/` na web, `src/routes/` no admin) monta um layout de documento e uma página da feature, sem decisão. No admin, o loader põe os dados no cache do TanStack Query e a rota monta a página de rota da feature, que lê esse cache (seção 7.4).
 - **Uma página por estado.** Uma tela é uma página por estado (`tasks-page`, `task-single-page`, `tasks-empty-page`, `task-error-page`), cada uma envolvendo um layout, em `features/<capacidade>/pages/`; no admin, a página de rota em `route/` lê o cache e passa props a ela. A resposta decide: um 403 é a página de erro com o motivo, o que não existe é a página de não encontrado, uma lista vazia é a página vazia, e o resto é a tela. Uma falha que o loader lança vira a página de erro com "Tentar de novo", pelo `errorComponent` da rota; no admin, o "Tentar de novo" de tasks e de users marca as queries da feature como velhas e depois chama `router.invalidate()`.
-- **O layout desenha a moldura e provê o store por contexto.** Ele cria o store dele quando monta (zustand), nunca um store de módulo, então duas ilhas ou dois testes nunca dividem estado. Não conhece capacidade: o que a moldura mostra chega da página, por prop. Mora em `src/layouts/`, ou no `@tc96/ui` quando um segundo app o usa (o `WorkspaceLayout`, `@tc96/ui/layouts/workspace-layout`); cada app mantém em `src/layouts/workspace-layout.tsx` um layout fino com a própria marca e o próprio vocabulário.
-- **O store que atravessa os estados.** Quando um estado toma o lugar de outro com a pessoa na tela (a lista que substitui a página vazia depois da primeira task), a página que escolhe o estado envolve as páginas num `WorkspaceProvider`, e todo `WorkspaceLayout` dentro dele usa esse store. O aviso postado num estado (`useWorkspace(seletor)`) aparece no próximo.
+- **O layout desenha a moldura e provê o store por contexto.** Ele cria o store dele quando monta (zustand), nunca um store de módulo, então duas ilhas ou dois testes nunca dividem estado. Não conhece capacidade: o que a moldura mostra chega da página, por prop. Mora em `src/layouts/`, ou no `@tc96/ui` quando um segundo app o usa (o `PageLayout`, `@tc96/ui/layouts/page-layout`); cada app mantém em `src/layouts/page-layout.tsx` um layout fino com a própria marca e o próprio vocabulário.
+- **O store que atravessa os estados.** Quando um estado toma o lugar de outro com a pessoa na tela (a lista que substitui a página vazia depois da primeira task), a página que escolhe o estado envolve as páginas num `PageProvider`, e todo `PageLayout` dentro dele usa esse store. O aviso postado num estado (`usePage(seletor)`) aparece no próximo.
 - **`src/hooks/`** guarda o hook que não conhece capacidade (`use-hydrated`), mesmo com um consumidor só; um hook que lê dados ou regras de uma capacidade fica na feature dela.
 - **`src/config/` é só valor estático:** `constants.ts` os valores fixos, `vocabulary.ts` as palavras, e outra configuração ganha um arquivo nomeado pelo que configura. Nenhuma tela escreve uma palavra ou um caminho no próprio código. O ambiente não entra aqui.
 - **`src/components/`** guarda componentes sem capacidade usados por duas ou mais features, e nunca importa `src/features/**` (B15).
@@ -346,7 +346,7 @@ apps/admin/src/
 │       └── documents/         index.tsx
 ├── layouts/
 │   ├── admin-shell.tsx        a moldura entre as telas: o AppShellFloatingSidebar do @tc96/ui; não conhece capacidade
-│   └── workspace-layout.tsx   o WorkspaceLayout do @tc96/ui com as palavras do admin, sem cabeçalho próprio
+│   └── page-layout.tsx   o PageLayout do @tc96/ui com as palavras do admin, sem cabeçalho próprio
 ├── features/<capacidade>/     auth, users, tasks, documents: a anatomia da seção 7.3
 ├── features/core/             o que toda feature divide, pelo index.ts: o client da api, o leitor do 403, NoPermission
 ├── router.tsx                 o router e o QueryClient dele (um por router, staleTime de 30 s)
@@ -360,7 +360,7 @@ apps/admin/src/
 ```
 
 - **Rotas privadas em `routes/_authed/`,** na forma de pasta (`<capacidade>/index.tsx` para a lista, `<capacidade>/$id.tsx` para um, o layout de uma pasta no `route.tsx` dela), nunca um nome com ponto (`tasks.index.tsx`). Uma página pública fica fora de `_authed/`. O `test/routes.test.ts` falha para uma rota de página fora de `_authed/` e para um arquivo na forma plana.
-- **Shell e página.** O `_authed/route.tsx` monta o `AdminShell`, que fica enquanto a pessoa navega: o `AppShellFloatingSidebar` de `@tc96/ui/blocks/shell` com as seções de `NAVIGATION` (`config/navigation.ts`) e o menu da conta (o nome, "Configurações" e "Sair", com o `SignOutAlert` no cabeçalho quando sair falha), e a `SessionErrorPage` como `errorComponent`. Numa página sob uma seção de `SETTINGS_NAVIGATION` (`/users`, "Membros") a sidebar vira a navegação de configurações, com o botão de voltar para `SETTINGS_BACK`. Cada rota filha só carrega os dados e monta a página da feature, que envolve o `WorkspaceLayout`.
+- **Shell e página.** O `_authed/route.tsx` monta o `AdminShell`, que fica enquanto a pessoa navega: o `AppShellFloatingSidebar` de `@tc96/ui/blocks/shell` com as seções de `NAVIGATION` (`config/navigation.ts`) e o menu da conta (o nome, "Configurações" e "Sair", com o `SignOutAlert` no cabeçalho quando sair falha), e a `SessionErrorPage` como `errorComponent`. Numa página sob uma seção de `SETTINGS_NAVIGATION` (`/users`, "Membros") a sidebar vira a navegação de configurações, com o botão de voltar para `SETTINGS_BACK`. Cada rota filha só carrega os dados e monta a página da feature, que envolve o `PageLayout`.
 - **O client da api** (Eden, tipado por `type App`) é server-only, porque o endereço da api nunca vai ao navegador. Ele mora em `features/core/api/api-client.ts`, com o leitor do 403 (`forbidden.ts`) e o conteúdo de acesso negado (`components/no-permission.tsx`), e cada feature os importa pelo `index.ts` de core.
 - **O fluxo de dados: UI → Hook → Api.** A tela (página de rota, página de um estado, componente) lê e escreve por um hook do TanStack Query, que chama a server function (`functions/<capacidade>.functions.ts`), a única porta do navegador para o servidor do admin, que chama `functions/<capacidade>.server.ts`, o único lugar que fala com `apps/api`, pelo client de `features/core/`. Tasks e users seguem esse fluxo. Auth não passa pelo cache: o `beforeLoad` da rota privada lê a sessão a cada navegação, pelo `getSessionFn`.
 
@@ -408,7 +408,7 @@ apps/web/src/
 ├── layouts/
 │   ├── auth-layout.astro      o documento das telas de auth (no-referrer)
 │   ├── app-layout.astro       o documento das telas com sessão
-│   └── workspace-layout.tsx   o WorkspaceLayout do @tc96/ui com a marca e as palavras da web
+│   └── page-layout.tsx   o PageLayout do @tc96/ui com a marca e as palavras da web
 ├── features/<capacidade>/     auth, tasks, form-example: a anatomia da seção 7.3, sem server/, api/ nem functions/
 ├── hooks/                     use-hydrated
 ├── config/
@@ -481,7 +481,7 @@ A funcionalidade de tasks: *um membro da organização ativa lista as tasks dela
 | Composição | `apps/api/src/app.ts` | `createTaskStore(db)` entregue ao módulo |
 | Rotas | `apps/api/src/features/tasks/` | `GET /tasks`, `GET /tasks/:id`, `POST /tasks`, `PATCH /tasks/:id` |
 | Tela do admin | `apps/admin/src/features/tasks/` (`lib/tasks-queries.ts`, `lib/tasks-mutations.ts`, `route/`, `pages/`), `src/routes/_authed/tasks/` | lista, criar, concluir, pelo cache do TanStack Query |
-| Telas da web | `apps/web/src/features/tasks/pages/`, `src/pages/tasks/` | `tasks-page`, `task-single-page`, `tasks-empty-page`, `task-error-page`, no `WorkspaceLayout` |
+| Telas da web | `apps/web/src/features/tasks/pages/`, `src/pages/tasks/` | `tasks-page`, `task-single-page`, `tasks-empty-page`, `task-error-page`, no `PageLayout` |
 
 Ela tocou uma outra família num ponto: a matriz de permissões de auth, que é onde os recursos e os papéis moram. Nenhum pacote de `tasks` importa auth: o módulo da api declara a permissão, e o macro de auth resolve a organização.
 

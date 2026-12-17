@@ -1,5 +1,5 @@
 import { Documents, type DocumentsRecord } from '@tc96/ui/blocks/documents'
-import { WorkspaceLayout } from '../../../layouts/workspace-layout'
+import { PageLayout } from '../../../layouts/page-layout'
 import { documentsVocabulary } from '../vocabulary'
 
 const noRecords: DocumentsRecord[] = []
@@ -10,8 +10,8 @@ const noRecords: DocumentsRecord[] = []
  */
 export function DocumentsPage() {
   return (
-    <WorkspaceLayout description={documentsVocabulary.description} title={documentsVocabulary.title}>
+    <PageLayout description={documentsVocabulary.description} title={documentsVocabulary.title}>
       <Documents records={noRecords} />
-    </WorkspaceLayout>
+    </PageLayout>
   )
 }

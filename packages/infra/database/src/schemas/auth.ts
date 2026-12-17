@@ -1,9 +1,10 @@
-import { index, integer, pgTable, text, timestamp } from 'drizzle-orm/pg-core'
+import { type AnyPgColumn, index, integer, pgTable, text, timestamp } from 'drizzle-orm/pg-core'
 import { timestamps } from './columns'
 import { users } from './users'
 
 /**
- * The Better Auth tables (with the organization plugin, without teams), as plain drizzle tables of this database:
+ * The Better Auth tables (the organization plugin with teams, and the `admin` plugin), as plain drizzle tables of this
+ * database:
  * Better Auth's user is the `users` row (`usePlural`, `generateId: 'serial'` in `createAuth` of `@tc96/auth-config`).
  * Customizing one is plain drizzle editing: change the columns here and run `db:generate`. Better Auth checks the
  * tables against what it writes on the first query, so a column it needs that goes missing fails the tests of
@@ -45,6 +46,8 @@ export const sessions = pgTable(
     userAgent: text(),
     userId: userId(),
     activeOrganizationId: integer().references(() => organizations.id, { onDelete: 'set null' }),
+    activeTeamId: integer().references((): AnyPgColumn => teams.id, { onDelete: 'set null' }),
+    impersonatedBy: integer().references(() => users.id, { onDelete: 'cascade' }),
     ...timestamps,
   },
   (table) => [index('sessions_user_id_idx').on(table.userId)],
@@ -106,12 +109,42 @@ export const invitations = pgTable(
     status: text().notNull().default('pending'),
     expiresAt: timestamp({ withTimezone: true }).notNull(),
     inviterId: userId(),
+    // Better Auth writes the workspaces of an invitation as one string of ids joined by commas.
+    teamId: text(),
     createdAt: timestamps.createdAt,
   },
   (table) => [
     index('invitations_organization_id_idx').on(table.organizationId),
     index('invitations_email_idx').on(table.email),
   ],
+)
+
+/** A workspace of an organization: Better Auth's team. */
+export const teams = pgTable(
+  'teams',
+  {
+    id: id(),
+    name: text().notNull(),
+    organizationId: organizationId(),
+    memberCount: integer().notNull().default(0),
+    ...timestamps,
+  },
+  (table) => [index('teams_organization_id_idx').on(table.organizationId)],
+)
+
+/** A member of a workspace. `membershipKey` is Better Auth's unique key of one user in one team. */
+export const teamMembers = pgTable(
+  'team_members',
+  {
+    id: id(),
+    teamId: integer()
+      .notNull()
+      .references(() => teams.id, { onDelete: 'cascade' }),
+    userId: userId(),
+    membershipKey: text().unique(),
+    createdAt: timestamps.createdAt,
+  },
+  (table) => [index('team_members_team_id_idx').on(table.teamId), index('team_members_user_id_idx').on(table.userId)],
 )
 
 /**

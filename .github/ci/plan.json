@@ -18,5 +18,5 @@
     "CHANGELOG.md": ["@tc96/template"],
     ".tc96-template.json": ["@tc96/template"]
   },
-  "repositoryWide": ["@tc96/affected-tests", "@tc96/api", "@tc96/auth-schemas", "@tc96/package-checks"]
+  "repositoryWide": ["@tc96/affected-tests", "@tc96/api", "@tc96/auth-schemas", "@tc96/package-checks", "@tc96/ui"]
 }

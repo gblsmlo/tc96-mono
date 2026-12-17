@@ -3,7 +3,7 @@ import { Link, useRouter } from '@tanstack/react-router'
 import { Button } from '@tc96/ui/button'
 import { FIRST_PAGE } from '../../../config/constants'
 import { vocabulary } from '../../../config/vocabulary'
-import { WorkspaceLayout } from '../../../layouts/workspace-layout'
+import { PageLayout } from '../../../layouts/page-layout'
 import { type ForbiddenReason, NoPermission } from '../../core'
 import { usersQueries } from '../lib/users-queries'
 import { usersVocabulary } from '../vocabulary'
@@ -15,7 +15,7 @@ const isForbiddenReason = (failure: UsersFailure): failure is ForbiddenReason =>
   failure === 'no-organization' || failure === 'missing-permission' || failure === 'unknown'
 
 /**
- * The screen of a users request that gave nothing to show, inside the workspace layout. A 403 (no active organization,
+ * The screen of a users request that gave nothing to show, inside the page layout. A 403 (no active organization,
  * or a role without the `user` grant, AUTHZ-01) is a state, not an error: it says why and, for a visitor with no
  * organization, offers to check again. A user who is not a member of the organization leads back to the list; a
  * failure of the api offers to try again.
@@ -31,19 +31,19 @@ export function UserErrorPage({ failure }: { failure: UsersFailure }) {
 
   if (isForbiddenReason(failure)) {
     return (
-      <WorkspaceLayout title={vocabulary.access.title}>
+      <PageLayout title={vocabulary.access.title}>
         <NoPermission
           onCheckAgain={reload}
           reason={failure}
           statement={usersVocabulary.forbidden}
           subject={usersVocabulary.subject}
         />
-      </WorkspaceLayout>
+      </PageLayout>
     )
   }
 
   return (
-    <WorkspaceLayout title={usersVocabulary.title}>
+    <PageLayout title={usersVocabulary.title}>
       <p data-testid="user-error" role="alert">
         {failure === 'not-found' ? usersVocabulary.notFound : usersVocabulary.failed}
       </p>
@@ -56,6 +56,6 @@ export function UserErrorPage({ failure }: { failure: UsersFailure }) {
           {vocabulary.access.retry}
         </Button>
       )}
-    </WorkspaceLayout>
+    </PageLayout>
   )
 }

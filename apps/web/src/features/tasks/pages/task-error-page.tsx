@@ -2,7 +2,7 @@ import { Alert, AlertDescription, AlertTitle } from '@tc96/ui/alert'
 import { Button } from '@tc96/ui/button'
 import { ROUTES } from '../../../config/constants'
 import { vocabulary } from '../../../config/vocabulary'
-import { WorkspaceLayout } from '../../../layouts/workspace-layout'
+import { PageLayout } from '../../../layouts/page-layout'
 import type { TasksFailure } from '../lib/tasks-requests'
 
 type TaskErrorPageProps = {
@@ -12,13 +12,13 @@ type TaskErrorPageProps = {
 }
 
 /**
- * The screen of a tasks request that failed, inside the workspace layout: why, in the person's words, and the one way
+ * The screen of a tasks request that failed, inside the page layout: why, in the person's words, and the one way
  * out that fits. No session leads to the sign-in; a task that is not of the organization leads back to the list; a
  * failure of the api or the network offers to try again.
  */
 export function TaskErrorPage({ failure, onRetry }: TaskErrorPageProps) {
   return (
-    <WorkspaceLayout title={vocabulary.tasks.title}>
+    <PageLayout title={vocabulary.tasks.title}>
       <Alert data-testid="task-error" role="alert" variant="error">
         <AlertTitle>{vocabulary.tasks.error.title}</AlertTitle>
         <AlertDescription>{vocabulary.tasks.error[failure]}</AlertDescription>
@@ -30,6 +30,6 @@ export function TaskErrorPage({ failure, onRetry }: TaskErrorPageProps) {
           {vocabulary.tasks.error.retry}
         </Button>
       ) : null}
-    </WorkspaceLayout>
+    </PageLayout>
   )
 }

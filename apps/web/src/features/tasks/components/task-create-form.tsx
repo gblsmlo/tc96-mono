@@ -5,7 +5,7 @@ import { Field, FieldDescription, FieldError, FieldLabel } from '@tc96/ui/field'
 import { Input } from '@tc96/ui/input'
 import { useState } from 'react'
 import { vocabulary } from '../../../config/vocabulary'
-import { useWorkspace } from '../../../layouts/workspace-layout'
+import { usePage } from '../../../layouts/page-layout'
 import { createTask } from '../lib/tasks-requests'
 
 /** The first message of a field: a Standard Schema issue (`{ message }`) or a string. */
@@ -19,10 +19,10 @@ const firstMessage = (errors: readonly unknown[]) => {
 /**
  * Creates a task in the active organization. The contract's `createTaskBody` validates on submit, the same rule the
  * api applies; the field repeats the title rule on change for earlier feedback. A created task posts a notice to the
- * workspace layout and calls `onCreated`, which reloads the screen.
+ * page layout and calls `onCreated`, which reloads the screen.
  */
 export function TaskCreateForm({ onCreated }: { onCreated: () => void }) {
-  const notify = useWorkspace((state) => state.notify)
+  const notify = usePage((state) => state.notify)
   const [failure, setFailure] = useState<string>()
 
   const form = useForm({

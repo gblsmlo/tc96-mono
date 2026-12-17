@@ -1,4 +1,4 @@
-import { WorkspaceLayout } from '../../../layouts/workspace-layout'
+import { PageLayout } from '../../../layouts/page-layout'
 import { OrganizationCreateForm } from '../components/organization-create-form'
 import { organizationVocabulary } from '../vocabulary'
 
@@ -8,11 +8,11 @@ import { organizationVocabulary } from '../vocabulary'
  */
 export function OnboardingPage() {
   return (
-    <WorkspaceLayout
+    <PageLayout
       description={organizationVocabulary.onboarding.description}
       title={organizationVocabulary.onboarding.title}
     >
       <OrganizationCreateForm />
-    </WorkspaceLayout>
+    </PageLayout>
   )
 }

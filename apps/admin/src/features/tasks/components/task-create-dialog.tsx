@@ -5,7 +5,7 @@ import { RecordDialogCreateMore } from '@tc96/ui/patterns/record-dialog/composit
 import { RecordDialogHeadline } from '@tc96/ui/patterns/record-dialog/composition/record-dialog/record-dialog-headline'
 import { RecordDialogRowShell } from '@tc96/ui/patterns/record-dialog/composition/record-dialog/record-dialog-shells'
 import { useState } from 'react'
-import { useWorkspace } from '../../../layouts/workspace-layout'
+import { usePage } from '../../../layouts/page-layout'
 import { isForbidden } from '../../core'
 import { tasksMutations } from '../lib/tasks-mutations'
 import { tasksVocabulary } from '../vocabulary'
@@ -20,7 +20,7 @@ type TaskCreateDialogProps = { open: boolean; onOpenChange: (open: boolean) => v
  */
 export function TaskCreateDialog({ open, onOpenChange }: TaskCreateDialogProps) {
   const create = useMutation(tasksMutations.create)
-  const notify = useWorkspace((state) => state.notify)
+  const notify = usePage((state) => state.notify)
   const [title, setTitle] = useState('')
   const [createMore, setCreateMore] = useState(false)
   const [failure, setFailure] = useState<string | null>(null)
