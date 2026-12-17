@@ -18,7 +18,7 @@ const options = {
 // PGlite boots and migrates in memory, and every sign-up or sign-in hashes with scrypt.
 const SLOW = 60_000
 
-const { owner, admin, member } = roleSchema.enum
+const { admin, member } = roleSchema.enum
 
 let db: TestDb
 let auth: ReturnType<typeof createAuth>
