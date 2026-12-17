@@ -14,10 +14,13 @@ O isolamento entre organizações e o 403 já têm cenários próprios: NAV-ERRO
 | TASKS-ADMIN-08 | Uma escrita salva invalida as leituras de tasks | automated | unit | high | regression | `apps/admin/test/tasks-lib.test.ts::tasksMutations > a saved change invalidates every tasks read` |
 | TASKS-ADMIN-09 | Uma recusa (403, task de outra organização) não invalida nada | automated | unit | normal | regression | `apps/admin/test/tasks-lib.test.ts::tasksMutations > a refusal (%s) invalidates nothing` |
 | TASKS-ADMIN-10 | Uma task da lista abre na prévia, e "Abrir a task" leva à tela dela, com o título que o api guardou como título da tela | automated | e2e | normal | regression | `apps/playwright/src/tasks/open-task.e2e.ts::a task opens in the preview, whose "Abrir a task" leads to its screen, titled with what the api stored` |
-| TASKS-ADMIN-11 | Em `/tasks`, uma conta sem organização vê a página "Sem permissão" com o motivo, entregue pelo loader através do cache | automated | e2e | high | security | `apps/playwright/src/tasks/no-organization.e2e.ts::an account with no organization sees "Sem permissão" on /tasks, with the reason` |
-| TASKS-ADMIN-12 | Depois que a conta ganha uma organização, "Verificar de novo" troca o 403 guardado no cache pela tela de tasks | automated | e2e | high | regression | `apps/playwright/src/tasks/no-organization.e2e.ts::"Verificar de novo" shows the tasks once the account has an organization` |
 
 ## Lacunas
 
 - TASKS-ADMIN-05: um teste prova duas regras (a task criada e o 403), como AUTHZ-DENY-01 já anota para `listTasks`. Decide: quem mexer em `tasks.test.ts` da próxima vez.
 - TASKS-ADMIN-06, TASKS-ADMIN-07 e TASKS-ADMIN-10: cada título junta mais de uma regra (criar, avisar, listar; concluir, avisar, mostrar; abrir a prévia, abrir a tela), e um spec prova todas (#118). Decide: dono do repositório.
+
+## Aposentados
+
+- TASKS-ADMIN-11: "Em `/tasks`, uma conta sem organização vê a página "Sem permissão" com o motivo, entregue pelo loader através do cache". Aposentado em 2026-12-16: uma conta sem organização não chega mais à tela de tasks; vai para o onboarding (W6), e ORG-ONBOARD-02 toma o lugar. O "Sem permissão" segue provado em integração por TASKS-ADMIN-03.
+- TASKS-ADMIN-12: "Depois que a conta ganha uma organização, "Verificar de novo" troca o 403 guardado no cache pela tela de tasks". Aposentado em 2026-12-16: uma conta sem organização não chega mais à tela de tasks; vai para o onboarding (W6), e ORG-ONBOARD-02 toma o lugar. O "Sem permissão" segue provado em integração por TASKS-ADMIN-03.

@@ -76,7 +76,7 @@ describe('authErrorMessage: the api codes of @tc96/auth-schemas/errors', () => {
 })
 
 describe('AUTH_ERROR_MESSAGES', () => {
-  test('maps the sixteen codes of the email, reset, verification, origin checks and the sign-in limit to their pt-BR texts', () => {
+  test('maps the twenty-two codes of the email, reset, verification, origin checks, sign-in limit and invitations to their pt-BR texts', () => {
     expect(AUTH_ERROR_MESSAGES).toEqual({
       INVALID_EMAIL: 'Informe um e-mail válido.',
       INVALID_PASSWORD: 'Informe sua senha.',
@@ -94,6 +94,15 @@ describe('AUTH_ERROR_MESSAGES', () => {
       INVALID_REDIRECT_URL: 'O endereço de retorno não é permitido. Fale com o suporte.',
       FORBIDDEN_ORIGIN: 'Esta página não está autorizada a acessar sua conta. Fale com o suporte.',
       TOO_MANY_ATTEMPTS: 'Muitas tentativas para este e-mail. Aguarde alguns minutos e tente de novo.',
+      YOU_ARE_NOT_THE_RECIPIENT_OF_THE_INVITATION:
+        'Este convite foi enviado para outro e-mail. Entre com o e-mail convidado.',
+      EMAIL_VERIFICATION_REQUIRED_FOR_INVITATION:
+        'Confirme seu e-mail para ver o convite. Abra o link que enviamos para você.',
+      EMAIL_VERIFICATION_REQUIRED_BEFORE_ACCEPTING_OR_REJECTING_INVITATION:
+        'Confirme seu e-mail para responder ao convite. Abra o link que enviamos para você.',
+      INVITATION_NOT_FOUND: 'Este convite não vale mais: ele expirou, foi cancelado ou já foi respondido.',
+      INVITER_IS_NO_LONGER_A_MEMBER_OF_THE_ORGANIZATION: 'Quem enviou este convite não faz mais parte da organização.',
+      ORGANIZATION_MEMBERSHIP_LIMIT_REACHED: 'A organização chegou ao limite de membros.',
     })
     expect(EMAIL_TAKEN_CODE).toBe('USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL')
     expect(INVALID_TOKEN_CODE).toBe('INVALID_TOKEN')

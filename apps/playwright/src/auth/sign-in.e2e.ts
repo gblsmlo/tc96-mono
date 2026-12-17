@@ -19,8 +19,8 @@ test.beforeEach(async ({ request, signUpThroughApi, createOrganization }) => {
   account = newAccount()
   // The test's own `request`, not the page's: the browser starts without a session.
   await signUpThroughApi(account)
-  // AUTHZ-01: a user with no organization gets the admin's "Sem permissão" page. The account owns one, which the
-  // sign-in below activates, so the admin lists the users.
+  // A user with no organization lands on the admin's onboarding screen. The account owns one, which the sign-in below
+  // activates, so the admin opens on its tasks.
   await createOrganization(request)
 })
 

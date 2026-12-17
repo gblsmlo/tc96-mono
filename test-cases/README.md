@@ -15,12 +15,16 @@ test-cases/
     email-verification.md AUTH-VERIFY: verificar o e-mail
     forgot-password.md    AUTH-FORGOT: pedir o link de redefinição
     reset-password.md     AUTH-RESET: definir a senha nova com o link
-    invitation.md         AUTH-INVITE: convite para uma organização
+    invitation.md         AUTH-INVITE: convite para uma organização, a tela do admin e a página de aceite da web
     abuse.md              AUTH-ABUSE: limite de tentativas, token fora da telemetria, e-mail em produção
     cross-origin.md       AUTH-ORIGIN: o CORS só para a web e o admin, e a mudança de outra origem recusada
   authorization/
     admin-permissions.md  AUTHZ-DENY: o 403 como estado da tela, nunca como redirect
     tenant-isolation.md   AUTHZ-TENANT: a role do banco que a RLS vale e o filtro de members e invitations
+  organization/
+    onboarding.md         ORG-ONBOARD: a primeira organização, pela tela de onboarding
+    switch.md             ORG-SWITCH: a organização ativa e a troca no admin
+    members.md            ORG-MEMBERS: os membros, o papel, trocar e remover
   navigation/
     route-errors.md       NAV-ERROR: o error boundary das rotas e o não encontrado
   tasks/
@@ -53,5 +57,6 @@ A forma do filtro, o que cada mudança pede e o que um escopo não substitui est
 | Listar sem rodar | `bun --bun --env-file=.env playwright test --list src/tasks/` | |
 | Tasks no admin | `bun test ./test/tasks.test.ts ./test/tasks-lib.test.ts ./test/pages.test.tsx` (em `apps/admin`) | `bun run --filter '@tc96/admin' test` |
 | Users no admin | `bun test ./test/users.test.ts ./test/users-lib.test.ts ./test/user-edit-form.test.tsx ./test/pages.test.tsx` (em `apps/admin`) | `bun run --filter '@tc96/admin' test` |
+| Organização no admin | `bun test ./test/organization.test.ts ./test/organization-pages.test.tsx` (em `apps/admin`) | `bun run --filter '@tc96/admin' test` |
 | Auth no admin | `bun test ./test/session.test.ts ./test/sign-out.test.ts ./test/return-to.test.ts ./test/auth-request.test.ts ./test/leave-for-home.test.ts` (em `apps/admin`) | `bun run --filter '@tc96/admin' test` |
 

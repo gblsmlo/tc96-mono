@@ -5,8 +5,9 @@ const REFUSED_ORIGIN_MESSAGE = 'Esta página não está autorizada a acessar sua
 
 /**
  * The error codes the email flows can hit, in pt-BR: Better Auth's (its base `emailAndPassword` routes, the password
- * reset, the email verification and the origin checks of the URLs they carry) and the api's own
- * (`@tc96/auth-schemas/errors`: the limit of failed sign-ins per email, and a mutation from a refused origin).
+ * reset, the email verification, the origin checks of the URLs they carry, and the invitation routes of the
+ * organization plugin) and the api's own (`@tc96/auth-schemas/errors`: the limit of failed sign-ins per email, and a
+ * mutation from a refused origin).
  */
 export const AUTH_ERROR_MESSAGES: Readonly<Record<string, string>> = {
   INVALID_EMAIL: 'Informe um e-mail válido.',
@@ -27,6 +28,16 @@ export const AUTH_ERROR_MESSAGES: Readonly<Record<string, string>> = {
   INVALID_CALLBACK_URL: 'O endereço de retorno não é permitido. Fale com o suporte.',
   INVALID_REDIRECT_URL: 'O endereço de retorno não é permitido. Fale com o suporte.',
   [TOO_MANY_ATTEMPTS_CODE]: 'Muitas tentativas para este e-mail. Aguarde alguns minutos e tente de novo.',
+  // The organization plugin's invitation routes.
+  YOU_ARE_NOT_THE_RECIPIENT_OF_THE_INVITATION:
+    'Este convite foi enviado para outro e-mail. Entre com o e-mail convidado.',
+  EMAIL_VERIFICATION_REQUIRED_FOR_INVITATION:
+    'Confirme seu e-mail para ver o convite. Abra o link que enviamos para você.',
+  EMAIL_VERIFICATION_REQUIRED_BEFORE_ACCEPTING_OR_REJECTING_INVITATION:
+    'Confirme seu e-mail para responder ao convite. Abra o link que enviamos para você.',
+  INVITATION_NOT_FOUND: 'Este convite não vale mais: ele expirou, foi cancelado ou já foi respondido.',
+  INVITER_IS_NO_LONGER_A_MEMBER_OF_THE_ORGANIZATION: 'Quem enviou este convite não faz mais parte da organização.',
+  ORGANIZATION_MEMBERSHIP_LIMIT_REACHED: 'A organização chegou ao limite de membros.',
 }
 
 /** The code of a sign-up whose email is already registered: the one error shown on a field (`email`). */

@@ -1,0 +1,10 @@
+# Organização · A organização ativa e a troca
+
+| ID | Scenario | Type | Level | Priority | Tags | Proof |
+| --- | --- | --- | --- | --- | --- | --- |
+| ORG-SWITCH-01 | Um membro de duas organizações troca a ativa no menu da barra lateral, e a lista de tasks muda junto, também depois de recarregar | automated | e2e | critical | regression | `apps/playwright/src/organization/switch-organization.e2e.ts::switching the active organization in the sidebar shows the tasks of the one picked` |
+| ORG-SWITCH-02 | A barra lateral mostra a organização ativa, com o menu para trocar quando há mais de uma | automated | integration | high | regression | `apps/admin/test/organization-pages.test.tsx::AdminShell: the organizations > shows the active organization at the top of the sidebar, with the switch to the others` |
+| ORG-SWITCH-03 | Sem organização, a barra lateral mostra a marca e nenhum menu de troca | automated | integration | normal | regression | `apps/admin/test/organization-pages.test.tsx::AdminShell: the organizations > with no organization yet, shows the brand and no switch` |
+| ORG-SWITCH-04 | Trocar para uma organização de que a pessoa não é membro é recusado, e a sessão fica com a que tinha | automated | unit | critical | security | `apps/admin/test/organization.test.ts::the calls to the api > setActiveOrganization: switches by id, and an organization the person is not in is refused` |
+| ORG-SWITCH-05 | A guarda lê as organizações da pessoa e a ativa da sessão, com o cookie e o `Origin` do navegador | automated | unit | high | security | `apps/admin/test/organization.test.ts::the calls to the api > readOrganizations: the person's organizations and the active one, as strings, with the cookie and Origin` |
+| ORG-SWITCH-06 | Uma recusa da api ao ler as organizações vai para a tela de erro, nunca para uma lista vazia | automated | unit | high | regression | `apps/admin/test/organization.test.ts::the calls to the api > readOrganizations: a refusal of the api throws, for the error page, never an empty list` |

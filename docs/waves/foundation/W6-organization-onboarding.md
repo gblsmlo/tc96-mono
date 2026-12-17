@@ -1,4 +1,4 @@
-Status: Draft
+Status: Approved
 
 # W6: Organização, membros e convite
 
@@ -47,10 +47,10 @@ Nenhuma issue aberta cobre isto. A jornada 7 da #80 (convite) é provada aqui.
 
 ## Decisões em aberto
 
-| # | Pergunta | Quem decide |
-| --- | --- | --- |
-| 1 | A primeira organização nasce sozinha no cadastro, ou a pessoa passa por uma tela que pede o nome? | dono |
-| 2 | Quem chega por um convite, sem conta, cria também uma organização própria? | dono |
+| # | Pergunta | Quem decide | Resposta | Data |
+| --- | --- | --- | --- | --- |
+| 1 | A primeira organização nasce sozinha no cadastro, ou a pessoa passa por uma tela que pede o nome? | dono | Por uma tela de onboarding que pede o nome: depois de confirmar o e-mail e entrar, quem não tem organização cai nela, cria a organização e vira `owner` dela. | 2026-12-16 |
+| 2 | Quem chega por um convite, sem conta, cria também uma organização própria? | dono | Não: quem se cadastra por um convite entra só na organização que convidou, sem organização própria; pode criar uma depois, pela tela de organização. | 2026-12-16 |
 
 ## Itens abertos
 

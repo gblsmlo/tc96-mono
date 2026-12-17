@@ -144,7 +144,7 @@ Um provedor de verdade entra no `src/index.ts`, no lugar do `devMailer`, e em ne
 ```ts
 // apps/api/src/index.ts
 import { Resend } from 'resend'
-import type { MailSenders } from './utils/mail/log-mailer'
+import { acceptInvitationUrl, type MailSenders } from './utils/mail/log-mailer'
 
 const resendSenders = (resend: Resend): MailSenders => {
   const send = async (to: string, subject: string, text: string) => {
@@ -154,7 +154,7 @@ const resendSenders = (resend: Resend): MailSenders => {
   return {
     sendVerificationEmail: ({ user, url }) => send(user.email, 'Confirme seu e-mail', url),
     sendResetPassword: ({ user, url }) => send(user.email, 'Redefina sua senha', url),
-    sendInvitationEmail: ({ email, id }) => send(email, 'Você foi convidado', `${env.ADMIN_URL}/invitations/${id}`),
+    sendInvitationEmail: ({ email, id }) => send(email, 'Você foi convidado', acceptInvitationUrl(env.WEB_URL, String(id))),
   }
 }
 
@@ -163,7 +163,7 @@ const mail = env.RESEND_API_KEY ? resendSenders(new Resend(env.RESEND_API_KEY)) 
 const auth = composeAuth(db, env, logEvent, mail)
 ```
 
-Os tipos dos senders vêm do `@tc96/auth-config` (`VerificationEmailSender`, `ResetPasswordEmailSender`, `InvitationEmailSender`). A página de aceite do convite no admin ainda não existe (follow-up da #71).
+Os tipos dos senders vêm do `@tc96/auth-config` (`VerificationEmailSender`, `ResetPasswordEmailSender`, `InvitationEmailSender`). O link do convite é a página de aceite da web, `/accept-invitation?id=<id>`, que `acceptInvitationUrl` de `src/utils/mail/log-mailer.ts` monta.
 
 ## Rodando
 

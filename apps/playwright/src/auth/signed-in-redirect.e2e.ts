@@ -14,10 +14,12 @@ type FormProbeScope = {
 
 let account: Account
 
-test.beforeEach(async ({ page, signUpThroughApi }) => {
+test.beforeEach(async ({ page, signUpThroughApi, createOrganization }) => {
   account = newAccount()
-  // Through `page.request`: Better Auth signs the new account in, and its cookie lands in the browser context.
+  // Through `page.request`: Better Auth signs the new account in, and its cookie lands in the browser context. It owns
+  // an organization, so the admin opens on its tasks rather than on the onboarding screen.
   await signUpThroughApi(account, page.request)
+  await createOrganization(page.request)
 })
 
 test.afterEach(async ({ cleanupUser }) => {

@@ -35,7 +35,7 @@ O que já foi entregue antes de as waves existirem. A fonte de cada linha é o [
 | [W3](W3-register-sign-in-reset.md) | Cadastro com e-mail confirmado, sign-in com limite por e-mail, redefinição com link de 30 minutos | #138, #139, #140, #147 a #155 | W2 | Draft |
 | [W4](W4-cross-origin.md) | A api só responde às origens do site e do admin | #142, #158, #159, #160 | W2 | Draft |
 | [W5](W5-tenant-isolation.md) | A api não sobe com uma role que ignora o isolamento por tenant | #52 | W1 | Draft |
-| [W6](W6-organization-onboarding.md) | Quem se cadastra entra no admin com uma organização, convida e gerencia membros | — | W3 | Draft |
+| [W6](W6-organization-onboarding.md) | Quem se cadastra entra no admin com uma organização, convida e gerencia membros | — | W3 | Approved |
 | [W7](W7-workspaces-and-admin.md) | Uma organização tem workspaces, e existe o papel de admin | — | W6 | Draft |
 | [W8](W8-route-permissions.md) | Uma rota do admin é barrada pela permissão antes de carregar | #117 | W6 | Draft |
 | [W9](W9-auth-family.md) | A família de auth tem um nome só, envia e-mail de verdade e documenta o que faz | #167, #168, #169 | W4 | Draft |

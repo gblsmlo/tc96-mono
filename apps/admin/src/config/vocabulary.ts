@@ -8,9 +8,12 @@ export const vocabulary = {
     brand: 'tc96',
     dismiss: 'Fechar aviso',
     settings: 'Configurações',
+    organizations: { switch: 'Trocar organização', group: 'Organizações', create: 'Nova organização' },
   },
   navigation: {
     members: 'Membros',
+    roles: 'Papéis',
+    invitations: 'Convites',
     tasks: 'Tasks',
     documents: 'Documentos',
   },

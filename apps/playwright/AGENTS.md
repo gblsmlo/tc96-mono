@@ -4,7 +4,7 @@ Browser suite: Playwright under Bun against the real api, web and admin, on its 
 
 ## Rules
 - A spec is `src/<capability>/*.e2e.ts`, never `*.spec.ts`; `test/collect.test.ts` fails if `bun test` would collect an e2e file.
-- Tag every test with its capability (`@auth`, `@tasks`, `@users`), `@smoke` for the short list, `@regression` for a fixed defect.
+- Tag every test with its capability (`@auth`, `@tasks`, `@users`, `@organization`), `@smoke` for the short list, `@regression` for a fixed defect.
 - One account per test (`uniqueEmail()`, `owner`, `outsider`), removed by the fixtures (`cleanupUser`). No raw SQL in a spec.
 - Wait for hydration before the first click: `reactHydrated(locator)` in the admin, `hydrated(page)` in the web.
 - After a click that changes app, `await landedOn(page)`; never `waitForURL` or `toHaveURL`.

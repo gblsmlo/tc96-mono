@@ -1,6 +1,6 @@
 # @tc96/admin
 
-TanStack Start app: private screens (tasks, users), one feature folder per capability.
+TanStack Start app: private screens (tasks, users, organization), one feature folder per capability.
 
 ## Rules
 - A private page route lives in `src/routes/_authed/`, as a folder (`<capability>/index.tsx`, `$id.tsx`), never a dotted name. `test/routes.test.ts` fails otherwise.
@@ -28,4 +28,4 @@ bun run build:admin
 - [docs/architecture/overview.md](../../docs/architecture/overview.md#73-a-feature-de-cliente-a-anatomia-de-auth): where a file goes in a feature; section 7.4 for the admin.
 - [src/features/auth/AGENTS.md](src/features/auth/AGENTS.md): the session, sign-out and the return-to cookie.
 - [docs/guidelines/testing.md](../../docs/guidelines/testing.md#4-apps): what each admin test layer proves.
-- [test-cases/](../../test-cases/README.md): scenarios for tasks, users, session and permissions.
+- [test-cases/](../../test-cases/README.md): scenarios for tasks, users, organization, session and permissions.

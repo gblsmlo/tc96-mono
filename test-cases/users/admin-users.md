@@ -12,10 +12,13 @@ A lista, a tela de um membro e o salvar do nome não têm critério escrito pró
 | USERS-ADMIN-06 | Uma recusa ao salvar (403, usuário que não é mais membro) não invalida nada | automated | unit | normal | regression | `apps/admin/test/users-lib.test.ts::usersMutations > a refusal (%s) invalidates nothing` |
 | USERS-ADMIN-07 | Depois de salvar um nome, a lista para a qual a pessoa volta mostra o nome novo | automated | e2e | high, proposed | regression | `apps/playwright/src/users/rename-user.e2e.ts::saving a new name shows the notice, and the list the visitor goes back to shows it` |
 | USERS-ADMIN-08 | O link de um membro na lista abre a tela dele, com o nome que o api guardou | automated | e2e | normal, proposed | regression | `apps/playwright/src/users/open-user.e2e.ts::a member's link opens the edit screen, with the name the api stored` |
-| USERS-ADMIN-09 | Em `/users`, uma conta sem organização vê a página "Sem permissão" com o motivo, entregue pelo loader através do cache | automated | e2e | high | security | `apps/playwright/src/users/no-organization.e2e.ts::an account with no organization sees "Sem permissão" on /users, with the reason` |
-| USERS-ADMIN-10 | Depois que a conta ganha uma organização, "Verificar de novo" troca o 403 guardado no cache pela lista | automated | e2e | high | regression | `apps/playwright/src/users/no-organization.e2e.ts::"Verificar de novo" shows the members once the account has an organization` |
 
 ## Lacunas
 
 - USERS-ADMIN-01, 02, 05, 07 e 08: sem critério escrito; a origem é o código. Decide: dono do repositório, ao escrever a spec de users.
 - USERS-ADMIN-07: o título junta duas regras (o aviso e a lista), e o spec prova as duas. Decide: dono do repositório.
+
+## Aposentados
+
+- USERS-ADMIN-09: "Em `/users`, uma conta sem organização vê a página "Sem permissão" com o motivo, entregue pelo loader através do cache". Aposentado em 2026-12-16: uma conta sem organização não chega mais à tela de membros; vai para o onboarding (W6), e ORG-ONBOARD-02 toma o lugar.
+- USERS-ADMIN-10: "Depois que a conta ganha uma organização, "Verificar de novo" troca o 403 guardado no cache pela lista". Aposentado em 2026-12-16: uma conta sem organização não chega mais à tela de membros; vai para o onboarding (W6), e ORG-ONBOARD-02 toma o lugar.
