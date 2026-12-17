@@ -22,6 +22,7 @@ The auth family: `schemas` (contract), `config` and `api` (sdk, run in the api p
 - `owner`, `admin` and `member`, and what each may do, live only in `@tc96/auth-schemas/access`. `createAuth` turns them into Better Auth's access control, with `creatorRole: 'owner'` and `allowUserToCreateOrganization: true`.
 - `schemas/test/access-single-source.test.ts` fails when a role is written in code (a quoted literal or an object key, comments stripped) in any other `src/**`, outside the allowlist with a reason.
 - A new session activates the user's oldest organization in which the role administers something; if none does, the oldest (`createdAt`, then `id`).
+- `session.activeOrganizationId` is a number and a member's `organizationId` a string; Better Auth's `update-member-role`, `remove-member` and team routes compare them with `===`, so a caller passes `organizationId` as a string.
 - `@tc96/auth-schemas/env` holds `authClientEnv` (`PUBLIC_API_URL`, `PUBLIC_ADMIN_URL`, http or https URLs only): the env a client app exposes to the browser.
 
 ## Commands

@@ -11,11 +11,17 @@ src/
   routes/
     __root.tsx              o documento
     _authed/
-      route.tsx             a rota privada: beforeLoad é o authedGuard; monta o AdminShell com useSignOut e SignOutAlert, e SessionErrorPage como errorComponent
+      route.tsx             a rota privada: beforeLoad é o authedGuard e o organizationGuard; monta o AdminShell com a organização ativa e a troca, useSignOut e SignOutAlert, e SessionErrorPage como errorComponent
+      onboarding/
+        index.tsx           a tela que cria a primeira organização: quem não tem organização cai nela, de qualquer página privada
       index.tsx             redireciona para a página guardada, ou /tasks
       users/                a área de configurações ("Membros"): a sidebar mostra a navegação de configurações
         index.tsx           põe a lista no cache e monta UsersRoutePage
         $id.tsx             põe o usuário no cache e monta UserRoutePage
+      members/
+        index.tsx           ("Papéis") põe os membros no cache e monta MembersRoutePage
+      invitations/
+        index.tsx           ("Convites") põe os convites no cache e monta InvitationsRoutePage
       tasks/
         index.tsx           põe a lista no cache e monta TasksRoutePage
         $id.tsx             põe a task no cache e monta TaskRoutePage
@@ -25,15 +31,15 @@ src/
     admin-shell.tsx         a moldura entre as telas: AppShellFloatingSidebar com as seções, o menu da conta (Configurações, Sair) e, sob uma seção de configurações, a navegação de configurações
     workspace-layout.tsx    o WorkspaceLayout do @tc96/ui com as palavras do admin: título, aviso e o store por contexto
   config/
-    constants.ts            FIRST_PAGE: a busca com que uma lista abre
-    navigation.ts           NAVIGATION (Tasks, Documentos), SETTINGS_NAVIGATION (Membros) e SETTINGS_BACK
+    constants.ts            FIRST_PAGE: a busca com que uma lista abre; ONBOARDING_PATH
+    navigation.ts           NAVIGATION (Tasks, Documentos), SETTINGS_NAVIGATION (Membros, Papéis, Convites) e SETTINGS_BACK
     vocabulary.ts           as palavras que layouts e features dividem: o shell, a navegação, o acesso negado
   server/
     env.ts                  serverEnv(): API_URL, WEB_URL, ADMIN_URL e RETURN_TO_COOKIE_NAME, validados por createEnv; só no servidor
     upstream.ts             upstreamFetch: o fetch ao api com timeout de 10 s (UPSTREAM_TIMEOUT_MS) e a falha dele como UpstreamError; toda chamada ao api passa por ele
   features/
     core/
-      api/                  api-client.ts (treaty<App do api> sobre o upstreamFetch, só no servidor), forbidden.ts (o 403 como Forbidden e o leitor isForbidden)
+      api/                  api-client.ts (treaty<App do api> sobre o upstreamFetch, só no servidor), auth-api.ts (as rotas /api/auth/* do Better Auth, com o cookie e o Origin do navegador, só no servidor), forbidden.ts (o 403 como Forbidden e o leitor isForbidden)
       components/           no-permission: o conteúdo de um 403
       index.ts              a porta: o client do api, o 403 e o NoPermission, para as outras features
     auth/
@@ -54,6 +60,13 @@ src/
         session-error-page.tsx o error boundary de _authed: a sessão não pôde ser lida, com "Tentar de novo"
       vocabulary.ts         authVocabulary: as palavras de sair e da página de erro da sessão
       index.ts              a porta: o que as rotas montam e chamam
+    organization/
+      functions/            organization.functions.ts (as server functions), organization.server.ts (as rotas de organização do Better Auth: listar, criar, ativar, convidar, cancelar, membros, papel, remover)
+      lib/                  organization-state (a decisão da guarda), organization-slug, pending-invitations, organization-members, organization-write, queries e mutations
+      route/                organization-guard (o beforeLoad), invitations-route-page, members-route-page
+      hooks/                use-switch-organization: troca a ativa e invalida o router
+      components/           organization-create-form, invite-member-form, invitations-list, members-list
+      pages/                onboarding-page, invitations-page, members-page, organization-error-page
     users/
       functions/            users.functions.ts (listUsersFn, getUserFn, updateUserFn), users.server.ts (as chamadas ao api)
       lib/                  user-id, users-queries, users-mutations: as opções de query e de mutation
@@ -92,7 +105,7 @@ src/
 1. O visitante entra na web (`/sign-in`), que fala direto com o api. O Better Auth grava o cookie de sessão no host do api (ou no domínio pai, com `AUTH_COOKIE_DOMAIN`; veja abaixo).
 2. Uma rota de `_authed/` roda o `beforeLoad` do layout: a server function `getSessionFn` chama `fetchSessionUser` (`GET /me` do api) com o cookie do visitante. Na primeira carga isso roda no SSR; nas navegações, por RPC, no servidor do admin.
 3. Sem sessão (401), `requireSession` lança `redirect({ href })` para `loginUrl(WEB_URL)`: `/sign-in`, sem nada da página pedida na URL. A página pedida fica num cookie do próprio admin, cujo nome vem de `RETURN_TO_COOKIE_NAME` (`HttpOnly`, `SameSite=Lax`, `Secure` em https, 10 minutos), que o `getSessionFn` grava (`src/features/auth/lib/return-to.server.ts`); assim ela não aparece no histórico, nos logs de acesso nem no `Referer`. O valor é montado no servidor só com o caminho da página, sobre a origem configurada em `ADMIN_URL`; o `Host` e os `X-Forwarded-*` do pedido, que o cliente controla, nunca entram nele. Um caminho que pode ser lido como outro host vira a home do admin (`ADMIN_URL/`): `//evil`, `/\evil`, caractere de controle, `/..//evil` (que normaliza para `//evil`) e o mesmo em percent-encoding, uma ou mais vezes (`/%2F%2Fevil`, `/%2e%2e%2f%2fevil`, `/%252F%252Fevil`): o caminho é decodificado até parar de mudar (no máximo 4 vezes) e cada forma precisa resolver na origem do admin, com `pathname` sem `//` no início e sem `\`. Um caminho com mais de 2048 caracteres também vira a home. Depois do login, a web manda sempre para a home do admin; a rota `_authed/index.tsx` chama `takeReturnToFn`, que lê o cookie uma vez, passa o valor de novo por `safeRedirect` (o cookie também é entrada do cliente), apaga o cookie e volta para a página guardada, ou vai para `/tasks` sem ela. A regra tem uma fonte só, `safeRedirect` de `@tc96/auth-actions`.
-4. Com sessão, o contexto da rota recebe `{ user, signInUrl }`, e cada server function chama o api com `createApiClient()`, que repassa o mesmo cookie. As rotas de `/users` do api pedem a permissão `user:<ação>` na organização ativa da sessão (AUTHZ-01), que `owner` e `admin` têm e `member` não, e só alcançam os membros dessa organização (um usuário de outra responde 404, como um que não existe). Um 403 do api não é erro: `listUsersFn`, `getUserFn` e `updateUserFn` o devolvem como `Forbidden`, com o motivo lido do campo `reason` do Problem Details (`no-organization`, `missing-permission`, ou `unknown` para um corpo que o admin não conhece, `null` incluído), nunca do texto do `detail`. A tela mostra **Sem permissão** dentro do `<main>`, com o `<h1>`, o motivo e o que fazer, como `role="status"` (é o conteúdo da página, não um alerta). **Verificar de novo** (`router.invalidate()`) aparece só para quem não tem organização: depois de aceitar um convite, recarregar resolve. Um papel só muda por ato de outra pessoa, e uma sessão antiga (de antes desta versão, ou que perdeu a organização ativa) volta a funcionar saindo e entrando de novo, o que a tela diz. No formulário de edição, cada resultado aparece com `role="alert"`: o usuário que saiu da organização (404), sem permissão (403), e qualquer outra falha, por um `try/catch` no envio. O e-mail aparece só como texto, com a nota "O e-mail só pode ser trocado pela própria pessoa.": o `PATCH /users/:id` não aceita e-mail (lacuna L3b da AUTHZ-01), e a própria pessoa o troca pelo `changeEmail` do Better Auth, com verificação (ligado pela #71; a tela dela é um passo seguinte). O admin ainda não cria, escolhe nem troca de organização, nem convida (lacuna L1 da AUTHZ-01).
+4. Com sessão, o contexto da rota recebe `{ user, signInUrl }`, e cada server function chama o api com `createApiClient()`, que repassa o mesmo cookie. As rotas de `/users` do api pedem a permissão `user:<ação>` na organização ativa da sessão (AUTHZ-01), que `owner` e `admin` têm e `member` não, e só alcançam os membros dessa organização (um usuário de outra responde 404, como um que não existe). Um 403 do api não é erro: `listUsersFn`, `getUserFn` e `updateUserFn` o devolvem como `Forbidden`, com o motivo lido do campo `reason` do Problem Details (`no-organization`, `missing-permission`, ou `unknown` para um corpo que o admin não conhece, `null` incluído), nunca do texto do `detail`. A tela mostra **Sem permissão** dentro do `<main>`, com o `<h1>`, o motivo e o que fazer, como `role="status"` (é o conteúdo da página, não um alerta). **Verificar de novo** (`router.invalidate()`) aparece só para quem não tem organização: depois de aceitar um convite, recarregar resolve. Um papel só muda por ato de outra pessoa, e uma sessão antiga (de antes desta versão, ou que perdeu a organização ativa) volta a funcionar saindo e entrando de novo, o que a tela diz. No formulário de edição, cada resultado aparece com `role="alert"`: o usuário que saiu da organização (404), sem permissão (403), e qualquer outra falha, por um `try/catch` no envio. O e-mail aparece só como texto, com a nota "O e-mail só pode ser trocado pela própria pessoa.": o `PATCH /users/:id` não aceita e-mail (lacuna L3b da AUTHZ-01), e a própria pessoa o troca pelo `changeEmail` do Better Auth, com verificação (ligado pela #71; a tela dela é um passo seguinte). Quem não tem organização não vê essa tela: a guarda o manda ao onboarding.
 5. Qualquer outra falha do api (500, rede, mais de 10 s sem resposta) vai para o `errorComponent` do layout, sem redirecionar, com um botão **Tentar de novo** (`reset()` e `router.invalidate()`). A resposta do `getSessionFn` sai com `Cache-Control: no-store`.
 6. **Sair:** o botão chama a server function `signOutFn`. O servidor do admin faz `POST /api/auth/sign-out` no api com os cabeçalhos do visitante (`signOutOnApi`, pelo `proxyAuthRequest`), devolve ao navegador o `Set-Cookie` que apaga a sessão, e o navegador vai para a URL de login. O admin não tem rota `/api/auth/*`: o navegador só fala com as server functions dele. Voltando da web pelo histórico (bfcache), o botão volta ao estado inicial no `pageshow`.
 7. **Toda página fica em `routes/_authed/`.** O `test/routes.test.ts` falha para um arquivo de rota fora de `_authed/`, `api/` e `__root.tsx`, e para um nome na forma plana (`tasks.index.tsx`, ou `_authed.tsx` ao lado de `_authed/`): cada nível é uma pasta, o layout dela é `route.tsx`; uma página pública entra na lista `PUBLIC` dele, com o motivo.
