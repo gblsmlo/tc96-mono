@@ -1,10 +1,29 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
-import { ROLE_GRANTS, ROLES, STATEMENTS } from '@tc96/auth-schemas/access'
+import {
+  PLATFORM_ROLE_GRANTS,
+  PLATFORM_ROLES,
+  PLATFORM_STATEMENTS,
+  type PlatformResource,
+  platformRoleCan,
+  ROLE_GRANTS,
+  ROLES,
+  type Resource,
+  roleCan,
+  STATEMENTS,
+} from '@tc96/auth-schemas/access'
 import * as schema from '@tc96/database/schemas'
 import { eq } from 'drizzle-orm'
 import { createTestDb, type TestDb } from '@tc96/database/testing'
+import { defaultStatements as defaultPlatformStatements } from 'better-auth/plugins/admin/access'
 import { defaultRoles, defaultStatements } from 'better-auth/plugins/organization/access'
-import { accessControl, accessRoles, createAuth, type AuthOptions } from '../src'
+import {
+  accessControl,
+  accessRoles,
+  createAuth,
+  type AuthOptions,
+  platformAccessControl,
+  platformAccessRoles,
+} from '../src'
 import { managesSomething, pickActiveMembership } from '../src/active-organization'
 
 // AUTHZ-01: the organization plugin answers from the roles and grants of @tc96/auth-schemas/access, on the test
@@ -92,6 +111,51 @@ describe('accessControl and accessRoles', () => {
       expect(user ?? []).toEqual(role === 'member' ? [] : ['list', 'read', 'create', 'update', 'delete'])
       expect(task ?? []).toEqual(['list', 'read', 'create', 'update'])
     }
+  })
+})
+
+describe('the organization matrix, as Better Auth authorizes it', () => {
+  test('every role is authorized exactly the actions roleCan answers, on every resource', () => {
+    for (const role of ROLES)
+      for (const [resource, actions] of Object.entries(STATEMENTS))
+        for (const action of actions) {
+          const authorized = accessRoles[role].authorize({ [resource]: [action] }).success
+          expect({ role, resource, action, authorized }).toEqual({
+            role,
+            resource,
+            action,
+            authorized: roleCan(role, resource as Resource, action as never),
+          })
+        }
+  })
+})
+
+describe('platformAccessControl and platformAccessRoles', () => {
+  test("hold Better Auth's default statements of the admin plugin, and nothing else", () => {
+    expect(platformAccessControl.statements).toEqual(PLATFORM_STATEMENTS)
+    expect(PLATFORM_STATEMENTS).toEqual(defaultPlatformStatements as never)
+  })
+
+  test('grant each platform role exactly PLATFORM_ROLE_GRANTS', () => {
+    expect(Object.keys(platformAccessRoles).sort()).toEqual([...PLATFORM_ROLES].sort())
+    for (const role of PLATFORM_ROLES)
+      expect(platformAccessRoles[role].statements).toEqual(PLATFORM_ROLE_GRANTS[role] as never)
+  })
+
+  test('the admin plugin answers each platform role exactly what platformRoleCan answers, on every action', async () => {
+    for (const role of PLATFORM_ROLES)
+      for (const [resource, actions] of Object.entries(PLATFORM_STATEMENTS))
+        for (const action of actions) {
+          const { success } = await auth.api.userHasPermission({
+            body: { role, permissions: { [resource]: [action] } },
+          })
+          expect({ role, resource, action, success }).toEqual({
+            role,
+            resource,
+            action,
+            success: platformRoleCan(role, resource as PlatformResource, action as never),
+          })
+        }
   })
 })
 

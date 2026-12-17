@@ -1,14 +1,16 @@
-import { CREATOR_ROLE } from '@tc96/auth-schemas/access'
+import { CREATOR_ROLE, DEFAULT_PLATFORM_ROLE, platformRoleSchema } from '@tc96/auth-schemas/access'
 import type * as databaseSchema from '@tc96/database/schemas'
 import { drizzleAdapter } from 'better-auth/adapters/drizzle'
-import { createAuthMiddleware } from 'better-auth/api'
+import { createAuthMiddleware, getSessionFromCtx } from 'better-auth/api'
 import { type BetterAuthOptions, betterAuth } from 'better-auth/minimal'
-import { organization, type OrganizationOptions } from 'better-auth/plugins/organization'
+import { admin } from 'better-auth/plugins/admin'
+import { getOrgAdapter, organization, type OrganizationOptions } from 'better-auth/plugins/organization'
 import type { PgDatabase, PgQueryResultHKT } from 'drizzle-orm/pg-core'
 import { accessControl, accessRoles } from './access-control'
 import { activateOrganization } from './active-organization'
 import { bodyWithNormalizedEmail } from './email-normalization'
 import { dropEarlierResetLinks, RESET_LINK_LIFETIME_SECONDS } from './password-reset'
+import { platformAccessControl, platformAccessRoles } from './platform-access-control'
 import {
   createMemorySignInAttempts,
   recordSignInFailure,
@@ -17,13 +19,21 @@ import {
 } from './sign-in-limit'
 
 /**
- * The seven tables Better Auth reads and writes, typed from `@tc96/database/schemas` by `import type` only (sdk may
+ * The nine tables Better Auth reads and writes, typed from `@tc96/database/schemas` by `import type` only (sdk may
  * import infra, and `@tc96/database` imports no `@tc96/auth-*`, so there is no cycle): the schema still comes in as an
  * argument, so the database package never reaches the bundle of this one.
  */
 export type AuthTables = Pick<
   typeof databaseSchema,
-  'users' | 'organizations' | 'sessions' | 'accounts' | 'verifications' | 'members' | 'invitations'
+  | 'users'
+  | 'organizations'
+  | 'sessions'
+  | 'accounts'
+  | 'verifications'
+  | 'members'
+  | 'invitations'
+  | 'teams'
+  | 'teamMembers'
 >
 
 /**
@@ -60,7 +70,7 @@ const DAY_IN_SECONDS = 60 * 60 * 24
 const SESSION_POLICY = { expiresIn: 30 * DAY_IN_SECONDS, updateAge: 15 * DAY_IN_SECONDS }
 
 export type AuthOptions = {
-  /** The schema namespace of `@tc96/database/schemas`, as the api passes it: the seven tables of `AuthTables`, under these keys. Other keys are ignored. */
+  /** The schema namespace of `@tc96/database/schemas`, as the api passes it: the nine tables of `AuthTables`, under these keys. Other keys are ignored. */
   schema: AuthTables & Record<string, unknown>
   /** At least 32 characters of high entropy: `openssl rand -base64 32`. */
   secret: string
@@ -106,7 +116,8 @@ export type AuthOptions = {
    * Options of Better Auth's organization plugin, spread over the family's defaults, so any key here wins: the access
    * control of `@tc96/auth-schemas/access` (`ac`, `roles`), `creatorRole: CREATOR_ROLE` (the owner),
    * `allowUserToCreateOrganization: true`, `requireEmailVerificationOnInvitation: true` and the `sendInvitationEmail`
-   * above. The plugin is on, without teams.
+   * above. Teams stay on whatever this says (`teams.enabled`), its other team keys apply: Better Auth's team is a
+   * workspace.
    */
   organization?: OrganizationOptions
 }
@@ -131,6 +142,17 @@ export type AuthOptions = {
  * Auth writes the new expiry and answers a new `Set-Cookie`; whoever reads the session for a browser relays that
  * cookie, or the browser keeps the old `Max-Age` and drops a session the database still holds.
  *
+ * Workspaces: the organization plugin's teams are on, and a workspace is Better Auth's team. Creating an
+ * organization creates a workspace named after it, with the creator in it (`defaultTeam`); creating a workspace takes
+ * `team:create` and puts its creator in it; putting a member in a workspace takes `member:update`, and taking one out
+ * `member:delete`. A workspace groups members inside its organization: tenant data stays the organization's.
+ *
+ * Platform: Better Auth's `admin` plugin, on the platform roles and grants of `@tc96/auth-schemas/access`
+ * (`platformAccessControl`, `platformAccessRoles`), read from `users.role` (`user` for a new user). Its `admin` lists,
+ * reads and bans users of every organization, and lists and revokes sessions; a ban ends the user's sessions and
+ * refuses every new one. No role impersonates or changes a platform role, and the sign-up never sets one: the first
+ * platform admin is granted by whoever operates the database. An organization's own `admin` role grants nothing here.
+ *
  * Email: `" Ana@X.com "` and `ana@x.com` are one account: sign-up, sign-in and a reset request trim the email and lower
  * its case before Better Auth reads it (`bodyWithNormalizedEmail`).
  *
@@ -149,6 +171,19 @@ export type AuthOptions = {
  */
 export const createAuth = (db: PgDatabase<PgQueryResultHKT, any>, options: AuthOptions) => {
   const signInAttempts = options.signInAttempts ?? createMemorySignInAttempts()
+  const organizationOptions = {
+    ac: accessControl,
+    roles: accessRoles,
+    creatorRole: CREATOR_ROLE,
+    allowUserToCreateOrganization: true,
+    requireEmailVerificationOnInvitation: true,
+    ...(options.sendInvitationEmail && { sendInvitationEmail: options.sendInvitationEmail }),
+    ...options.organization,
+    // Fixed whatever `options.organization` says: the tables hold teams and no dynamic roles, and Better Auth types the
+    // team endpoints only when both flags are literal.
+    teams: { ...options.organization?.teams, enabled: true as const },
+    dynamicAccessControl: { enabled: false as const },
+  } satisfies OrganizationOptions
   return betterAuth({
     secret: options.secret,
     baseURL: options.baseURL,
@@ -185,6 +220,19 @@ export const createAuth = (db: PgDatabase<PgQueryResultHKT, any>, options: AuthO
         return { context: { body } }
       }),
       after: createAuthMiddleware(async (ctx) => {
+        // Better Auth lists the members of a workspace only to someone in it: its creator joins it, as the creator of
+        // an organization joins the workspace Better Auth makes with it.
+        if (ctx.path === '/organization/create-team') {
+          const team = ctx.context.returned
+          if (!team || team instanceof Error || typeof team !== 'object' || !('id' in team)) return
+          const session = await getSessionFromCtx(ctx)
+          if (!session) return
+          await getOrgAdapter(ctx.context, organizationOptions).findOrCreateTeamMember({
+            teamId: String(team.id),
+            userId: session.user.id,
+          })
+          return
+        }
         if (ctx.path !== '/sign-in/email' || typeof ctx.body?.email !== 'string') return
         await recordSignInFailure(signInAttempts, ctx.body.email, ctx.context.returned)
       }),
@@ -194,14 +242,12 @@ export const createAuth = (db: PgDatabase<PgQueryResultHKT, any>, options: AuthO
       verification: { create: { before: dropEarlierResetLinks } },
     },
     plugins: [
-      organization({
-        ac: accessControl,
-        roles: accessRoles,
-        creatorRole: CREATOR_ROLE,
-        allowUserToCreateOrganization: true,
-        requireEmailVerificationOnInvitation: true,
-        ...(options.sendInvitationEmail && { sendInvitationEmail: options.sendInvitationEmail }),
-        ...options.organization,
+      organization(organizationOptions),
+      admin({
+        ac: platformAccessControl,
+        roles: platformAccessRoles,
+        defaultRole: DEFAULT_PLATFORM_ROLE,
+        adminRoles: [platformRoleSchema.enum.admin],
       }),
     ],
   })

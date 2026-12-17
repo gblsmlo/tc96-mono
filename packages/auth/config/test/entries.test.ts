@@ -24,7 +24,14 @@ checkEntries({
       // The runtime values, as the README documents them (`AuthOptions`, `Auth` and `AuthSession` are types, pinned by
       // tsc): a new export lands here on purpose. `authClientEnv` left for `@tc96/auth-schemas/env` (T49).
       // `accessControl` and `accessRoles` came with AUTHZ-01.
-      publicApi: ['accessControl', 'accessRoles', 'authEnv', 'createAuth'],
+      publicApi: [
+        'accessControl',
+        'accessRoles',
+        'authEnv',
+        'createAuth',
+        'platformAccessControl',
+        'platformAccessRoles',
+      ],
       // The libraries the code runs on, and the contract's roles and grants; the types (drizzle-orm,
       // @tc96/database/schemas) are erased.
       bundled: [
@@ -35,6 +42,7 @@ checkEntries({
         'better-auth/api',
         'better-auth/minimal',
         'better-auth/plugins/access',
+        'better-auth/plugins/admin',
         'better-auth/plugins/organization',
         'zod',
       ],

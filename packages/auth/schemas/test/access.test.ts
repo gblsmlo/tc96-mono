@@ -1,7 +1,14 @@
 import { describe, expect, test } from 'bun:test'
 import {
   CREATOR_ROLE,
+  DEFAULT_PLATFORM_ROLE,
   DEFAULT_ROLE,
+  PLATFORM_ROLE_GRANTS,
+  PLATFORM_ROLES,
+  PLATFORM_STATEMENTS,
+  type PlatformResource,
+  platformRoleCan,
+  platformRoleSchema,
   ROLE_GRANTS,
   ROLES,
   roleCan,
@@ -74,5 +81,65 @@ describe('roleCan', () => {
     expect(roleCan('admin', 'invitation', 'create')).toBe(true)
     expect(roleCan('member', 'ac', 'read')).toBe(true)
     expect(roleCan('member', 'ac', 'update')).toBe(false)
+  })
+})
+
+describe('workspaces in ROLE_GRANTS', () => {
+  test('owner and admin create, rename and delete a workspace; member does none of the three', () => {
+    for (const action of STATEMENTS.team) {
+      expect(roleCan('owner', 'team', action)).toBe(true)
+      expect(roleCan('admin', 'team', action)).toBe(true)
+      expect(roleCan('member', 'team', action)).toBe(false)
+    }
+  })
+
+  test('putting a member in a workspace and taking one out are member:update and member:delete: owner and admin only', () => {
+    for (const action of ['update', 'delete'] as const) {
+      expect(roleCan('owner', 'member', action)).toBe(true)
+      expect(roleCan('admin', 'member', action)).toBe(true)
+      expect(roleCan('member', 'member', action)).toBe(false)
+    }
+  })
+})
+
+describe('PLATFORM_ROLES and platformRoleSchema', () => {
+  test("are the admin plugin's admin and user, and the schema refuses anything else", () => {
+    expect(PLATFORM_ROLES).toEqual(['admin', 'user'])
+    for (const role of PLATFORM_ROLES) expect(platformRoleSchema.parse(role)).toBe(role)
+    for (const other of ['owner', 'member', 'Admin', 'superadmin', ''])
+      expect(platformRoleSchema.safeParse(other).success).toBe(false)
+  })
+
+  test('a new user is a plain user of the platform, the role that does nothing there', () => {
+    expect(DEFAULT_PLATFORM_ROLE).toBe('user')
+    for (const [resource, actions] of Object.entries(PLATFORM_STATEMENTS))
+      for (const action of actions)
+        expect(platformRoleCan(DEFAULT_PLATFORM_ROLE, resource as PlatformResource, action as never)).toBe(false)
+  })
+})
+
+describe('PLATFORM_STATEMENTS and PLATFORM_ROLE_GRANTS', () => {
+  test('every platform grant is a resource of PLATFORM_STATEMENTS and one of its actions', () => {
+    for (const role of PLATFORM_ROLES) {
+      for (const [resource, actions] of Object.entries(PLATFORM_ROLE_GRANTS[role])) {
+        const known: readonly string[] = PLATFORM_STATEMENTS[resource as PlatformResource]
+        for (const action of actions)
+          expect({ role, resource, action, ok: known.includes(action) }).toMatchObject({ ok: true })
+      }
+    }
+  })
+
+  test('the platform admin lists, reads and bans users, and lists and revokes sessions: nothing else', () => {
+    expect(PLATFORM_ROLE_GRANTS.admin).toEqual({ user: ['list', 'get', 'ban'], session: ['list', 'revoke'] })
+  })
+
+  test('no platform role impersonates or changes a platform role', () => {
+    for (const role of PLATFORM_ROLES)
+      for (const action of ['impersonate', 'impersonate-admins', 'set-role'] as const)
+        expect({ role, action, granted: platformRoleCan(role, 'user', action) }).toEqual({
+          role,
+          action,
+          granted: false,
+        })
   })
 })

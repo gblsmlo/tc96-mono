@@ -13,13 +13,13 @@ The auth family: `schemas` (contract), `config` and `api` (sdk, run in the api p
 
 ## Instance and tables
 - `createAuth(db, { schema, secret, baseURL, trustedOrigins })` of `@tc96/auth-config` mounts Better Auth on the drizzle adapter. `apps/api/src/index.ts` calls it with `schema` (`import * as schema from '@tc96/database/schemas'`) and the `authEnv` keys (`BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `WEB_URL`), which `apps/api/src/env.ts` spreads into `createEnv`.
-- The user is the `users` row (`usePlural`, `generateId: 'serial'`). `sessions`, `accounts`, `verifications`, `organizations`, `members` and `invitations` are plain drizzle tables in `packages/infra/database/src/schemas/auth.ts`. The organization plugin is on, without teams.
+- The user is the `users` row (`usePlural`, `generateId: 'serial'`). `sessions`, `accounts`, `verifications`, `organizations`, `members`, `invitations`, `teams` and `team_members` are plain drizzle tables in `packages/infra/database/src/schemas/auth.ts`. Teams are on (workspaces).
 - To customize a table, edit it there and run `db:generate`. Never `npx auth generate` or `auth migrate`.
 - Better Auth returns ids as strings: convert with `Number()`.
 
 ## Session, roles and permission
 - `authPlugin(auth)` of `@tc96/auth-api` adds the `auth` and `permission` route macros; what each answers is in the api's file, linked below.
-- `owner`, `admin` and `member`, and what each may do, live only in `@tc96/auth-schemas/access`. `createAuth` turns them into Better Auth's access control, with `creatorRole: 'owner'` and `allowUserToCreateOrganization: true`.
+- `owner`, `admin` and `member`, the platform roles, and their grants live only in `@tc96/auth-schemas/access`. `createAuth` turns them into Better Auth's access control, with `creatorRole: 'owner'` and `allowUserToCreateOrganization: true`.
 - `schemas/test/access-single-source.test.ts` fails when a role is written in code (a quoted literal or an object key, comments stripped) in any other `src/**`, outside the allowlist with a reason.
 - A new session activates the user's oldest organization in which the role administers something; if none does, the oldest (`createdAt`, then `id`).
 - `@tc96/auth-schemas/env` holds `authClientEnv` (`PUBLIC_API_URL`, `PUBLIC_ADMIN_URL`, http or https URLs only): the env a client app exposes to the browser.
