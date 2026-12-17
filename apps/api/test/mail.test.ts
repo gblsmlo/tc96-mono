@@ -31,7 +31,7 @@ afterEach(() => {
 describe('devMailer outside production', () => {
   test.each(['development', 'test'] as const)('with NODE_ENV=%s, logs each link and sends nothing', async (nodeEnv) => {
     const { events, log } = capture()
-    const mail = devMailer({ NODE_ENV: nodeEnv }, log)
+    const mail = devMailer({ NODE_ENV: nodeEnv, WEB_URL: 'http://localhost:3000' }, log)
     if (!mail) throw new Error('expected the log mailer')
 
     await mail.sendVerificationEmail({ user, url: 'http://localhost:3001/api/auth/verify-email?token=v1', token: 'v1' })
@@ -48,7 +48,10 @@ describe('devMailer outside production', () => {
   test('with MAIL_OUTBOX_FILE, appends one JSON line per message', async () => {
     outboxDir = mkdtempSync(join(tmpdir(), 'tc96-outbox-'))
     const outboxFile = join(outboxDir, 'outbox.jsonl')
-    const mail = devMailer({ NODE_ENV: 'test', MAIL_OUTBOX_FILE: outboxFile }, capture().log)
+    const mail = devMailer(
+      { NODE_ENV: 'test', WEB_URL: 'http://localhost:3000', MAIL_OUTBOX_FILE: outboxFile },
+      capture().log,
+    )
     if (!mail) throw new Error('expected the log mailer')
 
     await mail.sendVerificationEmail({ user, url: 'http://x/verify-email?token=v1', token: 'v1' })
@@ -65,7 +68,14 @@ describe('devMailer outside production', () => {
       .map((line) => JSON.parse(line) as OutboxMessage)
     expect(lines).toEqual([
       { kind: 'verification', to: user.email, url: 'http://x/verify-email?token=v1', token: 'v1' },
-      { kind: 'invitation', to: 'bob@example.com', invitationId: '7', organizationId: '3', role: 'admin' },
+      {
+        kind: 'invitation',
+        to: 'bob@example.com',
+        url: 'http://localhost:3000/accept-invitation?id=7',
+        invitationId: '7',
+        organizationId: '3',
+        role: 'admin',
+      },
     ])
   })
 })
@@ -73,15 +83,18 @@ describe('devMailer outside production', () => {
 describe('in production', () => {
   test('devMailer refuses to boot without a provider, and names where one goes', () => {
     const { events, log } = capture()
-    expect(() => devMailer({ NODE_ENV: 'production', MAIL_OUTBOX_FILE: '/tmp/ignored.jsonl' }, log)).toThrow(
-      /No email provider.*apps\/api\/src\/index\.ts/,
-    )
+    expect(() =>
+      devMailer(
+        { NODE_ENV: 'production', WEB_URL: 'http://localhost:3000', MAIL_OUTBOX_FILE: '/tmp/ignored.jsonl' },
+        log,
+      ),
+    ).toThrow(/No email provider.*apps\/api\/src\/index\.ts/)
     expect(events).toEqual([])
   })
 
   test('the log mailer refuses to be built', () => {
-    expect(() => createLogMailer({ nodeEnv: 'production', log: capture().log })).toThrow(
-      /never use it with NODE_ENV=production/,
-    )
+    expect(() =>
+      createLogMailer({ nodeEnv: 'production', log: capture().log, webUrl: 'http://localhost:3000' }),
+    ).toThrow(/never use it with NODE_ENV=production/)
   })
 })

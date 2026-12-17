@@ -15,6 +15,7 @@ const outboxMessage = z.discriminatedUnion('kind', [
   z.object({
     kind: z.literal('invitation'),
     to: z.string(),
+    url: z.url(),
     invitationId: z.string(),
     organizationId: z.string(),
     role: z.string(),

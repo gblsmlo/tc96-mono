@@ -57,11 +57,10 @@ export const createAuthApi = createServerOnlyFn(() => {
       if (value !== undefined) url.searchParams.set(name, value)
     const sent = new Headers(headers)
     if (init.body !== undefined) sent.set('content-type', 'application/json')
-    const response = await fetch(url, {
-      method,
-      headers: sent,
-      body: init.body === undefined ? undefined : JSON.stringify(init.body),
-    })
+    const response = await fetch(
+      url,
+      init.body === undefined ? { method, headers: sent } : { method, headers: sent, body: JSON.stringify(init.body) },
+    )
     const cookies = response.headers.getSetCookie()
     if (cookies.length > 0) appendResponseHeader('set-cookie', cookies)
     const body = await readJson(response)

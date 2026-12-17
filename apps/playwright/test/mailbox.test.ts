@@ -17,7 +17,14 @@ test('reads the outbox lines the api log mailer appends, and picks the newest of
   appendFileSync(file, line({ kind: 'verification', to: 'a@example.com', url: 'http://x/verify?token=1', token: '1' }))
   appendFileSync(
     file,
-    line({ kind: 'invitation', to: 'a@example.com', invitationId: '4', organizationId: '2', role: 'admin' }),
+    line({
+      kind: 'invitation',
+      to: 'a@example.com',
+      url: 'http://localhost:3200/accept-invitation?id=4',
+      invitationId: '4',
+      organizationId: '2',
+      role: 'admin',
+    }),
   )
   appendFileSync(file, line({ kind: 'verification', to: 'a@example.com', url: 'http://x/verify?token=2', token: '2' }))
   const messages = readMailbox(file)
