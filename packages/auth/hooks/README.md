@@ -4,7 +4,7 @@ The React hooks of the tc96 auth family: the sign-in, sign-up and password reset
 
 The hooks never show a toast and never navigate on their own: a form hook calls `onSuccess` or `onError` (or, on sign-up, `onVerificationRequired`), and the consumer decides what to tell and where to go. The one exception is `useRedirectSignedIn`, whose purpose is the redirect. For ready-made forms with your UI injected, use `@tc96/auth-forms`, which builds on these hooks.
 
-One entry, `.`: `createAuthClient`, `useSignInForm`, `useSignUpForm`, `useRequestPasswordResetForm`, `useResetPasswordForm`, `useSession` and `useRedirectSignedIn`, with the types `AuthReactClient`, `AuthFormOptions`, `SignUpFormOptions`, `RequestPasswordResetFormOptions`, `ResetPasswordFormOptions`, `AuthFailure`, `SignInFormApi`, `SignUpFormApi`, `RequestPasswordResetFormApi`, `ResetPasswordFormApi`, `SessionClient` and `SignedInSession`. Its source imports only `react`, `@tanstack/react-form`, `better-auth/react` and `@tc96/auth-actions`. It does not declare `@tc96/auth-schemas`, which nothing in `src` imports (T48 of CORE-04); only the example below uses its validators.
+One entry, `.`: `createAuthClient`, `useInvitation`, `useSignInForm`, `useSignUpForm`, `useRequestPasswordResetForm`, `useResetPasswordForm`, `useSession` and `useRedirectSignedIn`, with the types `AuthReactClient`, `AuthFormOptions`, `SignUpFormOptions`, `RequestPasswordResetFormOptions`, `ResetPasswordFormOptions`, `AuthFailure`, `SignInFormApi`, `SignUpFormApi`, `RequestPasswordResetFormApi`, `ResetPasswordFormApi`, `SessionClient`, `SignedInSession` and `InvitationState`. Its source imports only `react`, `@tanstack/react-form`, `better-auth/react`, `better-auth/client/plugins` and `@tc96/auth-actions`. It does not declare `@tc96/auth-schemas`, which nothing in `src` imports (T48 of CORE-04); only the example below uses its validators.
 
 ## Dependencies
 
@@ -14,7 +14,7 @@ The examples read `import.meta.env.PUBLIC_*`, Astro's convention (the tc96 web);
 
 ## The client: `createAuthClient`
 
-`createAuthClient` is Better Auth's own, from `better-auth/react`, re-exported so the app creates its client in one place. `AuthReactClient` is its type; it satisfies `AuthClient` of `@tc96/auth-actions`, so the same client goes to the actions, the hooks and the forms.
+`createAuthClient({ baseURL })` is Better Auth's own, from `better-auth/react`, with the organization plugin's client (`organizationClient`), so the app creates its client in one place. `AuthReactClient` is its type; it satisfies `AuthClient` and `InvitationClient` of `@tc96/auth-actions`, so the same client goes to the actions, the hooks and the forms.
 
 ```ts
 // features/auth/lib/auth-client.ts
@@ -22,6 +22,10 @@ import { createAuthClient } from '@tc96/auth-hooks'
 
 export const authClient = createAuthClient({ baseURL: import.meta.env.PUBLIC_API_URL })
 ```
+
+## The invitation: `useInvitation`
+
+`useInvitation(client, invitationId)` reads the invitation for the signed-in recipient once the session is known, and returns `{ state, accept, reject }`. `state` is `loading`, `signed-out` (nothing is read: the recipient signs in or signs up first), `unavailable` (another email, an email not verified, an invitation no longer pending; with the pt-BR `message`), `ready` (`invitation`, `answering`, and `error` when the last answer failed), or `accepted` / `rejected`. `accept()` and `reject()` resolve to whether Better Auth took the answer; the hook never navigates, so the page leaves for the admin after an accept.
 
 ## Form hooks
 

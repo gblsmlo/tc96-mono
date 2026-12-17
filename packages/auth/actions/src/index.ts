@@ -10,6 +10,7 @@
 export * from './auth-client'
 export * from './auth-feedback'
 export * from './auth-messages'
+export * from './invitation'
 export * from './login-url'
 export * from './redirect-to'
 export * from './request-password-reset'

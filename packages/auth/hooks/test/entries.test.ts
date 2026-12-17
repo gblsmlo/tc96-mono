@@ -11,10 +11,17 @@ checkEntries({
   root: join(import.meta.dir, '..'),
   entries: {
     '.': {
-      values: ['react', '@tanstack/react-form', 'better-auth/react', '@tc96/auth-actions'],
+      values: [
+        'react',
+        '@tanstack/react-form',
+        'better-auth/react',
+        'better-auth/client/plugins',
+        '@tc96/auth-actions',
+      ],
       // The runtime values, as the README documents them: a new export lands here on purpose.
       publicApi: [
         'createAuthClient',
+        'useInvitation',
         'useRedirectSignedIn',
         'useRequestPasswordResetForm',
         'useResetPasswordForm',
@@ -24,7 +31,13 @@ checkEntries({
       ],
       // The libraries it calls at runtime and the action package below it (the validator types reach `hooks` only
       // through the types of actions).
-      bundled: ['@tanstack/react-form', '@tc96/auth-actions', 'better-auth/react', 'react'],
+      bundled: [
+        '@tanstack/react-form',
+        '@tc96/auth-actions',
+        'better-auth/client/plugins',
+        'better-auth/react',
+        'react',
+      ],
       refuses: {
         code: [
           `import { useEffect } from 'react'`,
