@@ -133,15 +133,22 @@ export async function cancelInvitation(invitationId: string) {
   )
 }
 
+// Better Auth's update-member-role and remove-member compare the member's organization (a string) with the session's
+// active one (a number, see `createAuth`) by `===`, and refuse every call that leaves `organizationId` out: the write
+// names the active organization itself, as a string.
+const inActiveOrganization = async (path: string, body: Record<string, unknown>) => {
+  const api = createAuthApi()
+  const active = await api.get<{ organizationId: StoredId }>('/organization/get-active-member')
+  if (!active.ok) return writeOf(`GET /organization/get-active-member`, active)
+  return writeOf(`POST ${path}`, await api.post(path, { ...body, organizationId: String(active.data.organizationId) }))
+}
+
 /**
  * Gives a member of the active organization another role (`POST /organization/update-member-role`): `member:update`
  * (`ROLE_GRANTS`). Better Auth also refuses an admin who changes an owner or makes someone owner.
  */
 export async function updateMemberRole(input: { memberId: string; role: Role }) {
-  return writeOf(
-    'POST /organization/update-member-role',
-    await createAuthApi().post('/organization/update-member-role', input),
-  )
+  return inActiveOrganization('/organization/update-member-role', input)
 }
 
 /**
@@ -149,8 +156,5 @@ export async function updateMemberRole(input: { memberId: string; role: Role }) 
  * (`ROLE_GRANTS`). Better Auth also refuses an admin who removes an owner, and the removal of the last owner.
  */
 export async function removeMember(memberId: string) {
-  return writeOf(
-    'POST /organization/remove-member',
-    await createAuthApi().post('/organization/remove-member', { memberIdOrEmail: memberId }),
-  )
+  return inActiveOrganization('/organization/remove-member', { memberIdOrEmail: memberId })
 }

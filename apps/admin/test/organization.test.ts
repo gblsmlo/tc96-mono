@@ -289,8 +289,9 @@ describe('the calls to the api', () => {
     }
   })
 
-  test('updateMemberRole and removeMember: send the membership id; a 403 is the role refusing', async () => {
+  test('updateMemberRole and removeMember: send the membership id and the active organization as a string', async () => {
     const calls = api({
+      '/api/auth/organization/get-active-member': () => Response.json({ id: 11, organizationId: 7, role: admin }),
       '/api/auth/organization/update-member-role': () => Response.json({ id: 12 }),
       '/api/auth/organization/remove-member': refused(403, 'YOU_ARE_NOT_ALLOWED_TO_DELETE_THIS_MEMBER'),
     })
@@ -302,9 +303,21 @@ describe('the calls to the api', () => {
       forbidden: true,
       code: 'YOU_ARE_NOT_ALLOWED_TO_DELETE_THIS_MEMBER',
     })
-    expect(calls.map(({ method, url, body }) => ({ method, path: url.pathname, body }))).toEqual([
-      { method: 'POST', path: '/api/auth/organization/update-member-role', body: { memberId: '12', role: admin } },
-      { method: 'POST', path: '/api/auth/organization/remove-member', body: { memberIdOrEmail: '12' } },
+    expect(
+      calls.filter(({ method }) => method === 'POST').map(({ url, body }) => ({ path: url.pathname, body })),
+    ).toEqual([
+      { path: '/api/auth/organization/update-member-role', body: { memberId: '12', role: admin, organizationId: '7' } },
+      { path: '/api/auth/organization/remove-member', body: { memberIdOrEmail: '12', organizationId: '7' } },
     ])
+  })
+
+  test('updateMemberRole: without an active membership, nothing is written', async () => {
+    const calls = api({ '/api/auth/organization/get-active-member': refused(400, 'NO_ACTIVE_ORGANIZATION') })
+    expect((await respondIn(fromAdminPage(), () => updateMemberRole({ memberId: '12', role: admin }))).value).toEqual({
+      ok: false,
+      forbidden: false,
+      code: 'NO_ACTIVE_ORGANIZATION',
+    })
+    expect(calls.map(({ method }) => method)).toEqual(['GET'])
   })
 })
