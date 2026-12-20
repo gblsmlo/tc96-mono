@@ -4,7 +4,7 @@ import type { LogEvent } from '@tc96/observability/runtime'
 import { authPlugin, crossOriginPolicy } from '@tc96/auth-api'
 import type { Auth } from '@tc96/auth-config'
 import type { Database } from '@tc96/database'
-import { createTaskStore, createUserStore } from '@tc96/database/stores'
+import { createMembershipStore, createTaskStore, createUserStore } from '@tc96/database/stores'
 import { createTasksUseCases } from '@tc96/tasks'
 import { createUsersUseCases } from '@tc96/users'
 import { tasksRoutes } from './features/tasks'
@@ -46,7 +46,7 @@ const OWNED_HERE: ReadonlySet<unknown> = new Set([
  * only for `allowedOrigins`, and a mutation from any other `Origin` refused with 403 before its session is read.
  */
 export const createApiApp = ({ db, auth, allowedOrigins, log }: ApiDeps) => {
-  const users = createUsersUseCases(createUserStore(db))
+  const users = createUsersUseCases(createUserStore(db, createMembershipStore))
   const tasks = createTasksUseCases(createTaskStore(db))
   return new Elysia()
     .use(observability(log))

@@ -1,11 +1,11 @@
 import type { User, UsersGateway, UsersTransaction } from '@tc96/users'
-import { and, asc, eq, exists, inArray, sql } from 'drizzle-orm'
+import { and, asc, eq, exists, sql } from 'drizzle-orm'
 import type { PgColumn } from 'drizzle-orm/pg-core'
 import type { Database } from '../clients/postgres'
 import { members, users } from '../schemas'
 
-// The users store: the SQL behind the `UsersGateway` port of @tc96/users. It knows the tables; the
-// domain knows the rules. Queries read only the public columns: a caller may hand an answer straight to a browser.
+// The users store: the SQL behind the `UsersGateway` port of @tc96/users. It knows the `users` table and reads
+// `members` only to scope a query; the domain knows the rules. Queries read only the public columns: a caller may hand an answer straight to a browser.
 
 // The columns of `User`, named: `satisfies` fails the typecheck on a key missing from the contract or one it does not
 // have, and the port's return types fail it when a column's type drifts.
@@ -28,7 +28,13 @@ const isMemberOf = (db: Database, organizationId: number) =>
       .where(and(eq(members.userId, users.id), eq(members.organizationId, organizationId))),
   )
 
-const userTransaction = (tx: Database): UsersTransaction => ({
+/** The membership half of `UsersTransaction`: auth's store, handed in by the composition root (ARCH-06). */
+export type MembershipsOn = (
+  tx: Database,
+) => Pick<UsersTransaction, 'insertMembership' | 'lockMemberships' | 'deleteMembership'>
+
+const userTransaction = (tx: Database, memberships: MembershipsOn): UsersTransaction => ({
+  ...memberships(tx),
   // The unique email decides, not a select before the insert.
   async insertUser(user) {
     const [created] = await tx
@@ -37,24 +43,6 @@ const userTransaction = (tx: Database): UsersTransaction => ({
       .onConflictDoNothing({ target: users.email })
       .returning(publicUserColumns)
     return created
-  },
-
-  async insertMembership({ userId, organizationId, role }) {
-    await tx.insert(members).values({ userId, organizationId, role })
-  },
-
-  // `for update`, in `members.id` order, so every caller locks in the same order and two removals never deadlock.
-  async lockMemberships(organizationId, userIds) {
-    return await tx
-      .select({ userId: members.userId, role: members.role })
-      .from(members)
-      .where(
-        userIds
-          ? and(eq(members.organizationId, organizationId), inArray(members.userId, [...userIds]))
-          : eq(members.organizationId, organizationId),
-      )
-      .orderBy(asc(members.id))
-      .for('update')
   },
 
   // The column is named, never a patch: `updatedAt` moves by its `$onUpdate`, and `name: undefined` makes drizzle refuse
@@ -67,16 +55,15 @@ const userTransaction = (tx: Database): UsersTransaction => ({
       .returning(publicUserColumns)
     return user
   },
-
-  async deleteMembership({ userId, organizationId }) {
-    await tx.delete(members).where(and(eq(members.userId, userId), eq(members.organizationId, organizationId)))
-  },
 })
 
-/** The users gateway on `db`. Opens nothing: the composition root passes the database it opened. */
-export function createUserStore(db: Database): UsersGateway {
+/**
+ * The users gateway on `db`. Opens nothing: the composition root passes the database it opened, and `memberships`,
+ * auth's membership store (`createMembershipStore`). This store writes no `members` row itself.
+ */
+export function createUserStore(db: Database, memberships: MembershipsOn): UsersGateway {
   return {
-    transaction: (work) => db.transaction((tx) => work(userTransaction(tx))),
+    transaction: (work) => db.transaction((tx) => work(userTransaction(tx, memberships))),
 
     async listMembers({ organizationId, limit, offset }) {
       const scoped = isMemberOf(db, organizationId)

@@ -10,7 +10,8 @@ src/
                   escritos à mão, e o tipo inferido de cada um (User, CreateUserBody, UpdateUserBody, ListUsersQuery, UserPage)
                   e as recusas de cada comando (createUserRefusal, updateUserRefusal, removeMemberRefusal)
   gateway.ts      as portas: UsersGateway (transaction, listMembers, findMember, findSessionUser) e UsersTransaction
-                  (insertUser, insertMembership, lockMemberships, renameMember, deleteMembership)
+                  (insertUser, insertMembership, lockMemberships, renameMember, deleteMembership); as três de filiação
+                  são do auth, e o app.ts as preenche com o store dele
   rules.ts        as regras puras: holdsRole, updateRefusal, removalRefusal, pageOf
   use-cases.ts    createUser, listUsers, getUserById, getSessionUser, updateUser, removeMember, no formato (porta, input),
                   e createUsersUseCases(porta), que os entrega já ligados à porta para o app.ts

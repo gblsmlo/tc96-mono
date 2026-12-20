@@ -1,6 +1,6 @@
-import { and, count, eq, gte, lt } from 'drizzle-orm'
+import { and, asc, count, eq, gte, inArray, lt } from 'drizzle-orm'
 import type { Database } from '../clients/postgres'
-import { signInAttempts } from '../schemas'
+import { members, signInAttempts } from '../schemas'
 
 /**
  * The failed sign-ins of the api, in `sign_in_attempts`: the port `signInAttempts` of `createAuth` in
@@ -27,6 +27,44 @@ export function createSignInAttemptStore(db: Database): SignInAttemptStore {
     async recordFailure(email, at, forgetBefore) {
       await db.delete(signInAttempts).where(lt(signInAttempts.attemptedAt, forgetBefore))
       await db.insert(signInAttempts).values({ email, attemptedAt: at })
+    },
+  }
+}
+
+/**
+ * The memberships of an organization, in `members`, the auth family's table: the only writer besides Better Auth. The
+ * users domain reaches them through its own port (`UsersTransaction` of `@tc96/users`, written here by shape), and the
+ * api's composition root hands this store to the users store, so both run in one transaction (ARCH-06).
+ */
+export type MembershipStore = {
+  insertMembership(input: { userId: number; organizationId: number; role: string }): Promise<void>
+  lockMemberships(organizationId: number, userIds?: readonly number[]): Promise<{ userId: number; role: string }[]>
+  deleteMembership(input: { userId: number; organizationId: number }): Promise<void>
+}
+
+/** The membership store on `tx`: the transaction the caller opened, or the database. */
+export function createMembershipStore(tx: Database): MembershipStore {
+  return {
+    async insertMembership({ userId, organizationId, role }) {
+      await tx.insert(members).values({ userId, organizationId, role })
+    },
+
+    // `for update`, in `members.id` order, so every caller locks in the same order and two removals never deadlock.
+    async lockMemberships(organizationId, userIds) {
+      return await tx
+        .select({ userId: members.userId, role: members.role })
+        .from(members)
+        .where(
+          userIds
+            ? and(eq(members.organizationId, organizationId), inArray(members.userId, [...userIds]))
+            : eq(members.organizationId, organizationId),
+        )
+        .orderBy(asc(members.id))
+        .for('update')
+    },
+
+    async deleteMembership({ userId, organizationId }) {
+      await tx.delete(members).where(and(eq(members.userId, userId), eq(members.organizationId, organizationId)))
     },
   }
 }
