@@ -17,12 +17,13 @@ describe('createUser', () => {
       organizationId: ORG,
       role: 'member',
     })
+    if (user === 'email-taken') throw new Error('setup: the email is free')
     expect(user).toMatchObject({ name: 'Ada' })
     expect(calls).toEqual(['begin', 'insertUser', 'insertMembership', 'commit'])
-    expect(memberships()).toEqual([{ userId: user?.id ?? 0, organizationId: ORG, role: 'member' }])
+    expect(memberships()).toEqual([{ userId: user.id, organizationId: ORG, role: 'member' }])
   })
 
-  test('is undefined when the email is taken, and writes no membership', async () => {
+  test("is 'email-taken' when the email is in use, and writes no membership", async () => {
     const { gateway, calls } = memoryGateway({ users: [{ ...userRow(1), email: 'ada@example.com' }] })
     expect(
       await createUser(gateway, {
@@ -30,7 +31,7 @@ describe('createUser', () => {
         organizationId: ORG,
         role: 'member',
       }),
-    ).toBeUndefined()
+    ).toBe('email-taken')
     expect(calls).toEqual(['begin', 'insertUser', 'commit'])
   })
 })

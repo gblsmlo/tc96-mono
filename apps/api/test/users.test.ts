@@ -114,7 +114,7 @@ describe('GET, PATCH and DELETE /users/:id', () => {
 })
 
 describe('AUTHZ-01: the role in the active organization decides who manages users', () => {
-  // Pinned on purpose (usersModule's doc comment): owner and admin manage the members, member does not, so access
+  // Pinned on purpose (usersRoutes' doc comment): owner and admin manage the members, member does not, so access
   // cannot widen or narrow by accident. It replaces the provisional rule of #69, "any session manages users".
   const other = { name: 'Ada Lovelace', email: 'ada@example.com', password: 'x'.repeat(12) }
 
