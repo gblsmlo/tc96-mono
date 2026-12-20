@@ -12,6 +12,7 @@ A lista, a tela de um membro e o salvar do nome não têm critério escrito pró
 | USERS-ADMIN-06 | Uma recusa ao salvar (403, usuário que não é mais membro) não invalida nada | automated | unit | normal | regression | `apps/admin/test/users-lib.test.ts::usersMutations > a refusal (%s) invalidates nothing` |
 | USERS-ADMIN-07 | Depois de salvar um nome, a lista para a qual a pessoa volta mostra o nome novo | automated | e2e | high, proposed | regression | `apps/playwright/src/users/rename-user.e2e.ts::saving a new name shows the notice, and the list the visitor goes back to shows it` |
 | USERS-ADMIN-08 | O link de um membro na lista abre a tela dele, com o nome que o api guardou | automated | e2e | normal, proposed | regression | `apps/playwright/src/users/open-user.e2e.ts::a member's link opens the edit screen, with the name the api stored` |
+| USERS-ADMIN-11 | A server function de salvar recusa um `email` (ou outra chave a mais) com o código `unrecognized_keys`, em vez de descartá-lo, e usa a regra de nome do contrato de users | automated | unit | high | security | `apps/admin/test/server-function-inputs.test.ts::updateUserInput > refuses an email next to the name, instead of dropping it` |
 
 ## Lacunas
 

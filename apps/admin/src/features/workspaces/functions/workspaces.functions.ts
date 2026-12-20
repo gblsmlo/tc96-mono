@@ -14,20 +14,20 @@ export const workspaceNameSchema = z.string().trim().min(2).max(80)
 
 const storedId = z.string().regex(/^\d+$/)
 
-const membership = z.object({ teamId: storedId, userId: storedId })
+const membership = z.strictObject({ teamId: storedId, userId: storedId })
 
 export const listWorkspacesFn = createServerFn({ method: 'GET' }).handler(async () => listWorkspaces())
 
 export const createWorkspaceFn = createServerFn({ method: 'POST' })
-  .validator(z.object({ name: workspaceNameSchema }))
+  .validator(z.strictObject({ name: workspaceNameSchema }))
   .handler(async ({ data }) => createWorkspace(data.name))
 
 export const renameWorkspaceFn = createServerFn({ method: 'POST' })
-  .validator(z.object({ teamId: storedId, name: workspaceNameSchema }))
+  .validator(z.strictObject({ teamId: storedId, name: workspaceNameSchema }))
   .handler(async ({ data }) => renameWorkspace(data))
 
 export const deleteWorkspaceFn = createServerFn({ method: 'POST' })
-  .validator(z.object({ teamId: storedId }))
+  .validator(z.strictObject({ teamId: storedId }))
   .handler(async ({ data }) => deleteWorkspace(data.teamId))
 
 export const addWorkspaceMemberFn = createServerFn({ method: 'POST' })

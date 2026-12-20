@@ -2,7 +2,7 @@ import { createServerFn } from '@tanstack/react-start'
 import { z } from 'zod'
 import { banUser, listPlatformUsers, unbanUser } from './platform.server'
 
-const user = z.object({ userId: z.string().regex(/^\d+$/) })
+const user = z.strictObject({ userId: z.string().regex(/^\d+$/) })
 
 export const listPlatformUsersFn = createServerFn({ method: 'GET' }).handler(async () => listPlatformUsers())
 
