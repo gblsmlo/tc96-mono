@@ -32,7 +32,7 @@ As tarefas de uma organização: criar, listar, ler, renomear e concluir.
 
 ## Reaches
 
-Nenhuma: o pacote importa só `zod`, e nenhuma capacidade importa outra.
+Nenhuma: o pacote importa só `zod`, e o store só lê e escreve `tasks`.
 
 ## Features
 

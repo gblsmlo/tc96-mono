@@ -35,7 +35,11 @@ As regras completas estão no [README do pacote](../../packages/core/jobs/README
 
 ## Reaches
 
-Nenhuma: o pacote importa só `zod`, e nenhuma capacidade importa outra.
+O pacote importa só `zod`; o alcance é no store.
+
+| Capability | Through | What |
+|---|---|---|
+| auth | `packages/infra/database/src/stores/jobs.ts` (`from(organizations)`) | lê as organizações para `claim` e `purgeDone` visitarem cada uma |
 
 ## Features
 
