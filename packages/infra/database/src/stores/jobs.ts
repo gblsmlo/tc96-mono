@@ -2,7 +2,7 @@ import type { Job, JobsGateway } from '@tc96/jobs'
 import { and, asc, eq, inArray, lt, sql } from 'drizzle-orm'
 import type { Database } from '../clients/postgres'
 import { withOrganization } from '../organization-scope'
-import { jobs, organizations } from '../schemas'
+import { jobs } from '../schemas'
 
 // The jobs store: the SQL behind the `JobsGateway` port of @tc96/jobs. `jobs` is a tenant table. Every
 // method but `claim` and `purgeDone` runs on `db` as the caller handed it, already inside `withOrganization`, so the
@@ -37,15 +37,14 @@ const byRef = ({ organizationId, id }: { organizationId: number; id: number }) =
 const running = (ref: { organizationId: number; id: number }) => and(byRef(ref), eq(jobs.state, 'running'))
 const touched = async (rows: Promise<unknown[]>) => (await rows).length > 0
 
-const organizationIds = (db: Database) =>
-  db
-    .select({ id: organizations.id })
-    .from(organizations)
-    .orderBy(asc(organizations.id))
-    .then((rows) => rows.map(({ id }) => id))
+/** The organization ids `claim` and `purgeDone` visit, in id order: auth's `createOrganizationStore` (ARCH-07). */
+export type OrganizationIds = { ids(): Promise<number[]> }
 
-/** The jobs gateway on `db`, which may be a transaction already inside its organization. Opens nothing. */
-export function createJobStore(db: Database): JobsGateway {
+/**
+ * The jobs gateway on `db`, which may be a transaction already inside its organization. Opens nothing. The
+ * organizations come from auth's store, handed in by the composition root: this store reads no `organizations` row.
+ */
+export function createJobStore(db: Database, organizations: OrganizationIds): JobsGateway {
   const claimIn = async (
     tx: Database,
     organizationId: number,
@@ -102,7 +101,7 @@ export function createJobStore(db: Database): JobsGateway {
     },
 
     async claim({ kinds, leaseMs, now }) {
-      for (const organizationId of await organizationIds(db)) {
+      for (const organizationId of await organizations.ids()) {
         const job = await withOrganization(db, organizationId, (tx) => claimIn(tx, organizationId, kinds, leaseMs, now))
         if (job) return job
       }
@@ -159,7 +158,7 @@ export function createJobStore(db: Database): JobsGateway {
 
     async purgeDone({ olderThan }) {
       let purged = 0
-      for (const organizationId of await organizationIds(db)) {
+      for (const organizationId of await organizations.ids()) {
         const rows = await withOrganization(db, organizationId, (tx) =>
           tx
             .delete(jobs)

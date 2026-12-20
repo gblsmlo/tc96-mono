@@ -1,11 +1,11 @@
 import type { User, UsersGateway, UsersTransaction } from '@tc96/users'
-import { and, asc, eq, exists, sql } from 'drizzle-orm'
+import { and, asc, eq, inArray, type SQL, type SQLWrapper } from 'drizzle-orm'
 import type { PgColumn } from 'drizzle-orm/pg-core'
 import type { Database } from '../clients/postgres'
-import { members, users } from '../schemas'
+import { users } from '../schemas'
 
-// The users store: the SQL behind the `UsersGateway` port of @tc96/users. It knows the `users` table and reads
-// `members` only to scope a query; the domain knows the rules. Queries read only the public columns: a caller may hand an answer straight to a browser.
+// The users store: the SQL behind the `UsersGateway` port of @tc96/users. It knows the `users` table; the
+// memberships come from auth's store; the domain knows the rules. Queries read only the public columns: a caller may hand an answer straight to a browser.
 
 // The columns of `User`, named: `satisfies` fails the typecheck on a key missing from the contract or one it does not
 // have, and the port's return types fail it when a column's type drifts.
@@ -19,19 +19,16 @@ const publicUserColumns = {
   updatedAt: users.updatedAt,
 } satisfies Record<keyof User, PgColumn>
 
-/** `users.id` is a member of `organizationId`: the filter of every scoped query (a correlated `exists`). */
-const isMemberOf = (db: Database, organizationId: number) =>
-  exists(
-    db
-      .select({ one: sql`1` })
-      .from(members)
-      .where(and(eq(members.userId, users.id), eq(members.organizationId, organizationId))),
-  )
-
-/** The membership half of `UsersTransaction`: auth's store, handed in by the composition root (ARCH-06). */
-export type MembershipsOn = (
-  tx: Database,
-) => Pick<UsersTransaction, 'insertMembership' | 'lockMemberships' | 'deleteMembership'>
+/**
+ * The membership half of `UsersTransaction`, and the filter every scoped query uses: auth's store, handed in by the
+ * composition root, so this store neither writes nor names `members` (ARCH-06, ARCH-07).
+ */
+export type MembershipsOn = (tx: Database) => Pick<
+  UsersTransaction,
+  'insertMembership' | 'lockMemberships' | 'deleteMembership'
+> & {
+  memberOf(userId: SQLWrapper, organizationId: number): SQL
+}
 
 const userTransaction = (tx: Database, memberships: MembershipsOn): UsersTransaction => ({
   ...memberships(tx),
@@ -51,7 +48,7 @@ const userTransaction = (tx: Database, memberships: MembershipsOn): UsersTransac
     const [user] = await tx
       .update(users)
       .set({ name })
-      .where(and(eq(users.id, id), isMemberOf(tx, organizationId)))
+      .where(and(eq(users.id, id), memberships(tx).memberOf(users.id, organizationId)))
       .returning(publicUserColumns)
     return user
   },
@@ -66,7 +63,7 @@ export function createUserStore(db: Database, memberships: MembershipsOn): Users
     transaction: (work) => db.transaction((tx) => work(userTransaction(tx, memberships))),
 
     async listMembers({ organizationId, limit, offset }) {
-      const scoped = isMemberOf(db, organizationId)
+      const scoped = memberships(db).memberOf(users.id, organizationId)
       const [items, total] = await Promise.all([
         db.select(publicUserColumns).from(users).where(scoped).orderBy(asc(users.id)).limit(limit).offset(offset),
         db.$count(users, scoped),
@@ -78,13 +75,21 @@ export function createUserStore(db: Database, memberships: MembershipsOn): Users
       const [user] = await db
         .select(publicUserColumns)
         .from(users)
-        .where(and(eq(users.id, id), isMemberOf(db, organizationId)))
+        .where(and(eq(users.id, id), memberships(db).memberOf(users.id, organizationId)))
       return user
     },
 
     async findSessionUser(id) {
       const [user] = await db.select(publicUserColumns).from(users).where(eq(users.id, id))
       return user
+    },
+
+    async findNames(ids) {
+      if (ids.length === 0) return []
+      return await db
+        .select({ id: users.id, name: users.name })
+        .from(users)
+        .where(inArray(users.id, [...ids]))
     },
   }
 }

@@ -1,6 +1,6 @@
-import { and, asc, count, eq, gte, inArray, lt } from 'drizzle-orm'
+import { and, asc, count, eq, gte, inArray, lt, type SQL, type SQLWrapper, sql } from 'drizzle-orm'
 import type { Database } from '../clients/postgres'
-import { members, signInAttempts } from '../schemas'
+import { members, organizations, signInAttempts } from '../schemas'
 
 /**
  * The failed sign-ins of the api, in `sign_in_attempts`: the port `signInAttempts` of `createAuth` in
@@ -40,6 +40,8 @@ export type MembershipStore = {
   insertMembership(input: { userId: number; organizationId: number; role: string }): Promise<void>
   lockMemberships(organizationId: number, userIds?: readonly number[]): Promise<{ userId: number; role: string }[]>
   deleteMembership(input: { userId: number; organizationId: number }): Promise<void>
+  /** The filter "`userId` is a member of `organizationId`", for a query of another store on its own table. */
+  memberOf(userId: SQLWrapper, organizationId: number): SQL
 }
 
 /** The membership store on `tx`: the transaction the caller opened, or the database. */
@@ -66,5 +68,27 @@ export function createMembershipStore(tx: Database): MembershipStore {
     async deleteMembership({ userId, organizationId }) {
       await tx.delete(members).where(and(eq(members.userId, userId), eq(members.organizationId, organizationId)))
     },
+
+    // A correlated `exists`, so the caller's query stays one statement and pages in SQL.
+    memberOf: (userId, organizationId) =>
+      sql`exists (select 1 from ${members} where ${members.userId} = ${userId} and ${members.organizationId} = ${organizationId})`,
+  }
+}
+
+/** The organizations, in `organizations`, the auth family's table, as the stores of other capabilities may read them. */
+export type OrganizationStore = {
+  /** Every organization id, in id order. */
+  ids(): Promise<number[]>
+}
+
+/** The organization store on `db`. The api's or the worker's composition root hands it to a store that needs it. */
+export function createOrganizationStore(db: Database): OrganizationStore {
+  return {
+    ids: () =>
+      db
+        .select({ id: organizations.id })
+        .from(organizations)
+        .orderBy(asc(organizations.id))
+        .then((rows) => rows.map(({ id }) => id)),
   }
 }
