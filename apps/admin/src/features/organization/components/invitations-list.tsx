@@ -4,7 +4,7 @@ import { Button } from '@tc96/ui/button'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@tc96/ui/table'
 import { useState } from 'react'
 import { organizationMutations } from '../lib/organization-mutations'
-import type { Invitation } from '../lib/pending-invitations'
+import type { Invitation } from '@tc96/auth-schemas/organization'
 import { organizationVocabulary } from '../vocabulary'
 
 const words = organizationVocabulary.invitations

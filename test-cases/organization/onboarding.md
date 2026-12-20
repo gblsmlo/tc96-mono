@@ -13,7 +13,7 @@ Quem não tem organização nunca vê "Sem permissão" no admin: toda página pr
 | ORG-ONBOARD-07 | Quem cria a organização é `owner` dela, e ela vira a ativa | automated | integration | critical | security | `packages/auth/config/test/access.test.ts::createAuth: the organization plugin > any signed-in user creates an organization and becomes its owner, with it active` |
 | ORG-ONBOARD-08 | Criar pela tela de onboarding faz a conta `owner` e abre as tasks da organização nova | automated | e2e | critical | regression | `apps/playwright/src/organization/onboarding.e2e.ts::the onboarding screen creates the organization, its creator is the owner, and the admin opens on its tasks` |
 | ORG-ONBOARD-09 | Criar manda o nome e um slug feito dele; uma recusa do Better Auth volta como valor, com o código | automated | unit | high | regression | `apps/admin/test/organization.test.ts::the calls to the api > createOrganization: sends the name and a slug made from it, and answers the organization` |
-| ORG-ONBOARD-10 | O slug tira acentos e junta o resto com hífen, e um nome sem letra cai no sufixo | automated | unit | normal | regression | `apps/admin/test/organization.test.ts::organizationSlug > cuts a long name, and falls back to the suffix for a name with no letter or digit` |
+| ORG-ONBOARD-10 | O slug tira acentos e junta o resto com hífen, e um nome sem letra cai no sufixo | automated | unit | normal | regression | `packages/auth/schemas/test/organization.test.ts::organizationSlug > cuts a long name, and falls back to the suffix for a name with no letter or digit` |
 
 ## Lacunas
 

@@ -118,10 +118,17 @@ describe('removeMember', () => {
     expect(memberships().filter((row) => row.userId === 3)).toEqual([])
   })
 
-  test('a refusal removes nothing; an owner of another organization does not count', async () => {
+  test("'self' when the actor names itself, before any lock", async () => {
     const { gateway, calls, memberships } = seeded()
-    expect(await removeMember(gateway, { userId: 1, organizationId: ORG, actorId: 1, ownerRole: OWNER })).toBe(
-      'last-owner',
+    expect(await removeMember(gateway, { userId: 2, organizationId: ORG, actorId: 2, ownerRole: OWNER })).toBe('self')
+    expect(calls).toEqual([])
+    expect(memberships()).toHaveLength(4)
+  })
+
+  test('a refusal removes nothing', async () => {
+    const { gateway, calls, memberships } = seeded()
+    expect(await removeMember(gateway, { userId: 1, organizationId: ORG, actorId: 2, ownerRole: OWNER })).toBe(
+      'owner-only',
     )
     expect(calls).not.toContain('deleteMembership')
     expect(memberships()).toHaveLength(4)

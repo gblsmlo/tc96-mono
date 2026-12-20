@@ -1,10 +1,10 @@
 import { type Role, roleSchema } from '@tc96/auth-schemas/access'
+import { organizationSlug, pendingInvitations } from '@tc96/auth-schemas/organization'
 import { type AuthApiAnswer, createAuthApi, type Forbidden } from '../../core'
-import { organizationSlug } from '../lib/organization-slug'
 import type { Member, MembersView } from '../lib/organization-members'
 import type { OrganizationState, OrganizationSummary } from '../lib/organization-state'
 import type { OrganizationWrite } from '../lib/organization-write'
-import { type InvitationsView, pendingInvitations } from '../lib/pending-invitations'
+import type { InvitationsView } from '../lib/pending-invitations'
 
 type StoredId = string | number
 

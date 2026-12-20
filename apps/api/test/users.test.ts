@@ -176,10 +176,9 @@ describe('AUTHZ-01: the role in the active organization decides who manages user
   })
 
   test('the last owner cannot be removed, and nobody removes themselves', async () => {
-    // An admin may not remove an owner at all (403, the owner rule below), and the owner may not remove itself (409):
-    // together they keep the last owner. `removeMember`'s own 'last-owner' (409 here) is the guard behind them, for a
-    // role changed concurrently; packages/core/users/test/rules.test.ts and
-    // packages/infra/database/test/stores/users.test.ts pin it.
+    // An admin may not remove an owner at all (403, the owner rule below), and nobody removes itself (409, `removeMember`
+    // answers 'self'): together they keep the last owner. `removalRefusal`'s 'last-owner' is pinned by
+    // packages/core/users/test/rules.test.ts.
     const asAdmin = await signedInAs('admin')
     const lastOwner = await asAdmin.users({ id: 1 }).delete()
     expect(lastOwner.status).toBe(403)

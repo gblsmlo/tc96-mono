@@ -57,15 +57,22 @@ export const updateUser = (users: UsersGateway, { id, organizationId, actorId, o
 export type RemoveMemberInput = OrganizationScope & OwnerRule & { userId: number }
 
 /**
- * Removes the user from the organization: its membership only. Every membership of the organization is locked before
- * `removalRefusal` counts the owners, so two concurrent removals of its last two owners cannot both pass. The api
- * never reaches `'last-owner'` (an admin gets `'owner-only'` first, and the api refuses removing oneself): it is kept
- * for direct callers.
+ * Removes the user from the organization: its membership only. `'self'` when the actor names itself: leaving is
+ * Better Auth's `organization/leave`, which keeps its own last-owner rule, so nothing is locked or written. Every
+ * membership of the organization is locked before `removalRefusal` counts the owners, so two concurrent removals of
+ * its last two owners cannot both pass. `'last-owner'` is not reached here (an admin gets `'owner-only'` first, and an
+ * owner removing itself gets `'self'`): it stays in `removalRefusal` for any other caller of the rule.
  */
 export const removeMember = (users: UsersGateway, { userId, organizationId, actorId, ownerRole }: RemoveMemberInput) =>
-  users.transaction(async (tx) => {
-    const refusal = removalRefusal(await tx.lockMemberships(organizationId), { targetId: userId, actorId, ownerRole })
-    if (refusal) return refusal
-    await tx.deleteMembership({ userId, organizationId })
-    return 'removed' as const
-  })
+  userId === actorId
+    ? Promise.resolve('self' as const)
+    : users.transaction(async (tx) => {
+        const refusal = removalRefusal(await tx.lockMemberships(organizationId), {
+          targetId: userId,
+          actorId,
+          ownerRole,
+        })
+        if (refusal) return refusal
+        await tx.deleteMembership({ userId, organizationId })
+        return 'removed' as const
+      })

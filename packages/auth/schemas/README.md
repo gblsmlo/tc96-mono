@@ -2,11 +2,12 @@
 
 The contract of the auth family (kind `contract`): the validation rules of sign-in, sign-up and the password reset, the env shape a client app exposes, and the roles and permissions (AUTHZ-01), on `zod` only, with no dependency on any other `@tc96/auth-*` package. Both sides of the api import it: `forms` and `actions` on the client. A source workspace of this repository (no build). The auth tables are not here: they are plain drizzle tables of `@tc96/database` (`src/schemas/auth.ts`, phase 2 of TPL-01).
 
-Four entries, chosen explicitly (there is no `.` entry), all isomorphic:
+Five entries, chosen explicitly (there is no `.` entry), all isomorphic:
 
 - `@tc96/auth-schemas/validators`: the zod schemas and field validators of sign-in and sign-up, and the bodies of the password reset.
 - `@tc96/auth-schemas/access`: the roles (`ROLES`, `roleSchema`, `CREATOR_ROLE`), the resources and their actions (`STATEMENTS`), and what each role may do (`ROLE_GRANTS`, `roleCan`); the same for the platform, above every organization (`PLATFORM_ROLES`, `platformRoleSchema`, `DEFAULT_PLATFORM_ROLE`, `PLATFORM_STATEMENTS`, `PLATFORM_ROLE_GRANTS`, `platformRoleCan`). `@tc96/auth-config` builds Better Auth's two access controls from it: the organization plugin's and the `admin` plugin's.
 - `@tc96/auth-schemas/errors`: the error codes the api of the family answers beyond Better Auth's own: `TOO_MANY_ATTEMPTS_CODE` (`TOO_MANY_ATTEMPTS`, the sixth sign-in of an email after 5 failures in 15 minutes, 429) and `FORBIDDEN_ORIGIN_CODE` (`FORBIDDEN_ORIGIN`, a mutation from a refused origin). No import: `@tc96/auth-config` throws them, `@tc96/auth-actions` turns them into pt-BR messages.
+- `@tc96/auth-schemas/organization`: the rules of Better Auth's organizations that a client applies before calling the api: `organizationSlug` (the slug of a new organization, without accents, cut to 40 characters, then a random suffix) and `pendingInvitations` (the pending invitations that have not expired, soonest first). No import.
 - `@tc96/auth-schemas/env`: `authClientEnv`, the zod shape of the env a client app exposes to the browser (`PUBLIC_API_URL`, `PUBLIC_ADMIN_URL`, each an `http:` or `https:` URL), moved here from `@tc96/auth-config` (T49 of CORE-04). The web validates it once in `apps/web/src/env.ts` (`createEnv(authClientEnv, …)`).
 
 Dependency: `zod 4.6.7`, at the version the whole repository pins.
@@ -71,5 +72,6 @@ bun run typecheck
 - `test/env.test.ts`: `authClientEnv` accepts the two http(s) URLs and refuses anything else (another scheme included, such as `foo:bar`, whose origin is `"null"`), naming the key.
 - `test/access.test.ts`: the roles and `roleSchema`, `CREATOR_ROLE`, every grant inside `STATEMENTS`, and `roleCan` on the matrix; the platform roles, every platform grant inside `PLATFORM_STATEMENTS`, no role that impersonates or sets a role, and `platformRoleCan`.
 - `test/access-single-source.test.ts`: no role in code (a literal in any quote, or a key) in `src/**` outside `src/access/`, comments stripped, but the allowlist, each entry with its reason and still present; the patterns and the comment stripping pin their own examples.
-- `test/entries.test.ts` pins the imports of each entry (`zod` only; none for `./errors`), in the source and in the bundle, and the public export lists.
+- `test/entries.test.ts` pins the imports of each entry (`zod` only; none for `./errors` and `./organization`), in the source and in the bundle, and the public export lists.
+- `test/organization.test.ts`: the slug of a name with accents, a long name and a name with no letter; the pending invitations, soonest first.
 - `test/no-dom.test.ts` proves the tests run without a DOM.

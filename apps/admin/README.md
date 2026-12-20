@@ -66,7 +66,7 @@ src/
       index.ts              a porta: o que as rotas montam e chamam
     organization/
       functions/            organization.functions.ts (as server functions), organization.server.ts (as rotas de organização do Better Auth: listar, criar, ativar, convidar, cancelar, membros, papel, remover)
-      lib/                  organization-state (a decisão da guarda), organization-slug, pending-invitations, organization-members, organization-write, queries e mutations
+      lib/                  organization-state (a decisão da guarda), pending-invitations (o tipo da tela), organization-members, organization-write, queries e mutations
       route/                organization-guard (o beforeLoad), invitations-route-page, members-route-page
       hooks/                use-switch-organization: troca a ativa e invalida o router
       components/           organization-create-form, invite-member-form, invitations-list, members-list
