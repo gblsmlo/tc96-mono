@@ -34,7 +34,11 @@ As regras completas estão no [README do pacote](../../packages/core/activity/RE
 
 ## Reaches
 
-Nenhuma: o pacote importa só `zod`, e nenhuma capacidade importa outra.
+O pacote importa só `zod`; o alcance é no store.
+
+| Capability | Through | What |
+|---|---|---|
+| users | `packages/infra/database/src/stores/activity.ts` (`leftJoin(users)`) | lê o nome do autor de cada evento |
 
 ## Features
 

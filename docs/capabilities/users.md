@@ -7,7 +7,7 @@ Os membros de uma organização: listar, ler, renomear e remover, com a regra de
 ## Data it owns
 
 - O `name` da linha de `users` (`packages/infra/database/src/schemas/users.ts`). A mesma linha é escrita também pela família de auth (Better Auth: e-mail, verificação, imagem); o e-mail só a própria pessoa troca.
-- Lê `members` (do Better Auth) pela porta, sem escrever nessa tabela fora de `removeMember`.
+- Escreve também em `members`, que é do auth (Better Auth): o store insere a filiação ao criar um usuário e a apaga ao remover um membro. Dois escritores na mesma tabela; ver "Reaches".
 
 ## Rules and refusals
 
@@ -37,7 +37,11 @@ As recusas vêm de `packages/core/users/src/rules.ts`; o mapa para HTTP está em
 
 ## Reaches
 
-Nenhuma: o pacote importa só `zod`, e nenhuma capacidade importa outra.
+O pacote importa só `zod`; o alcance é no store.
+
+| Capability | Through | What |
+|---|---|---|
+| auth | `packages/infra/database/src/stores/users.ts` (`insertMembership`, `removeMember`) | escreve em `members`, tabela do auth; o `mono-review` aponta como `ARCH-06` |
 
 ## Features
 
