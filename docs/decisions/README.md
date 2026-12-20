@@ -12,3 +12,4 @@ never edited after it is accepted; a later one supersedes it.
 | # | Decision | Status | Date |
 |---|---|---|---|
 | [0016](0016-adopt-tc96-harness.md) | Adotar o harness tc96: mapas, foundations e stack projetados | proposed | 2026-12-20 |
+| [0017](0017-lint-with-bun-lint.md) | O lint roda com `bun lint`, não com `oxlint` | accepted | 2026-12-20 |
