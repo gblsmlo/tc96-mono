@@ -1,23 +1,21 @@
 import { type Role, roleSchema } from '@tc96/auth-schemas/access'
 import { organizationSlug, pendingInvitations } from '@tc96/auth-schemas/organization'
-import { type AuthApiAnswer, createAuthApi, type Forbidden } from '../../core'
+import { type AuthApiError, createAuthApi, type Forbidden } from '../../core'
 import type { Member, MembersView } from '../lib/organization-members'
 import type { OrganizationState, OrganizationSummary } from '../lib/organization-state'
 import type { OrganizationWrite } from '../lib/organization-write'
 import type { InvitationsView } from '../lib/pending-invitations'
 
-type StoredId = string | number
+type Answer = { error: AuthApiError | null }
 
-type StoredOrganization = { id: StoredId; name: string; slug: string }
+const failure = (path: string, error: AuthApiError) =>
+  new Error(`${path} answered ${error.status} ${error.code ?? ''}`.trim())
 
-type StoredMember = { id: StoredId; role: string; createdAt: string; user: { name: string; email: string } }
-
-type StoredInvitation = { id: StoredId; email: string; role: string; status: string; expiresAt: string }
-
-const failure = (path: string, answer: AuthApiAnswer<unknown>) =>
-  new Error(`${path} answered ${answer.status}${answer.ok ? '' : ` ${answer.code ?? ''}`}`.trim())
-
-const summaryOf = ({ id, name, slug }: StoredOrganization): OrganizationSummary => ({ id: String(id), name, slug })
+const summaryOf = ({ id, name, slug }: { id: string | number; name: string; slug: string }): OrganizationSummary => ({
+  id: String(id),
+  name,
+  slug,
+})
 
 /**
  * The organizations of the signed-in person (Better Auth's `GET /organization/list`) and the active one of the session
@@ -26,12 +24,9 @@ const summaryOf = ({ id, name, slug }: StoredOrganization): OrganizationSummary 
  */
 export async function readOrganizations(): Promise<OrganizationState> {
   const api = createAuthApi()
-  const [list, session] = await Promise.all([
-    api.get<StoredOrganization[]>('/organization/list'),
-    api.get<{ session: { activeOrganizationId?: StoredId | null } } | null>('/get-session'),
-  ])
-  if (!list.ok) throw failure('GET /organization/list', list)
-  if (!session.ok) throw failure('GET /get-session', session)
+  const [list, session] = await Promise.all([api.organization.list(), api.getSession()])
+  if (list.error) throw failure('GET /organization/list', list.error)
+  if (session.error) throw failure('GET /get-session', session.error)
   const active = session.data?.session.activeOrganizationId
   return { organizations: list.data.map(summaryOf), activeOrganizationId: active ? String(active) : null }
 }
@@ -42,13 +37,12 @@ export async function readOrganizations(): Promise<OrganizationState> {
  * Better Auth's code when it refused (a person not allowed to create one, a slug taken).
  */
 export async function createOrganization(name: string, suffix = crypto.randomUUID().slice(0, 8)) {
-  const answer = await createAuthApi().post<StoredOrganization>('/organization/create', {
-    name,
-    slug: organizationSlug(name, suffix),
-  })
-  if (answer.ok) return summaryOf(answer.data)
-  if (answer.status >= 500) throw failure('POST /organization/create', answer)
-  return { refused: true as const, code: answer.code }
+  const { data, error } = await createAuthApi().organization.create({ name, slug: organizationSlug(name, suffix) })
+  if (error) {
+    if (error.status >= 500) throw failure('POST /organization/create', error)
+    return { refused: true as const, code: error.code }
+  }
+  return summaryOf(data)
 }
 
 /**
@@ -57,13 +51,27 @@ export async function createOrganization(name: string, suffix = crypto.randomUUI
  * one it had.
  */
 export async function setActiveOrganization(organizationId: string) {
-  const answer = await createAuthApi().post<StoredOrganization>('/organization/set-active', { organizationId })
-  if (answer.ok) return summaryOf(answer.data)
-  if (answer.status >= 500) throw failure('POST /organization/set-active', answer)
-  return 'refused' as const
+  const { data, error } = await createAuthApi().organization.setActive({ organizationId })
+  if (error) {
+    if (error.status >= 500) throw failure('POST /organization/set-active', error)
+    return 'refused' as const
+  }
+  if (!data) throw new Error('POST /organization/set-active answered no organization')
+  return summaryOf(data)
 }
 
 const forbidden = (reason: Forbidden['reason']): Forbidden => ({ forbidden: true, reason })
+
+const refusedRead = (path: string, error: AuthApiError): Forbidden => {
+  if (error.status === 400) return forbidden('no-organization')
+  if (error.status === 403) return forbidden('missing-permission')
+  throw failure(path, error)
+}
+
+const roleOf = (role: string | undefined) => {
+  const known = role === undefined ? undefined : roleSchema.safeParse(role)
+  return known?.success ? known.data : null
+}
 
 /**
  * The pending invitations of the active organization (`GET /organization/list-invitations`) and the person's role in
@@ -73,20 +81,16 @@ const forbidden = (reason: Forbidden['reason']): Forbidden => ({ forbidden: true
  */
 export async function listInvitations(now = new Date()): Promise<InvitationsView | Forbidden> {
   const api = createAuthApi()
-  const [list, member] = await Promise.all([
-    api.get<StoredInvitation[]>('/organization/list-invitations'),
-    api.get<{ role: string }>('/organization/get-active-member'),
-  ])
-  if (!list.ok && list.status === 400) return forbidden('no-organization')
-  if (!list.ok && list.status === 403) return forbidden('missing-permission')
-  if (!list.ok) throw failure('GET /organization/list-invitations', list)
-  const invitations = list.data.map((invitation) => ({ ...invitation, id: String(invitation.id) }))
-  return { invitations: pendingInvitations(invitations, now), role: roleOf(member) }
-}
-
-const roleOf = (answer: AuthApiAnswer<{ role: string }>) => {
-  const role = answer.ok ? roleSchema.safeParse(answer.data.role) : undefined
-  return role?.success ? role.data : null
+  const [list, member] = await Promise.all([api.organization.listInvitations(), api.organization.getActiveMember()])
+  if (list.error) return refusedRead('GET /organization/list-invitations', list.error)
+  const invitations = list.data.map(({ id, email, role, status, expiresAt }) => ({
+    id: String(id),
+    email,
+    role,
+    status,
+    expiresAt: new Date(expiresAt).toISOString(),
+  }))
+  return { invitations: pendingInvitations(invitations, now), role: roleOf(member.data?.role) }
 }
 
 /**
@@ -97,23 +101,18 @@ const roleOf = (answer: AuthApiAnswer<{ role: string }>) => {
  */
 export async function listMembers(): Promise<MembersView | Forbidden> {
   const api = createAuthApi()
-  const [list, self] = await Promise.all([
-    api.get<{ members: StoredMember[] }>('/organization/list-members'),
-    api.get<{ id: StoredId; role: string }>('/organization/get-active-member'),
-  ])
-  if (!list.ok && list.status === 400) return forbidden('no-organization')
-  if (!list.ok && list.status === 403) return forbidden('missing-permission')
-  if (!list.ok) throw failure('GET /organization/list-members', list)
+  const [list, self] = await Promise.all([api.organization.listMembers(), api.organization.getActiveMember()])
+  if (list.error) return refusedRead('GET /organization/list-members', list.error)
   const members: Member[] = [...list.data.members]
     .sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime())
     .map(({ id, role, user }) => ({ id: String(id), role, name: user.name, email: user.email }))
-  return { members, self: self.ok ? { id: String(self.data.id), role: roleOf(self) } : null }
+  return { members, self: self.data ? { id: String(self.data.id), role: roleOf(self.data.role) } : null }
 }
 
-const writeOf = (path: string, answer: AuthApiAnswer<unknown>): OrganizationWrite => {
-  if (answer.ok) return { ok: true }
-  if (answer.status >= 500) throw failure(path, answer)
-  return { ok: false, forbidden: answer.status === 403, ...(answer.code && { code: answer.code }) }
+const writeOf = (path: string, { error }: Answer): OrganizationWrite => {
+  if (!error) return { ok: true }
+  if (error.status >= 500) throw failure(path, error)
+  return { ok: false, forbidden: error.status === 403, ...(error.code && { code: error.code }) }
 }
 
 /**
@@ -122,25 +121,25 @@ const writeOf = (path: string, answer: AuthApiAnswer<unknown>): OrganizationWrit
  * (`ROLE_GRANTS`), and Better Auth refuses an email already invited or already a member.
  */
 export async function inviteMember(input: { email: string; role: Role }) {
-  return writeOf('POST /organization/invite-member', await createAuthApi().post('/organization/invite-member', input))
+  return writeOf('POST /organization/invite-member', await createAuthApi().organization.inviteMember(input))
 }
 
 /** Cancels a pending invitation of the active organization (`POST /organization/cancel-invitation`): `invitation:cancel`. */
 export async function cancelInvitation(invitationId: string) {
   return writeOf(
     'POST /organization/cancel-invitation',
-    await createAuthApi().post('/organization/cancel-invitation', { invitationId }),
+    await createAuthApi().organization.cancelInvitation({ invitationId }),
   )
 }
 
 // Better Auth's update-member-role and remove-member compare the member's organization (a string) with the session's
 // active one (a number, see `createAuth`) by `===`, and refuse every call that leaves `organizationId` out: the write
 // names the active organization itself, as a string.
-const inActiveOrganization = async (path: string, body: Record<string, unknown>) => {
-  const api = createAuthApi()
-  const active = await api.get<{ organizationId: StoredId }>('/organization/get-active-member')
-  if (!active.ok) return writeOf(`GET /organization/get-active-member`, active)
-  return writeOf(`POST ${path}`, await api.post(path, { ...body, organizationId: String(active.data.organizationId) }))
+const inActiveOrganization = async (path: string, write: (organizationId: string) => Promise<Answer>) => {
+  const active = await createAuthApi().organization.getActiveMember()
+  if (active.error) return writeOf('GET /organization/get-active-member', active)
+  if (!active.data) throw new Error('GET /organization/get-active-member answered no member')
+  return writeOf(`POST ${path}`, await write(String(active.data.organizationId)))
 }
 
 /**
@@ -148,7 +147,9 @@ const inActiveOrganization = async (path: string, body: Record<string, unknown>)
  * (`ROLE_GRANTS`). Better Auth also refuses an admin who changes an owner or makes someone owner.
  */
 export async function updateMemberRole(input: { memberId: string; role: Role }) {
-  return inActiveOrganization('/organization/update-member-role', input)
+  return inActiveOrganization('/organization/update-member-role', (organizationId) =>
+    createAuthApi().organization.updateMemberRole({ ...input, organizationId }),
+  )
 }
 
 /**
@@ -156,5 +157,7 @@ export async function updateMemberRole(input: { memberId: string; role: Role }) 
  * (`ROLE_GRANTS`). Better Auth also refuses an admin who removes an owner, and the removal of the last owner.
  */
 export async function removeMember(memberId: string) {
-  return inActiveOrganization('/organization/remove-member', { memberIdOrEmail: memberId })
+  return inActiveOrganization('/organization/remove-member', (organizationId) =>
+    createAuthApi().organization.removeMember({ memberIdOrEmail: memberId, organizationId }),
+  )
 }

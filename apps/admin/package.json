@@ -35,6 +35,7 @@
     "@tc96/tasks": "workspace:*",
     "@tc96/ui": "workspace:*",
     "@tc96/users": "workspace:*",
+    "better-auth": "catalog:",
     "nitro": "3.0.260610-beta",
     "react": "catalog:",
     "react-dom": "catalog:",

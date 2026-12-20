@@ -159,7 +159,7 @@ describe('the calls to the api', () => {
     const { value } = await respondIn(fromAdminPage(), () => listInvitations(new Date('2026-12-16T12:00:00Z')))
     expect(value).toEqual({
       invitations: [
-        { id: '3', email: 'a@example.com', role: member, status: 'pending', expiresAt: '2026-12-18T12:00:00Z' },
+        { id: '3', email: 'a@example.com', role: member, status: 'pending', expiresAt: '2026-12-18T12:00:00.000Z' },
       ],
       role: admin,
     })
