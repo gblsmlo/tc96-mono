@@ -8,10 +8,12 @@ Usuários: o contrato, as portas, as regras de negócio e os casos de uso. Não 
 src/
   contract.ts     os schemas de cada porta (createUserBody, updateUserBody, userResponse, listUsersQuery, userPage),
                   escritos à mão, e o tipo inferido de cada um (User, CreateUserBody, UpdateUserBody, ListUsersQuery, UserPage)
+                  e as recusas de cada comando (createUserRefusal, updateUserRefusal, removeMemberRefusal)
   gateway.ts      as portas: UsersGateway (transaction, listMembers, findMember, findSessionUser) e UsersTransaction
                   (insertUser, insertMembership, lockMemberships, renameMember, deleteMembership)
   rules.ts        as regras puras: holdsRole, updateRefusal, removalRefusal, pageOf
-  use-cases.ts    createUser, listUsers, getUserById, getSessionUser, updateUser, removeMember, no formato (porta, input)
+  use-cases.ts    createUser, listUsers, getUserById, getSessionUser, updateUser, removeMember, no formato (porta, input),
+                  e createUsersUseCases(porta), que os entrega já ligados à porta para o app.ts
   index.ts
 test/
   contract.test.ts       os schemas sozinhos
@@ -46,7 +48,7 @@ Uma falha esperada volta como valor, nunca como exceção:
 
 | Caso de uso | Sucesso | Falhas |
 | --- | --- | --- |
-| `createUser(users, { user, organizationId, role })` | o usuário, já membro | `undefined`: e-mail em uso, em qualquer organização |
+| `createUser(users, { user, organizationId, role })` | o usuário, já membro | `'email-taken'`: e-mail em uso, em qualquer organização |
 | `listUsers(users, { organizationId, limit, offset })` | `{ items, total, hasMore }` dos membros | nenhuma |
 | `getUserById(users, { id, organizationId })` | o membro | `undefined`: não existe ou não é membro |
 | `getSessionUser(users, id)` | o próprio usuário da sessão, sem escopo (`GET /me`) | `undefined` |

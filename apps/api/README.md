@@ -1,6 +1,6 @@
 # @tc96/api
 
-Os pacotes de domínio atrás de HTTP. Hoje, o CRUD de usuários, as tasks da organização e a autenticação (Better Auth). Organizado por capacidade: uma pasta em `features/` por pacote de domínio, o mesmo nome de pasta do admin e da web, e dentro dela o módulo do Elysia. O `app.ts` é onde as portas encontram os adaptadores: ele monta os stores de `@tc96/database/stores` sobre o banco que o `index.ts` abriu e os entrega aos módulos.
+Os pacotes de domínio atrás de HTTP. Hoje, o CRUD de usuários, as tasks da organização e a autenticação (Better Auth). Organizado por capacidade: uma pasta em `features/` por pacote de domínio, o mesmo nome de pasta do admin e da web, e dentro dela as rotas do Elysia e o mapa de recusas. O `app.ts` é a raiz de composição: monta os stores de `@tc96/database/stores` sobre o banco que o `index.ts` abriu, monta com eles os casos de uso de cada pacote de domínio e entrega os casos de uso às rotas.
 
 ## Estrutura
 
@@ -14,15 +14,16 @@ src/
   auth-options.ts         allowedOriginsFrom(env): as origens da web e do admin; authOptionsFrom(env): as opções do
                           createAuth (secret, baseURL, trustedOrigins, cookieDomain, ipAddressHeaders); composeAuth(db, env, log, mail?): o createAuth com os senders e os avisos de boot
   features/
-    me/
-      index.ts            GET /me: o usuário da sessão, lido de users sem escopo de organização (getSessionUser)
     users/
-      index.ts            controller: só as rotas; recebe o UsersGateway e chama os use-cases do @tc96/users; exporta
-                          também o UsersModel, que o me lê pelo index.ts
-      model.ts            model: os schemas do pacote users, mais o parâmetro de rota
+      users.routes.ts     só as rotas, GET /me incluído; recebe os UsersUseCases montados no app.ts
+      users.model.ts      os schemas do pacote users, mais o parâmetro de rota
+      users.refusals.ts   usersProblem: um status e um Problem Details por recusa
+      index.ts            a porta da feature: usersRoutes e UsersModel
     tasks/
-      index.ts            controller: só as rotas; recebe o TasksGateway e chama os use-cases do @tc96/tasks
-      model.ts            model: os schemas do pacote tasks, mais o parâmetro de rota
+      tasks.routes.ts     só as rotas; recebe os TasksUseCases montados no app.ts
+      tasks.model.ts      os schemas do pacote tasks, mais o parâmetro de rota
+      tasks.refusals.ts   tasksProblem: um status e um Problem Details por recusa
+      index.ts            a porta da feature: tasksRoutes e TasksModel
   utils/
     openapi/index.ts      apiDocs(): o plugin @elysia/openapi (GET /openapi e /openapi/json), as tags, o cookie de sessão
                           como esquema de segurança e a conversão de Date e do 204 para JSON Schema
@@ -59,9 +60,10 @@ test/
 
 | Peça | Papel no Elysia | Conhece Elysia? |
 | --- | --- | --- |
-| `features/<c>/index.ts` | controller: rota, validação, status; chama o use-case com a porta | sim |
-| `features/<c>/model.ts` | model: os schemas do contrato do pacote | não |
-| `app.ts` | composição: monta os stores e os passa aos módulos | sim |
+| `features/<c>/<c>.routes.ts` | rota, validação; chama um caso de uso já montado | sim |
+| `features/<c>/<c>.model.ts` | os schemas do contrato do pacote | não |
+| `features/<c>/<c>.refusals.ts` | cada recusa num status e num Problem Details | não |
+| `app.ts` | composição: monta os stores, os casos de uso e os entrega às rotas | sim |
 
 Uma feature só é alcançada de fora pelo `index.ts` dela, como no admin e na web: o `bun run lint` recusa um import fundo entre features.
 

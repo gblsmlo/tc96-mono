@@ -2,7 +2,7 @@ import { createUserBody, listUsersQuery, updateUserBody, userPage, userResponse 
 import { z } from 'zod'
 
 /**
- * The model of the users module, in the role Elysia gives `model.ts`: the schemas the controller
+ * The model of the users module, in the role Elysia gives a model file: the schemas the controller
  * validates with. The shapes of a user come from the users package, which derives them from the
  * table (DRZ-ZOD-01), so the contract has one version only (MONO-04).
  *

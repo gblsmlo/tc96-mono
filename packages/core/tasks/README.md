@@ -11,7 +11,8 @@ src/
   contract.ts     os schemas de cada porta (createTaskBody, updateTaskBody, taskResponse, listTasksQuery, taskPage),
                   escritos à mão, e o tipo inferido de cada um (Task, CreateTaskBody, UpdateTaskBody, ListTasksQuery, TaskPage)
   gateway.ts      a porta TasksGateway (create, list, update), o TaskScope e o TaskChanges
-  use-cases.ts    createTask, listTasks, updateTask, no formato (porta, input)
+  use-cases.ts    createTask, listTasks, getTask, updateTask, no formato (porta, input), e createTasksUseCases(porta),
+                  que os entrega já ligados à porta para o app.ts
   index.ts
 test/
   contract.test.ts       os schemas sozinhos

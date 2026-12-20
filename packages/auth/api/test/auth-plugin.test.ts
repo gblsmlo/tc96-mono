@@ -113,7 +113,7 @@ describe('authPlugin: /api/auth/*', () => {
   })
 
   test('used in two modules, mounts a single /api/auth/* handler', async () => {
-    // Two modules that each declare their dependency, as tc96-mono's meModule does. The plugin is deduplicated by
+    // Two modules that each declare their dependency, as tc96-mono's route modules do. The plugin is deduplicated by
     // its name; a module with a `prefix` would register its own `/<prefix>/api/auth/*`, so these have none.
     const accounts = new Elysia().use(authPlugin(auth)).get('/accounts', ({ user }) => user.id, { auth: true })
     const billing = new Elysia().use(authPlugin(auth)).get('/billing', ({ user }) => user.id, { auth: true })

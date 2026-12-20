@@ -5,8 +5,8 @@ Elysia HTTP api: validates, calls the domain packages and answers in Problem Det
 ## Rules
 - A new route declares `{ auth: true }` or `{ permission: { resource, action } }`. `test/route-inventory.test.ts` fails until it does, or until the route joins the public list with a reason.
 - `src/index.ts` is the only place that opens the connection: `createDb(env.DATABASE_URL)` from `@tc96/database`. The api knows no table and no migration.
-- A feature under `src/features/<capability>/` never imports `@tc96/database` and never builds a store: `src/app.ts` does.
-- A handler validates with the feature's `model.ts`, calls a use case and translates each refusal into a status. Other features read this one only through its `index.ts`.
+- A feature under `src/features/<capability>/` never imports `@tc96/database` and never builds a store or a use case: `src/app.ts` builds both and hands each feature its use cases.
+- A handler validates with the feature's `<capability>.model.ts`, calls a use case and translates each refusal through `<capability>.refusals.ts`, one status per refusal. Other features read this one only through its `index.ts`.
 - Every error leaves as Problem Details.
 - Auth comes from `authPlugin(auth)` of `@tc96/auth-api`, used in `app.ts` and in every module with a protected route. `{ auth: true }` answers 401 without a session. `permission` also answers 403, with a machine-readable `reason`, when the session has no active organization or its role lacks the action, and its `resolve` adds `organizationId`, the active organization as a number.
 - The build bundles its dependencies into `dist/index.js`; the image holds only `dist/`. `test/build.test.ts` runs the build script.
