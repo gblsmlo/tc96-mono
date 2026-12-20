@@ -2,7 +2,7 @@
   "name": "tc96-mono",
   "private": true,
   "version": "0.2.0",
-  "packageManager": "bun@1.4.5",
+  "packageManager": "bun@1.5.0",
   "workspaces": [
     "apps/*",
     "packages/auth/*",
@@ -69,7 +69,7 @@
     "@tc96/ci-kit": "github:gblsmlo/tc96-ci-kit#50a60c1cba82b55b4b09b13631d6c357f45fcb10",
     "@testing-library/react": "16.3.3",
     "@testing-library/user-event": "14.6.8",
-    "@types/bun": "1.4.5",
+    "@types/bun": "1.5.0",
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",
     "better-auth": "1.7.14",
