@@ -243,10 +243,11 @@ packages/core/<capacidade>/
 `@tc96/database` é o modelo de persistência:
 
 - **Tabelas** em `src/schemas/` (entrada `@tc96/database/schemas`), só com `drizzle-orm` e `drizzle-orm/pg-core`, sem Zod e sem driver. As tabelas do Better Auth moram aqui como tabelas drizzle comuns (`src/schemas/auth.ts`), e o `createAuth` as recebe por injeção.
-- **Stores** em `src/stores/` (entrada `@tc96/database/stores`, `createUserStore(db)`, `createTaskStore(db)`):
+- **Stores** em `src/stores/` (entrada `@tc96/database/stores`, `createUserStore(db, createMembershipStore)`, `createTaskStore(db)`):
   - Cada store implementa uma porta de um domínio e importa dele só os tipos (`import type`, em `devDependencies`).
   - Seleciona as colunas públicas pelo nome, com `satisfies Record<keyof User, PgColumn>`, então o typecheck falha quando o store e o contrato divergem.
   - Guarda o SQL inteiro: os filtros por organização, o `for update` em ordem estável e as escritas com colunas nomeadas.
+  - Só grava as tabelas da própria capacidade. `members` é do auth: quem a grava é o `createMembershipStore` de `stores/auth.ts`, que o `app.ts` entrega ao store de users para rodar na mesma transação (ARCH-06).
   - Os testes compõem o store com os casos de uso reais do domínio, no PGlite (`test/stores/`).
 - **Tabela de tenant:** [README do `@tc96/database`](../../packages/infra/database/README.md#tabela-de-tenant) e [Roles](../../packages/infra/database/README.md#roles).
 - **Migrations:** escritas pelo drizzle-kit, só para frente, aplicadas antes da api subir e nunca pelo processo da api. Os comandos estão no README de `@tc96/database`, em "Como uma tabela muda" e "Deploy".

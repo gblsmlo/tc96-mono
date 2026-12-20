@@ -14,7 +14,7 @@ import { and, eq, sql } from 'drizzle-orm'
 import { drizzle } from 'drizzle-orm/pglite'
 import * as schema from '../../src/schemas'
 import { members, organizations, users } from '../../src/schemas'
-import { createUserStore } from '../../src/stores'
+import { createMembershipStore, createUserStore } from '../../src/stores'
 import { createTestDb } from '../../src/testing'
 
 // The users store on an in-memory PostgreSQL (PGlite), run through the real use-cases of @tc96/users (an
@@ -27,7 +27,7 @@ let orgA: number
 let orgB: number
 beforeAll(async () => {
   db = await createTestDb()
-  store = createUserStore(db)
+  store = createUserStore(db, createMembershipStore)
 })
 beforeEach(async () => {
   await db.execute(sql`truncate table users, organizations restart identity cascade`)
@@ -300,7 +300,7 @@ describe('what the store answers', () => {
     const { id } = await create(ada, orgA)
     const lock = /from "members" where .* order by "members"\."id" asc for update/
 
-    await updateUser(createUserStore(logged), {
+    await updateUser(createUserStore(logged, createMembershipStore), {
       id,
       organizationId: orgA,
       ...asSelf(owner.id),
@@ -309,9 +309,13 @@ describe('what the store answers', () => {
     expect(queries.filter((query) => lock.test(query))).toHaveLength(1)
 
     queries.length = 0
-    expect(await removeMember(createUserStore(logged), { userId: id, organizationId: orgA, ...asSelf(owner.id) })).toBe(
-      'removed',
-    )
+    expect(
+      await removeMember(createUserStore(logged, createMembershipStore), {
+        userId: id,
+        organizationId: orgA,
+        ...asSelf(owner.id),
+      }),
+    ).toBe('removed')
     expect(queries.filter((query) => lock.test(query))).toHaveLength(1)
   })
 })

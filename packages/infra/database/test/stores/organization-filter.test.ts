@@ -4,7 +4,7 @@ import { asc, eq, sql } from 'drizzle-orm'
 import { drizzle } from 'drizzle-orm/pglite'
 import * as schema from '../../src/schemas'
 import { members, organizations, users } from '../../src/schemas'
-import { createUserStore } from '../../src/stores'
+import { createMembershipStore, createUserStore } from '../../src/stores'
 import { createTestDb, type TestDb } from '../../src/testing'
 
 // `members` and `invitations` stay outside row level security (Better Auth reads them before an organization is
@@ -14,8 +14,9 @@ import { createTestDb, type TestDb } from '../../src/testing'
 
 const OUTSIDE_RLS = ['members', 'invitations'] as const
 const storesDir = `${import.meta.dir}/../../src/stores`
-// The stores this test runs; a store that starts touching `members` or `invitations` must join it.
-const COVERED_STORES = ['users.ts']
+// The stores this test runs; a store that starts touching `members` or `invitations` must join it. `auth.ts` runs
+// through the users store, which takes its membership methods.
+const COVERED_STORES = ['auth.ts', 'users.ts']
 
 type Captured = { query: string; params: unknown[] }
 
@@ -54,6 +55,13 @@ describe('stores that touch members and invitations', () => {
     }
     expect(touching.sort()).toEqual(COVERED_STORES)
   })
+
+  test('only the auth store writes members (ARCH-06): the users store reads it to scope a query', async () => {
+    const writes = /\.(insert|update|delete)\(\s*(members|invitations)\b/
+    const source = (file: string) => Bun.file(`${storesDir}/${file}`).text()
+    expect(writes.test(await source('users.ts'))).toBe(false)
+    expect(writes.test(await source('auth.ts'))).toBe(true)
+  })
 })
 
 describe('the SQL the users store sends on members and invitations', () => {
@@ -83,7 +91,7 @@ describe('the SQL the users store sends on members and invitations', () => {
       casing: 'snake_case',
       logger: { logQuery: (query, params) => captured.push({ query, params }) },
     })
-    store = createUserStore(logged)
+    store = createUserStore(logged, createMembershipStore)
   })
   afterAll(() => db.$client.close())
 
@@ -172,7 +180,7 @@ describe('each method of the users store, against two organizations that share a
 
   beforeAll(async () => {
     db = await createTestDb()
-    store = createUserStore(db)
+    store = createUserStore(db, createMembershipStore)
     const [a, b] = await db
       .insert(organizations)
       .values([
