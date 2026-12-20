@@ -41,7 +41,7 @@ src/
     upstream.ts             upstreamFetch: o fetch ao api com timeout de 10 s (UPSTREAM_TIMEOUT_MS) e a falha dele como UpstreamError; toda chamada ao api passa por ele
   features/
     core/
-      api/                  api-client.ts (treaty<App do api> sobre o upstreamFetch, só no servidor), auth-api.ts (as rotas /api/auth/* do Better Auth, com o cookie e o Origin do navegador, só no servidor), forbidden.ts (o 403 como Forbidden e o leitor isForbidden)
+      api/                  api-client.ts (treaty<App do api> sobre o upstreamFetch, só no servidor), auth-api.ts (o client tipado do Better Auth, `createAuthClient` com os plugins de organização, times e admin, para as rotas /api/auth/*: os tipos vêm do Better Auth, com o cookie e o Origin do navegador, só no servidor), forbidden.ts (o 403 como Forbidden e o leitor isForbidden)
       components/           no-permission: o conteúdo de um 403
       index.ts              a porta: o client do api, o 403 e o NoPermission, para as outras features
     auth/                   a capacidade auth inteira: a sessão, a organização, os workspaces e a plataforma (Better Auth)

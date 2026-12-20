@@ -1,14 +1,12 @@
 import { platformRoleSchema } from '@tc96/auth-schemas/access'
-import { type AuthApiAnswer, createAuthApi } from '../../core'
+import { type AuthApiError, createAuthApi } from '../../core'
 import type { PlatformRefused, PlatformUser, PlatformUsersView, PlatformWrite } from '../lib/platform-users'
 
-type StoredUser = { id: string | number; name: string; email: string; role?: string | null; banned?: boolean | null }
-
 /** How many users the screen reads at once: enough for a scaffold; paging is a project's call. */
-const USERS_READ = '100'
+const USERS_READ = 100
 
-const failure = (path: string, answer: AuthApiAnswer<unknown>) =>
-  new Error(`${path} answered ${answer.status}${answer.ok ? '' : ` ${answer.code ?? ''}`}`.trim())
+const failure = (path: string, error: AuthApiError) =>
+  new Error(`${path} answered ${error.status} ${error.code ?? ''}`.trim())
 
 /**
  * Every user of the platform, of any organization (Better Auth's `GET /admin/list-users`), oldest first, and the id
@@ -18,15 +16,11 @@ const failure = (path: string, answer: AuthApiAnswer<unknown>) =>
 export async function listPlatformUsers(): Promise<PlatformUsersView | PlatformRefused> {
   const api = createAuthApi()
   const [list, session] = await Promise.all([
-    api.get<{ users: StoredUser[] }>('/admin/list-users', {
-      limit: USERS_READ,
-      sortBy: 'createdAt',
-      sortDirection: 'asc',
-    }),
-    api.get<{ user: { id: string | number } } | null>('/get-session'),
+    api.admin.listUsers({ query: { limit: USERS_READ, sortBy: 'createdAt', sortDirection: 'asc' } }),
+    api.getSession(),
   ])
-  if (!list.ok && (list.status === 401 || list.status === 403)) return { refused: true }
-  if (!list.ok) throw failure('GET /admin/list-users', list)
+  if (list.error && (list.error.status === 401 || list.error.status === 403)) return { refused: true }
+  if (list.error) throw failure('GET /admin/list-users', list.error)
   const users: PlatformUser[] = list.data.users.map(({ id, name, email, role, banned }) => ({
     id: String(id),
     name,
@@ -34,14 +28,14 @@ export async function listPlatformUsers(): Promise<PlatformUsersView | PlatformR
     role: role ?? platformRoleSchema.enum.user,
     banned: banned === true,
   }))
-  const selfId = session.ok && session.data ? String(session.data.user.id) : null
+  const selfId = session.data ? String(session.data.user.id) : null
   return { users, selfId }
 }
 
-const writeOf = (path: string, answer: AuthApiAnswer<unknown>): PlatformWrite => {
-  if (answer.ok) return { ok: true }
-  if (answer.status >= 500) throw failure(path, answer)
-  return { ok: false, forbidden: answer.status === 403, ...(answer.code && { code: answer.code }) }
+const writeOf = (path: string, { error }: { error: AuthApiError | null }): PlatformWrite => {
+  if (!error) return { ok: true }
+  if (error.status >= 500) throw failure(path, error)
+  return { ok: false, forbidden: error.status === 403, ...(error.code && { code: error.code }) }
 }
 
 /**
@@ -49,10 +43,10 @@ const writeOf = (path: string, answer: AuthApiAnswer<unknown>): PlatformWrite =>
  * until the unban; it refuses a platform admin who bans themself.
  */
 export async function banUser(userId: string) {
-  return writeOf('POST /admin/ban-user', await createAuthApi().post('/admin/ban-user', { userId }))
+  return writeOf('POST /admin/ban-user', await createAuthApi().admin.banUser({ userId }))
 }
 
 /** Lifts a ban (`POST /admin/unban-user`): `user:ban`. The user signs in again. */
 export async function unbanUser(userId: string) {
-  return writeOf('POST /admin/unban-user', await createAuthApi().post('/admin/unban-user', { userId }))
+  return writeOf('POST /admin/unban-user', await createAuthApi().admin.unbanUser({ userId }))
 }

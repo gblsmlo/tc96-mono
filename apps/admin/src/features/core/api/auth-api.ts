@@ -1,40 +1,21 @@
 import { createServerOnlyFn } from '@tanstack/react-start'
 import { appendResponseHeader, getRequestHeader } from '@tanstack/react-start/server'
+import { createAuthClient } from 'better-auth/client'
+import { adminClient, organizationClient } from 'better-auth/client/plugins'
 import { serverEnv } from '../../../server/env'
 import { upstreamFetch } from '../../../server/upstream'
 
 /**
- * The answer of a Better Auth route of the api: its JSON on a 2xx, or the status with Better Auth's `code` and
- * `message` when it refused.
+ * A refusal of a Better Auth route: the status, with Better Auth's `code` and `message` when it sent them. Each call of
+ * the client answers `{ data, error }`; `error` has this shape.
  */
-export type AuthApiAnswer<T> =
-  { ok: true; status: number; data: T } | { ok: false; status: number; code?: string; message?: string }
-
-type Query = Record<string, string | undefined>
-
-const readJson = async (response: Response): Promise<unknown> => {
-  const text = await response.text()
-  if (text === '') return null
-  try {
-    return JSON.parse(text)
-  } catch {
-    return null
-  }
-}
-
-const refusalOf = (status: number, body: unknown): AuthApiAnswer<never> => {
-  const { code, message } = (body ?? {}) as { code?: unknown; message?: unknown }
-  return {
-    ok: false,
-    status,
-    ...(typeof code === 'string' && { code }),
-    ...(typeof message === 'string' && { message }),
-  }
-}
+export type AuthApiError = { status: number; code?: string; message?: string }
 
 /**
- * The client of the Better Auth routes the api serves under `/api/auth/*` (the organization plugin's, which the
- * typed client of `createApiClient` does not know), for the admin's server functions only.
+ * The typed Better Auth client of the routes the api serves under `/api/auth/*` (the organization plugin's, teams
+ * included, and the admin plugin's), which the Eden client of `createApiClient` does not know: their inputs and
+ * answers come from Better Auth's own plugin types, never written here (ARCH-APP-06). For the admin's server
+ * functions only.
  *
  * It forwards the visitor's `cookie` and the browser's own `Origin`: Better Auth refuses a change carrying a cookie
  * unless its `Origin` is trusted, and the admin never writes one for the browser (the same rule as the sign-out).
@@ -43,34 +24,22 @@ const refusalOf = (status: number, body: unknown): AuthApiAnswer<never> => {
  * time throws an `UpstreamError`, for the route's error page.
  */
 export const createAuthApi = createServerOnlyFn(() => {
-  const { API_URL } = serverEnv()
-  const fetch = upstreamFetch()
-  const headers = new Headers({ accept: 'application/json' })
+  const headers: Record<string, string> = { accept: 'application/json' }
   const cookie = getRequestHeader('cookie')
   const origin = getRequestHeader('origin')
-  if (cookie) headers.set('cookie', cookie)
-  if (origin) headers.set('origin', origin)
-
-  const call = async <T>(method: 'GET' | 'POST', path: string, init: { query?: Query; body?: unknown }) => {
-    const url = new URL(`/api/auth${path}`, API_URL)
-    for (const [name, value] of Object.entries(init.query ?? {}))
-      if (value !== undefined) url.searchParams.set(name, value)
-    const sent = new Headers(headers)
-    if (init.body !== undefined) sent.set('content-type', 'application/json')
-    const response = await fetch(
-      url,
-      init.body === undefined ? { method, headers: sent } : { method, headers: sent, body: JSON.stringify(init.body) },
-    )
-    const cookies = response.headers.getSetCookie()
-    if (cookies.length > 0) appendResponseHeader('set-cookie', cookies)
-    const body = await readJson(response)
-    return response.ok
-      ? { ok: true as const, status: response.status, data: body as T }
-      : refusalOf(response.status, body)
-  }
-
-  return {
-    get: <T>(path: string, query?: Query): Promise<AuthApiAnswer<T>> => call<T>('GET', path, { query }),
-    post: <T>(path: string, body: unknown): Promise<AuthApiAnswer<T>> => call<T>('POST', path, { body }),
-  }
+  if (cookie) headers.cookie = cookie
+  if (origin) headers.origin = origin
+  return createAuthClient({
+    baseURL: new URL('/api/auth', serverEnv().API_URL).href,
+    plugins: [organizationClient({ teams: { enabled: true } }), adminClient()],
+    fetchOptions: {
+      // Better Auth types it as Bun's `typeof fetch`, which also carries `preconnect`; it only ever calls it.
+      customFetchImpl: upstreamFetch() as typeof globalThis.fetch,
+      headers,
+      onResponse: ({ response }) => {
+        const cookies = response.headers.getSetCookie()
+        if (cookies.length > 0) appendResponseHeader('set-cookie', cookies)
+      },
+    },
+  })
 })
