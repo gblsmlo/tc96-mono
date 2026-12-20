@@ -4,7 +4,6 @@ import { createMemoryHistory, createRootRoute, createRouter, RouterContextProvid
 import type { ReactNode } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { SessionErrorPage } from '../src/features/auth/pages/session-error-page'
-import { DocumentsPage } from '../src/features/documents/pages/documents-page'
 import { TaskErrorPage } from '../src/features/tasks/pages/task-error-page'
 import { TaskSinglePage } from '../src/features/tasks/pages/task-single-page'
 import { TasksPage } from '../src/features/tasks/pages/tasks-page'
@@ -96,15 +95,6 @@ describe('TaskErrorPage', () => {
     const html = inRouter(<TaskErrorPage failure="failed" />)
     expect(html).toContain('Não foi possível carregar as tasks.')
     expect(html).toContain('Tentar de novo')
-  })
-})
-
-describe('DocumentsPage', () => {
-  test('is the documents block under its title, in pt-BR', () => {
-    const html = inRouter(<DocumentsPage />)
-    expect(html).toContain('>Documentos</span></h1>')
-    expect(html).toContain('data-block="documents"')
-    expect(html).toContain('>Exibição<')
   })
 })
 

@@ -7,7 +7,7 @@ Astro site with React islands: public auth pages and the tasks screens. Static b
 - No class in `src/**` may be one `test/web-hygiene.test.ts` forbids.
 - A page in `src/pages/` mounts a document layout and the feature page (an island), with no logic.
 - Auth pages render the `@tc96/ui` auth blocks and call `@tc96/auth-actions`; validation comes from `@tc96/auth-schemas/validators`. No auth page reads or writes `?redirect=`.
-- A form that is not auth follows `src/features/form-example`: a Zod schema in a file named by its domain, the values type from `z.infer`, TanStack Form validating by that schema on the form and on each field, and `@tc96/ui` components imported by the app. The web declares `zod` for it.
+- A form that is not auth follows `src/features/tasks/components/task-create-form.tsx`: TanStack Form validated by the contract's schema, and `@tc96/ui` components imported by the app.
 - The tasks client calls the api from the browser with `credentials: 'include'`; there is no `server/`, `api/` or `functions/` folder.
 - A screen is one page per state, each wrapping a layout; `PageLayout` creates its store per mount, never a module store.
 - Words live in `src/config/vocabulary.ts`, fixed values in `src/config/constants.ts`.
