@@ -35,6 +35,12 @@ export const getUserById = (users: UsersGateway, input: OrganizationScope & { id
  */
 export const getSessionUser = (users: UsersGateway, id: number) => users.findSessionUser(id)
 
+/**
+ * The names of `ids`, for another capability that shows who did something (activity's actor). No organization scope:
+ * the caller already holds the ids, read in its own organization. An unknown or deleted user is left out.
+ */
+export const getUserNames = (users: UsersGateway, ids: readonly number[]) => users.findNames(ids)
+
 export type UpdateUserInput = OrganizationScope & OwnerRule & { id: number; patch: UpdateUserBody }
 
 /**
@@ -84,6 +90,7 @@ export const createUsersUseCases = (users: UsersGateway) => ({
   listUsers: (input: OrganizationScope & ListUsersQuery) => listUsers(users, input),
   getUserById: (input: OrganizationScope & { id: number }) => getUserById(users, input),
   getSessionUser: (id: number) => getSessionUser(users, id),
+  getUserNames: (ids: readonly number[]) => getUserNames(users, ids),
   updateUser: (input: UpdateUserInput) => updateUser(users, input),
   removeMember: (input: RemoveMemberInput) => removeMember(users, input),
 })

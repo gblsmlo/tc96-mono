@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
 import { claim, complete, enqueue, fail, type JobsGateway, purgeDone, readJob, release, renew } from '@tc96/jobs'
 import { eq } from 'drizzle-orm'
 import { jobs } from '../../src/schemas'
-import { createJobStore } from '../../src/stores'
+import { createJobStore, createOrganizationStore } from '../../src/stores'
 import type { TestDb } from '../../src/testing'
 import { asAdmin, at, createQueueDb, inOrganization, MINUTE, plus, rowOf } from './jobs-helpers'
 
@@ -17,7 +17,7 @@ let two: number
 
 beforeEach(async () => {
   ;({ db, one, two } = await createQueueDb())
-  queue = createJobStore(db)
+  queue = createJobStore(db, createOrganizationStore(db))
 })
 afterEach(() => db.$client.close())
 
@@ -27,7 +27,7 @@ const kinds = ['send-digest']
 
 const add = (organizationId: number, dedupeKey: string | null = null, runAfter = t0) =>
   inOrganization(db, organizationId, (tx) =>
-    enqueue(createJobStore(tx), {
+    enqueue(createJobStore(tx, createOrganizationStore(db)), {
       kind: 'send-digest',
       organizationId,
       payload: { day: '2026-11-07' },
@@ -38,23 +38,36 @@ const add = (organizationId: number, dedupeKey: string | null = null, runAfter =
 const take = (now: Date) => claim(queue, { kinds, leaseMs: LEASE, now })
 const failAt = (organizationId: number, id: number, now: Date) =>
   inOrganization(db, organizationId, (tx) =>
-    fail(createJobStore(tx), { organizationId, id, error: new Error('SMTP answered 503'), now }),
+    fail(createJobStore(tx, createOrganizationStore(db)), {
+      organizationId,
+      id,
+      error: new Error('SMTP answered 503'),
+      now,
+    }),
   )
 
 describe('queue', () => {
   test('reads a job by its id in its organization only', async () => {
     const { job } = await add(one)
     const ref = { organizationId: one, id: job.id }
-    expect(await inOrganization(db, one, (tx) => readJob(createJobStore(tx), ref))).toMatchObject({
+    expect(
+      await inOrganization(db, one, (tx) => readJob(createJobStore(tx, createOrganizationStore(db)), ref)),
+    ).toMatchObject({
       id: job.id,
       state: 'queued',
     })
-    expect(await inOrganization(db, two, (tx) => readJob(createJobStore(tx), ref))).toBeUndefined()
     expect(
-      await inOrganization(db, two, (tx) => readJob(createJobStore(tx), { organizationId: two, id: job.id })),
+      await inOrganization(db, two, (tx) => readJob(createJobStore(tx, createOrganizationStore(db)), ref)),
     ).toBeUndefined()
     expect(
-      await inOrganization(db, one, (tx) => readJob(createJobStore(tx), { ...ref, id: job.id + 1 })),
+      await inOrganization(db, two, (tx) =>
+        readJob(createJobStore(tx, createOrganizationStore(db)), { organizationId: two, id: job.id }),
+      ),
+    ).toBeUndefined()
+    expect(
+      await inOrganization(db, one, (tx) =>
+        readJob(createJobStore(tx, createOrganizationStore(db)), { ...ref, id: job.id + 1 }),
+      ),
     ).toBeUndefined()
   })
 
@@ -86,7 +99,11 @@ describe('queue', () => {
 
   test('refuses to enqueue for another organization than the one in scope', async () => {
     const refused = await inOrganization(db, one, (tx) =>
-      enqueue(createJobStore(tx), { kind: 'send-digest', organizationId: two, payload: {} }),
+      enqueue(createJobStore(tx, createOrganizationStore(db)), {
+        kind: 'send-digest',
+        organizationId: two,
+        payload: {},
+      }),
     ).then(
       () => false,
       () => true,
@@ -140,7 +157,12 @@ describe('queue', () => {
     }
     expect(await take(now)).toMatchObject({ id: job.id, attempts: 3 })
     await inOrganization(db, one, (tx) =>
-      fail(createJobStore(tx), { organizationId: one, id: job.id, error: new Error('SMTP answered 429'), now }),
+      fail(createJobStore(tx, createOrganizationStore(db)), {
+        organizationId: one,
+        id: job.id,
+        error: new Error('SMTP answered 429'),
+        now,
+      }),
     )
     expect(await rowOf(db, job.id)).toMatchObject({ state: 'dead', attempts: 3, lastError: 'SMTP answered 429' })
     expect(await take(plus(now, 24 * 60 * MINUTE))).toBeUndefined()
@@ -171,7 +193,12 @@ describe('queue', () => {
     expect(await asAdmin(db, (admin) => admin.$count(jobs))).toBe(2)
 
     await inOrganization(db, one, (tx) =>
-      complete(createJobStore(tx), { organizationId: one, id: first.job.id, result: { sent: 0 }, now: t0 }),
+      complete(createJobStore(tx, createOrganizationStore(db)), {
+        organizationId: one,
+        id: first.job.id,
+        result: { sent: 0 },
+        now: t0,
+      }),
     )
     const afterDone = await add(one, key)
     expect(afterDone.created).toBe(true)
@@ -190,7 +217,12 @@ describe('queue', () => {
     const { job } = await add(one)
     await take(t0)
     const renewed = await inOrganization(db, one, (tx) =>
-      renew(createJobStore(tx), { organizationId: one, id: job.id, leaseMs: LEASE, now: plus(t0, MINUTE) }),
+      renew(createJobStore(tx, createOrganizationStore(db)), {
+        organizationId: one,
+        id: job.id,
+        leaseMs: LEASE,
+        now: plus(t0, MINUTE),
+      }),
     )
     expect(renewed).toBe(true)
     expect(await take(plus(t0, LEASE))).toBeUndefined()
@@ -201,7 +233,9 @@ describe('queue', () => {
     const { job } = await add(one)
     await take(t0)
     expect(
-      await inOrganization(db, one, (tx) => release(createJobStore(tx), { organizationId: one, id: job.id })),
+      await inOrganization(db, one, (tx) =>
+        release(createJobStore(tx, createOrganizationStore(db)), { organizationId: one, id: job.id }),
+      ),
     ).toBe(true)
     expect(await rowOf(db, job.id)).toMatchObject({ state: 'queued', attempts: 0, leaseUntil: null, startedAt: null })
   })

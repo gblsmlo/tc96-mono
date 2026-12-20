@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import {
   type ActivityGateway,
+  type ActorNames,
   activityEventResponse,
   listActivity,
   recordActivities,
@@ -10,7 +11,7 @@ import { eq, sql } from 'drizzle-orm'
 import { withOrganization } from '../../src'
 import { activityEvents, organizations, users } from '../../src/schemas'
 import { APP_ROLE } from '../../src/schemas/tenancy'
-import { createActivityStore } from '../../src/stores'
+import { createActivityStore, createMembershipStore, createUserStore } from '../../src/stores'
 import { createTestDb } from '../../src/testing'
 
 // The activity store on an in-memory PostgreSQL (PGlite), run through the real use-cases of @tc96/activity
@@ -30,11 +31,14 @@ async function createOrganization(db: Awaited<ReturnType<typeof createTestDb>>, 
 
 let db: Awaited<ReturnType<typeof createTestDb>>
 let activity: ActivityGateway
+let actors: ActorNames
 let orgA: number
 let orgB: number
 beforeAll(async () => {
   db = await createTestDb()
   activity = createActivityStore(db)
+  const users = createUserStore(db, createMembershipStore)
+  actors = { namesOf: (ids) => users.findNames(ids) }
   orgA = await createOrganization(db, 'a')
   orgB = await createOrganization(db, 'b')
 })
@@ -112,13 +116,17 @@ describe('listActivity', () => {
       { ...task(201), actorType: 'user', actorUserId, action: 'task.created', occurredAt: at(3) },
     ])
 
-    const first = await listActivity(activity, { ...task(200), limit: 2 })
+    const first = await listActivity(activity, actors, { ...task(200), limit: 2 })
     expect(first.items.map(({ action }) => action)).toEqual(['task.updated', 'task.reopened'])
     expect(first.items[0]?.actor).toEqual({ id: actorUserId, name: 'Ada Lovelace' })
     expect(first.items[1]?.actor).toBeNull()
     expect(first.nextCursor).toBe(first.items[1]?.id ?? -1)
 
-    const second = await listActivity(activity, { ...task(200), limit: 2, cursor: first.nextCursor ?? undefined })
+    const second = await listActivity(activity, actors, {
+      ...task(200),
+      limit: 2,
+      cursor: first.nextCursor ?? undefined,
+    })
     expect(second.items.map(({ action }) => action)).toEqual(['task.created'])
     expect(second.nextCursor).toBeNull()
   })
@@ -127,23 +135,23 @@ describe('listActivity', () => {
     const actorUserId = await createUser(db, 'gone@example.com')
     await recordActivity(activity, { ...task(300), actorUserId, action: 'task.created' })
     await db.delete(users).where(eq(users.id, actorUserId))
-    const page = await listActivity(activity, { ...task(300), limit: 5 })
+    const page = await listActivity(activity, actors, { ...task(300), limit: 5 })
     expect(page.items[0]).toMatchObject({ actorType: 'user', actor: null })
-    expect(await listActivity(activity, { ...task(301), limit: 5 })).toEqual({ items: [], nextCursor: null })
+    expect(await listActivity(activity, actors, { ...task(301), limit: 5 })).toEqual({ items: [], nextCursor: null })
   })
 
   test('keeps only the actions of the given prefix', async () => {
     const actorUserId = await createUser(db, 'prefix@example.com')
     await recordActivity(activity, { ...task(400), actorUserId, action: 'task.created' })
     await recordActivity(activity, { ...task(400), actorUserId, action: 'task_comment.created' })
-    const page = await listActivity(activity, { ...task(400), limit: 5, actionPrefix: 'task' })
+    const page = await listActivity(activity, actors, { ...task(400), limit: 5, actionPrefix: 'task' })
     expect(page.items.map(({ action }) => action)).toEqual(['task.created'])
-    expect((await listActivity(activity, { ...task(400), limit: 5 })).items).toHaveLength(2)
+    expect((await listActivity(activity, actors, { ...task(400), limit: 5 })).items).toHaveLength(2)
   })
 
   test('never lists the events of another organization, even for the same record id', async () => {
     await recordActivity(activity, { ...task(500, orgB), actorUserId: null, action: 'task.created' })
-    expect((await listActivity(activity, { ...task(500), limit: 5 })).items).toEqual([])
+    expect((await listActivity(activity, actors, { ...task(500), limit: 5 })).items).toEqual([])
   })
 })
 
@@ -155,10 +163,10 @@ describe('as the api role', () => {
         recordActivity(createActivityStore(tx), { ...task(600), actorUserId: null, action: 'task.created' }),
       )
       const inside = await withOrganization(db, orgA, (tx) =>
-        listActivity(createActivityStore(tx), { ...task(600), limit: 5 }),
+        listActivity(createActivityStore(tx), actors, { ...task(600), limit: 5 }),
       )
       expect(inside.items.map(({ action }) => action)).toEqual(['task.created'])
-      expect((await listActivity(activity, { ...task(600), limit: 5 })).items).toEqual([])
+      expect((await listActivity(activity, actors, { ...task(600), limit: 5 })).items).toEqual([])
       const writeElsewhere = await withOrganization(db, orgB, (tx) =>
         recordActivity(createActivityStore(tx), { ...task(601), actorUserId: null, action: 'task.created' }),
       ).then(
@@ -178,7 +186,7 @@ describe('what an activity event shows', () => {
     const organizationId = await createOrganization(db, 'fields')
     const record = { organizationId, entityType: 'task', entityId: 1 } as const
     await recordActivity(activity, { ...record, actorUserId, action: 'task.created' })
-    const [event] = (await listActivity(activity, { ...record, limit: 1 })).items
+    const [event] = (await listActivity(activity, actors, { ...record, limit: 1 })).items
     expect(Object.keys(event ?? {}).sort()).toEqual(Object.keys(activityEventResponse.shape).sort())
     expect(activityEventResponse.parse(event)).toEqual(event as never)
   })

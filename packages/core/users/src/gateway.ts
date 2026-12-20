@@ -22,6 +22,8 @@ export interface UsersGateway {
   findMember(input: OrganizationScope & { id: number }): Promise<User | undefined>
   /** The signed-in user's own row, with no organization scope. Never with an id that came from a request. */
   findSessionUser(id: number): Promise<User | undefined>
+  /** The name of each user of `ids` that exists, with no organization scope; an unknown id is left out. */
+  findNames(ids: readonly number[]): Promise<{ id: number; name: string }[]>
 }
 
 /** What a use-case may do inside `UsersGateway.transaction`. */

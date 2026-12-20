@@ -9,11 +9,12 @@ src/
   contract.ts     os schemas de cada porta (createUserBody, updateUserBody, userResponse, listUsersQuery, userPage),
                   escritos à mão, e o tipo inferido de cada um (User, CreateUserBody, UpdateUserBody, ListUsersQuery, UserPage)
                   e as recusas de cada comando (createUserRefusal, updateUserRefusal, removeMemberRefusal)
-  gateway.ts      as portas: UsersGateway (transaction, listMembers, findMember, findSessionUser) e UsersTransaction
+  gateway.ts      as portas: UsersGateway (transaction, listMembers, findMember, findSessionUser, findNames) e UsersTransaction
                   (insertUser, insertMembership, lockMemberships, renameMember, deleteMembership); as três de filiação
                   são do auth, e o app.ts as preenche com o store dele
   rules.ts        as regras puras: holdsRole, updateRefusal, removalRefusal, pageOf
-  use-cases.ts    createUser, listUsers, getUserById, getSessionUser, updateUser, removeMember, no formato (porta, input),
+  use-cases.ts    createUser, listUsers, getUserById, getSessionUser, getUserNames, updateUser, removeMember, no formato
+                  (porta, input),
                   e createUsersUseCases(porta), que os entrega já ligados à porta para o app.ts
   index.ts
 test/
@@ -53,6 +54,7 @@ Uma falha esperada volta como valor, nunca como exceção:
 | `listUsers(users, { organizationId, limit, offset })` | `{ items, total, hasMore }` dos membros | nenhuma |
 | `getUserById(users, { id, organizationId })` | o membro | `undefined`: não existe ou não é membro |
 | `getSessionUser(users, id)` | o próprio usuário da sessão, sem escopo (`GET /me`) | `undefined` |
+| `getUserNames(users, ids)` | `{ id, name }` de cada id que existe, sem escopo: o autor do activity | nenhuma; um id desconhecido fica de fora |
 | `updateUser(users, { id, organizationId, actorId, ownerRole, patch })` (`patch`: só `name`) | o membro | `'actor-not-member'` · `'owner-only'` · `undefined` |
 | `removeMember(users, { userId, organizationId, actorId, ownerRole })` | `'removed'` | `'self'` (sair é o `organization/leave` do Better Auth) · `'not-member'` · `'actor-not-member'` · `'owner-only'` |
 

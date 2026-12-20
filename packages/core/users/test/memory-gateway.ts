@@ -73,6 +73,9 @@ export function memoryGateway(seed: { users?: User[]; memberships?: MemberRow[] 
     async findSessionUser(id) {
       return users.find((user) => user.id === id)
     },
+    async findNames(ids) {
+      return users.filter((user) => ids.includes(user.id)).map(({ id, name }) => ({ id, name }))
+    },
   }
 
   return { gateway, calls, memberships: () => memberships }

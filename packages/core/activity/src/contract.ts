@@ -29,7 +29,7 @@ export const recordActivityInput = z
   })
   .strict()
 
-// Decides which columns leave: the store reads only its keys, the actor joined from users. Hide a
+// Decides which columns leave: the store reads only its keys; the actor's name comes from users through `ActorNames`. Hide a
 // column with `.omit()`; test/public-fields.test.ts pins the list.
 export const activityEventResponse = z.object({
   id: z.number().int(),
