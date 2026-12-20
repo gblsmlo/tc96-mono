@@ -37,8 +37,9 @@ projeto quando existe um, e o script chamaria a si mesmo.
 
 - Uma atualização do Bun refaz o caso plantado acima antes de confiar num
   `lint` verde, porque o `bun lint` muda com o Bun.
-- O CI instala o Bun do `packageManager` (1.4.5); o `bun lint` precisa existir
-  nessa versão, e o PR desta decisão prova isso no CI.
+- O `bun lint` precisa do Bun 1.5.0: no 1.4.5 ele roda o script `lint` do
+  projeto, que chama a si mesmo. O `packageManager` subiu para 1.5.0 antes
+  desta decisão, num PR próprio.
 - O `knip` continua no `lint`, depois do `bun lint`.
 - O oxlint continua como devDependency de `@tc96/lint-rules`, cujo teste o roda
   direto.
