@@ -4,7 +4,7 @@ import * as schema from '@tc96/database/schemas'
 import { createSignInAttemptStore } from '@tc96/database/stores'
 import type { LogEvent } from '@tc96/observability'
 import { z } from 'zod'
-import { type DevMailerEnv, devMailer, type MailSenders } from './utils/mail/log-mailer'
+import { type DevMailerEnv, devMailer, type MailSenders } from './auth-mailer'
 
 /** One DNS label: letters, digits and inner hyphens, 1 to 63 characters. */
 const LABEL = '[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?'

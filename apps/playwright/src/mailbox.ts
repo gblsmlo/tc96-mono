@@ -9,7 +9,7 @@ import { z } from 'zod'
  */
 export const MAIL_OUTBOX_FILE = join(import.meta.dirname, '..', '.mail', 'outbox.jsonl')
 
-/** One line of the outbox: `OutboxMessage` of `apps/api/src/utils/mail/log-mailer.ts`, read back. */
+/** One line of the outbox: `OutboxMessage` of `apps/api/src/auth-mailer.ts`, read back. */
 const outboxMessage = z.discriminatedUnion('kind', [
   z.object({ kind: z.enum(['verification', 'reset']), to: z.string(), url: z.url(), token: z.string() }),
   z.object({
