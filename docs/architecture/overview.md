@@ -303,7 +303,7 @@ O admin e a web seguem a mesma forma (`/tc96:arch-app`):
 
 ### 7.3 A feature de cliente: a anatomia de auth
 
-`features/auth/` é a referência de como uma capacidade se organiza dentro de um app cliente. Cada subpasta nasce com o primeiro arquivo dela; nenhuma é criada vazia. Users e tasks seguem a mesma forma.
+`features/auth/` é a referência de como uma capacidade se organiza dentro de um app cliente. Cada subpasta nasce com o primeiro arquivo dela; nenhuma é criada vazia. Users e tasks seguem a mesma forma. No admin, a mesma pasta guarda também as telas de organização, workspaces e plataforma, que são do Better Auth: os arquivos de cada parte levam o nome dela (`organization-*`, `workspaces-*`, `platform-*`), e a árvore abaixo mostra só os da sessão.
 
 ```
 apps/admin/src/features/auth/                apps/web/src/features/auth/

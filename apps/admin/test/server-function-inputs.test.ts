@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { sessionInput } from '../src/features/auth/functions/auth.functions'
-import { invitationInput } from '../src/features/organization/functions/organization.functions'
+import { invitationInput } from '../src/features/auth/functions/organization.functions'
 import { updateUserInput } from '../src/features/users/functions/users.functions'
 
 const issueOf = (result: { success: boolean; error?: { issues: Array<{ code: string; path: PropertyKey[] }> } }) => {
