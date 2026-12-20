@@ -1,6 +1,6 @@
 # Migration image, built from the root: docker build -f packages/infra/database/Dockerfile .
 # Runs once per deploy, before the api, and exits.
-FROM oven/bun:1.4.5-alpine
+FROM oven/bun:1.5.0-alpine
 WORKDIR /srv/tc96
 COPY . .
 # Not --production: drizzle-kit and postgres.js are dev dependencies, kept out of the apps' installs.
