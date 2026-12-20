@@ -1,5 +1,5 @@
 import { createServerFn } from '@tanstack/react-start'
-import { listUsersQuery } from '@tc96/users/contract'
+import { createUserBody, listUsersQuery } from '@tc96/users/contract'
 import { z } from 'zod'
 import { getUser, listUsers, updateUser } from './users.server'
 
@@ -10,14 +10,14 @@ export const listUsersFn = createServerFn({ method: 'GET' })
   .handler(async ({ data }) => listUsers(data))
 
 export const getUserFn = createServerFn({ method: 'GET' })
-  .validator(z.object({ id: z.number().int().positive() }))
+  .validator(z.strictObject({ id: z.number().int().positive() }))
   .handler(async ({ data }) => getUser(data.id))
 
 // The name only: PATCH /users/:id takes no email (AUTHZ-01, gap L3b), which only the person changes, through Better
 // Auth's verified `changeEmail`.
-const updateUserInput = z.object({
+export const updateUserInput = z.strictObject({
   id: z.number().int().positive(),
-  name: z.string().trim().min(2).max(120),
+  name: createUserBody.shape.name,
 })
 
 export const updateUserFn = createServerFn({ method: 'POST' })

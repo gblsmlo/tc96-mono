@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { sessionOfRequest, signOutOfRequest, takeReturnTo } from './auth.server'
 
 /** The input of `getSessionFn`: `returnTo`, the path (with its query) of the page asked for. */
-export const sessionInput = z.object({ returnTo: z.string().startsWith('/') })
+export const sessionInput = z.strictObject({ returnTo: z.string().startsWith('/') })
 
 /** The visitor's session, for the private routes' `beforeLoad`. */
 export const getSessionFn = createServerFn({ method: 'GET' })

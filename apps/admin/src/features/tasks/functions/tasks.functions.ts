@@ -11,7 +11,7 @@ export const listTasksFn = createServerFn({ method: 'GET' })
   .handler(async ({ data }) => listTasks(data))
 
 export const getTaskFn = createServerFn({ method: 'GET' })
-  .validator(z.object({ id: z.number().int().positive() }))
+  .validator(z.strictObject({ id: z.number().int().positive() }))
   .handler(async ({ data }) => getTask(data.id))
 
 export const createTaskFn = createServerFn({ method: 'POST' })
@@ -19,7 +19,7 @@ export const createTaskFn = createServerFn({ method: 'POST' })
   .handler(async ({ data }) => createTask(data))
 
 // The id beside the package's body: Zod 4 refuses `.extend()` on the refined `updateTaskBody`.
-const updateTaskInput = z.object({ id: z.number().int().positive(), patch: updateTaskBody })
+const updateTaskInput = z.strictObject({ id: z.number().int().positive(), patch: updateTaskBody })
 
 export const updateTaskFn = createServerFn({ method: 'POST' })
   .validator(updateTaskInput)

@@ -1,4 +1,4 @@
-import { type AuthOptions, createAuth } from '@tc96/auth-config'
+import { type AuthOptions, authEnv, createAuth } from '@tc96/auth-config'
 import type { Database } from '@tc96/database'
 import * as schema from '@tc96/database/schemas'
 import { createSignInAttemptStore } from '@tc96/database/stores'
@@ -52,15 +52,10 @@ export const apiAuthEnv = {
   AUTH_IP_ADDRESS_HEADERS: ipAddressHeadersSchema.optional(),
 }
 
-/** The keys of the api's env that configure Better Auth. */
-export type AuthEnv = {
-  BETTER_AUTH_SECRET: string
-  BETTER_AUTH_URL: string
-  WEB_URL: string
-  ADMIN_URL: string
-  AUTH_COOKIE_DOMAIN?: string
-  AUTH_IP_ADDRESS_HEADERS?: string[]
-}
+const authEnvShape = { ...authEnv, ...apiAuthEnv }
+
+/** The keys of the api's env that configure Better Auth, as `createEnv` parses them. */
+export type AuthEnv = z.infer<z.ZodObject<typeof authEnvShape>>
 
 /**
  * The origins a browser may call the api from: the web, which signs in and reads tasks straight against the api, and

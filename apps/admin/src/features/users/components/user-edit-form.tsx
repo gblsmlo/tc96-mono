@@ -4,8 +4,7 @@ import type { AnyFormApi } from '@tanstack/react-form'
 import { useSelector } from '@tanstack/react-store'
 import { Link } from '@tanstack/react-router'
 import { useState } from 'react'
-import { z } from 'zod'
-import type { User } from '@tc96/users/contract'
+import { createUserBody, type User } from '@tc96/users/contract'
 import { Button } from '@tc96/ui/button'
 import { Checkbox } from '@tc96/ui/checkbox'
 import { Field, FieldDescription, FieldError, FieldLabel } from '@tc96/ui/field'
@@ -26,7 +25,7 @@ type UserFormValues = {
   addresses: Array<{ label: string; street: string; city: string; zip: string }>
 }
 
-const nameFormat = z.string().trim().min(2).max(120)
+const nameFormat = createUserBody.shape.name
 const zipFormat = /^\d{4,10}$/
 
 const words = usersVocabulary.form
