@@ -29,16 +29,16 @@ As regras completas estão no [README do pacote](../../packages/core/activity/RE
 
 | Export | Holds | Imported by |
 |---|---|---|
-| `.` | `recordActivity`, `listActivity`, `diffFields` e a porta `ActivityGateway` | `packages/infra/database` |
+| `.` | `recordActivity`, `listActivity`, `diffFields` e as portas `ActivityGateway` e `ActorNames` | `packages/infra/database` |
 | `./contract` | os schemas Zod e os tipos (`recordActivityInput`, `listActivityQuery`, `activityPage`) | `packages/infra/database` |
 
 ## Reaches
 
-O pacote importa só `zod`; o alcance é no store.
+O pacote importa só `zod`; o alcance é por porta.
 
 | Capability | Through | What |
 |---|---|---|
-| users | `packages/infra/database/src/stores/activity.ts` (`leftJoin(users)`) | lê o nome do autor de cada evento |
+| users | a porta `ActorNames` (`namesOf`), que a raiz de composição preenche com o `getUserNames` de `@tc96/users` | o nome do autor de cada evento; um usuário apagado vira autor nulo |
 
 ## Features
 

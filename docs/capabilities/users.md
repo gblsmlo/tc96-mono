@@ -32,7 +32,7 @@ As recusas vêm de `packages/core/users/src/rules.ts`; o mapa para HTTP está em
 
 | Export | Holds | Imported by |
 |---|---|---|
-| `.` | casos de uso (`createUser`, `getUserById`, `getSessionUser`, `updateUser`, `removeMember`) e `createUsersUseCases`, que o `app.ts` monta, as regras e as portas `UsersGateway`, `UsersTransaction` | `apps/api`, `packages/infra/database` |
+| `.` | casos de uso (`createUser`, `getUserById`, `getSessionUser`, `getUserNames`, `updateUser`, `removeMember`) e `createUsersUseCases`, que o `app.ts` monta, as regras e as portas `UsersGateway`, `UsersTransaction` | `apps/api`, `packages/infra/database` |
 | `./contract` | os schemas Zod e os tipos (`createUserBody`, `updateUserBody`, `listUsersQuery`, `userResponse`, `userPage`) e as recusas de cada comando (`createUserRefusal`, `updateUserRefusal`, `removeMemberRefusal`) | `apps/api`, `apps/admin` |
 
 ## Reaches
@@ -42,7 +42,7 @@ O pacote importa só `zod`; o alcance é no store.
 | Capability | Through | What |
 |---|---|---|
 | auth | a porta `UsersTransaction` (`insertMembership`, `lockMemberships`, `deleteMembership`), preenchida no `app.ts` com o `createMembershipStore` do auth | grava e trava `members` pelo store do dono (`ARCH-06`) |
-| auth | `packages/infra/database/src/stores/users.ts` (`isMemberOf`) | lê `members` direto para filtrar as consultas por organização; o `mono-review` aponta como `ARCH-07` |
+| auth | o `memberOf` do `createMembershipStore` | o filtro por organização das consultas do store, sem nomear `members` (`ARCH-07`) |
 
 ## Features
 
