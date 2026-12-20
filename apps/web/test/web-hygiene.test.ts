@@ -43,9 +43,7 @@ describe('web hygiene', () => {
     // (pages/tasks/), which carry no token in their address and mount the app's document, AppLayout.
     const pages = sourceFiles.filter((file) => file.startsWith('pages/') && file.endsWith('.astro'))
     const signedIn = pages.filter((file) => file.startsWith('pages/tasks/'))
-    const authPages = pages.filter(
-      (file) => !['pages/index.astro', 'pages/form-example.astro'].includes(file) && !signedIn.includes(file),
-    )
+    const authPages = pages.filter((file) => !['pages/index.astro'].includes(file) && !signedIn.includes(file))
     expect(authPages.filter((file) => !readFileSync(join(src, file), 'utf8').includes('AuthLayout'))).toEqual([])
     expect(signedIn.filter((file) => !readFileSync(join(src, file), 'utf8').includes('AppLayout'))).toEqual([])
   })

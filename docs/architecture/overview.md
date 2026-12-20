@@ -342,12 +342,11 @@ apps/admin/src/
 │       ├── route.tsx          a rota privada: beforeLoad é o authedGuard de auth (lê a sessão e chama requireSession); monta o AdminShell
 │       ├── index.tsx          a home, só redirect: beforeLoad é o homeGuard (a página guardada no cookie de retorno, ou /tasks)
 │       ├── users/             index.tsx (a lista), $id.tsx (um); a área de configurações
-│       ├── tasks/             index.tsx, $id.tsx
-│       └── documents/         index.tsx
+│       └── tasks/             index.tsx, $id.tsx
 ├── layouts/
 │   ├── admin-shell.tsx        a moldura entre as telas: o AppShellFloatingSidebar do @tc96/ui; não conhece capacidade
 │   └── page-layout.tsx   o PageLayout do @tc96/ui com as palavras do admin, sem cabeçalho próprio
-├── features/<capacidade>/     auth, users, tasks, documents: a anatomia da seção 7.3
+├── features/<capacidade>/     auth, users, tasks: a anatomia da seção 7.3
 ├── features/core/             o que toda feature divide, pelo index.ts: o client da api, o leitor do 403, NoPermission
 ├── router.tsx                 o router e o QueryClient dele (um por router, staleTime de 30 s)
 ├── config/
@@ -409,7 +408,7 @@ apps/web/src/
 │   ├── auth-layout.astro      o documento das telas de auth (no-referrer)
 │   ├── app-layout.astro       o documento das telas com sessão
 │   └── page-layout.tsx   o PageLayout do @tc96/ui com a marca e as palavras da web
-├── features/<capacidade>/     auth, tasks, form-example: a anatomia da seção 7.3, sem server/, api/ nem functions/
+├── features/<capacidade>/     auth, tasks: a anatomia da seção 7.3, sem server/, api/ nem functions/
 ├── hooks/                     use-hydrated
 ├── config/
 │   ├── constants.ts           valores fixos: tamanho de página, rotas
@@ -421,7 +420,6 @@ apps/web/src/
 - A rota do Astro (`src/pages/tasks/index.astro`) monta o documento (`app-layout.astro`) e a página da feature (`TasksPage`, com `client:load`).
 - **A api pelo navegador.** O client Eden de tasks (`features/tasks/lib/api-client.ts`) manda o cookie da sessão (`credentials: 'include'`), e a api aceita a origem da web. Sem sessão, a página de erro leva para o login. Como o site é estático, a task única lê o id da query (`/tasks/detail?id=7`) depois da hidratação.
 - As páginas de auth: [`apps/web/src/features/auth/AGENTS.md`](../../apps/web/src/features/auth/AGENTS.md).
-- `form-example` é a referência de um formulário que não é de auth (como ele é escrito: [`apps/web/AGENTS.md`](../../apps/web/AGENTS.md)).
 
 ---
 

@@ -13,7 +13,7 @@ src/
   pages/        as rotas do Astro: um layout de documento e a página da feature; sem lógica
   layouts/      os layouts: auth-layout.astro e app-layout.astro (documentos) e page-layout.tsx (o PageLayout
                 do @tc96/ui com a marca da web, que provê o store do workspace por contexto)
-  features/     uma pasta por capacidade (auth, tasks, form-example), cada uma com pages/, components/, hooks/, lib/ e o
+  features/     uma pasta por capacidade (auth, tasks), cada uma com pages/, components/, hooks/, lib/ e o
                 index.ts, que exporta as páginas que as rotas montam
   hooks/        hooks que não conhecem capacidade
   config/       constants.ts (valores fixos e rotas), vocabulary.ts (as palavras das telas) e outra configuração estática

@@ -11,7 +11,6 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as AuthedRouteRouteImport } from './routes/_authed/route'
 import { Route as AuthedIndexRouteImport } from './routes/_authed/index'
-import { Route as AuthedDocumentsIndexRouteImport } from './routes/_authed/documents/index'
 import { Route as AuthedInvitationsIndexRouteImport } from './routes/_authed/invitations/index'
 import { Route as AuthedMembersIndexRouteImport } from './routes/_authed/members/index'
 import { Route as AuthedOnboardingIndexRouteImport } from './routes/_authed/onboarding/index'
@@ -29,11 +28,6 @@ const AuthedRouteRoute = AuthedRouteRouteImport.update({
 const AuthedIndexRoute = AuthedIndexRouteImport.update({
   id: '/',
   path: '/',
-  getParentRoute: () => AuthedRouteRoute,
-} as any)
-const AuthedDocumentsIndexRoute = AuthedDocumentsIndexRouteImport.update({
-  id: '/documents/',
-  path: '/documents/',
   getParentRoute: () => AuthedRouteRoute,
 } as any)
 const AuthedInvitationsIndexRoute = AuthedInvitationsIndexRouteImport.update({
@@ -86,7 +80,6 @@ export interface FileRoutesByFullPath {
   '/': typeof AuthedIndexRoute
   '/tasks/$id': typeof AuthedTasksIdRoute
   '/users/$id': typeof AuthedUsersIdRoute
-  '/documents/': typeof AuthedDocumentsIndexRoute
   '/invitations/': typeof AuthedInvitationsIndexRoute
   '/members/': typeof AuthedMembersIndexRoute
   '/onboarding/': typeof AuthedOnboardingIndexRoute
@@ -99,7 +92,6 @@ export interface FileRoutesByTo {
   '/': typeof AuthedIndexRoute
   '/tasks/$id': typeof AuthedTasksIdRoute
   '/users/$id': typeof AuthedUsersIdRoute
-  '/documents': typeof AuthedDocumentsIndexRoute
   '/invitations': typeof AuthedInvitationsIndexRoute
   '/members': typeof AuthedMembersIndexRoute
   '/onboarding': typeof AuthedOnboardingIndexRoute
@@ -114,7 +106,6 @@ export interface FileRoutesById {
   '/_authed/': typeof AuthedIndexRoute
   '/_authed/tasks/$id': typeof AuthedTasksIdRoute
   '/_authed/users/$id': typeof AuthedUsersIdRoute
-  '/_authed/documents/': typeof AuthedDocumentsIndexRoute
   '/_authed/invitations/': typeof AuthedInvitationsIndexRoute
   '/_authed/members/': typeof AuthedMembersIndexRoute
   '/_authed/onboarding/': typeof AuthedOnboardingIndexRoute
@@ -129,7 +120,6 @@ export interface FileRouteTypes {
     | '/'
     | '/tasks/$id'
     | '/users/$id'
-    | '/documents/'
     | '/invitations/'
     | '/members/'
     | '/onboarding/'
@@ -142,7 +132,6 @@ export interface FileRouteTypes {
     | '/'
     | '/tasks/$id'
     | '/users/$id'
-    | '/documents'
     | '/invitations'
     | '/members'
     | '/onboarding'
@@ -156,7 +145,6 @@ export interface FileRouteTypes {
     | '/_authed/'
     | '/_authed/tasks/$id'
     | '/_authed/users/$id'
-    | '/_authed/documents/'
     | '/_authed/invitations/'
     | '/_authed/members/'
     | '/_authed/onboarding/'
@@ -184,13 +172,6 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof AuthedIndexRouteImport
-      parentRoute: typeof AuthedRouteRoute
-    }
-    '/_authed/documents/': {
-      id: '/_authed/documents/'
-      path: '/documents'
-      fullPath: '/documents/'
-      preLoaderRoute: typeof AuthedDocumentsIndexRouteImport
       parentRoute: typeof AuthedRouteRoute
     }
     '/_authed/invitations/': {
@@ -263,7 +244,6 @@ interface AuthedRouteRouteChildren {
   AuthedIndexRoute: typeof AuthedIndexRoute
   AuthedTasksIdRoute: typeof AuthedTasksIdRoute
   AuthedUsersIdRoute: typeof AuthedUsersIdRoute
-  AuthedDocumentsIndexRoute: typeof AuthedDocumentsIndexRoute
   AuthedInvitationsIndexRoute: typeof AuthedInvitationsIndexRoute
   AuthedMembersIndexRoute: typeof AuthedMembersIndexRoute
   AuthedOnboardingIndexRoute: typeof AuthedOnboardingIndexRoute
@@ -277,7 +257,6 @@ const AuthedRouteRouteChildren: AuthedRouteRouteChildren = {
   AuthedIndexRoute: AuthedIndexRoute,
   AuthedTasksIdRoute: AuthedTasksIdRoute,
   AuthedUsersIdRoute: AuthedUsersIdRoute,
-  AuthedDocumentsIndexRoute: AuthedDocumentsIndexRoute,
   AuthedInvitationsIndexRoute: AuthedInvitationsIndexRoute,
   AuthedMembersIndexRoute: AuthedMembersIndexRoute,
   AuthedOnboardingIndexRoute: AuthedOnboardingIndexRoute,

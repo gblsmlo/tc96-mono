@@ -29,8 +29,6 @@ src/
       tasks/
         index.tsx           põe a lista no cache e monta TasksRoutePage
         $id.tsx             põe a task no cache e monta TaskRoutePage
-      documents/
-        index.tsx           monta DocumentsPage
   layouts/
     admin-shell.tsx         a moldura entre as telas: AppShellFloatingSidebar com as seções, o menu da conta (Configurações, Sair) e, sob uma seção de configurações, a navegação de configurações
     page-layout.tsx    o PageLayout do @tc96/ui com as palavras do admin: título, aviso e o store por contexto
@@ -97,10 +95,6 @@ src/
       pages/                tasks-page, task-single-page, task-error-page
       vocabulary.ts         tasksVocabulary: as palavras das telas de tasks e os textos em pt-BR do block Tasks
       index.ts              a porta: as páginas de rota, a busca, a página de erro e as queries
-    documents/
-      pages/                documents-page: o block Documents do @tc96/ui, vazio enquanto nenhuma capacidade guarda documentos
-      vocabulary.ts         documentsVocabulary: as palavras da tela de documentos
-      index.ts              a porta: a página
   router.tsx
 ```
 
