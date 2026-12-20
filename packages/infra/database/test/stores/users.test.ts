@@ -57,8 +57,8 @@ const create = async (user = ada, organizationId = orgA, role = MEMBER) => {
 }
 const join = (userId: number, organizationId: number, role = MEMBER) =>
   db.insert(members).values({ userId, organizationId, role })
-// The actor defaults to the target itself, an owner when the target is one: the owner rule has its own tests.
-const remove = (userId: number, organizationId = orgA, actorId = userId) =>
+// The actor is always named: removing oneself is refused before any lock ('self').
+const remove = (userId: number, organizationId: number, actorId: number) =>
   removeMember(store, { userId, organizationId, actorId, ownerRole: OWNER })
 // The target acting on itself: a member, and not an owner unless the target is one. The owner rule and an actor that
 // is no longer a member have tests of their own.
@@ -209,7 +209,7 @@ describe('removeMember', () => {
     const owner = await create(grace, orgA, OWNER)
     const { id } = await create(ada, orgA)
     await join(id, orgB)
-    expect(await remove(id)).toBe('removed')
+    expect(await remove(id, orgA, owner.id)).toBe('removed')
     expect(await getUserById(store, { id, organizationId: orgA })).toBeUndefined()
     expect(await getSessionUser(store, id)).toMatchObject(ada)
     expect(await membershipsOf(id)).toEqual([{ organizationId: orgB }])
@@ -217,22 +217,22 @@ describe('removeMember', () => {
   })
 
   test("is 'not-member' for an unknown id and for a user of another organization", async () => {
-    await create(grace, orgA, OWNER)
+    const owner = await create(grace, orgA, OWNER)
     const vera = await create({ name: 'Vera', email: 'vera@example.com' }, orgB)
-    expect(await remove(999)).toBe('not-member')
-    expect(await remove(vera.id)).toBe('not-member')
+    expect(await remove(999, orgA, owner.id)).toBe('not-member')
+    expect(await remove(vera.id, orgA, owner.id)).toBe('not-member')
     expect(await membershipsOf(vera.id)).toEqual([{ organizationId: orgB }])
   })
 
-  test("refuses the last owner with 'last-owner', and removes an owner when another one stays", async () => {
+  test("refuses removing oneself with 'self', the last owner included; another owner removes an owner", async () => {
     const first = await create(grace, orgA, OWNER)
-    expect(await remove(first.id)).toBe('last-owner')
+    expect(await remove(first.id, orgA, first.id)).toBe('self')
     expect(await membershipsOf(first.id)).toEqual([{ organizationId: orgA }])
 
-    // A comma-separated role that includes the owner counts as an owner.
+    // A comma-separated role that includes the owner counts as an owner, so it may remove an owner.
     const second = await create(ada, orgA, `${OWNER},admin`)
-    expect(await remove(first.id)).toBe('removed')
-    expect(await remove(second.id)).toBe('last-owner')
+    expect(await remove(first.id, orgA, second.id)).toBe('removed')
+    expect(await remove(second.id, orgA, second.id)).toBe('self')
   })
 
   test("is 'actor-not-member' when the actor was removed in between, and removes nothing", async () => {
@@ -255,11 +255,11 @@ describe('removeMember', () => {
     expect(await remove(coOwner.id, orgA, owner.id)).toBe('removed')
   })
 
-  test('an owner of another organization does not count', async () => {
+  test('an owner of another organization is not an owner here', async () => {
     const owner = await create(grace, orgA, OWNER)
     const other = await create(ada, orgB, OWNER)
     await join(other.id, orgA)
-    expect(await remove(owner.id)).toBe('last-owner')
+    expect(await remove(owner.id, orgA, other.id)).toBe('owner-only')
     expect(await db.$count(members, and(eq(members.organizationId, orgA), eq(members.userId, owner.id)))).toBe(1)
   })
 })

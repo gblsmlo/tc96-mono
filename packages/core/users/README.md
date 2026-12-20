@@ -36,7 +36,7 @@ O SQL (o e-mail único, o escopo da organização, o `for update` em ordem de `m
 
 - **Quem abre a transação é o caso de uso, pela porta.** `createUser` grava o usuário e a participação. `updateUser` trava as participações do alvo e de quem pede. `removeMember` trava todas as participações da organização. Os três fazem isso dentro de `users.transaction(...)`. A regra lê o que foi travado, então a regra e a escrita veem os mesmos papéis. O app não abre transação.
 - **O pacote não conhece o vocabulário de papéis.** O papel do novo membro e o papel de dono chegam como argumento: o api passa `DEFAULT_ROLE` e `CREATOR_ROLE` do `@tc96/auth-schemas/access` (o domínio `users` não importa outra família).
-- **Remover é tirar da organização.** `removeMember` apaga só a participação; o usuário, as contas, as sessões e as outras participações ficam.
+- **Remover é tirar da organização.** `removeMember` apaga só a participação; o usuário, as contas, as sessões e as outras participações ficam. Ninguém remove a si mesmo por aqui (`'self'`): sair da organização é o `organization/leave` do Better Auth.
 - **Só um dono mexe num dono.** `updateRefusal` e `removalRefusal` devolvem `'owner-only'` quando o alvo tem `ownerRole` e quem pede (`actorId`) não tem, a regra do `remove-member` do próprio Better Auth.
 - **Alterar é só renomear, e o nome muda em todo lugar.** `updateUser` só alcança um membro, mas a linha é compartilhada: um nome novo aparece em todas as organizações do usuário. Só o nome chega à porta, pelo nome do campo, nunca o `patch`: um `email` posto em runtime nunca a alcança.
 
@@ -51,7 +51,7 @@ Uma falha esperada volta como valor, nunca como exceção:
 | `getUserById(users, { id, organizationId })` | o membro | `undefined`: não existe ou não é membro |
 | `getSessionUser(users, id)` | o próprio usuário da sessão, sem escopo (`GET /me`) | `undefined` |
 | `updateUser(users, { id, organizationId, actorId, ownerRole, patch })` (`patch`: só `name`) | o membro | `'actor-not-member'` · `'owner-only'` · `undefined` |
-| `removeMember(users, { userId, organizationId, actorId, ownerRole })` | `'removed'` | `'not-member'` · `'actor-not-member'` · `'owner-only'` · `'last-owner'` (para quem chama direto) |
+| `removeMember(users, { userId, organizationId, actorId, ownerRole })` | `'removed'` | `'self'` (sair é o `organization/leave` do Better Auth) · `'not-member'` · `'actor-not-member'` · `'owner-only'` |
 
 ```bash
 bun test            # sem banco

@@ -50,8 +50,7 @@ const removingSelf = () =>
  * - `POST` creates the user and its membership with `DEFAULT_ROLE`, in one transaction;
  * - `DELETE` removes the membership, never the user (its identity, accounts, sessions and other memberships stay),
  *   and refuses the caller itself (409: leaving is Better Auth's `POST /api/auth/organization/leave`, which keeps its
- *   own last-owner rule); the 409 for the last owner is kept for direct callers of `removeMember`, since the owner
- *   rule and the self rule already keep the last owner here;
+ *   own last-owner rule; `removeMember` answers `'self'`); the owner rule and the self rule keep the last owner here;
  * - `PATCH` changes the member's name only, which every organization of that user shares: its body has no email
  *   (422 for one), since an operator who changed the shared email could take over the user's account in another
  *   organization through a password reset; only the person changes it, through Better Auth's verified `changeEmail`
@@ -145,13 +144,13 @@ export const usersModule = (users: UsersGateway, auth: Auth) =>
     .delete(
       '/users/:id',
       async ({ params: { id }, organizationId, user, status }) => {
-        if (id === Number(user.id)) return status(409, removingSelf())
         const removed = await removeMember(users, {
           userId: id,
           organizationId,
           actorId: Number(user.id),
           ownerRole: CREATOR_ROLE,
         })
+        if (removed === 'self') return status(409, removingSelf())
         if (removed === 'not-member') return status(404, notFound(id))
         if (removed === 'actor-not-member') return status(403, noLongerAMember('delete'))
         if (removed === 'owner-only') return status(403, onlyAnOwner('delete'))
