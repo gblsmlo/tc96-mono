@@ -15,11 +15,11 @@
 
 | Consumer | Owner | Through (port or door) | What | Consumers of the owner |
 |---|---|---|---|---|
-| users | auth | nenhuma porta: o store `users` escreve `members` direto | cria e apaga a filiação | Better Auth (admin: organização, membros, convites) |
-| activity | users | nenhuma porta: o store `activity` faz join em `users` | o nome do autor | `apps/api`, `apps/admin` |
-| jobs | auth | nenhuma porta: o store `jobs` lê `organizations` | a lista de organizações | `apps/api`, `apps/admin` |
+| users | auth | a porta `UsersTransaction` e o `memberOf`, preenchidos pelo `createMembershipStore` de `stores/auth.ts` | cria, trava e apaga a filiação; filtra as consultas por organização | Better Auth (admin: organização, membros, convites) |
+| activity | users | a porta `ActorNames`, preenchida com o caso de uso `getUserNames` | o nome do autor | `apps/api`, `apps/admin` |
+| jobs | auth | o `createOrganizationStore` de `stores/auth.ts`, passado ao `createJobStore` | os ids das organizações | `apps/api`, `apps/admin` |
 
-Os pacotes de `packages/core/` importam só `zod`: as três arestas ficam nos stores de `packages/infra/database`, sem porta nem decisão registrada. O `mono-review` aponta a primeira como crítica (`ARCH-06`, dois escritores em `members`) e as outras duas como altas (`ARCH-07`).
+Os pacotes de `packages/core/` importam só `zod`. Nenhum store importa uma tabela que não é da sua capacidade: `packages/infra/database/test/stores/organization-filter.test.ts` falha quando um importa (`ARCH-06`, `ARCH-07`).
 
 Definitions: [Feature Architecture § 2](../foundations/feature-architecture.md#2-capability-and-feature),
 [§ 10](../foundations/feature-architecture.md#10-one-capability-reaching-another).

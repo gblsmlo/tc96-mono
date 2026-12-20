@@ -39,7 +39,7 @@ O pacote importa só `zod`; o alcance é no store.
 
 | Capability | Through | What |
 |---|---|---|
-| auth | `packages/infra/database/src/stores/jobs.ts` (`from(organizations)`) | lê as organizações para `claim` e `purgeDone` visitarem cada uma |
+| auth | o `createOrganizationStore` de `packages/infra/database/src/stores/auth.ts`, passado ao `createJobStore(db, organizations)` | os ids das organizações que `claim` e `purgeDone` visitam |
 
 ## Features
 
