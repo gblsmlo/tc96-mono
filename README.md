@@ -113,7 +113,7 @@ bun run test                # os testes de todos os workspaces fora de packages/
 bun run test:tooling        # os kits e os runners
 bun run test:e2e            # a suíte de navegador (Playwright sob Bun), fora do gate: veja apps/playwright/README.md
 bun run format              # bun fmt
-bun run lint                # oxlint e knip: os imports entre workspaces e as dependências não declaradas
+bun run lint                # bun lint e knip: os imports entre workspaces e as dependências não declaradas
 ```
 
 Tudo em containers, depois do `template:init` (o compose lê o segredo de `apps/api/.env`): `docker compose up -d --build` (api em :3001, admin em :4000). A api do compose roda com `NODE_ENV=development`, sem provedor de e-mail: os links de verificação e de redefinição saem em `docker compose logs api`. Traces no Jaeger: `docker compose up -d jaeger` e http://localhost:16686.
