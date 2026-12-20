@@ -2,7 +2,7 @@ import { createTaskBody, listTasksQuery, taskPage, taskResponse, updateTaskBody 
 import { z } from 'zod'
 
 /**
- * The model of the tasks module, in the role Elysia gives `model.ts`: the schemas the controller validates with. The
+ * The model of the tasks module, in the role Elysia gives a model file: the schemas the controller validates with. The
  * shapes of a task come from the tasks package, which derives them from the table (DRZ-ZOD-01), so the contract has
  * one version only (MONO-04).
  *

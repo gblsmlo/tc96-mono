@@ -3,19 +3,20 @@ import type { OrganizationScope, UsersGateway } from './gateway'
 import { type OwnerRule, pageOf, removalRefusal, updateRefusal } from './rules'
 
 // What the users domain does. Every use-case takes the gateway first and its input second, and returns an expected
-// outcome as a value (`undefined`, `'actor-not-member'`, `'owner-only'`, `'not-member'`, `'last-owner'`), never as an
+// outcome as a value (a refusal of the contract, or `undefined` for a member that is not found), never as an
 // exception. A use-case that writes opens the transaction itself, through the gateway: the caller never does.
 
 export type CreateUserInput = OrganizationScope & { user: CreateUserBody; role: string }
 
 /**
  * Creates the user and makes it a member of the organization with `role` (the api passes `DEFAULT_ROLE` of
- * `@tc96/auth-schemas/access`), in one transaction. `undefined` when the email is taken, and then nothing is written.
+ * `@tc96/auth-schemas/access`), in one transaction. `'email-taken'` when the email is in use, and then nothing is
+ * written.
  */
 export const createUser = (users: UsersGateway, { user, organizationId, role }: CreateUserInput) =>
   users.transaction(async (tx) => {
     const created = await tx.insertUser(user)
-    if (!created) return undefined
+    if (!created) return 'email-taken' as const
     await tx.insertMembership({ userId: created.id, organizationId, role })
     return created
   })
@@ -76,3 +77,15 @@ export const removeMember = (users: UsersGateway, { userId, organizationId, acto
         await tx.deleteMembership({ userId, organizationId })
         return 'removed' as const
       })
+
+/** The use-cases bound to their gateway: what the composition root hands to a server module (ARCH-APP-04). */
+export const createUsersUseCases = (users: UsersGateway) => ({
+  createUser: (input: CreateUserInput) => createUser(users, input),
+  listUsers: (input: OrganizationScope & ListUsersQuery) => listUsers(users, input),
+  getUserById: (input: OrganizationScope & { id: number }) => getUserById(users, input),
+  getSessionUser: (id: number) => getSessionUser(users, id),
+  updateUser: (input: UpdateUserInput) => updateUser(users, input),
+  removeMember: (input: RemoveMemberInput) => removeMember(users, input),
+})
+
+export type UsersUseCases = ReturnType<typeof createUsersUseCases>

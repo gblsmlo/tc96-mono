@@ -52,7 +52,7 @@ const MEMBER = 'member'
 // Creates the user as a member of `organizationId`, as the api does (the use-case opens the transaction).
 const create = async (user = ada, organizationId = orgA, role = MEMBER) => {
   const created = await createUser(store, { user, organizationId, role })
-  if (!created) throw new Error(`setup: create ${user.email}`)
+  if (created === 'email-taken') throw new Error(`setup: create ${user.email}`)
   return created
 }
 const join = (userId: number, organizationId: number, role = MEMBER) =>
@@ -77,11 +77,11 @@ describe('createUser', () => {
     ])
   })
 
-  test('returns undefined when the email is taken, in any organization, and writes no membership', async () => {
+  test("returns 'email-taken' when the email is in use, in any organization, and writes no membership", async () => {
     await create(ada, orgA)
-    expect(
-      await createUser(store, { user: { ...ada, name: 'Other' }, organizationId: orgB, role: MEMBER }),
-    ).toBeUndefined()
+    expect(await createUser(store, { user: { ...ada, name: 'Other' }, organizationId: orgB, role: MEMBER })).toBe(
+      'email-taken',
+    )
     expect(await db.$count(members, eq(members.organizationId, orgB))).toBe(0)
   })
 })

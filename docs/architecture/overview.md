@@ -58,7 +58,7 @@ As skills `/tc96:arch-monorepo` e `/tc96:arch-app` descrevem a mesma forma com o
 | `<c>.refusals.ts` no domínio | a recusa é o valor de retorno do caso de uso (uma string, seção 5), sem arquivo próprio |
 | `exports` `.`, `./contract`, `./gateways` | `.` e `./contract` |
 | o store em `packages/infra/database/src/<c>/` | `src/schemas/<c>.ts` (a tabela) e `src/stores/<c>.ts` (o store) |
-| o módulo do servidor: `<c>.routes.ts`, `<c>.refusals.ts`, `index.ts` | `apps/api/src/features/<c>/index.ts` (as rotas e a tradução de cada recusa num status) e `model.ts` (os schemas que a rota valida) |
+| o módulo do servidor: `<c>.routes.ts`, `<c>.refusals.ts`, `index.ts` | `apps/api/src/features/<c>/`: `<c>.routes.ts`, `<c>.refusals.ts`, `<c>.model.ts` (os schemas que a rota valida) e `index.ts` |
 | o portão por Biome | `.oxlintrc.json` e `knip.json`, pelo `bun run lint` (oxlint e knip) |
 | `core/shared`, a peça que o terceiro consumidor tira do lugar | ainda não existe entre pacotes; no admin, `features/core/` (seção 8) |
 
@@ -141,7 +141,7 @@ Agrupar por papel técnico (`controllers/`, `services/`, `repositories/`) faz to
 | Camada | `users` | `tasks` | `auth` |
 | --- | --- | --- | --- |
 | Tela (admin, web) | `apps/admin/src/features/users/` | `apps/admin/src/features/tasks/`, `apps/web/src/features/tasks/` | `apps/admin/src/features/auth/`, `apps/web/src/features/auth/` |
-| Entrada HTTP (api) | `apps/api/src/features/users/`, `features/me/` | `apps/api/src/features/tasks/` | `authPlugin` de `@tc96/auth-api`, em `/api/auth/*` |
+| Entrada HTTP (api) | `apps/api/src/features/users/` (`GET /me` incluído) | `apps/api/src/features/tasks/` | `authPlugin` de `@tc96/auth-api`, em `/api/auth/*` |
 | Domínio | `packages/core/users/` | `packages/core/tasks/` | `@tc96/auth-schemas` (contrato), `@tc96/auth-config` (sdk) |
 | Persistência | `packages/infra/database/src/schemas/users.ts`, `src/stores/users.ts` | `src/schemas/tasks.ts`, `src/stores/tasks.ts` | `src/schemas/auth.ts` |
 
@@ -270,19 +270,21 @@ Um app é um adaptador fino do runtime dele: recebe o mundo de fora, compõe e a
 ```
 apps/api/src/
 ├── index.ts               a raiz de composição do processo: lê o env, abre o banco, monta o Better Auth e os senders de e-mail
-├── app.ts                 monta os stores sobre esse banco e os entrega aos módulos; type App sai daqui para os clientes
+├── app.ts                 a raiz de composição: monta os stores sobre esse banco, os casos de uso sobre os stores, e entrega os casos de uso às rotas; type App sai daqui para os clientes
 ├── env.ts                 createEnv, com authEnv espalhado
 ├── auth-options.ts        as opções do Better Auth que vêm do env (cookie de subdomínio, trustedOrigins) e as origens aceitas
 ├── features/<capacidade>/
-│   ├── index.ts           o módulo do Elysia: as rotas e a tradução de cada recusa num status
-│   └── model.ts           os schemas do contrato que a rota valida, mais o parâmetro de rota
+│   ├── <c>.routes.ts      o módulo do Elysia: as rotas, que recebem os casos de uso já montados
+│   ├── <c>.model.ts       os schemas do contrato que a rota valida, mais o parâmetro de rota
+│   ├── <c>.refusals.ts    cada recusa num status e num Problem Details
+│   └── index.ts           a porta da feature
 └── utils/                 o que não conhece capacidade: problem (Problem Details), openapi, observability, mail
 ```
 
-- `src/features/<capacidade>/` usa o mesmo nome de pasta do admin e da web: uma capacidade mora no mesmo caminho em todo app. Hoje: `users`, `tasks` e `me` (só `index.ts`, que lê o model de users pelo `index.ts` dele).
-  - Cada handler valida pelo model, chama um caso de uso com a porta e traduz a resposta num status. O que outra feature lê sai pelo `index.ts`, porque uma feature só é alcançada de fora por ele.
-  - O `model.ts` reúne os schemas do contrato, mais o parâmetro de rota, que é assunto só dessa porta HTTP.
-  - Nenhuma feature importa `@tc96/database` nem monta um store: isso é do `app.ts`.
+- `src/features/<capacidade>/` usa o mesmo nome de pasta do admin e da web: uma capacidade mora no mesmo caminho em todo app. Hoje: `users` (com o `GET /me`) e `tasks`.
+  - Cada handler valida pelo model, chama um caso de uso já montado pelo `app.ts` e traduz cada recusa pelo `<c>.refusals.ts`. O que outra feature lê sai pelo `index.ts`, porque uma feature só é alcançada de fora por ele.
+  - O `<c>.model.ts` reúne os schemas do contrato, mais o parâmetro de rota, que é assunto só dessa porta HTTP.
+  - Nenhuma feature importa `@tc96/database` nem monta um store ou um caso de uso: isso é do `app.ts`.
 - Auth: [`apps/api/AGENTS.md`](../../apps/api/AGENTS.md) e [`packages/auth/AGENTS.md`](../../packages/auth/AGENTS.md).
 - Todo erro sai em Problem Details (RFC 9457).
 
@@ -493,7 +495,7 @@ O passo a passo de decisão é o da `/tc96:arch-monorepo` (nomear a capacidade, 
 2. **Planejar** a primeira funcionalidade em `.specs/` (local, fora do git) e escrever os cenários dela em `test-cases/`.
 3. **Domínio** em `packages/core/<capacidade>`, família com o nome da pasta: contrato, porta, regras se houver, casos de uso e testes sobre uma porta em memória (seção 5).
 4. **Tabela e store** em `@tc96/database`, com os testes do store pelos casos de uso reais e a capacidade no teste de contrato contra tabela (seção 6).
-5. **Api:** o módulo com `index.ts` e `model.ts`, e o store montado no `app.ts`. **Admin e web:** a feature com a mesma chave, na anatomia da seção 7.3.
+5. **Api:** a feature com `<c>.routes.ts`, `<c>.model.ts`, `<c>.refusals.ts` e `index.ts`; o store e os casos de uso montados no `app.ts`. **Admin e web:** a feature com a mesma chave, na anatomia da seção 7.3.
 6. Criar o workspace como o [`PACKAGES.md`](../guidelines/packages.md) manda (manifesto `tc96`, dependências declaradas, `bun install`, o nome nas listas do `.oxlintrc.json`) e fechar com `bun run check`.
 
 ---
