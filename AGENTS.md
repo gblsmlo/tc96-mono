@@ -8,7 +8,7 @@ Kickoff template of the tc96 factory: a Bun monorepo. Every workspace declares i
 bun install
 bun run dev                  # or dev:api, dev:admin, dev:web
 bun run typecheck
-bun run lint                 # oxlint and knip
+bun run lint                 # bun lint and knip
 bun run format               # bun fmt; Markdown, JSON, YAML and TOML are hand-formatted
 bun run test:affected        # tests affected against main
 bun run check                # format:check, typecheck, lint, test, test:tooling
@@ -27,7 +27,7 @@ bun run check                # format:check, typecheck, lint, test, test:tooling
 - Every workspace tags itself in its `tc96` manifest: `kind`, `family` (`null` outside one) and, for an entry that runs
   only in the browser or only on the server, `platform`; a new dependency must be one its tags allow.
 - A dependency used by two or more workspaces comes from the root `catalog` (see `docs/guidelines/packages.md`).
-- `bun run lint` runs `oxlint && knip`; a new workspace's name goes by hand into the lists of `.oxlintrc.json`.
+- `bun run lint` runs `bun lint && knip`; a new workspace's name goes by hand into the lists of `.oxlintrc.json`.
 - JSDoc on the declaration (module, function, type), in business words: what it does, for whom, what it refuses.
 - No `//` between members of a type, and no comment, JSDoc included, repeating a name or type
   (`/** Title of the element. */` on `title`).

@@ -93,6 +93,7 @@ As ADRs saíram do repositório na versão 5.1.0 e voltaram aqui com o texto de 
 | [0013](architecture/decisions/0013-browser-specs-by-capability.md) | Specs de navegador em `src/<capacidade>/` | Accepted | — |
 | [0015](architecture/decisions/0015-workspaces-as-teams-and-platform-admin.md) | Workspace é o `team` do Better Auth, e o admin da plataforma vem do plugin `admin` | Proposed | — |
 | [0016](decisions/0016-adopt-tc96-harness.md) | Adotar o harness tc96: mapas, foundations e stack projetados | Proposed | — |
+| [0017](decisions/0017-lint-with-bun-lint.md) | O lint roda com `bun lint`, não com `oxlint` | Accepted | — |
 
 Uma ADR `Accepted` não é editada: uma decisão nova entra como ADR nova, que diz qual substitui. Nenhuma wave começa antes de as ADRs de que depende estarem `Accepted` pelo dono.
 
