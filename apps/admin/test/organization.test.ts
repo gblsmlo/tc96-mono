@@ -11,8 +11,8 @@ import {
   removeMember,
   setActiveOrganization,
   updateMemberRole,
-} from '../src/features/organization/functions/organization.server'
-import { requireOrganization } from '../src/features/organization/lib/organization-state'
+} from '../src/features/auth/functions/organization.server'
+import { requireOrganization } from '../src/features/auth/lib/organization-state'
 import { respondIn } from './start-request'
 
 // The organization capability of the admin: the guard's decision (pure), and the calls its server functions make to

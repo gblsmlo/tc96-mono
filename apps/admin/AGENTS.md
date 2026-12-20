@@ -1,6 +1,6 @@
 # @tc96/admin
 
-TanStack Start app: private screens (tasks, users, organization), one feature folder per capability.
+TanStack Start app: private screens (tasks, users, and auth's organization, workspaces and platform), one feature folder per capability.
 
 ## Rules
 - A private page route lives in `src/routes/_authed/`, as a folder (`<capability>/index.tsx`, `$id.tsx`), never a dotted name. `test/routes.test.ts` fails otherwise.

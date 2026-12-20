@@ -4,8 +4,8 @@ import { createMemoryHistory, createRootRoute, createRouter, RouterContextProvid
 import { platformRoleSchema, roleSchema } from '@tc96/auth-schemas/access'
 import type { ReactNode } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { PlatformUsersPage } from '../src/features/platform/pages/platform-users-page'
-import { WorkspacesPage } from '../src/features/workspaces/pages/workspaces-page'
+import { PlatformUsersPage } from '../src/features/auth/pages/platform-users-page'
+import { WorkspacesPage } from '../src/features/auth/pages/workspaces-page'
 
 // The workspaces and the platform screens, rendered to HTML (the admin has no DOM preload) inside a bare router and a
 // query client.

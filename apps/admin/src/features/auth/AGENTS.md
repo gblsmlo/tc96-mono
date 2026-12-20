@@ -1,6 +1,6 @@
 # features/auth (admin)
 
-How the admin adopts the session the api holds.
+The admin side of the auth capability: the session the api holds, and Better Auth's organization, members, invitations, workspaces (teams) and platform admin screens. One folder for all of them (ARCH-APP-02): each part's files carry its name (`organization-*`, `workspaces-*`, `platform-*`).
 
 ## Rules
 
