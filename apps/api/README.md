@@ -14,6 +14,7 @@ src/
   env.ts                  DATABASE_URL, PORT, o authEnv do @tc96/auth-config (BETTER_AUTH_SECRET, BETTER_AUTH_URL, WEB_URL), ADMIN_URL (obrigatório), AUTH_COOKIE_DOMAIN, AUTH_IP_ADDRESS_HEADERS, NODE_ENV e MAIL_OUTBOX_FILE, validados no boot
   auth-options.ts         allowedOriginsFrom(env): as origens da web e do admin; authOptionsFrom(env): as opções do
                           createAuth (secret, baseURL, trustedOrigins, cookieDomain, ipAddressHeaders); composeAuth(db, env, log, mail?): o createAuth com os senders e os avisos de boot
+  auth-mailer.ts          devMailer(env, log): o mailer de desenvolvimento do auth, que escreve os links no log; em produção, lança
   features/
     users/
       users.routes.ts     só as rotas, GET /me incluído; recebe os UsersUseCases montados no app.ts
@@ -29,7 +30,6 @@ src/
     openapi/index.ts      apiDocs(): o plugin @elysia/openapi (GET /openapi e /openapi/json), as tags, o cookie de sessão
                           como esquema de segurança e a conversão de Date e do 204 para JSON Schema
     problem/index.ts      Problem Details (RFC 9457)
-    mail/log-mailer.ts    devMailer(env, log): o mailer de desenvolvimento, que escreve os links no log; em produção, lança
 test/
   users.test.ts           o app inteiro em processo, sobre o createTestDb do @tc96/database, chamado por Eden com sessão
   tasks.test.ts           as rotas de tasks pelos três papéis e por duas organizações (TASKS-01)
@@ -147,7 +147,7 @@ Um provedor de verdade entra no `src/index.ts`, no lugar do `devMailer`, e em ne
 ```ts
 // apps/api/src/index.ts
 import { Resend } from 'resend'
-import { acceptInvitationUrl, type MailSenders } from './utils/mail/log-mailer'
+import { acceptInvitationUrl, type MailSenders } from './auth-mailer'
 
 const resendSenders = (resend: Resend): MailSenders => {
   const send = async (to: string, subject: string, text: string) => {
@@ -166,7 +166,7 @@ const mail = env.RESEND_API_KEY ? resendSenders(new Resend(env.RESEND_API_KEY)) 
 const auth = composeAuth(db, env, logEvent, mail)
 ```
 
-Os tipos dos senders vêm do `@tc96/auth-config` (`VerificationEmailSender`, `ResetPasswordEmailSender`, `InvitationEmailSender`). O link do convite é a página de aceite da web, `/accept-invitation?id=<id>`, que `acceptInvitationUrl` de `src/utils/mail/log-mailer.ts` monta.
+Os tipos dos senders vêm do `@tc96/auth-config` (`VerificationEmailSender`, `ResetPasswordEmailSender`, `InvitationEmailSender`). O link do convite é a página de aceite da web, `/accept-invitation?id=<id>`, que `acceptInvitationUrl` de `src/auth-mailer.ts` monta.
 
 ## Rodando
 

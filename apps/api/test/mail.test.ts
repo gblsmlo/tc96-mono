@@ -3,7 +3,7 @@ import type { LogEvent } from '@tc96/observability'
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { createLogMailer, devMailer, type OutboxMessage } from '../src/utils/mail/log-mailer'
+import { createLogMailer, devMailer, type OutboxMessage } from '../src/auth-mailer'
 
 // The email senders the api injects (AUTH-03): the log mailer outside production; in production, a provider or no
 // boot at all, so a reset link never reaches a production log.

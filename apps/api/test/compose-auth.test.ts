@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createApiApp } from '../src/app'
 import { allowedOriginsFrom, apiAuthEnv, type ComposeAuthEnv, composeAuth } from '../src/auth-options'
-import type { MailSenders } from '../src/utils/mail/log-mailer'
+import type { MailSenders } from '../src/auth-mailer'
 
 // `composeAuth`, the composition `src/index.ts` runs (AUTH-03): which email senders reach Better Auth for each
 // NODE_ENV, the boot of production (refused without a provider, warnings with one), a sign-up that never tells whether
