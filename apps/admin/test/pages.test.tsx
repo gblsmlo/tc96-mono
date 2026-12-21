@@ -53,15 +53,16 @@ describe('TasksPage', () => {
     )
     expect(html).toContain('>Tasks</span></h1>')
     expect(html).toMatch(/<button[^>]*>.*Nova task<\/button>/)
-    expect(html).toContain('data-block="tasks"')
+    expect(html).toContain('data-testid="tasks"')
     expect(html).toContain('aria-label="Todas as tasks"')
     expect(html).toContain('1–2 de 2')
     expect(html).not.toContain('All tasks')
+    expect(html).not.toContain('Prioridade')
   })
 
   test("shows the block's empty state when the organization has no task, with the Nova task button", () => {
     const html = inRouter(<TasksPage search={{ limit: 20, offset: 0 }} result={page([])} />)
-    expect(html).toContain('data-block="tasks"')
+    expect(html).toContain('data-testid="tasks"')
     expect(html).toContain('Nenhuma task ainda.')
     expect(html).toMatch(/<button[^>]*>.*Nova task<\/button>/)
   })

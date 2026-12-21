@@ -1,4 +1,6 @@
-import type { RowDragAnnouncements, RowMove } from '../collection/shared/lib/row-reorder'
+import type { ColumnWidthMeta } from '../layout-shared/lib/column-width'
+import type { RowDragAnnouncements, RowMove } from '../layout-shared/lib/row-reorder'
+import type { CellSkeletonShape } from '../layout-shared/types/cell-skeleton'
 
 /**
  * How `DataGridCell` renders a column. `custom` leaves the cell to the column
@@ -33,21 +35,27 @@ export const DATA_GRID_COLUMN_TYPES = [
   'place',
 ] as const
 
+/** One of `DATA_GRID_COLUMN_TYPES`. */
 export type DataGridColumnType = (typeof DATA_GRID_COLUMN_TYPES)[number]
 
+/** Horizontal alignment of a cell: `start`, `center` or `end`. */
 export type DataGridAlign = 'start' | 'center' | 'end'
 
-export type { CollectionDensity } from '../collection/types/collection'
+export type { CollectionDensity } from '../layout-shared/types/density'
 
 /** A choice of a `select` or `badge` column. */
 export interface DataGridSelectOption {
+  /** Text shown for the option. */
   label: string
+  /** Value stored in the cell. */
   value: string
 }
 
 /** Value an editable cell commits, reported through `onCellValueChange`. */
 export interface DataGridCellValueChange {
+  /** Column of the edited cell. */
   columnId: string
+  /** Row id of the edited cell. */
   rowId: string
   /** New value, always a string. The consumer parses it. */
   value: string
@@ -55,6 +63,7 @@ export interface DataGridCellValueChange {
 
 /** Read-only view of a row handed to `validate` and `getCellError`. */
 export interface DataGridCellRow {
+  /** Row id. */
   readonly id: string
   /** Position of the row in `data`. */
   readonly index: number
@@ -75,13 +84,18 @@ export type DataGridRowMove = RowMove
 export type DataGridRowDragAnnouncements = RowDragAnnouncements
 
 /** Column `meta` the grid reads. */
-export interface DataGridColumnMeta {
+export interface DataGridColumnMeta extends ColumnWidthMeta {
   /** How the cell renders. Defaults to `text`. */
   variant?: DataGridCellVariant
   /** Column type that adds an icon to the header. */
   type?: DataGridColumnType
   /** Cell alignment. Defaults to `start`. */
   align?: DataGridAlign
+  /**
+   * Placeholder the column's cells draw while the grid loads. Defaults to
+   * `control` when `loadingAnatomy.cell` is `control`, else `text`.
+   */
+  skeleton?: CellSkeletonShape
   /**
    * Display name of the column in menus and accessible names. Defaults to the
    * column id.
@@ -111,6 +125,7 @@ export interface DataGridColumnMeta {
   validate?: (value: string, row: DataGridCellRow) => string | undefined
   /** Formats what the `text` or `number` trigger shows. */
   formatValue?: (value: string) => string
+  /** Accessible name of an empty editable cell. */
   emptyLabel?: string
   /** Time zone of the `date` variant. Defaults to the viewer's zone. */
   timeZone?: string

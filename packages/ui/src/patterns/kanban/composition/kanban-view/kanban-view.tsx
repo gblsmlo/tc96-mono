@@ -3,16 +3,28 @@ import { ScrollArea } from '@tc96/ui/scroll-area'
 import { cn } from '@tc96/ui/lib/cn'
 import type { ReactNode } from 'react'
 import { useLayoutEffect, useMemo, useRef } from 'react'
-import { useCollapsedGroups } from '../../../collection/shared/hooks/use-collapsed-groups'
+import { useCollapsedGroups } from '../../../layout-shared/hooks/use-collapsed-groups'
+import type { CollectionViewLoadingProps, CollectionViewSkeletonProps } from '../../../layout-shared/types/view-status'
 import type { KanbanCardSkeletonAnatomy } from '../../components/kanban-card-skeleton'
 import { KanbanColumn } from '../../components/kanban-column'
 import { KanbanColumnSelector } from '../../components/kanban-column-selector'
 import { useActiveColumnId } from '../../hooks/use-active-column-id'
 import { useHorizontalDragScroll } from '../../hooks/use-horizontal-drag-scroll'
 import { useKanbanDragAndDrop } from '../../hooks/use-kanban-drag-and-drop'
-import type { KanbanCardMove, KanbanColumnActions, KanbanColumnData, KanbanColumnOption } from '../../types'
+import {
+  createColumnOptions,
+  DEFAULT_KANBAN_LOADING_COUNT,
+  KANBAN_BOARD_CLASS,
+  KANBAN_BOARD_SCROLL_AREA_CLASS,
+  KANBAN_MOBILE_PANEL_CLASS,
+  KANBAN_STACK_CLASS,
+  KANBAN_VIEW_CLASS,
+} from '../../lib/board-layout'
+import type { KanbanCardMove, KanbanColumnActions, KanbanColumnData } from '../../types'
 
-export interface KanbanViewProps<TCard = unknown> {
+/** Props of `KanbanView`. */
+export interface KanbanViewProps<TCard = unknown>
+  extends CollectionViewLoadingProps, CollectionViewSkeletonProps<KanbanCardSkeletonAnatomy> {
   /**
    * Columns with their cards; hidden columns stay in the data but are not
    * rendered.
@@ -33,20 +45,16 @@ export interface KanbanViewProps<TCard = unknown> {
    * emit no DOM ids.
    */
   renderRecord: (card: TCard) => ReactNode
+  /** Stable key of a card. */
   getKey: (card: TCard) => string | number
   /** Accessible name of a card, used by its drag handle. */
   getRecordLabel?: (card: TCard) => string
+  /** Whether a card can be dragged while `onRecordMove` is set; a card it refuses has no drag handle. Defaults to every card. */
+  getRecordCanMove?: (card: TCard) => boolean
   /** Header actions of a column; `undefined` shows none. */
   getGroupActions?: (column: KanbanColumnData<TCard>) => KanbanColumnActions | undefined
   /** Text shown in a column with no cards. */
   emptyGroupLabel?: ReactNode
-  /** Renders skeleton cards instead of the real ones and disables drag. */
-  loading?: boolean
-  /** Shape of the skeleton card, to match the loaded card. */
-  loadingAnatomy?: KanbanCardSkeletonAnatomy
-  /** Skeleton cards per column while loading. */
-  loadingCount?: number
-  loadingLabel?: string
   /** Hint of the column selector shown below `md`. */
   mobileColumnHint?: string
   /**
@@ -72,11 +80,12 @@ export function KanbanView<TCard>({
   renderRecord,
   getKey,
   getRecordLabel,
+  getRecordCanMove,
   getGroupActions,
   emptyGroupLabel,
   loading = false,
   loadingAnatomy,
-  loadingCount = 1,
+  loadingCount = DEFAULT_KANBAN_LOADING_COUNT,
   loadingLabel,
   mobileColumnHint,
   onRecordMove,
@@ -123,6 +132,7 @@ export function KanbanView<TCard>({
     sortableCards: cardDragEnabled,
     ...(emptyGroupLabel ? { emptyGroupLabel } : {}),
     ...(getRecordLabel ? { getRecordLabel } : {}),
+    ...(getRecordCanMove ? { getRecordCanMove } : {}),
   }
   const showHorizontalScrollbar = cardDragEnabled && isBoardDragging
   const collapsible = Boolean(onCollapsedGroupIdsChange)
@@ -168,9 +178,9 @@ export function KanbanView<TCard>({
   }, [focusCardDragId, handleCardFocusRestored])
 
   return (
-    <div aria-busy={loading ? 'true' : undefined} className="h-full min-h-0" data-slot="kanban-view">
+    <div aria-busy={loading ? 'true' : undefined} className={KANBAN_VIEW_CLASS} data-slot="kanban-view">
       <DragDropProvider onDragEnd={handleDragEnd} onDragOver={handleDragOver} onDragStart={handleDragStart}>
-        <div className="flex h-full min-h-0 flex-col gap-2">
+        <div className={KANBAN_STACK_CLASS}>
           <KanbanColumnSelector
             columns={columnOptions}
             onValueChange={setActiveColumnId}
@@ -178,7 +188,7 @@ export function KanbanView<TCard>({
             {...(mobileColumnHint ? { hint: mobileColumnHint } : {})}
           />
 
-          <div className="grid min-h-0 flex-1 gap-2 md:hidden">
+          <div className={KANBAN_MOBILE_PANEL_CLASS}>
             {activeColumn ? (
               <KanbanColumn
                 column={activeColumn}
@@ -191,7 +201,7 @@ export function KanbanView<TCard>({
 
           <ScrollArea
             className={cn(
-              'hidden min-h-0 flex-1 md:block',
+              KANBAN_BOARD_SCROLL_AREA_CLASS,
               '[&_[data-orientation=horizontal][data-slot=scroll-area-scrollbar]]:!delay-0',
               showHorizontalScrollbar
                 ? '[&_[data-orientation=horizontal][data-slot=scroll-area-scrollbar]]:!opacity-100'
@@ -207,10 +217,7 @@ export function KanbanView<TCard>({
             ref={cardDragEnabled ? rootRef : undefined}
             scrollFade
           >
-            <div
-              className="flex h-full min-h-full w-max items-start gap-2 [&>[data-slot=kanban-column]]:shrink-0 [&>[data-slot=kanban-column]:not([data-collapsed])]:w-76 xl:[&>[data-slot=kanban-column]:not([data-collapsed])]:w-88"
-              ref={boardContentRef}
-            >
+            <div className={KANBAN_BOARD_CLASS} ref={boardContentRef}>
               {visibleColumns.map((column) => (
                 <KanbanColumn column={column} key={column.id} {...columnProps} {...getColumnProps(column)} />
               ))}
@@ -226,11 +233,4 @@ export function KanbanView<TCard>({
       </DragDropProvider>
     </div>
   )
-}
-
-function createColumnOptions(columns: KanbanColumnData[]): KanbanColumnOption[] {
-  return columns.map((column) => ({
-    label: `${column.title} · ${column.count}`,
-    value: column.id,
-  }))
 }

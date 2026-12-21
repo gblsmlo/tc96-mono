@@ -1,12 +1,14 @@
 'use client'
 
 import type { RowData } from '@tanstack/react-table'
-import { RowDragHandle } from '../collection/shared/components/row-drag-handle'
+import { RowDragHandle } from '../layout-shared/components/row-drag-handle'
 import type { DataTableColumnDef } from './data-table-features'
 
 const ROW_DRAG_TYPE = 'data-table-row'
 
+/** Options of `createDataTableRowDragColumn`. */
 export interface CreateDataTableRowDragColumnOptions<TData extends RowData> {
+  /** Accessible name of a row's drag handle. */
   getHandleLabel: (row: TData) => string
   /** Screen-reader-only header text. Without it the header is empty. */
   headerLabel?: string
@@ -27,6 +29,7 @@ export function createDataTableRowDragColumn<TData extends RowData>({
     enableHiding: false,
     enablePinning: false,
     enableResizing: false,
+    meta: { skeleton: 'none' },
     header: () => (headerLabel ? <span className="sr-only">{headerLabel}</span> : null),
     cell: ({ row }) => (
       <RowDragHandle

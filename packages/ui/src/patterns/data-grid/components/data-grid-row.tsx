@@ -35,7 +35,8 @@ function DataGridRowView<TData extends RowData>({
   virtualSize,
   virtualStart,
 }: DataGridRowProps<TData>) {
-  const { columnLayouts, density, interactions, meta, rowReorder, rowSelectable } = useDataGridRowContext()
+  const { columnLayouts, density, interactions, labelColumnId, meta, rowReorder, rowSelectable } =
+    useDataGridRowContext()
   const rowId = row.id
   const registerRef = useCallback(
     (node: HTMLDivElement | null) => interactions.registerRow(rowId, node),
@@ -82,6 +83,7 @@ function DataGridRowView<TData extends RowData>({
             interactions={interactions}
             isFocused={isFocused}
             isSelected={selectedColumnIds?.has(cell.column.id) ?? false}
+            isTitle={cell.column.id === labelColumnId}
             key={cell.id}
             layout={columnLayouts.get(cell.column.id)}
             rowExpanded={expanded}

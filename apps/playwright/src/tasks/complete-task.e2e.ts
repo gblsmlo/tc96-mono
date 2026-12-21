@@ -11,16 +11,16 @@ test(
     await createTask(taskTitle)
     await page.goto(`${env.adminUrl}/tasks`)
 
-    const open = page.getByRole('button', { name: 'Status: A fazer. Mudar o status' })
+    const open = page.getByRole('combobox', { name: 'Status: A fazer' })
     await reactHydrated(open)
     await open.click()
-    await page.getByRole('menuitemradio', { name: 'Concluído' }).click()
+    await page.getByRole('option', { name: 'Concluído' }).click()
 
     await expect(page.getByRole('status').filter({ hasText: 'Task concluída.' })).toBeVisible()
-    // The menu is named by the task's status, so "Concluído" is the list read again after the write invalidated it.
-    await expect(page.getByRole('button', { name: 'Status: Concluído. Mudar o status' })).toBeVisible()
+    // The select is named by the task's status, so "Concluído" is the list read again after the write invalidated it.
+    await expect(page.getByRole('combobox', { name: 'Status: Concluído' })).toBeVisible()
 
     await page.reload()
-    await expect(page.getByRole('button', { name: 'Status: Concluído. Mudar o status' })).toBeVisible()
+    await expect(page.getByRole('combobox', { name: 'Status: Concluído' })).toBeVisible()
   },
 )

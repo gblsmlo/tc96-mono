@@ -6,7 +6,7 @@ import {
   countGroupRows,
   EMPTY_GROUP_RUNS,
   mapRowGroups,
-} from '../../collection/shared/lib/group-runs'
+} from '../../layout-shared/lib/group-runs'
 import { buildBodyEntries } from '../lib/body-entries'
 import type { DataGridTable } from '../lib/data-grid-features'
 import { indexRowPositions, resolvePaginationRowOffset } from '../lib/row-index'

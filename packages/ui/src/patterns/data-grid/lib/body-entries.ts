@@ -1,5 +1,5 @@
 import type { Row, RowData } from '@tanstack/react-table'
-import type { GroupRuns } from '../../collection/shared/lib/group-runs'
+import type { GroupRuns } from '../../layout-shared/lib/group-runs'
 import type { DataGridFeatures } from './data-grid-features'
 import { resolveCollectionRowIndex } from './row-index'
 

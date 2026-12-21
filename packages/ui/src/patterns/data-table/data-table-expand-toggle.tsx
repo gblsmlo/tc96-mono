@@ -8,6 +8,7 @@ import type { DataTableFeatures } from './data-table-features'
 
 const DEFAULT_INDENT_PX = 20
 
+/** Props of `DataTableExpandToggle`. */
 export interface DataTableExpandToggleProps<TData extends RowData> {
   /** Cell content rendered after the toggle. */
   children?: ReactNode
@@ -15,6 +16,7 @@ export interface DataTableExpandToggleProps<TData extends RowData> {
   getLabel: (row: Row<DataTableFeatures, TData>, expanded: boolean) => string
   /** Indent in pixels per depth level. Defaults to 20. */
   indent?: number
+  /** Row the toggle expands or collapses. */
   row: Row<DataTableFeatures, TData>
 }
 

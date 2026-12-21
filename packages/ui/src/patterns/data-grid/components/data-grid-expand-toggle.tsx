@@ -8,6 +8,7 @@ import type { DataGridFeatures } from '../lib/data-grid-features'
 
 const DEFAULT_INDENT_PX = 20
 
+/** Props of `DataGridExpandToggle`. */
 export interface DataGridExpandToggleProps<TData extends RowData> {
   /** Cell content rendered after the toggle. */
   children?: ReactNode
@@ -18,6 +19,7 @@ export interface DataGridExpandToggleProps<TData extends RowData> {
   getLabel: (row: Row<DataGridFeatures, TData>, expanded: boolean) => string
   /** Indent in pixels per depth level. Defaults to 20. */
   indent?: number
+  /** Row the toggle expands and collapses. */
   row: Row<DataGridFeatures, TData>
 }
 

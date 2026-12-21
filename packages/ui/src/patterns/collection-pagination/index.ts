@@ -1,4 +1,4 @@
 'use client'
 
-export type { CollectionPaginationButtonLabels, CollectionPaginationProps } from './components/collection-pagination'
+export type { CollectionPaginationProps, CollectionPaginationTexts } from './components/collection-pagination'
 export { CollectionPagination } from './components/collection-pagination'

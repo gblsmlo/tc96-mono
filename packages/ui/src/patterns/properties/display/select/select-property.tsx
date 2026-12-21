@@ -8,6 +8,7 @@ import { useState } from 'react'
 import { emitChange, isEditable } from '../../shared/lib/property-change'
 import {
   type PropertyChangeContext,
+  type PropertyIcon,
   type PropertyOption,
   type PropertySelectDropdownPlacement,
   propertyToneClassName,
@@ -16,46 +17,34 @@ import { defaultPropertyLabels, resolvePropertyLabels, type SelectPropertyLabels
 import { PropertySelectShell, propertySelectItemClassName } from '../../shared/property-select-shell'
 import type { PropertyVariant } from '../../shared/property-surface'
 
-/** A labelled group of options in a `SelectProperty`. */
 export interface SelectPropertyGroup {
   label: string
   options: readonly PropertyOption[]
 }
 
 interface SelectPropertyBaseProps {
-  /** Accessible name. The trigger reads `<ariaLabel>: <value>` and a read-only value reads as an image with this name. */
   ariaLabel: string
-  /** Value of the chosen option, or `null` when none. */
   value: string | null
-  /** Called with the next value and a context that carries `previousValue`; runs instead of `onValueChange` when both are set. */
   action?: (value: string | null, context: PropertyChangeContext<string | null>) => void
-  /** Adds an option that clears the value, labelled by `labels.emptyOption`. */
   allowEmpty?: boolean
   className?: string
-  /** Disables the trigger so it does not open or change. */
   disabled?: boolean
-  /** Moves the popup against its trigger; each field wins over the display's default. */
   dropdownPlacement?: PropertySelectDropdownPlacement
-  /** Overrides the default texts, merged key by key over `defaultPropertyLabels`. */
+  /** Shown before the value when the chosen option has no icon of its own, or nothing is chosen. */
+  icon?: PropertyIcon
   labels?: Partial<SelectPropertyLabels>
-  /** Text shown while there is no value; it also names the empty add button. */
   placeholder?: string
-  /** Shows the value without letting it change. */
   readOnly?: boolean
-  /** `badge` fills the surface; `plain` draws inline text with no fill. */
   variant?: PropertyVariant
-  /** Called with the next value, or `null` when the empty option is picked. */
   onValueChange?: (value: string | null) => void
 }
 
-/** The options of a `SelectProperty`, either flat in `options` or grouped in `groups`. */
 export type SelectPropertyItems =
   | { groups?: undefined; options: readonly PropertyOption[] }
   | { groups: readonly SelectPropertyGroup[]; options?: undefined }
 
 export type SelectPropertyProps = SelectPropertyBaseProps & SelectPropertyItems
 
-/** One option picked from a list, with an optional icon and tone. A `null` value reads as absent. */
 export function SelectProperty({
   action,
   allowEmpty = false,
@@ -64,7 +53,7 @@ export function SelectProperty({
   disabled = false,
   dropdownPlacement,
   groups,
-  /** Overrides the default texts, merged key by key over `defaultPropertyLabels`. */
+  icon,
   labels: labelOverrides,
   onValueChange,
   options,
@@ -121,6 +110,7 @@ export function SelectProperty({
       variant={variant}
       renderValue={() => (
         <SelectPropertyContent
+          fallbackIcon={icon}
           label={currentLabel}
           option={selectedOption ?? (explicitEmpty ? emptyOption : undefined)}
         />
@@ -152,12 +142,27 @@ export function SelectProperty({
   )
 }
 
-function SelectPropertyContent({ label, option }: Readonly<{ label: string; option?: PropertyOption }>) {
-  const Icon = option?.icon
+function SelectPropertyContent({
+  fallbackIcon,
+  label,
+  option,
+}: Readonly<{
+  fallbackIcon?: PropertyIcon
+  label: string
+  option?: PropertyOption
+}>) {
+  const Icon = option?.icon ?? fallbackIcon
 
   return (
     <span className="flex min-w-0 items-center gap-1.5">
-      {Icon ? (
+      {option?.imageUrl ? (
+        <img
+          alt=""
+          className="size-4 shrink-0 rounded-sm object-contain"
+          data-slot="property-image"
+          src={option.imageUrl}
+        />
+      ) : Icon ? (
         <Icon
           aria-hidden
           className={cn('size-4', option?.tone ? propertyToneClassName[option.tone] : undefined)}

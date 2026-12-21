@@ -1,155 +1,128 @@
 'use client'
 
-import { CaretDoubleLeftIcon, CaretDoubleRightIcon, CaretLeftIcon, CaretRightIcon } from '@phosphor-icons/react'
+import {
+  CaretDoubleLeftIcon,
+  CaretDoubleRightIcon,
+  CaretLeftIcon,
+  CaretRightIcon,
+  type Icon,
+} from '@phosphor-icons/react'
 import { Button } from '@tc96/ui/button'
+import { ptBRVocabularyLabels } from '@tc96/ui/lib/vocabulary'
 import { Pagination, PaginationContent, PaginationItem } from '@tc96/ui/pagination'
 import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from '@tc96/ui/select'
 import { cn } from '@tc96/ui/lib/cn'
-import type React from 'react'
-import { useId } from 'react'
+import { type ReactNode, useId } from 'react'
+import { clampPage, pageRange } from '../../layout-shared/lib/page-range'
 
-export interface CollectionPaginationButtonLabels {
-  first: string
-  previous: string
-  next: string
-  last: string
+export interface CollectionPaginationTexts {
+  readonly firstPage: string
+  readonly lastPage: string
+  readonly nextPage: string
+  readonly pageRange: string
+  readonly pageSize: string
+  readonly pagination: string
+  readonly previousPage: string
 }
 
-const defaultButtonLabels: CollectionPaginationButtonLabels = {
-  first: 'Primeira página',
-  last: 'Última página',
-  next: 'Próxima página',
-  previous: 'Página anterior',
-}
-
-export interface CollectionPaginationProps extends Omit<React.ComponentProps<'div'>, 'children' | 'onChange'> {
-  /** Nome acessível da navegação, no vocabulário da coleção — `Paginação de contatos`. */
-  label: string
-  /** Overrides the accessible names of the page buttons. */
-  buttonLabels?: Partial<CollectionPaginationButtonLabels>
-  /** Writes the visible range from the first and last record shown and the total. */
-  formatRange?: (first: number, last: number, total: number) => string
+export interface CollectionPaginationProps {
+  /** Disables every control and marks the bar busy. */
+  busy?: boolean
+  className?: string
+  /** Texts of the bar; omitted ones fall back to the pt-BR vocabulary. `pageRange` takes `{first}`, `{last}` and `{total}`. */
+  texts?: Partial<CollectionPaginationTexts>
+  /** Called with the page the person moves to. */
   onPageChange: (page: number) => void
-  /** Called with the chosen page size; the size selector shows only with `pageSizeOptions` and `pageSizeLabel` too. */
-  onPageSizeChange?: (size: number) => void
-  /** Página corrente, a partir de 1 — a mesma numeração dos contratos de listagem. */
+  /** Called with the size the person picks; the selector renders only with it and `pageSizes`. */
+  onPageSizeChange?: (pageSize: number) => void
+  /** One-based current page. */
   page: number
   pageCount: number
-  /** Label of the page size selector; the selector does not show without it. */
-  pageSizeLabel?: string
-  pageSizeOptions?: readonly number[]
-  /** Com `total`, resume o recorte visível (`1–25 de 57`) à esquerda dos controles. */
+  /** Sizes the selector offers. */
+  pageSizes?: readonly number[]
   pageSize?: number
+  /** Total records; the range text renders only with it and `pageSize`. */
   total?: number
 }
 
-/**
- * A paginação de uma coleção, seja ela servida pelo servidor (contratos com
- * `pagination.page`) ou pelo modelo de paginação de uma tabela. O consumer
- * decide quando mostrá-la; o pacote fixa anatomia, rótulos e estados das pontas.
- */
+const fill = (template: string, values: Readonly<Record<string, number>>): string =>
+  template.replace(/\{(\w+)\}/g, (placeholder, name: string) =>
+    Object.hasOwn(values, name) ? String(values[name]) : placeholder,
+  )
+
+/** The page bar of a collection: page size, record range and first, previous, next and last page. */
 export function CollectionPagination({
-  buttonLabels: buttonLabelsProp,
+  busy = false,
   className,
-  formatRange = defaultFormatRange,
-  label,
   onPageChange,
   onPageSizeChange,
   page,
   pageCount,
   pageSize,
-  pageSizeLabel,
-  pageSizeOptions,
+  pageSizes,
+  texts,
   total,
-  ...props
-}: CollectionPaginationProps): React.ReactElement {
+}: Readonly<CollectionPaginationProps>): ReactNode {
   const pageSizeLabelId = useId()
-  const buttonLabels = { ...defaultButtonLabels, ...buttonLabelsProp }
-  const lastPage = Math.max(pageCount, 1)
-  const currentPage = Math.min(Math.max(page, 1), lastPage)
+  const resolved: CollectionPaginationTexts = {
+    ...ptBRVocabularyLabels.collection,
+    ...texts,
+  }
+  const { lastPage, page: current } = clampPage(page, pageCount)
+  const step = (label: string, StepIcon: Icon, target: number, ends: boolean) => (
+    <PaginationItem>
+      <Button
+        aria-label={label}
+        disabled={busy || ends}
+        onClick={() => onPageChange(target)}
+        size="icon-sm"
+        variant="ghost"
+      >
+        <StepIcon aria-hidden="true" />
+      </Button>
+    </PaginationItem>
+  )
   const summary =
-    total !== undefined && pageSize !== undefined ? summarizeRange(currentPage, pageSize, total, formatRange) : null
-
+    total !== undefined && pageSize !== undefined ? (
+      <p aria-live="polite" className="whitespace-nowrap px-2 text-muted-foreground text-sm tabular-nums">
+        {fill(resolved.pageRange, pageRange(current, pageSize, total))}
+      </p>
+    ) : null
   const pager = (
-    <Pagination aria-label={label} className="mx-0 ml-auto w-auto justify-end">
+    <Pagination aria-label={resolved.pagination} className="mx-0 ml-auto w-auto justify-end">
       <PaginationContent>
-        <PaginationItem>
-          <Button
-            aria-label={buttonLabels.first}
-            disabled={currentPage <= 1}
-            onClick={() => onPageChange(1)}
-            size="icon-sm"
-            variant="ghost"
-          >
-            <CaretDoubleLeftIcon aria-hidden="true" />
-          </Button>
-        </PaginationItem>
-        <PaginationItem>
-          <Button
-            aria-label={buttonLabels.previous}
-            disabled={currentPage <= 1}
-            onClick={() => onPageChange(currentPage - 1)}
-            size="icon-sm"
-            variant="ghost"
-          >
-            <CaretLeftIcon aria-hidden="true" />
-          </Button>
-        </PaginationItem>
+        {step(resolved.firstPage, CaretDoubleLeftIcon, 1, current <= 1)}
+        {step(resolved.previousPage, CaretLeftIcon, current - 1, current <= 1)}
         <PaginationItem>
           <span
             aria-current="page"
             className="whitespace-nowrap px-2 text-muted-foreground text-sm tabular-nums"
             data-slot="collection-pagination-page"
           >
-            {currentPage} / {lastPage}
+            {`${current} / ${lastPage}`}
           </span>
         </PaginationItem>
-        <PaginationItem>
-          <Button
-            aria-label={buttonLabels.next}
-            disabled={currentPage >= lastPage}
-            onClick={() => onPageChange(currentPage + 1)}
-            size="icon-sm"
-            variant="ghost"
-          >
-            <CaretRightIcon aria-hidden="true" />
-          </Button>
-        </PaginationItem>
-        <PaginationItem>
-          <Button
-            aria-label={buttonLabels.last}
-            disabled={currentPage >= lastPage}
-            onClick={() => onPageChange(lastPage)}
-            size="icon-sm"
-            variant="ghost"
-          >
-            <CaretDoubleRightIcon aria-hidden="true" />
-          </Button>
-        </PaginationItem>
+        {step(resolved.nextPage, CaretRightIcon, current + 1, current >= lastPage)}
+        {step(resolved.lastPage, CaretDoubleRightIcon, lastPage, current >= lastPage)}
       </PaginationContent>
     </Pagination>
   )
-  const summaryText = summary ? (
-    <p aria-live="polite" className="whitespace-nowrap px-2 text-muted-foreground text-sm tabular-nums">
-      {summary}
-    </p>
-  ) : null
-  const showsPageSize = Boolean(pageSizeOptions?.length && onPageSizeChange && pageSizeLabel)
 
   return (
     <div
-      className={cn('flex flex-wrap items-center justify-between gap-2 p-2', className)}
+      aria-busy={busy || undefined}
+      className={cn('flex flex-wrap items-center justify-between gap-2 py-2', className)}
       data-slot="collection-pagination"
-      {...props}
     >
-      {showsPageSize && pageSizeOptions && onPageSizeChange ? (
+      {pageSizes?.length && onPageSizeChange ? (
         <>
           <div className="flex shrink-0 items-center gap-2 px-2" data-slot="collection-pagination-page-size">
             <span className="whitespace-nowrap text-muted-foreground text-sm" id={pageSizeLabelId}>
-              {pageSizeLabel}
+              {resolved.pageSize}
             </span>
             <Select
-              items={pageSizeOptions.map((size) => ({
+              disabled={busy}
+              items={pageSizes.map((size) => ({
                 label: String(size),
                 value: size,
               }))}
@@ -162,7 +135,7 @@ export function CollectionPagination({
                 <SelectValue />
               </SelectTrigger>
               <SelectPopup listProps={{ 'aria-labelledby': pageSizeLabelId }}>
-                {pageSizeOptions.map((size) => (
+                {pageSizes.map((size) => (
                   <SelectItem key={size} value={size}>
                     {size}
                   </SelectItem>
@@ -171,32 +144,16 @@ export function CollectionPagination({
             </Select>
           </div>
           <div className="ml-auto flex flex-wrap items-center gap-2">
-            {summaryText}
+            {summary}
             {pager}
           </div>
         </>
       ) : (
         <>
-          {summaryText}
+          {summary}
           {pager}
         </>
       )}
     </div>
   )
-}
-
-function defaultFormatRange(first: number, last: number, total: number) {
-  return total === 0 ? '0 de 0' : `${first}–${last} de ${total}`
-}
-
-function summarizeRange(
-  page: number,
-  pageSize: number,
-  total: number,
-  formatRange: (first: number, last: number, total: number) => string,
-): string {
-  if (total === 0) return formatRange(0, 0, 0)
-  const first = (page - 1) * pageSize + 1
-  const last = Math.min(page * pageSize, total)
-  return formatRange(first, last, total)
 }

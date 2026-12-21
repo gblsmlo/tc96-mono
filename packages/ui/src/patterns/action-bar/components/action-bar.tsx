@@ -2,19 +2,37 @@
 
 import { DotsSixVerticalIcon, XIcon } from '@phosphor-icons/react'
 import { Button, type ButtonProps } from '@tc96/ui/button'
-import { Menu, MenuGroup, MenuGroupLabel, MenuItem, MenuPopup, MenuSeparator, MenuTrigger } from '@tc96/ui/menu'
+import { Kbd } from '@tc96/ui/kbd'
+import {
+  Menu,
+  MenuGroup,
+  MenuGroupLabel,
+  MenuItem,
+  MenuPopup,
+  MenuSeparator,
+  MenuSub,
+  MenuSubPopup,
+  MenuSubTrigger,
+  MenuTrigger,
+} from '@tc96/ui/menu'
 import { cn } from '@tc96/ui/lib/cn'
 import { Fragment, type ReactNode } from 'react'
 import { useMovableOffset } from '../hooks/use-movable-offset'
 import { isRestingOffset } from '../lib/offset'
 
 export interface ActionBarContext<TData = unknown> {
+  /** Number of selected records. */
   selectedCount: number
+  /** The selected records. */
   selectedRows: readonly TData[]
 }
 
 export interface ActionBarItem<TData = unknown> {
+  /** Disables the action. */
   disabled?: boolean
+  /** Why the action is disabled: the button title and its accessible description, and a line under the label of a submenu row. */
+  disabledReason?: string
+  /** Icon shown before the label. */
   icon?: ReactNode
   /** Stable key; the label is used when missing. */
   id?: string
@@ -24,14 +42,16 @@ export interface ActionBarItem<TData = unknown> {
   onSelect?: (context: ActionBarContext<TData>) => void
   /** Keyboard hint shown in a submenu row. */
   shortcut?: string
-  /** Turns the action into a menu of grouped actions. */
+  /** Turns the action into a menu of grouped actions; inside a submenu, an item with its own `submenu` opens a nested one to the side. */
   submenu?: ActionBarGroup<TData>[]
+  /** Look of the action. */
   variant?: 'default' | 'primary' | 'destructive'
 }
 
 export interface ActionBarGroup<TData = unknown> {
   /** Stable key; the label, or the item keys joined, is used when missing. */
   id?: string
+  /** Actions of the group. */
   items: ActionBarItem<TData>[]
   /** Title of the group, shown inside submenus. */
   label?: string
@@ -40,13 +60,23 @@ export interface ActionBarGroup<TData = unknown> {
 export interface ActionBarProps<TData = unknown> {
   /** Groups of actions, separated by a divider. */
   actions: ActionBarGroup<TData>[]
+  /** Extra classes for the bar. */
   className?: string
+  /** Accessible name of the clear selection button. */
   clearSelectionLabel?: string
   /** Writes the selection summary from the selected count. */
   formatSelection?: (count: number) => string
+  /** Accessible name of the toolbar. */
   label?: string
-  /** Accessible name of the move handle, shown only with `storageKey`. */
+  /**
+   * Shows the move handle: dragging it or pressing the arrow keys (Shift for
+   * bigger steps) moves the bar within the screen. Home or a double click
+   * returns the bar to where the caller placed it.
+   */
+  movable?: boolean
+  /** Accessible name of the move handle, shown only with `movable`. */
   moveLabel?: string
+  /** Message shown above the bar. */
   notice?: string
   /** Called by the clear button, which only shows with a handler. */
   onClearSelection?: () => void
@@ -55,11 +85,9 @@ export interface ActionBarProps<TData = unknown> {
   /** The selected records, passed to every action. */
   selectedRows?: readonly TData[]
   /**
-   * localStorage key that turns the grip into a move handle: dragging it or
-   * pressing the arrow keys (Shift for bigger steps) moves the bar within the
-   * screen, and the position is saved under this key and restored on the next
-   * render. Home or a double click returns the bar to where the caller placed
-   * it and removes the key.
+   * localStorage key that saves the moved offset while `movable` is set. The
+   * position is restored on the next render, and the key is removed when the
+   * bar is back at rest.
    */
   storageKey?: string
 }
@@ -82,6 +110,68 @@ function buttonAppearance(variant: ActionBarItem['variant'] = 'default'): Pick<B
   return { variant: 'ghost' }
 }
 
+function disabledReasonOf(action: ActionBarItem<never>): string | undefined {
+  return action.disabled ? action.disabledReason : undefined
+}
+
+function SubmenuItem<TData>({
+  context,
+  item,
+}: Readonly<{
+  context: ActionBarContext<TData>
+  item: ActionBarItem<TData>
+}>): ReactNode {
+  if (item.submenu) {
+    return (
+      <MenuSub>
+        <MenuSubTrigger disabled={item.disabled}>
+          {item.icon}
+          <span>{item.label}</span>
+        </MenuSubTrigger>
+        <MenuSubPopup>
+          <SubmenuGroups context={context} groups={item.submenu} />
+        </MenuSubPopup>
+      </MenuSub>
+    )
+  }
+  return (
+    <MenuItem
+      disabled={item.disabled}
+      onClick={() => item.onSelect?.(context)}
+      variant={item.variant === 'destructive' ? 'destructive' : 'default'}
+    >
+      {item.icon}
+      <span className="flex min-w-0 flex-col">
+        {item.label}
+        {disabledReasonOf(item) === undefined ? null : (
+          <span className="text-muted-foreground text-xs">{item.disabledReason}</span>
+        )}
+      </span>
+      {item.shortcut ? <Kbd className="ms-auto">{item.shortcut}</Kbd> : null}
+    </MenuItem>
+  )
+}
+
+function SubmenuGroups<TData>({
+  context,
+  groups,
+}: Readonly<{
+  context: ActionBarContext<TData>
+  groups: readonly ActionBarGroup<TData>[]
+}>): ReactNode {
+  return groups.map((group, groupIndex) => (
+    <Fragment key={groupKey(group)}>
+      {groupIndex > 0 ? <MenuSeparator /> : null}
+      <MenuGroup>
+        {group.label ? <MenuGroupLabel>{group.label}</MenuGroupLabel> : null}
+        {group.items.map((item) => (
+          <SubmenuItem context={context} item={item} key={actionKey(item)} />
+        ))}
+      </MenuGroup>
+    </Fragment>
+  ))
+}
+
 function ActionItem<TData>({
   action,
   context,
@@ -93,7 +183,7 @@ function ActionItem<TData>({
     <>
       {action.icon}
       <span>{action.label}</span>
-      {action.shortcut ? <kbd className="ms-auto text-xs">{action.shortcut}</kbd> : null}
+      {action.shortcut ? <Kbd className="ms-auto">{action.shortcut}</Kbd> : null}
     </>
   )
 
@@ -105,8 +195,10 @@ function ActionItem<TData>({
           disabled={action.disabled}
           render={
             <Button
+              aria-description={disabledReasonOf(action)}
               aria-label={action.label}
               disabled={action.disabled}
+              title={disabledReasonOf(action)}
               size="sm"
               {...buttonAppearance(action.variant)}
             />
@@ -115,26 +207,7 @@ function ActionItem<TData>({
           {content}
         </MenuTrigger>
         <MenuPopup align="center" side="top" sideOffset={8}>
-          {action.submenu.map((group, groupIndex) => (
-            <Fragment key={groupKey(group)}>
-              {groupIndex > 0 ? <MenuSeparator /> : null}
-              <MenuGroup>
-                {group.label ? <MenuGroupLabel>{group.label}</MenuGroupLabel> : null}
-                {group.items.map((item) => (
-                  <MenuItem
-                    disabled={item.disabled}
-                    key={actionKey(item)}
-                    onClick={() => item.onSelect?.(context)}
-                    variant={item.variant === 'destructive' ? 'destructive' : 'default'}
-                  >
-                    {item.icon}
-                    <span>{item.label}</span>
-                    {item.shortcut ? <kbd className="ms-auto text-xs">{item.shortcut}</kbd> : null}
-                  </MenuItem>
-                ))}
-              </MenuGroup>
-            </Fragment>
-          ))}
+          <SubmenuGroups context={context} groups={action.submenu} />
         </MenuPopup>
       </Menu>
     )
@@ -142,11 +215,12 @@ function ActionItem<TData>({
 
   return (
     <Button
+      aria-description={disabledReasonOf(action)}
       aria-label={action.label}
       disabled={action.disabled}
       onClick={() => action.onSelect?.(context)}
       size="sm"
-      title={action.label}
+      title={disabledReasonOf(action) ?? action.label}
       {...buttonAppearance(action.variant)}
     >
       {content}
@@ -161,6 +235,7 @@ export function ActionBar<TData = unknown>({
   clearSelectionLabel = 'Limpar seleção',
   formatSelection = selectionLabel,
   label = 'Ações dos itens selecionados',
+  movable = false,
   moveLabel = 'Mover barra de ações',
   notice,
   onClearSelection,
@@ -169,7 +244,7 @@ export function ActionBar<TData = unknown>({
   storageKey,
 }: Readonly<ActionBarProps<TData>>): ReactNode {
   const visible = selectedCount >= 1
-  const { dragging, handleProps, offset, rootRef } = useMovableOffset<HTMLDivElement>(storageKey, visible)
+  const { dragging, handleProps, offset, rootRef } = useMovableOffset<HTMLDivElement>(movable, storageKey, visible)
 
   if (!visible) return null
 
@@ -195,7 +270,7 @@ export function ActionBar<TData = unknown>({
       data-slot="action-bar"
       role="toolbar"
     >
-      {storageKey ? (
+      {movable ? (
         <Button
           {...handleProps}
           aria-label={moveLabel}
@@ -207,9 +282,7 @@ export function ActionBar<TData = unknown>({
         >
           <DotsSixVerticalIcon aria-hidden="true" className="text-muted-foreground" />
         </Button>
-      ) : (
-        <DotsSixVerticalIcon aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
-      )}
+      ) : null}
       <span className="shrink-0 whitespace-nowrap px-1 font-medium text-sm">{formatSelection(selectedCount)}</span>
       {actions.map((group, groupIndex) => (
         <div className="flex items-center gap-0.5" key={groupKey(group)}>

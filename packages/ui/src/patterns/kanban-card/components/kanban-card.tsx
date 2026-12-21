@@ -2,6 +2,7 @@
 
 import { mergeProps } from '@base-ui/react/merge-props'
 import { useRender } from '@base-ui/react/use-render'
+import { Button } from '@tc96/ui/button'
 import { Card, CardAction, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@tc96/ui/card'
 import { Text } from '@tc96/ui/text'
 import { cn } from '@tc96/ui/lib/cn'
@@ -13,6 +14,7 @@ import { type ComponentProps, type ComponentPropsWithoutRef, createContext, type
  */
 export type KanbanCardDisplay = 'full' | 'minimal'
 
+/** Class variants of the card root. */
 export const kanbanCardVariants = cva(
   'relative isolate min-w-0 w-full overflow-hidden transition-colors hover:bg-card/60 has-focus-visible:ring-2 has-focus-visible:ring-primary has-focus-visible:ring-offset-2 has-focus-visible:ring-offset-background [&_[data-kanban-card-action]]:relative [&_[data-kanban-card-action]]:z-10',
   {
@@ -71,9 +73,11 @@ const kanbanCardFooterVariants = cva(
   'min-h-9 gap-2 px-3 py-2 text-xs in-[[data-slot=card]:has(>[data-slot=card-panel])]:pt-3',
 )
 
+/** Props of `KanbanCard`. */
 export interface KanbanCardProps extends useRender.ComponentProps<'article'> {
   /** Draws the card with a dashed border and reduced emphasis. */
   dimmed?: boolean
+  /** `full` or `minimal`. */
   display?: KanbanCardDisplay
   /**
    * Adds the hover fill; set it when the card holds a
@@ -85,13 +89,16 @@ export interface KanbanCardProps extends useRender.ComponentProps<'article'> {
 }
 
 export type KanbanCardActionProps = ComponentProps<typeof CardAction>
+/** Props of `KanbanCardActionButton`. */
 export interface KanbanCardActionButtonProps extends useRender.ComponentProps<'button'> {
+  /** `icon` for a square icon button. */
   size?: 'default' | 'icon'
 }
 export type KanbanCardBodyProps = ComponentProps<typeof CardContent>
 export type KanbanCardControlProps = ComponentPropsWithoutRef<'span'>
 export type KanbanCardFieldProps = ComponentPropsWithoutRef<'div'>
 export type KanbanCardFieldLabelProps = ComponentProps<typeof Text>
+/** Props of `KanbanCardFieldValue`. */
 export interface KanbanCardFieldValueProps extends ComponentPropsWithoutRef<'div'> {
   /**
    * Raises the value above the open trigger so its clicks never open the
@@ -106,6 +113,7 @@ export type KanbanCardOpenTriggerProps = ComponentPropsWithoutRef<'button'>
 export type KanbanCardTitleProps = ComponentProps<typeof CardTitle>
 
 const KanbanCardDisplayContext = createContext<KanbanCardDisplay>('full')
+const KanbanCardFooterContext = createContext(false)
 
 /**
  * The structural card of the board: an `article` with slots and no content
@@ -140,12 +148,14 @@ export function KanbanCard({
   )
 }
 
+/** Top row holding the title, description and action. */
 export function KanbanCardHeader({ className, ...props }: KanbanCardHeaderProps): ReactElement {
   const display = useContext(KanbanCardDisplayContext)
 
   return <CardHeader className={cn(kanbanCardHeaderVariants({ display }), className)} {...props} />
 }
 
+/** Title of the card. */
 export function KanbanCardTitle({ className, ...props }: KanbanCardTitleProps): ReactElement {
   const display = useContext(KanbanCardDisplayContext)
 
@@ -178,13 +188,34 @@ export function KanbanCardAction({ className, ...props }: KanbanCardActionProps)
   )
 }
 
-/** Button for the action slot; its clicks never open the card. */
+/**
+ * Button for the action slot; its clicks never open the card. Inside
+ * `KanbanCardFooter` it is the secondary `Button`.
+ */
 export function KanbanCardActionButton({
   className,
   render,
   size = 'default',
   ...props
 }: KanbanCardActionButtonProps): ReactElement {
+  const inFooter = useContext(KanbanCardFooterContext)
+  if (inFooter) {
+    return (
+      <Button
+        className={className}
+        data-kanban-card-action=""
+        data-slot="kanban-card-action-button"
+        render={render}
+        size={size === 'icon' ? 'icon-xs' : 'xs'}
+        variant="secondary"
+        {...props}
+      />
+    )
+  }
+  return <HeaderActionButton className={className} render={render} size={size} {...props} />
+}
+
+function HeaderActionButton({ className, render, size, ...props }: KanbanCardActionButtonProps): ReactElement {
   const defaultProps = {
     className: cn(
       'inline-flex min-h-7 shrink-0 cursor-pointer items-center justify-center gap-1 rounded-md border border-transparent px-1.5 text-card-foreground/70 text-xs outline-none transition-colors hover:bg-accent hover:text-card-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50',
@@ -231,6 +262,7 @@ export function KanbanCardBody({ className, ...props }: KanbanCardBodyProps): Re
   )
 }
 
+/** One row of the body: a label and a value. */
 export function KanbanCardField({ className, ...props }: KanbanCardFieldProps): ReactElement {
   return (
     <div
@@ -287,16 +319,18 @@ export function KanbanCardControl({ className, ...props }: KanbanCardControlProp
 
 /**
  * Bottom row for counts, controls and the assignee; hidden in the `minimal`
- * display.
+ * display. A `KanbanCardActionButton` inside it is the secondary `Button`.
  */
 export function KanbanCardFooter({ className, ...props }: KanbanCardFooterProps): ReactElement {
   const display = useContext(KanbanCardDisplayContext)
 
   return (
-    <CardFooter
-      className={cn(kanbanCardFooterVariants(), className)}
-      {...props}
-      hidden={display === 'minimal' || props.hidden}
-    />
+    <KanbanCardFooterContext.Provider value>
+      <CardFooter
+        className={cn(kanbanCardFooterVariants(), className)}
+        {...props}
+        hidden={display === 'minimal' || props.hidden}
+      />
+    </KanbanCardFooterContext.Provider>
   )
 }

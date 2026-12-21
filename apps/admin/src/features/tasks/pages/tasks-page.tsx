@@ -5,7 +5,7 @@ import { useState } from 'react'
 import { PageLayout } from '../../../layouts/page-layout'
 import { type Forbidden, isForbidden } from '../../core'
 import { TaskCreateDialog } from '../components/task-create-dialog'
-import { TasksList } from '../components/tasks-list'
+import { TasksView } from '../components/tasks-view'
 import type { TasksSearch } from '../route/search'
 import { tasksVocabulary } from '../vocabulary'
 import { TaskErrorPage } from './task-error-page'
@@ -35,7 +35,7 @@ export function TasksPage({ result, search }: TasksPageProps) {
       description={tasksVocabulary.description}
       title={tasksVocabulary.title}
     >
-      <TasksList limit={search.limit} offset={search.offset} page={result} />
+      <TasksView limit={search.limit} offset={search.offset} page={result} />
       <TaskCreateDialog onOpenChange={setCreating} open={creating} />
     </PageLayout>
   )

@@ -1,12 +1,13 @@
 'use client'
 
 import type { RowData } from '@tanstack/react-table'
-import { RowDragHandle } from '../../collection/shared/components/row-drag-handle'
+import { RowDragHandle } from '../../layout-shared/components/row-drag-handle'
 import type { DataGridColumnDef } from '../lib/data-grid-features'
 
 const ROW_DRAG_TYPE = 'data-grid-row'
 const ROW_SELECTOR = '[data-slot="data-grid-row"]'
 
+/** Options of `createRowDragColumn`. */
 export interface CreateRowDragColumnOptions<TData extends RowData> {
   /** Accessible name of a row drag handle, given the row data. */
   getHandleLabel: (row: TData) => string
@@ -27,7 +28,7 @@ export function createRowDragColumn<TData extends RowData>({
 }: CreateRowDragColumnOptions<TData>): DataGridColumnDef<TData> {
   return {
     id: 'drag',
-    meta: { align: 'center' },
+    meta: { align: 'center', skeleton: 'none' },
     size,
     enableSorting: false,
     enableHiding: false,

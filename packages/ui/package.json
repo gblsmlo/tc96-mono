@@ -4,6 +4,9 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./property-tone": "./src/property-tone.ts",
+    "./vocabulary": "./src/vocabulary.ts",
+    "./patterns/collection/parts": "./src/patterns/collection/parts.ts",
     "./*": "./src/components/*.tsx",
     "./chat/hooks/*": "./src/components/chat/hooks/*.ts",
     "./chat/lib/*": "./src/components/chat/lib/*.ts",

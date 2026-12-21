@@ -1,5 +1,6 @@
 import type { RowData } from '@tanstack/react-table'
 import type { CSSProperties } from 'react'
+import { GROW_COLUMN_MIN_WIDTH } from '../../layout-shared/lib/column-width'
 import type { DataGridColumn } from './data-grid-features'
 
 export interface ColumnLayout {
@@ -9,7 +10,22 @@ export interface ColumnLayout {
 
 export type ColumnLayouts = ReadonlyMap<string, ColumnLayout>
 
-function columnStyle(size: number, fill: boolean): CSSProperties {
+export interface ColumnSizing {
+  growColumnIds: ReadonlySet<string>
+  fillColumnId?: string
+}
+
+export const NO_COLUMN_SIZING: ColumnSizing = {
+  growColumnIds: new Set(),
+}
+
+function columnStyle(size: number, fill: boolean, grow: boolean): CSSProperties {
+  if (grow) {
+    return {
+      flex: `1 1 ${GROW_COLUMN_MIN_WIDTH}px`,
+      minWidth: GROW_COLUMN_MIN_WIDTH,
+    }
+  }
   return {
     flex: `${fill ? 1 : 0} 0 ${size}px`,
     minWidth: size,
@@ -20,9 +36,13 @@ function columnStyle(size: number, fill: boolean): CSSProperties {
 function pinnedColumnStyle<TData extends RowData>(
   column: DataGridColumn<TData>,
   pinned: ColumnLayout['pinned'],
-  fillColumnId?: string,
+  sizing: ColumnSizing,
 ): CSSProperties {
-  const base = columnStyle(column.getSize(), !pinned && column.id === fillColumnId)
+  const base = columnStyle(
+    column.getSize(),
+    !pinned && column.id === sizing.fillColumnId,
+    !pinned && sizing.growColumnIds.has(column.id),
+  )
   if (pinned === 'start') {
     return {
       ...base,
@@ -47,23 +67,30 @@ function sameStyle(a: CSSProperties, b: CSSProperties) {
   return keys.length === Object.keys(b).length && keys.every((key) => a[key] === b[key])
 }
 
+export function gridMinWidthOf<TData extends RowData>(columns: readonly DataGridColumn<TData>[], sizing: ColumnSizing) {
+  return columns.reduce(
+    (total, column) => total + (sizing.growColumnIds.has(column.id) ? GROW_COLUMN_MIN_WIDTH : column.getSize()),
+    0,
+  )
+}
+
 export function resolveColumnLayout<TData extends RowData>(
   column: DataGridColumn<TData>,
-  fillColumnId?: string,
+  sizing: ColumnSizing = NO_COLUMN_SIZING,
 ): ColumnLayout {
   const pinned = column.getIsPinned()
-  return { pinned, style: pinnedColumnStyle(column, pinned, fillColumnId) }
+  return { pinned, style: pinnedColumnStyle(column, pinned, sizing) }
 }
 
 export function buildColumnLayouts<TData extends RowData>(
   columns: readonly DataGridColumn<TData>[],
-  fillColumnId?: string,
+  sizing: ColumnSizing = NO_COLUMN_SIZING,
   previous?: ColumnLayouts,
 ): ColumnLayouts {
   const layouts = new Map<string, ColumnLayout>()
   for (const column of columns) {
     const pinned = column.getIsPinned()
-    const style = pinnedColumnStyle(column, pinned, fillColumnId)
+    const style = pinnedColumnStyle(column, pinned, sizing)
     const before = previous?.get(column.id)
     layouts.set(
       column.id,

@@ -3,9 +3,10 @@
 import type { Row, RowData } from '@tanstack/react-table'
 import { TableBody } from '@tc96/ui/table'
 import { type ReactNode, useMemo } from 'react'
-import { RowReorderProvider } from '../collection/shared/components/row-reorder-provider'
-import { useLatestCallback } from '../collection/shared/hooks/use-latest-callback'
-import { collectGroupRows, countGroupRows, splitGroupSections } from '../collection/shared/lib/group-runs'
+import { RowReorderProvider } from '../layout-shared/components/row-reorder-provider'
+import { useLatestCallback } from '../layout-shared/hooks/use-latest-callback'
+import { collectGroupRows, countGroupRows, splitGroupSections } from '../layout-shared/lib/group-runs'
+import { NON_LABEL_COLUMN_IDS } from './data-table-col-group'
 import type { DataTableFeatures, DataTableTable } from './data-table-features'
 import { type DataTableGroupCellContext, DataTableGroupRow } from './data-table-group-row'
 import { DataTableRow } from './data-table-row'
@@ -16,8 +17,11 @@ type TableRowOf<TData extends RowData> = Row<DataTableFeatures, TData>
 export interface DataTableBodyProps<TData extends RowData> {
   collapsedGroupIds: readonly string[]
   getGroupIcon?: (group: string) => ReactNode
+  getGroupLabel?: (group: string) => string
   getGroupToggleLabel?: (group: string, collapsed: boolean) => string
   getRowGroup?: (row: TData) => string | null
+  getRowSticky?: (row: TData) => boolean
+  insetColumnId?: string
   getRowCanOpen?: (row: TableRowOf<TData>) => boolean
   getRowOpenLabel?: (row: TableRowOf<TData>) => string
   loadingMore: ReactNode
@@ -34,16 +38,30 @@ export interface DataTableBodyProps<TData extends RowData> {
 }
 
 const defaultRowOpenLabel = 'Abrir registro'
-const NON_LABEL_COLUMN_IDS: readonly string[] = ['select', 'actions', 'drag']
+const STICKY_BODY_CLASS = 'sticky top-(--scrollbar-inset-start) z-[9] bg-background [&_tr:last-child]:border-b'
+
+function splitStickyRows<TData extends RowData>(
+  rows: readonly TableRowOf<TData>[],
+  getRowSticky: ((row: TData) => boolean) | undefined,
+) {
+  if (!getRowSticky) return { rows, stickyRows: [] }
+  const stickyRows: TableRowOf<TData>[] = []
+  const rest: TableRowOf<TData>[] = []
+  for (const row of rows) (getRowSticky(row.original) ? stickyRows : rest).push(row)
+  return { rows: rest, stickyRows }
+}
 const NO_ROW_GROUPS: ReadonlyMap<string, string | null> = new Map()
 
 export function DataTableBody<TData extends RowData>({
   collapsedGroupIds,
   getGroupIcon,
+  getGroupLabel,
   getGroupToggleLabel,
   getRowCanOpen,
   getRowGroup,
   getRowOpenLabel,
+  getRowSticky,
+  insetColumnId,
   loadingMore,
   meta,
   onRowOpen,
@@ -52,15 +70,19 @@ export function DataTableBody<TData extends RowData>({
   renderGroupCell,
   reorderActive,
   rowDragAnnouncements,
-  rows,
+  rows: allRows,
   table,
   visibleColumns,
 }: DataTableBodyProps<TData>) {
+  const { rows, stickyRows } = useMemo(() => splitStickyRows(allRows, getRowSticky), [allRows, getRowSticky])
   const groupByRowId = useMemo(
-    () => (getRowGroup ? new Map(rows.map((row) => [row.id, getRowGroup(row.original)])) : NO_ROW_GROUPS),
+    () =>
+      getRowGroup
+        ? new Map<string, string | null>(rows.map((row) => [row.id, getRowGroup(row.original)]))
+        : NO_ROW_GROUPS,
     [getRowGroup, rows],
   )
-  const indexByRowId = useMemo(() => new Map(rows.map((row, index) => [row.id, index])), [rows])
+  const indexByRowId = useMemo(() => new Map<string, number>(rows.map((row, index) => [row.id, index])), [rows])
   const rowIds = useMemo(() => rows.map((row) => row.id), [rows])
   const getCollectionIndexes = useLatestCallback((): number[] => {
     const positions = new Map<string, number>(
@@ -79,6 +101,7 @@ export function DataTableBody<TData extends RowData>({
         meta={meta}
         onRowOpen={opens ? onRowOpen : undefined}
         openLabel={opens ? (getRowOpenLabel?.(row) ?? defaultRowOpenLabel) : undefined}
+        insetColumnId={insetColumnId}
         reorderable={reorderActive}
         row={row}
         selected={row.getIsSelected()}
@@ -86,6 +109,13 @@ export function DataTableBody<TData extends RowData>({
       />
     )
   }
+
+  const stickyBody =
+    stickyRows.length > 0 ? (
+      <TableBody className={STICKY_BODY_CLASS} data-slot="data-table-sticky-rows">
+        {stickyRows.map(renderRow)}
+      </TableBody>
+    ) : null
 
   if (!getRowGroup) {
     return (
@@ -97,6 +127,7 @@ export function DataTableBody<TData extends RowData>({
         onRowMove={onRowMove}
         rowIds={rowIds}
       >
+        {stickyBody}
         <TableBody>
           {rows.map(renderRow)}
           {loadingMore}
@@ -111,7 +142,7 @@ export function DataTableBody<TData extends RowData>({
   const labelColumnId = visibleColumns.find((column) => !NON_LABEL_COLUMN_IDS.includes(column.id))?.id
   const sections = splitGroupSections(rows, groupByRowId)
 
-  return sections.map((section, index) => {
+  const sectionBodies = sections.map((section, index) => {
     const { group } = section
     const isCollapsed = group !== null && collapsed.has(group)
     const isLast = index === sections.length - 1
@@ -125,6 +156,7 @@ export function DataTableBody<TData extends RowData>({
             getGroupToggleLabel={getGroupToggleLabel}
             group={group}
             icon={getGroupIcon?.(group)}
+            label={getGroupLabel?.(group) ?? group}
             labelColumnId={labelColumnId}
             onToggle={onToggleGroup}
             renderGroupCell={renderGroupCell}
@@ -136,4 +168,10 @@ export function DataTableBody<TData extends RowData>({
       </TableBody>
     )
   })
+  return (
+    <>
+      {stickyBody}
+      {sectionBodies}
+    </>
+  )
 }

@@ -4,12 +4,17 @@ import { useId } from 'react'
 
 import type { KanbanColumnOption } from '../types'
 
+/** Props of `KanbanColumnSelector`. */
 export interface KanbanColumnSelectorProps {
+  /** Columns to choose from. */
   columns: KanbanColumnOption[]
   /** Helper text under the selector. */
   hint?: string
+  /** Id of the selector element. */
   id?: string
+  /** Accessible name of the selector. */
   label?: string
+  /** Id of the selected column. */
   value: string
   /** Called with the id of the chosen column. */
   onValueChange: (value: string) => void
