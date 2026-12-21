@@ -1,6 +1,7 @@
 import {
   KanbanCard,
   KanbanCardBody,
+  KanbanCardControl,
   KanbanCardDescription,
   KanbanCardField,
   KanbanCardFieldLabel,
@@ -23,11 +24,6 @@ import {
   ListRowTitle,
   ListRowTrailing,
 } from '@tc96/ui/patterns/list-view/components/list-row'
-import {
-  ListViewHeader,
-  ListViewHeaderCell,
-  ListViewHeaderSelect,
-} from '@tc96/ui/patterns/list-view/components/list-view-header'
 import { cn } from '@tc96/ui/lib/cn'
 import { Fragment, type ReactNode } from 'react'
 
@@ -35,6 +31,7 @@ import { Fragment, type ReactNode } from 'react'
 export function DataCollectionCaption({
   parts,
 }: Readonly<{
+  /** The parts of the date to show. */
   parts: readonly string[]
 }>) {
   return parts.map((part, index) => (
@@ -50,7 +47,9 @@ export function DataCollectionTitleCell({
   caption,
   title,
 }: Readonly<{
+  /** Secondary text under the title. */
   caption?: readonly string[]
+  /** Title of the element. */
   title: string
 }>) {
   return (
@@ -65,80 +64,28 @@ export function DataCollectionTitleCell({
   )
 }
 
-const listSelectWidth = '-me-0.5 w-4'
-
-export interface DataCollectionListHeaderSelection {
-  checked: boolean
-  indeterminate: boolean
-  label: string
-  onCheckedChange: (checked: boolean) => void
-}
-
-export interface DataCollectionListColumn {
-  /** Width class shared with the row field of the column. */
-  className: string
-  id: string
-  label: string
-}
-
-/** Header row of the `DataCollection` list: the select-all control and the column titles. Composes the list view header parts. */
-export function DataCollectionListHeader({
-  actions = false,
-  columns,
-  icon = false,
-  selection,
-  title,
-}: Readonly<{
-  /** Reserves the width of the row actions button after the columns, so the titles stay over their fields. */
-  actions?: boolean
-  /** Titles of the trailing fields, in row order; each takes the width class of its field. */
-  columns?: readonly DataCollectionListColumn[]
-  /** The rows carry a leading icon: the title column also covers it, so the field titles stay over their fields when the list is narrower than its columns. */
-  icon?: boolean
-  selection: DataCollectionListHeaderSelection
-  title: string
-}>) {
-  return (
-    <ListViewHeader data-slot="data-collection-list-header">
-      <ListViewHeaderSelect
-        aria-label={selection.label}
-        checked={selection.checked}
-        className={listSelectWidth}
-        indeterminate={selection.indeterminate}
-        onCheckedChange={(checked) => selection.onCheckedChange(checked === true)}
-      />
-      <ListViewHeaderCell always className={icon ? 'min-w-86 flex-1' : 'min-w-80 flex-1'}>
-        {title}
-      </ListViewHeaderCell>
-      {columns?.length ? (
-        <div className="flex shrink-0 items-center gap-2">
-          <div className="flex shrink-0 gap-4">
-            {columns.map((column) => (
-              <ListViewHeaderCell always className={column.className} key={column.id}>
-                {column.label}
-              </ListViewHeaderCell>
-            ))}
-          </div>
-          {actions ? <span aria-hidden="true" className="w-8 shrink-0 sm:w-7" /> : null}
-        </div>
-      ) : null}
-    </ListViewHeader>
-  )
-}
-
 /** One trailing field of a `DataCollection` list row, at the width of its header column. */
 export function DataCollectionListField({
   children,
   className,
   columnId,
+  width,
 }: Readonly<{
+  /** The field to show. */
   children?: ReactNode
   /** Width class shared with the header cell of the column. */
   className?: string
+  /** Id of the column the field belongs to. */
   columnId: string
+  /** Width in pixels of the header cell of the column. */
+  width?: number
 }>) {
   return (
-    <span className={cn('flex min-w-0 shrink-0', className)} data-column-id={columnId}>
+    <span
+      className={cn('flex min-w-0 shrink-0', className)}
+      data-column-id={columnId}
+      style={width === undefined ? undefined : { width }}
+    >
       {children}
     </span>
   )
@@ -153,16 +100,21 @@ export interface DataCollectionListRowSelection {
 export interface DataCollectionListRowProps {
   /** Actions rendered at the end of the row or toolbar. */
   actions?: ReactNode
+  /** Secondary text under the title. */
   caption?: readonly string[]
   /** Fields shown on the row or card, in order. */
   fields?: ReactNode
+  /** Icon rendered before the text. */
   icon?: ReactNode
   /** Whether the entry is marked read. */
   mark?: ReactNode
   /** Called with the record the user opens; rows and titles open only when set. */
   onOpen?: () => void
+  /** The open label of the component. */
   openLabel?: string
+  /** Selection state of the table. */
   selection?: DataCollectionListRowSelection
+  /** Title of the element. */
   title: string
 }
 
@@ -192,17 +144,18 @@ export function DataCollectionListRow({
 
   return (
     <ListRow interactive={Boolean(onOpen)} selected={selection?.checked}>
-      {selection ? (
-        <ListRowLeading className={listSelectWidth}>
-          <ListRowSelect
-            aria-label={selection.label}
-            checked={selection.checked}
-            className="me-0"
-            onCheckedChange={(checked) => selection.onCheckedChange(checked === true)}
-          />
+      {selection || icon ? (
+        <ListRowLeading>
+          {selection ? (
+            <ListRowSelect
+              aria-label={selection.label}
+              checked={selection.checked}
+              onCheckedChange={(checked) => selection.onCheckedChange(checked === true)}
+            />
+          ) : null}
+          {icon}
         </ListRowLeading>
       ) : null}
-      {icon ? <ListRowLeading className="-me-1">{icon}</ListRowLeading> : null}
       <ListRowBody>
         {mark ? (
           <ListRowHeader>
@@ -213,7 +166,7 @@ export function DataCollectionListRow({
           heading
         )}
         {caption?.length ? (
-          <ListRowDescription className="tabular-nums">
+          <ListRowDescription>
             <DataCollectionCaption parts={caption} />
           </ListRowDescription>
         ) : null}
@@ -221,7 +174,7 @@ export function DataCollectionListRow({
       {fields || actions ? (
         <ListRowTrailing>
           {fields ? <ListRowField always>{fields}</ListRowField> : null}
-          {actions ? <ListRowAction className="gap-1">{actions}</ListRowAction> : null}
+          {actions ? <ListRowAction>{actions}</ListRowAction> : null}
         </ListRowTrailing>
       ) : null}
     </ListRow>
@@ -236,21 +189,31 @@ export interface DataCollectionKanbanField {
 }
 
 export interface DataCollectionKanbanCardProps {
+  /** Secondary text under the title. */
   caption: readonly string[]
   /** Fields shown on the row or card, in order. */
-  fields: readonly DataCollectionKanbanField[]
+  fields?: readonly DataCollectionKanbanField[]
+  /** Fields already drawn as `KanbanCardField`s, such as the `fields` a collection renderer receives; placed in the body after `fields`. */
+  children?: ReactNode
+  /** Content rendered at the bottom. */
   footer?: ReactNode
+  /** A control drawn before the title, above the open trigger. */
+  leading?: ReactNode
   /** Called with the record the user opens; rows and titles open only when set. */
   onOpen?: () => void
+  /** The open label of the component. */
   openLabel?: string
+  /** Title of the element. */
   title: string
 }
 
 /** Renders the kanban card part of `DataCollection`. Takes prepared data through props; it never fetches or persists. */
 export function DataCollectionKanbanCard({
   caption,
-  fields,
+  children,
+  fields = [],
   footer,
+  leading,
   onOpen,
   openLabel,
   title,
@@ -259,7 +222,14 @@ export function DataCollectionKanbanCard({
     <KanbanCard interactive={Boolean(onOpen)}>
       {onOpen ? <KanbanCardOpenTrigger aria-label={openLabel} onClick={onOpen} /> : null}
       <KanbanCardHeader>
-        <KanbanCardTitle className="min-w-0 truncate">{title}</KanbanCardTitle>
+        {leading ? (
+          <span className="flex min-w-0 items-center gap-1.5">
+            <KanbanCardControl>{leading}</KanbanCardControl>
+            <KanbanCardTitle className="min-w-0 truncate">{title}</KanbanCardTitle>
+          </span>
+        ) : (
+          <KanbanCardTitle className="min-w-0 truncate">{title}</KanbanCardTitle>
+        )}
         <KanbanCardDescription className="truncate tabular-nums">
           <DataCollectionCaption parts={caption} />
         </KanbanCardDescription>
@@ -271,6 +241,7 @@ export function DataCollectionKanbanCard({
             <KanbanCardFieldValue interactive={field.interactive}>{field.value}</KanbanCardFieldValue>
           </KanbanCardField>
         ))}
+        {children}
       </KanbanCardBody>
       {footer ? <KanbanCardFooter>{footer}</KanbanCardFooter> : null}
     </KanbanCard>

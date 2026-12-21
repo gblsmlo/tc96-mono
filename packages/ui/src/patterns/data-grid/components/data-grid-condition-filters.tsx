@@ -1,8 +1,8 @@
 'use client'
 
 import { DotsThreeVerticalIcon, FunnelSimpleIcon } from '@phosphor-icons/react'
+import { Command, CommandEmpty, CommandInput, CommandItem, CommandList } from '@tc96/ui/patterns/command/command'
 import { Button } from '@tc96/ui/button'
-import { Command, CommandEmpty, CommandInput, CommandItem, CommandList } from '@tc96/ui/command'
 import { Group, GroupText } from '@tc96/ui/group'
 import { Menu, MenuItem, MenuPopup, MenuRadioGroup, MenuRadioItem, MenuTrigger } from '@tc96/ui/menu'
 import { Popover, PopoverPopup, PopoverTrigger } from '@tc96/ui/popover'
@@ -29,7 +29,9 @@ export interface DataGridConditionFilterField extends DataGridConditionField {
  * them.
  */
 export interface DataGridConditionFilterLabels extends DataGridConditionValueLabels {
+  /** Label of the button that opens the fields menu. */
   addFilter: string
+  /** Label of the button that removes every condition. */
   clearFilters: string
   /** Accessible name of a condition chip, given its field label. */
   condition: (field: string) => string
@@ -37,7 +39,9 @@ export interface DataGridConditionFilterLabels extends DataGridConditionValueLab
   conditionActions: (field: string) => string
   /** Text shown when the field search matches nothing. */
   noFields: string
+  /** Label of the menu item that removes one condition. */
   removeCondition: string
+  /** Placeholder and name of the field search. */
   searchFields: string
 }
 

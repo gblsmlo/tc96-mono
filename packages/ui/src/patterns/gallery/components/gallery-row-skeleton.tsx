@@ -1,11 +1,11 @@
 import { Card, CardFooter, CardHeader } from '@tc96/ui/card'
+import { viewStatusLabels } from '@tc96/ui/lib/vocabulary'
 import { Separator } from '@tc96/ui/separator'
 import { Skeleton } from '@tc96/ui/skeleton'
 import { cn } from '@tc96/ui/lib/cn'
 import type { ReactElement } from 'react'
-import { skeletonKeys } from '../../collection/shared/lib/skeleton-keys'
-
-import type { CollectionDensity } from '../../collection/types/collection'
+import { skeletonKeys } from '../../layout-shared/lib/skeleton-keys'
+import type { CollectionDensity } from '../../layout-shared/types/density'
 
 export type { CollectionDensity }
 
@@ -13,7 +13,7 @@ export type { CollectionDensity }
 export interface GalleryRowSkeletonAnatomy {
   /** Shows an action button placeholder in the header. Defaults to false. */
   action?: boolean
-  /** Card padding step; `compact` uses tighter padding. Defaults to `compact`. */
+  /** Card padding step; `compact` uses tighter padding. Defaults to `medium`. */
   density?: CollectionDensity
   /** Placeholder lines of the description; 0 omits it. Defaults to 1. */
   descriptionLines?: number
@@ -25,8 +25,9 @@ export interface GalleryRowSkeletonAnatomy {
   titleLines?: 1 | 2
 }
 
+/** Props of `GalleryRowSkeleton`: the anatomy plus its accessible name. */
 export interface GalleryRowSkeletonProps extends GalleryRowSkeletonAnatomy {
-  /** Accessible name of the skeleton. Defaults to `Loading item`. */
+  /** Accessible name of the skeleton. Defaults to `viewStatusLabels.loadingItem`. */
   label?: string
 }
 
@@ -36,11 +37,11 @@ const descriptionWidths = ['w-full', 'w-11/12', 'w-4/5', 'w-2/3'] as const
 /** Card-shaped placeholder for a gallery item while data loads, announced as busy. */
 export function GalleryRowSkeleton({
   action = false,
-  density = 'compact',
+  density = 'medium',
   descriptionLines = 1,
   eyebrow = true,
   footer = true,
-  label = 'Loading item',
+  label = viewStatusLabels.loadingItem,
   titleLines = 1,
 }: GalleryRowSkeletonProps): ReactElement {
   return (

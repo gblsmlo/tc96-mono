@@ -4,37 +4,42 @@ import { CollisionPriority } from '@dnd-kit/abstract'
 import { pointerIntersection } from '@dnd-kit/collision'
 import { useDroppable } from '@dnd-kit/react'
 import { calendarDateKey } from '@tc96/ui/helpers/calendar-date'
-import { cn } from '@tc96/ui/lib/cn'
 import type { MouseEvent, PointerEvent, ReactNode } from 'react'
 import { useId, useRef } from 'react'
 import type { CalendarItemSegment, TimeGridLane } from '../lib/calendar-layout'
 import { timeGridPosition } from '../lib/calendar-layout'
+import { type CalendarSkeletonBlock, calendarSkeletonBlocks } from '../lib/calendar-skeleton'
 import { createCalendarDropId } from '../lib/drag-and-drop'
 import { slotFromOffset } from '../lib/slot'
-import type { CalendarDay, CalendarSlot } from '../types'
-import { CalendarItemSkeleton } from './calendar-item-skeleton'
+import type { CalendarDate, CalendarSlot } from '../types'
+import { CalendarDayColumnFrame, CalendarNowLine, CalendarSkeletonBlocks } from './calendar-time-grid-frame'
 
+/** Props of `CalendarDayColumn`. */
 export interface CalendarDayColumnProps<TRecord> {
   /** Day the column stands for. */
-  date: CalendarDay
+  date: CalendarDate
   /** Whether timed items can be dropped on the column. */
   dropEnabled: boolean
+  /** Screen-reader heading of the column. */
   headingLabel: string
   /** Marks the column as today and shows the "now" line in it. */
   isToday: boolean
   /** Lane of each overlapping segment by record key, to split the column width. */
   lanes: ReadonlyMap<string, TimeGridLane>
-  /** Shows one skeleton instead of the segments. */
+  /** Shows skeleton cards; the segments stay on screen. */
   loading: boolean
+  /** Accessible name of the skeleton cards; only the first card of the column is announced. */
   loadingLabel?: string
   /** Minutos do instante corrente no fuso — posiciona a linha "agora". */
   nowMinutes: number | null
   /** Called when the bare column is clicked; without it the column has no click handler. */
   onSlotSelect?: (slot: CalendarSlot) => void
-  /** Renders one segment, usually a `CalendarEventChip` with `display="block"`. */
+  /** Renders one segment, usually a `EventChip` with `display="block"`. */
   renderSegment: (segment: CalendarItemSegment<TRecord>) => ReactNode
   /** Timed segments of the day. */
   segments: readonly CalendarItemSegment<TRecord>[]
+  /** Windows of the skeleton cards drawn while `loading`. Defaults to the seeded arrangement of this day alone, which is never empty. */
+  skeletonBlocks?: readonly CalendarSkeletonBlock[]
   /** Minutes the selected slot snaps to. Defaults to 15. */
   snapMinutes?: number
 }
@@ -52,10 +57,10 @@ export function CalendarDayColumn<TRecord>({
   onSlotSelect,
   renderSegment,
   segments,
+  skeletonBlocks,
   snapMinutes = 15,
 }: CalendarDayColumnProps<TRecord>) {
   const instanceId = useId()
-  const titleId = `calendar-day-column-title-${instanceId}`
   const dateKey = calendarDateKey(date)
   const { isDropTarget, ref } = useDroppable({
     accept: 'calendar-item',
@@ -92,63 +97,45 @@ export function CalendarDayColumn<TRecord>({
     : {}
 
   return (
-    <section aria-labelledby={titleId} className="relative min-w-0 border-border/80 border-s">
-      <h3 className="sr-only" id={titleId}>
-        {headingLabel}
-      </h3>
-      <div
-        className={cn(
-          // Linhas de hora por gradiente repetido: sem 24 spans por coluna e
-          // sem medir o container.
-          'absolute inset-0 bg-[repeating-linear-gradient(to_bottom,var(--border)_0,var(--border)_1px,transparent_1px,transparent_calc(100%/24))]',
-          isDropTarget && 'bg-accent/30',
-        )}
-        data-calendar-date={dateKey}
-        data-today={isToday ? '' : undefined}
-        ref={ref}
-        {...selectSlot}
-      >
-        {loading ? (
-          <div className="absolute inset-x-1 top-[30%] h-[6%]">
-            <CalendarItemSkeleton display="block" {...(loadingLabel ? { label: loadingLabel } : {})} />
-          </div>
-        ) : (
-          segments.map((segment) => {
-            const position = timeGridPosition(segment)
-            const lane = lanes.get(segment.recordKey) ?? {
-              laneCount: 1,
-              laneIndex: 0,
-            }
-            const width = 100 / lane.laneCount
+    <CalendarDayColumnFrame
+      date={date}
+      headingLabel={headingLabel}
+      isDropTarget={isDropTarget}
+      isToday={isToday}
+      surfaceProps={selectSlot}
+      surfaceRef={ref}
+    >
+      {loading ? (
+        <CalendarSkeletonBlocks
+          blocks={skeletonBlocks ?? calendarSkeletonBlocks([date]).get(dateKey) ?? []}
+          {...(loadingLabel ? { label: loadingLabel } : {})}
+        />
+      ) : null}
+      {segments.map((segment) => {
+        const position = timeGridPosition(segment)
+        const lane = lanes.get(segment.recordKey) ?? {
+          laneCount: 1,
+          laneIndex: 0,
+        }
+        const width = 100 / lane.laneCount
 
-            return (
-              <div
-                className="@container-size/calendar-item absolute px-px"
-                key={segment.recordKey}
-                style={{
-                  height: `${position.heightPct}%`,
-                  left: `${lane.laneIndex * width}%`,
-                  top: `${position.topPct}%`,
-                  width: `${width}%`,
-                }}
-              >
-                {renderSegment(segment)}
-              </div>
-            )
-          })
-        )}
-
-        {isToday && nowMinutes !== null ? (
+        return (
           <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 z-10 border-destructive border-t-2"
-            data-slot="calendar-now-line"
-            style={{ top: `${(nowMinutes / 1440) * 100}%` }}
+            className="@container-size/calendar-item absolute px-px"
+            key={segment.recordKey}
+            style={{
+              height: `${position.heightPct}%`,
+              left: `${lane.laneIndex * width}%`,
+              top: `${position.topPct}%`,
+              width: `${width}%`,
+            }}
           >
-            <span className="-start-1 -top-[5px] absolute size-2 rounded-full bg-destructive" />
+            {renderSegment(segment)}
           </div>
-        ) : null}
-      </div>
-    </section>
+        )
+      })}
+
+      {isToday && nowMinutes !== null ? <CalendarNowLine minutes={nowMinutes} /> : null}
+    </CalendarDayColumnFrame>
   )
 }

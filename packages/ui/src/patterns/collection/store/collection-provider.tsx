@@ -1,11 +1,13 @@
 import { createContext, type ReactNode, useCallback, useContext, useMemo, useRef, useState } from 'react'
 
 import type {
-  CollectionDefinition,
   CollectionPreferences,
   CollectionPreferencesChangeDetails,
   CollectionPreferencesChangeReason,
+  CollectionRecords,
 } from '../types/collection'
+import { CollectionBusyProvider } from './collection-busy'
+import { CollectionLoadingLabelContext } from './collection-loading-label'
 
 function haveSamePreferences(
   left: CollectionPreferences | undefined,
@@ -17,7 +19,8 @@ function haveSamePreferences(
 export interface CollectionProviderProps<TRecord> {
   /** Content, or a function that receives the collection and the preferences. */
   children: ReactNode | ((context: CollectionProviderValue<TRecord>) => ReactNode)
-  collection: CollectionDefinition<TRecord>
+  /** The prepared records, grouping options and key and label getters. */
+  collection: CollectionRecords<TRecord>
   /** Initial layout and grouping when the preferences are uncontrolled. */
   defaultPreferences?: Partial<CollectionPreferences>
   /** Called with the next preferences and the reason for the change. */
@@ -27,7 +30,7 @@ export interface CollectionProviderProps<TRecord> {
 }
 
 export interface CollectionProviderValue<TRecord> {
-  collection: CollectionDefinition<TRecord>
+  collection: CollectionRecords<TRecord>
   preferences: CollectionPreferences
   setPreferences: (
     preferences: CollectionPreferences | ((preferences: CollectionPreferences) => CollectionPreferences),
@@ -95,7 +98,9 @@ export function CollectionProvider<TRecord>({
 
   return (
     <CollectionPreferencesContext.Provider value={preferencesValue}>
-      {typeof children === 'function' ? children(value) : children}
+      <CollectionLoadingLabelContext.Provider value={collection.loadingLabel}>
+        <CollectionBusyProvider>{typeof children === 'function' ? children(value) : children}</CollectionBusyProvider>
+      </CollectionLoadingLabelContext.Provider>
     </CollectionPreferencesContext.Provider>
   )
 }

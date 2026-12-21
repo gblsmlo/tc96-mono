@@ -14,8 +14,10 @@ export function RecordDialogHeadline({
   descriptionName = 'description',
   descriptionPlaceholder,
   onDescriptionChange,
+  onTitleBlur,
   onTitleChange,
   title,
+  titleInputMode,
   titleLabel,
   titleName = 'title',
   titlePlaceholder,
@@ -26,7 +28,9 @@ export function RecordDialogHeadline({
         <FieldLabel className="sr-only">{titleLabel}</FieldLabel>
         <Input
           autoFocus
-          className="w-full font-semibold text-lg [&_input]:px-0 [&_input]:placeholder:text-muted-foreground/60 [&_input]:focus:placeholder:text-muted-foreground"
+          className="w-full font-semibold text-lg [&_input]:truncate [&_input]:px-0 [&_input]:placeholder:text-muted-foreground/60 [&_input]:focus:placeholder:text-muted-foreground"
+          inputMode={titleInputMode}
+          onBlur={onTitleBlur}
           onChange={(event) => onTitleChange(event.target.value)}
           placeholder={titlePlaceholder}
           unstyled

@@ -3,14 +3,15 @@
 'use client'
 
 import type { RowData } from '@tanstack/react-table'
-import { ScrollArea } from '@tc96/ui/scroll-area'
-import { cn } from '@tc96/ui/lib/cn'
+import { viewStatusLabels } from '@tc96/ui/lib/vocabulary'
 import { type ReactNode, useMemo, useRef } from 'react'
-import { useCollapsedGroups } from '../../collection/shared/hooks/use-collapsed-groups'
-import { useLatestCallback } from '../../collection/shared/hooks/use-latest-callback'
-import { scrollbarInsetStyle, useScrollbarInsets } from '../../collection/shared/hooks/use-scrollbar-insets'
-import { DEFAULT_END_REACHED_THRESHOLD } from '../../collection/shared/lib/end-reached'
-import { isRowReorderActive } from '../../collection/shared/lib/row-reorder'
+import { useCollapsedGroups } from '../../layout-shared/hooks/use-collapsed-groups'
+import { useLatestCallback } from '../../layout-shared/hooks/use-latest-callback'
+import { useLoadingRowCount } from '../../layout-shared/hooks/use-loading-row-count'
+import { scrollbarInsetStyle, useScrollbarInsets } from '../../layout-shared/hooks/use-scrollbar-insets'
+import { DEFAULT_END_REACHED_THRESHOLD } from '../../layout-shared/lib/end-reached'
+import { isRowReorderActive } from '../../layout-shared/lib/row-reorder'
+import type { CollectionViewEndReachedProps, CollectionViewStatusProps } from '../../layout-shared/types/view-status'
 import { useColumnLayouts } from '../hooks/use-column-layouts'
 import { useDataGridCellEvents } from '../hooks/use-data-grid-cell-events'
 import { useDataGridCellSelection } from '../hooks/use-data-grid-cell-selection'
@@ -20,14 +21,19 @@ import { useDataGridFocus } from '../hooks/use-data-grid-focus'
 import { DataGridRowContext } from '../hooks/use-data-grid-row-context'
 import { useDataGridRows } from '../hooks/use-data-grid-rows'
 import { useDataGridVirtualizer } from '../hooks/use-data-grid-virtualizer'
-import { findFirstNavigableColumnIndex, indexColumns, resolveFillColumnId } from '../lib/columns'
+import { gridMinWidthOf } from '../lib/column-layout'
+import { findFirstNavigableColumnIndex, indexColumns, resolveColumnSizing } from '../lib/columns'
 import { ROW_HEIGHT } from '../lib/constants'
 import type { DataGridTable } from '../lib/data-grid-features'
+import { resolveDensity } from '../lib/density'
+import { DEFAULT_LOADING_ROW_COUNT, selfPaginatedPageSize } from '../lib/skeleton'
 import type { CollectionDensity, DataGridRowDragAnnouncements, DataGridRowMove } from '../types'
 import { DataGridAddRow } from './data-grid-add-row'
 import { DataGridBody } from './data-grid-body'
+import { DataGridColumnHeader } from './data-grid-column-header'
 import type { DataGridColumnMenuLabels } from './data-grid-column-menu'
 import { DataGridFooter } from './data-grid-footer'
+import { DataGridFrame } from './data-grid-frame'
 import type { DataGridGroupCellContext } from './data-grid-group-row'
 import { DataGridHeaderRows } from './data-grid-header-rows'
 import { DataGridPagination } from './data-grid-pagination'
@@ -40,7 +46,8 @@ import type { DataGridRowSkeletonAnatomy } from './data-grid-skeleton-rows'
  * `useDataGrid`. It is controlled: the consumer passes prepared data and
  * handles events.
  */
-export interface DataGridProps<TData extends RowData> {
+export interface DataGridProps<TData extends RowData>
+  extends CollectionViewStatusProps<DataGridRowSkeletonAnatomy>, CollectionViewEndReachedProps {
   /** Table instance from `useDataGrid` that the grid renders. */
   table: DataGridTable<TData>
   /**
@@ -49,54 +56,17 @@ export interface DataGridProps<TData extends RowData> {
    */
   showPagination?: boolean
   /**
-   * Id of the column that absorbs spare width. Defaults to the last unpinned
-   * common column; `false` keeps the declared widths.
+   * Id of the one column that absorbs spare width, ignoring `meta.grow`.
+   * `false` keeps every declared width. Without it the columns with
+   * `meta.grow` share the spare width and the others keep their size.
    */
   fillColumn?: string | false
   /** Content that replaces the default pagination footer. */
   footer?: ReactNode
   /**
-   * Row height. Defaults to the table density (`useDataGrid`), then `short`.
+   * Row height. Defaults to the table density (`useDataGrid`), then `medium`.
    */
   density?: CollectionDensity
-  /**
-   * Renders skeleton rows instead of the data. Disables virtualization and row
-   * reorder.
-   */
-  loading?: boolean
-  /**
-   * Cell shape of the skeleton rows, so they keep the height of loaded rows.
-   * Defaults to `text`.
-   */
-  loadingAnatomy?: DataGridRowSkeletonAnatomy
-  /**
-   * Number of skeleton rows while `loading`. Pass the page size when the grid
-   * paginates. Defaults to 5.
-   */
-  loadingCount?: number
-  /** Accessible name of each skeleton row. Defaults to `Carregando linha`. */
-  loadingLabel?: string
-  /**
-   * Appends skeleton rows after the last row, marks the grid busy and
-   * suppresses `onEndReached`. Needs rows and no `loading`.
-   */
-  loadingMore?: boolean
-  /** Number of skeleton rows `loadingMore` appends. Defaults to 3. */
-  loadingMoreRowCount?: number
-  /**
-   * Called once per `data.length` when the viewport comes within
-   * `endReachedThreshold` rows of the end. Use it without pagination.
-   */
-  onEndReached?: () => void
-  /**
-   * Distance to the end, in rows, that triggers `onEndReached`. Defaults to 5.
-   */
-  endReachedThreshold?: number
-  /**
-   * Text of the row shown when there are no rows. Defaults to `Nenhum registro
-   * para exibir.`.
-   */
-  emptyMessage?: string
   /** Maximum height of the scrolling viewport. A number is read as pixels. */
   maxHeight?: number | string
   /**
@@ -115,6 +85,7 @@ export interface DataGridProps<TData extends RowData> {
    * passed.
    */
   defaultCollapsedGroupIds?: readonly string[]
+  /** Called with the new list of collapsed group ids after a group toggles. */
   onCollapsedGroupIdsChange?: (groupIds: readonly string[]) => void
   /**
    * Renders one cell per visible column inside the group row, for subtotals
@@ -161,12 +132,14 @@ export interface DataGridProps<TData extends RowData> {
    * to 8.
    */
   overscan?: number
+  /** Class on the grid wrapper. */
   className?: string
   /**
    * Node, or render function receiving the selected rows and `clearSelection`,
    * shown in an action bar while rows are selected.
    */
   selectionActions?: DataGridSelectionActionsProp<TData>
+  /** Accessible name of the grid. */
   'aria-label'?: string
 }
 
@@ -185,13 +158,13 @@ export function DataGrid<TData extends RowData>({
   density: densityProp,
   loading = false,
   loadingAnatomy,
-  loadingCount = 5,
-  loadingLabel = 'Carregando linha',
+  loadingCount: loadingCountProp,
+  loadingLabel = viewStatusLabels.loadingRow,
   loadingMore = false,
   loadingMoreRowCount = 3,
   onEndReached,
   endReachedThreshold = DEFAULT_END_REACHED_THRESHOLD,
-  emptyMessage = 'Nenhum registro para exibir.',
+  emptyMessage = viewStatusLabels.empty,
   maxHeight,
   getRowGroup,
   collapsedGroupIds: controlledCollapsedGroupIds,
@@ -214,12 +187,12 @@ export function DataGrid<TData extends RowData>({
   const gridRef = useRef<HTMLDivElement>(null)
   const scrollAreaRef = useRef<HTMLDivElement>(null)
   const showsPagination = showPagination ?? !table.options.manualPagination
-  const footerContent = footer ?? (showsPagination ? <DataGridPagination table={table} /> : null)
-  const density = densityProp ?? table.options.meta?.dataGridDensity ?? 'short'
+  const footerContent = footer ?? (showsPagination ? <DataGridPagination loading={loading} table={table} /> : null)
+  const density = resolveDensity(table, densityProp)
   const leafColumns = table.getVisibleLeafColumns()
-  const fillColumnId = resolveFillColumnId(leafColumns, fillColumn)
+  const columnSizing = resolveColumnSizing(leafColumns, fillColumn, Object.keys(table.store.state.columnSizing))
   const columnIndexById = useMemo(() => indexColumns(leafColumns), [leafColumns])
-  const columnLayouts = useColumnLayouts(leafColumns, fillColumnId)
+  const columnLayouts = useColumnLayouts(leafColumns, columnSizing)
   const firstNavigableColumn = findFirstNavigableColumnIndex(leafColumns)
 
   const { collapsedGroupIds, setGroupCollapsed } = useCollapsedGroups({
@@ -305,12 +278,30 @@ export function DataGrid<TData extends RowData>({
       density,
       enableRowSelection,
       interactions,
+      labelColumnId: leafColumns[firstNavigableColumn]?.id,
       meta,
       rowReorder: reorderActive,
       rowSelectable,
     }),
-    [columnLayouts, density, enableRowSelection, interactions, leafColumns, meta, reorderActive, rowSelectable],
+    [
+      columnLayouts,
+      density,
+      enableRowSelection,
+      firstNavigableColumn,
+      interactions,
+      leafColumns,
+      meta,
+      reorderActive,
+      rowSelectable,
+    ],
   )
+
+  const loadingCount = useLoadingRowCount({
+    explicit: loadingCountProp,
+    fallback: DEFAULT_LOADING_ROW_COUNT,
+    pageSize: selfPaginatedPageSize(table),
+    rowCount: model.pageRows.length,
+  })
 
   const bodyRowCount = loading
     ? loadingCount
@@ -325,109 +316,99 @@ export function DataGrid<TData extends RowData>({
   )
   const ariaRowCount =
     model.headerRowCount + bodyRowCount + loadingMoreCount + (onRecordAdd ? 1 : 0) + (footerContent ? 1 : 0)
-  const totalSize = table.getTotalSize()
+  const totalSize = gridMinWidthOf(leafColumns, columnSizing)
 
   return (
-    <div
-      className={cn(
-        'relative flex min-h-0 min-w-0 flex-1 flex-col',
-        fillColumnId ? 'w-full' : 'w-fit max-w-full',
-        className,
-      )}
+    <DataGridFrame
+      data-slot="data-grid"
+      fill={Boolean(columnSizing.fillColumnId) || columnSizing.growColumnIds.size > 0}
+      overlay={<DataGridSelectionActions selectionActions={selectionActions} table={table} />}
+      ref={scrollAreaRef}
+      rootProps={{ className }}
+      verticalScrollbarProps={{ style: scrollbarInsetStyle }}
+      viewportProps={{
+        'aria-busy': loading || loadingMoreCount > 0 || undefined,
+        'aria-colcount': leafColumns.length,
+        'aria-label': ariaLabel,
+        'aria-multiselectable': true,
+        'aria-rowcount': ariaRowCount,
+        className:
+          'cursor-grab select-none outline-none transition-shadows focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background data-[drag-scroll=dragging]:cursor-grabbing data-has-overflow-x:overscroll-x-contain data-has-overflow-y:overscroll-y-contain',
+        'data-density': density,
+        'data-drag-scroll': dragScroll.isDragScrolling ? 'dragging' : undefined,
+        onClickCapture: dragScroll.onClickCapture,
+        onLostPointerCapture: dragScroll.onLostPointerCapture,
+        onPointerCancel: dragScroll.onPointerCancel,
+        onPointerDownCapture: dragScroll.onPointerDownCapture,
+        onPointerMove: dragScroll.onPointerMove,
+        onPointerUp: dragScroll.onPointerUp,
+        ref: gridRef,
+        role: expandable ? 'treegrid' : 'grid',
+        style: { maxHeight },
+        tabIndex: rows.length > 0 && !loading ? -1 : 0,
+      }}
     >
-      <ScrollArea
-        className={cn(
-          'relative size-auto min-h-0 flex-1 rounded-md border bg-background text-sm',
-          fillColumnId ? 'w-full' : 'w-fit max-w-full',
-        )}
-        data-slot="data-grid"
-        ref={scrollAreaRef}
-        verticalScrollbarProps={{ style: scrollbarInsetStyle }}
-        viewportProps={{
-          'aria-busy': loading || loadingMoreCount > 0 || undefined,
-          'aria-colcount': leafColumns.length,
-          'aria-label': ariaLabel,
-          'aria-multiselectable': true,
-          'aria-rowcount': ariaRowCount,
-          className:
-            'grid h-full cursor-grab select-none rounded-[inherit] outline-none transition-shadows focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background data-[drag-scroll=dragging]:cursor-grabbing data-has-overflow-x:overscroll-x-contain data-has-overflow-y:overscroll-y-contain',
-          'data-density': density,
-          'data-drag-scroll': dragScroll.isDragScrolling ? 'dragging' : undefined,
-          onClickCapture: dragScroll.onClickCapture,
-          onLostPointerCapture: dragScroll.onLostPointerCapture,
-          onPointerCancel: dragScroll.onPointerCancel,
-          onPointerDownCapture: dragScroll.onPointerDownCapture,
-          onPointerMove: dragScroll.onPointerMove,
-          onPointerUp: dragScroll.onPointerUp,
-          ref: gridRef,
-          role: expandable ? 'treegrid' : 'grid',
-          style: { maxHeight },
-          tabIndex: rows.length > 0 && !loading ? -1 : 0,
-        }}
-      >
-        <DataGridHeaderRows
-          columnLayouts={columnLayouts}
-          columnMenuLabels={columnMenuLabels}
-          fillColumnId={fillColumnId}
-          table={table}
-        />
-        <DataGridRowContext value={rowContext}>
-          <DataGridRowReorder
-            active={reorderActive}
-            announcements={rowDragAnnouncements}
-            indexByRowId={model.rowIndexById}
-            onRowMove={onRowMove}
-            paginationRowOffset={model.paginationRowOffset}
-            positions={model.positions}
-            rows={rows}
-          >
-            <DataGridBody
-              columnIds={leafColumns.map((column) => column.id)}
-              columnLayouts={columnLayouts}
-              columns={leafColumns}
-              density={density}
-              emptyMessage={emptyMessage}
-              entries={model.entries}
-              expandable={expandable}
-              focusedColumnId={cellSelection.focusedColumnId}
-              focusedRowId={cellSelection.focusedRowId}
-              getRowSelected={getRowSelected}
-              hasInteracted={cellSelection.hasInteracted}
-              headerRowCount={model.headerRowCount}
-              loading={loading}
-              labelColumnId={leafColumns[firstNavigableColumn]?.id}
-              loadingMoreRowCount={loadingMoreCount}
-              loadingMoreRowIndexOffset={bodyRowCount}
-              {...(loadingAnatomy ? { loadingAnatomy } : {})}
-              loadingCount={loadingCount}
-              loadingLabel={loadingLabel}
-              minWidth={totalSize}
-              onToggleGroup={onToggleGroup}
-              pageRowCount={model.pageRows.length}
-              renderGroupCell={renderGroupCell}
-              getGroupToggleLabel={getGroupToggleLabel}
-              selection={cellSelection.selection}
-              totalSize={virtualizer.totalSize + loadingMoreCount * ROW_HEIGHT[density]}
-              virtualItems={virtualizer.virtualItems}
-              virtualized={shouldVirtualize}
-            />
-          </DataGridRowReorder>
-        </DataGridRowContext>
-        {onRecordAdd ? (
-          <DataGridAddRow
-            ariaRowIndex={model.headerRowCount + bodyRowCount + loadingMoreCount + 1}
-            label={addLabel}
+      <DataGridHeaderRows
+        columnLayouts={columnLayouts}
+        expandInsetColumnId={expandable ? leafColumns[firstNavigableColumn]?.id : undefined}
+        sizing={columnSizing}
+        renderHeader={(header) => <DataGridColumnHeader columnMenuLabels={columnMenuLabels} header={header} />}
+        table={table}
+      />
+      <DataGridRowContext value={rowContext}>
+        <DataGridRowReorder
+          active={reorderActive}
+          announcements={rowDragAnnouncements}
+          indexByRowId={model.rowIndexById}
+          onRowMove={onRowMove}
+          paginationRowOffset={model.paginationRowOffset}
+          positions={model.positions}
+          rows={rows}
+        >
+          <DataGridBody
+            columnLayouts={columnLayouts}
+            columns={leafColumns}
+            density={density}
+            emptyMessage={emptyMessage}
+            entries={model.entries}
+            expandable={expandable}
+            focusedColumnId={cellSelection.focusedColumnId}
+            focusedRowId={cellSelection.focusedRowId}
+            getRowSelected={getRowSelected}
+            hasInteracted={cellSelection.hasInteracted}
+            headerRowCount={model.headerRowCount}
+            loading={loading}
+            labelColumnId={leafColumns[firstNavigableColumn]?.id}
+            loadingMoreRowCount={loadingMoreCount}
+            loadingMoreRowIndexOffset={bodyRowCount}
+            {...(loadingAnatomy ? { loadingAnatomy } : {})}
+            loadingCount={loadingCount}
+            loadingLabel={loadingLabel}
             minWidth={totalSize}
-            onAdd={onRecordAdd}
+            onToggleGroup={onToggleGroup}
+            pageRowCount={model.pageRows.length}
+            renderGroupCell={renderGroupCell}
+            getGroupToggleLabel={getGroupToggleLabel}
+            selection={cellSelection.selection}
+            totalSize={virtualizer.totalSize + loadingMoreCount * ROW_HEIGHT[density]}
+            virtualItems={virtualizer.virtualItems}
+            virtualized={shouldVirtualize}
           />
-        ) : null}
-        {footerContent ? (
-          <DataGridFooter ariaRowIndex={ariaRowCount} columnCount={leafColumns.length}>
-            {footerContent}
-          </DataGridFooter>
-        ) : null}
-      </ScrollArea>
-      <DataGridSelectionActions selectionActions={selectionActions} table={table} />
-    </div>
+        </DataGridRowReorder>
+      </DataGridRowContext>
+      {onRecordAdd ? (
+        <DataGridAddRow
+          ariaRowIndex={model.headerRowCount + bodyRowCount + loadingMoreCount + 1}
+          label={addLabel}
+          minWidth={totalSize}
+          onAdd={onRecordAdd}
+        />
+      ) : null}
+      {footerContent ? (
+        <DataGridFooter ariaRowIndex={ariaRowCount} columnCount={leafColumns.length}>
+          {footerContent}
+        </DataGridFooter>
+      ) : null}
+    </DataGridFrame>
   )
 }

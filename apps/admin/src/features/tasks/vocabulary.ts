@@ -1,72 +1,36 @@
-import type { TasksLabelsOverride } from '@tc96/ui/blocks/tasks'
 import { propertyLabels, ptBRVocabularyLabels } from '@tc96/ui/lib/vocabulary'
 
-const { priority, status, viewSettings } = ptBRVocabularyLabels
+const { status, viewSettings } = ptBRVocabularyLabels
 
-/** The words of the `Tasks` block in the list and the kanban, whose own defaults are in English. */
-const block = {
-  activeFilters: (count) => (count === 1 ? 'Filtro, 1 ativo' : `Filtro, ${count} ativos`),
-  changeStatus: (current) => `Status: ${current}. Mudar o status`,
-  clearDate: 'Limpar data',
-  clearFilters: viewSettings.clearFilters,
-  clearSelection: 'Limpar seleção',
-  columns: { status: 'Status', title: 'Task', updated: 'Atualizada' },
-  complete: 'Concluir',
-  create: 'Nova task',
-  delete: 'Excluir',
-  empty: 'Nenhuma task ainda.',
-  emptyColumn: 'Nenhuma task nesta coluna.',
-  errorDescription: 'Verifique a conexão e tente de novo.',
-  errorTitle: 'Não foi possível carregar as tasks',
-  filter: 'Filtrar',
-  group: 'Agrupar',
-  groupBy: viewSettings.groupBy,
-  groupings: { none: 'Nenhum', status: 'Status' },
-  groupToggle: (group, collapsed) => (collapsed ? `Expandir ${group}` : `Recolher ${group}`),
-  layout: 'Layout',
-  layoutBy: 'Mostrar como',
-  loading: 'Carregando as tasks',
-  modes: { kanban: 'Kanban', list: 'Lista' },
-  moreOptions: 'Mais opções',
-  noCreator: 'Sem autor',
-  noDue: 'Sem prazo',
-  noKind: 'Sem projeto',
-  noPriority: priority.none,
-  noResult: 'Nenhuma task com esses filtros.',
-  openTask: (title) => `Abrir a task: ${title}`,
-  pageRange: (first, last, total) => (total === 0 ? '0 de 0' : `${first}–${last} de ${total}`),
-  pagination: 'Páginas das tasks',
-  paginationButtons: {
-    first: 'Primeira página',
-    last: 'Última página',
-    next: 'Próxima página',
-    previous: 'Página anterior',
+/** The words of the `Tasks` block that differ from its own: the admin says "task", the block "tarefa". */
+const collection = {
+  labels: {
+    columns: { status: 'Status', title: 'Task', updated: 'Atualizada' },
+    actions: { complete: 'Concluir', status: 'Status' },
+    groupings: { status: 'Status' },
+    views: { all: 'Todas as tasks' },
   },
-  priorities: priority,
-  reset: 'Restaurar',
-  retry: 'Tentar de novo',
-  savePreference: viewSettings.savePreference,
-  selectAll: 'Selecionar todas as tasks',
-  selectedCount: (count) => (count === 1 ? '1 task selecionada' : `${count} tasks selecionadas`),
-  selectionActions: 'Ações das tasks selecionadas',
-  selectTask: (title) => `Selecionar ${title}`,
-  showAllColumns: 'Mostrar todas as colunas',
-  sort: 'Ordenar',
-  sortBy: viewSettings.sortBy,
-  status: 'Status',
-  statuses: { canceled: status.canceled, done: status.done, 'in-progress': status['in-progress'], todo: status.todo },
-  title: 'Todas as tasks',
-  toolbar: 'Controles das tasks',
-  unassigned: 'Sem responsável',
-  viewList: 'Visualizações',
-  visibleColumns: 'Colunas visíveis',
-} satisfies TasksLabelsOverride
+  texts: {
+    empty: 'Nenhuma task ainda.',
+    emptyColumn: 'Nenhuma task nesta coluna.',
+    emptyFiltered: 'Nenhuma task com esses filtros.',
+    errorTitle: 'Não foi possível carregar as tasks',
+    loading: 'Carregando as tasks',
+    openRecord: 'Abrir a task: {label}',
+    pagination: 'Páginas das tasks',
+    selectAll: 'Selecionar todas as tasks',
+    selectedCount: { one: '{count} task selecionada', other: '{count} tasks selecionadas' },
+    selectionActions: 'Ações das tasks selecionadas',
+    title: 'Todas as tasks',
+    toolbar: 'Controles das tasks',
+  },
+} as const
 
 /** The words of the tasks screens, in pt-BR. */
 export const tasksVocabulary = {
   title: 'Tasks',
   description: 'As tarefas da sua organização.',
-  block,
+  collection,
   back: 'Voltar para as tasks',
   completed: 'Concluída',
   open: 'Em aberto',

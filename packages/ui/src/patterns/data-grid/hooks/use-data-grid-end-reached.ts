@@ -1,5 +1,5 @@
 import type { RefObject } from 'react'
-import { useEndReached } from '../../collection/shared/hooks/use-end-reached'
+import { useEndReached } from '../../layout-shared/hooks/use-end-reached'
 import { BOTTOM_BAR_HEIGHT_PX, ROW_HEIGHT } from '../lib/constants'
 import type { CollectionDensity } from '../types'
 

@@ -81,6 +81,10 @@ const ALLOWED: Record<string, string> = {
     "the `member` resource of Better Auth's statements, which putting a person in a workspace asks, not a role",
   'packages/ui/src/lib/vocabulary.ts':
     'the `owner` property of a record (its Responsável), copied from tc96-ui by `@tc96/cli`, not a role',
+  'packages/ui/src/vocabulary.ts':
+    'the `owner` property label of a record (its Responsável), copied from tc96-ui by `@tc96/cli`, not a role',
+  'packages/ui/src/patterns/collection/lib/define-collection.ts':
+    'a parameter named `member` (a member of a definition list), copied from tc96-ui by `@tc96/cli`, not a role',
 }
 
 const isAllowed = (path: string) =>

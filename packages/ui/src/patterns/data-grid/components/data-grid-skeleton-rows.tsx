@@ -2,12 +2,14 @@
 
 'use client'
 
-import { Skeleton } from '@tc96/ui/skeleton'
 import { cn } from '@tc96/ui/lib/cn'
+import { CellSkeleton } from '../../layout-shared/components/cell-skeleton'
+import { CELL_INSET_CLASS } from '../../layout-shared/lib/layout-metrics'
 import type { ColumnLayouts } from '../lib/column-layout'
-import { CELL_DENSITY, ROW_DENSITY, ROW_HEIGHT } from '../lib/constants'
-import type { CollectionDensity } from '../types'
+import { CELL_ALIGN, CELL_DENSITY, ROW_DENSITY, ROW_HEIGHT } from '../lib/constants'
+import type { CollectionDensity, DataGridColumnMeta } from '../types'
 
+/** Shape of the skeleton rows shown while loading. */
 export interface DataGridRowSkeletonAnatomy {
   /**
    * `control` for 24px cells (property surfaces) or `text` for 20px cells.
@@ -18,7 +20,10 @@ export interface DataGridRowSkeletonAnatomy {
 
 export interface DataGridSkeletonRowsProps {
   anatomy?: DataGridRowSkeletonAnatomy
-  columnIds: readonly string[]
+  columns: readonly {
+    id: string
+    columnDef: { meta?: DataGridColumnMeta | undefined }
+  }[]
   columnLayouts: ColumnLayouts
   density: CollectionDensity
   headerRowCount: number
@@ -31,7 +36,7 @@ export interface DataGridSkeletonRowsProps {
 
 export function DataGridSkeletonRows({
   anatomy = {},
-  columnIds,
+  columns,
   columnLayouts,
   density,
   headerRowCount,
@@ -63,14 +68,18 @@ export function DataGridSkeletonRows({
       }
       tabIndex={-1}
     >
-      {columnIds.map((columnId, columnIndex) => {
+      {columns.map((column, columnIndex) => {
+        const columnId = column.id
+        const meta = column.columnDef.meta
         const layout = columnLayouts.get(columnId)
         return (
           <div
             aria-colindex={columnIndex + 1}
             className={cn(
               'flex items-center border-e last:border-e-0 data-[pinned]:bg-background',
+              CELL_INSET_CLASS,
               CELL_DENSITY[density],
+              CELL_ALIGN[meta?.align ?? 'start'],
             )}
             data-column-id={columnId}
             data-pinned={layout?.pinned || undefined}
@@ -84,7 +93,7 @@ export function DataGridSkeletonRows({
                 {label}
               </output>
             ) : null}
-            <Skeleton className={cn('w-full', anatomy.cell === 'control' ? 'h-6' : 'my-0.5 h-4')} />
+            <CellSkeleton shape={meta?.skeleton ?? (anatomy.cell === 'control' ? 'control' : 'text')} />
           </div>
         )
       })}

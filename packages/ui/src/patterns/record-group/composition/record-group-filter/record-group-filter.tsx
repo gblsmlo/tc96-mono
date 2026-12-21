@@ -4,8 +4,8 @@ import { ArrowCounterClockwiseIcon, FunnelSimpleIcon, SortAscendingIcon } from '
 import { Button } from '@tc96/ui/button'
 import { Menu, MenuItem, MenuPopup, MenuSeparator, MenuTrigger } from '@tc96/ui/menu'
 import type { ReactElement } from 'react'
-import { ViewSettingsFilterSection } from '../../../view-settings/components/view-settings-filter-section'
-import { ViewSettingsSubmenu } from '../../../view-settings/components/view-settings-submenu'
+import { ViewSettingsFilterSection } from '../../../collection-toolbar/view-settings/components/view-settings-filter-section'
+import { ViewSettingsSubmenu } from '../../../collection-toolbar/view-settings/components/view-settings-submenu'
 import { countActiveRecordGroupFilters, type RecordGroupFilterProps } from '../../core'
 
 /** The filter and sort popover of a group, built from the `ViewSettings` parts. Its trigger shows the number of selected filter values. */

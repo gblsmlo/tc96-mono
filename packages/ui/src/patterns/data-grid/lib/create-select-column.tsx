@@ -34,7 +34,7 @@ export function createSelectColumn<TData extends RowData>(
 
   return {
     id: 'select',
-    meta: { align: 'center' },
+    meta: { align: 'center', skeleton: 'none' },
     size: options.size ?? 44,
     enableSorting: false,
     enableHiding: false,

@@ -1,7 +1,7 @@
 import type { DragEndEvent } from '@dnd-kit/react'
 import { parseCalendarDateKey } from '@tc96/ui/helpers/calendar-date'
 import { fromZonedDateTime, toZonedDateTime } from '@tc96/ui/helpers/zoned-date-time'
-import type { CalendarDay, CalendarRecordSchedule } from '../types'
+import type { CalendarDate, CalendarRecordSchedule } from '../types'
 import { MINUTES_IN_DAY } from './calendar-layout'
 
 const ITEM_DRAG_PREFIX = 'calendar-item:'
@@ -59,7 +59,7 @@ export function createCalendarDropId(kind: CalendarDropKind, dateKey: string, in
  */
 export function resolveDayDrop(
   schedule: CalendarRecordSchedule,
-  targetDate: CalendarDay,
+  targetDate: CalendarDate,
   timeZone: string,
 ): { end: Date | null; start: Date } {
   const zoned = toZonedDateTime(schedule.start, timeZone)
@@ -81,7 +81,7 @@ export function snapToSlot(offsetRatio: number, snapMinutes: number): number {
 
 export function resolveTimeColumnDrop(
   schedule: CalendarRecordSchedule,
-  targetDate: CalendarDay,
+  targetDate: CalendarDate,
   minutes: number,
   timeZone: string,
 ): { end: Date | null; start: Date } {

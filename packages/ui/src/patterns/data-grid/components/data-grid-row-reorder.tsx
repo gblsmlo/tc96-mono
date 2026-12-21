@@ -2,8 +2,8 @@
 
 import type { Row, RowData } from '@tanstack/react-table'
 import type { ReactNode } from 'react'
-import { RowReorderProvider } from '../../collection/shared/components/row-reorder-provider'
-import { useLatestCallback } from '../../collection/shared/hooks/use-latest-callback'
+import { RowReorderProvider } from '../../layout-shared/components/row-reorder-provider'
+import { useLatestCallback } from '../../layout-shared/hooks/use-latest-callback'
 import type { DataGridFeatures } from '../lib/data-grid-features'
 import { resolveCollectionRowIndex } from '../lib/row-index'
 import type { DataGridRowDragAnnouncements, DataGridRowMove } from '../types'

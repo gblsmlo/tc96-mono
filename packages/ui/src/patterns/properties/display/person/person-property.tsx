@@ -18,7 +18,6 @@ import {
 
 export type { PersonPropertyOption }
 
-/** Change context of `PersonProperty`: the previous value and the picked option. */
 export interface PersonPropertyActionContext<
   TValue extends string = string,
 > extends PropertyChangeContext<TValue | null> {
@@ -26,31 +25,21 @@ export interface PersonPropertyActionContext<
 }
 
 export interface PersonPropertyProps<TValue extends string = string> {
-  /** Id of the chosen person, or `null`. */
   value: TValue | null
   options: readonly PersonPropertyOption<TValue>[]
-  /** Called with the picked id and a context that carries `previousValue` and the picked `option`; runs instead of `onValueChange` when both are set. */
   action?: (value: TValue, context: PersonPropertyActionContext<TValue>) => void
-  /** Accessible name. The trigger reads `<ariaLabel>: <value>` and a read-only value reads as an image with this name. */
   ariaLabel?: string
   avatarSize?: PersonAvatarSize
   className?: string
-  /** Disables the trigger so it does not open or change. */
   disabled?: boolean
-  /** `full` shows the avatar and the name; `avatar` shows the avatar only. */
   display?: 'avatar' | 'full'
-  /** Moves the popup against its trigger; each field wins over the display's default. */
   dropdownPlacement?: PropertySelectDropdownPlacement
-  /** Text shown while there is no value; it also names the empty add button. */
   placeholder?: string
-  /** Shows the value without letting it change. */
   readOnly?: boolean
-  /** `badge` fills the surface; `plain` draws inline text with no fill. */
   variant?: PropertyVariant
   onValueChange?: (value: TValue) => void
 }
 
-/** One person with an avatar and a name, picked from a list. */
 export function PersonProperty<TValue extends string = string>({
   action,
   ariaLabel,
@@ -103,7 +92,6 @@ export function PersonProperty<TValue extends string = string>({
   )
 }
 
-/** The `PersonProperty` value on a `badge` surface. */
 export function PersonPropertyBadge<TValue extends string = string>({
   ariaLabel,
   className,

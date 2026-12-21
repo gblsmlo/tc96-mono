@@ -37,6 +37,7 @@ export function RecordDialog({
   description,
   errorMessage,
   footerStart,
+  footerStatus,
   keepOpenOnSuccess = false,
   onOpenChange,
   onSubmit,
@@ -46,7 +47,7 @@ export function RecordDialog({
   stretchBody,
   submitDisabled = false,
   submitLabel,
-  submitOnModEnter = false,
+  submitOnModEnter = true,
   submittingLabel,
   title,
   titleAncestor,
@@ -134,6 +135,7 @@ export function RecordDialog({
         </>
       }
       footerStart={footerStart}
+      footerStatus={footerStatus}
       formHost={children ? undefined : form}
       onOpenChange={onOpenChange}
       open={open}

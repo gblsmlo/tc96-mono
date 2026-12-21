@@ -1,17 +1,21 @@
 'use client'
 
 import { flexRender, type Row, type RowData } from '@tanstack/react-table'
+import { viewStatusLabels } from '@tc96/ui/lib/vocabulary'
 import { ScrollArea } from '@tc96/ui/scroll-area'
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@tc96/ui/table'
 import { cn } from '@tc96/ui/lib/cn'
 import { type ComponentProps, type ReactElement, type ReactNode, useRef, useState } from 'react'
-import { SelectionActions, type SelectionActionsProp } from '../collection/shared/components/selection-actions'
-import { useCollapsedGroups } from '../collection/shared/hooks/use-collapsed-groups'
-import { useEndReached } from '../collection/shared/hooks/use-end-reached'
-import { useLatestCallback } from '../collection/shared/hooks/use-latest-callback'
-import { scrollbarInsetStyle, useScrollbarInsets } from '../collection/shared/hooks/use-scrollbar-insets'
-import { DEFAULT_END_REACHED_THRESHOLD } from '../collection/shared/lib/end-reached'
-import { isRowReorderActive } from '../collection/shared/lib/row-reorder'
+import { SelectionActions, type SelectionActionsProp } from '../layout-shared/components/selection-actions'
+import { useCollapsedGroups } from '../layout-shared/hooks/use-collapsed-groups'
+import { useEndReached } from '../layout-shared/hooks/use-end-reached'
+import { useLatestCallback } from '../layout-shared/hooks/use-latest-callback'
+import { scrollbarInsetStyle, useScrollbarInsets } from '../layout-shared/hooks/use-scrollbar-insets'
+import { collectionHeaderTableSurfaceClass } from '../layout-shared/lib/collection-header'
+import { DEFAULT_END_REACHED_THRESHOLD } from '../layout-shared/lib/end-reached'
+import { isRowReorderActive } from '../layout-shared/lib/row-reorder'
+import { DEFAULT_LOADING_ROWS } from '../layout-shared/lib/skeleton-keys'
+import type { CollectionViewEndReachedProps, CollectionViewStatusProps } from '../layout-shared/types/view-status'
 import {
   aggregate,
   type DataTableAggregation,
@@ -20,9 +24,18 @@ import {
   type DataTableColumnMeta,
   defaultAggregationLabels,
 } from './data-table-aggregation'
-import { DataTableAggregationCell } from './data-table-aggregation-cell'
+import { DataTableAggregationCell, DataTableAggregationPlaceholder } from './data-table-aggregation-cell'
 import { columnAlignClass } from './data-table-align'
 import { DataTableBody } from './data-table-body'
+import {
+  DataTableColGroup,
+  EXPAND_SLOT_INSET_CLASS,
+  FIXED_TABLE_CLASS,
+  GROUP_LABEL_INSET_CLASS,
+  groupLabelInsetColumnId,
+  NON_LABEL_COLUMN_IDS,
+  tableMinWidthOf,
+} from './data-table-col-group'
 import type { DataTableFeatures, DataTableTable } from './data-table-features'
 import type { DataTableGroupCellContext } from './data-table-group-row'
 import { DataTableResizeHandle } from './data-table-resize-handle'
@@ -41,20 +54,14 @@ export type { DataTableRowSkeletonAnatomy } from './data-table-skeleton-rows'
 export type DataTableSelectionActionsProp<TData extends RowData> = SelectionActionsProp<TData>
 
 /** Props of `DataTable`. Also accepts the props of the root `table` element, except `children`. */
-export interface DataTableProps<TData extends RowData> extends Omit<ComponentProps<'table'>, 'children'> {
+export interface DataTableProps<TData extends RowData>
+  extends
+    Omit<ComponentProps<'table'>, 'children'>,
+    CollectionViewStatusProps<DataTableRowSkeletonAnatomy>,
+    CollectionViewEndReachedProps {
   /** Table instance returned by `useDataTable`. */
   table: DataTableTable<TData>
-  /** Renders skeleton rows instead of the data and sets `aria-busy`. Disables row reorder and aggregations. */
-  loading?: boolean
-  /** Shape of each skeleton row: `lines` in the first accessor column and `cell` kind in the others. */
-  loadingAnatomy?: DataTableRowSkeletonAnatomy
-  /** Number of skeleton rows while `loading`. Defaults to 5; pass the page size when the table paginates. */
-  loadingCount?: number
-  /** Accessible name of each skeleton row. Defaults to `Carregando linha`. */
-  loadingLabel?: string
-  /** Text shown when there are no rows. Defaults to `Nenhum registro para exibir.` */
-  emptyMessage?: string
-  /** Moldura do DataGrid, para as duas views lerem como a mesma superfície. */
+  /** Draws the frame around the table, the same frame DataGrid uses. */
   bordered?: boolean
   /** Controlled footer aggregation per column id. Columns declare their options in `meta.aggregations`. */
   aggregations?: DataTableAggregations
@@ -66,15 +73,20 @@ export interface DataTableProps<TData extends RowData> extends Omit<ComponentPro
   aggregationLabels?: Partial<DataTableAggregationLabels>
   /** Makes each row open: adds a button in the first cell that covers the row and calls this with the row. */
   onRowOpen?: (row: Row<DataTableFeatures, TData>) => void
+  /** Accessible name of a row's open button. */
   getRowOpenLabel?: (row: Row<DataTableFeatures, TData>) => string
   /** Returns `false` for rows that lead nowhere; they render without the open button. */
   getRowCanOpen?: (row: Row<DataTableFeatures, TData>) => boolean
-  /** Row padding step. Falls back to the density kept in the table meta by `useDataTable`; without either, rows keep the COSS padding. */
+  /** Row padding step. Falls back to the density kept in the table meta by `useDataTable`; without either, `medium`. */
   density?: CollectionDensity
   /** Action bar floating at the bottom while rows are selected. */
   selectionActions?: DataTableSelectionActionsProp<TData>
   /** Group key of a row. Consecutive rows with the same key render under one group row; `null` joins the open group. */
   getRowGroup?: (row: TData) => string | null
+  /** Rows for which it returns `true` render first, in a body that stays under the header while the other rows scroll. Row reorder is off while it is passed. */
+  getRowSticky?: (row: TData) => boolean
+  /** Visible name of a group. Receives the key from `getRowGroup`. Defaults to the key. Collapsed ids stay the key. */
+  getGroupLabel?: (group: string) => string
   /** Controlled ids of the collapsed groups. */
   collapsedGroupIds?: readonly string[]
   /** Initially collapsed group ids when `collapsedGroupIds` is not controlled. */
@@ -83,33 +95,30 @@ export interface DataTableProps<TData extends RowData> extends Omit<ComponentPro
   onCollapsedGroupIdsChange?: (groupIds: readonly string[]) => void
   /** Renders the content of a group row's cell per visible column; without it the label spans every column. */
   renderGroupCell?: (context: DataTableGroupCellContext<TData>) => ReactNode
-  /** Accessible name of a group's toggle button. Defaults to `Expandir`/`Recolher` plus the group. */
+  /** Accessible name of a group's toggle. Receives the visible name. Defaults to `Expandir` or `Recolher` plus that name. */
   getGroupToggleLabel?: (group: string, collapsed: boolean) => string
   /** Icon shown before a group's label, from the group returned by `getRowGroup`. */
   getGroupIcon?: (group: string) => ReactNode
   /** Enables row reorder and reports each move. Handles render disabled while grouped, sorted or `loading`. */
   onRowMove?: (move: DataTableRowMove) => void
+  /** Spoken texts of the row drag. */
   rowDragAnnouncements?: DataTableRowDragAnnouncements
-  /** Called once per data length when the scroll nears the end, or when the rows do not fill the viewport. Not called while `loading` or `loadingMore`. */
-  onEndReached?: () => void
-  /** How many rows from the end `onEndReached` fires. Defaults to 5. */
-  endReachedThreshold?: number
-  /** Appends skeleton rows to the last group and sets `aria-busy`. Needs rows and not `loading`. */
-  loadingMore?: boolean
-  /** Number of skeleton rows `loadingMore` appends. Defaults to 3. */
-  loadingMoreRowCount?: number
 }
 
 const NO_GROUPS: readonly string[] = []
 const FALLBACK_ROW_HEIGHT_PX = 40
 
-const DENSITY_CLASS: Record<CollectionDensity, string | undefined> = {
-  compact: '[&_tbody_td]:py-1.5',
-  'extra-tall': '[&_tbody_td]:py-7',
-  medium: '[&_tbody_td]:py-3.5',
-  short: undefined,
-  tall: '[&_tbody_td]:py-5',
+const DENSITY_CLASS: Record<CollectionDensity, string> = {
+  comfortable:
+    '[&_tbody_tr:not([data-slot=data-table-group-row])>td]:h-14 [&_tbody_tr:not([data-slot=data-table-group-row])>td]:py-1.5',
+  compact:
+    '[&_tbody_tr:not([data-slot=data-table-group-row])>td]:h-9 [&_tbody_tr:not([data-slot=data-table-group-row])>td]:py-0',
+  medium:
+    '[&_tbody_tr:not([data-slot=data-table-group-row])>td]:h-11 [&_tbody_tr:not([data-slot=data-table-group-row])>td]:py-1',
 }
+
+const ariaSortOf = (sorted: false | 'asc' | 'desc') =>
+  sorted === 'asc' ? 'ascending' : sorted === 'desc' ? 'descending' : undefined
 
 const columnMetaOf = <TData,>(column: { columnDef: { meta?: unknown } }): DataTableColumnMeta<TData> =>
   (column.columnDef.meta ?? {}) as DataTableColumnMeta<TData>
@@ -119,9 +128,9 @@ export function DataTable<TData extends RowData>({
   table,
   loading = false,
   loadingAnatomy = {},
-  loadingCount = 5,
-  loadingLabel = 'Carregando linha',
-  emptyMessage = 'Nenhum registro para exibir.',
+  loadingCount: loadingCountProp,
+  loadingLabel = viewStatusLabels.loadingRow,
+  emptyMessage = viewStatusLabels.empty,
   bordered = true,
   aggregations: controlledAggregations,
   defaultAggregations = {},
@@ -133,6 +142,8 @@ export function DataTable<TData extends RowData>({
   density: densityProp,
   selectionActions,
   getRowGroup,
+  getRowSticky,
+  getGroupLabel,
   collapsedGroupIds: controlledCollapsedGroupIds,
   defaultCollapsedGroupIds = NO_GROUPS,
   onCollapsedGroupIdsChange,
@@ -160,27 +171,31 @@ export function DataTable<TData extends RowData>({
   const rows = table.getRowModel().rows
   const visibleColumns = table.getVisibleLeafColumns()
   const columnCount = visibleColumns.length
-  const linesColumnIndex = Math.max(
-    visibleColumns.findIndex((column) => column.accessorFn),
-    0,
-  )
   const resizable = Boolean(table.options.enableColumnResizing)
-  const fillColumnId = visibleColumns.at(-1)?.id
+  const resizedColumnIds = Object.keys(table.store.state.columnSizing)
   const meta = table.options.meta
+  const loadingCount = loadingCountProp ?? DEFAULT_LOADING_ROWS
   const aggregatedRows: Row<DataTableFeatures, TData>[] = table.getPrePaginatedRowModel().rows
-  const showAggregations = !loading && aggregatedRows.length > 0
+  const mountsAggregations = loading || aggregatedRows.length > 0
   const hasFooter = table
     .getAllLeafColumns()
-    .some((column) => column.columnDef.footer || (showAggregations && columnMetaOf<TData>(column).aggregations?.length))
-  const density = densityProp ?? (meta as DataTableTableMeta | undefined)?.dataGridDensity
+    .some(
+      (column) => column.columnDef.footer || (mountsAggregations && columnMetaOf<TData>(column).aggregations?.length),
+    )
+  const density = densityProp ?? (meta as DataTableTableMeta | undefined)?.dataGridDensity ?? 'medium'
   const { collapsedGroupIds, setGroupCollapsed } = useCollapsedGroups({
     controlled: controlledCollapsedGroupIds,
     defaultValue: defaultCollapsedGroupIds,
     onChange: onCollapsedGroupIdsChange,
   })
   const onToggleGroup = useLatestCallback(setGroupCollapsed)
+  const groupInsetColumnId = getRowGroup ? groupLabelInsetColumnId(visibleColumns) : undefined
+  const expandInsetColumnId =
+    table.options.enableExpanding === true
+      ? visibleColumns.find((column) => !NON_LABEL_COLUMN_IDS.includes(column.id))?.id
+      : undefined
   const reorderActive = isRowReorderActive({
-    enabled: Boolean(onRowMove),
+    enabled: Boolean(onRowMove) && !getRowSticky,
     grouped: Boolean(getRowGroup),
     loading: loading,
     sorted: table.store.state.sorting.length > 0,
@@ -225,34 +240,34 @@ export function DataTable<TData extends RowData>({
           aria-busy={loading || loadingMoreCount > 0 || undefined}
           data-density={density}
           render={<div className="overflow-x-visible!" data-bordered={bordered ? '' : undefined} />}
-          className={cn(
-            resizable && 'table-fixed [&_td]:overflow-hidden [&_td]:text-ellipsis [&_th]:overflow-hidden',
-            density && DENSITY_CLASS[density],
-            className,
-          )}
-          style={resizable ? { minWidth: table.getTotalSize(), ...style } : style}
+          className={cn(FIXED_TABLE_CLASS, DENSITY_CLASS[density], className)}
+          style={{
+            minWidth: tableMinWidthOf(visibleColumns, resizedColumnIds),
+            ...style,
+          }}
           {...props}
         >
-          {resizable ? (
-            <colgroup>
-              {visibleColumns.map((column) => (
-                <col key={column.id} style={column.id === fillColumnId ? undefined : { width: column.getSize() }} />
-              ))}
-            </colgroup>
-          ) : null}
-          <TableHeader className="sticky top-0 z-10 not-in-data-[variant=card]:bg-[color-mix(in_srgb,var(--card),var(--color-black)_2%)] dark:not-in-data-[variant=card]:bg-[color-mix(in_srgb,var(--card),var(--color-white)_2%)]">
+          <DataTableColGroup columns={visibleColumns} resizedColumnIds={resizedColumnIds} />
+          <TableHeader className={cn('sticky top-0 z-10', collectionHeaderTableSurfaceClass)}>
             {table.getHeaderGroups().map((headerGroup) => (
               <TableRow key={headerGroup.id}>
                 {headerGroup.headers.map((header) => (
                   <TableHead
-                    className={cn(resizable && 'relative', columnAlignClass(header.column)) || undefined}
+                    aria-sort={ariaSortOf(header.column.getIsSorted())}
+                    className={
+                      cn(
+                        resizable && 'relative',
+                        columnAlignClass(header.column),
+                        header.column.id === groupInsetColumnId && GROUP_LABEL_INSET_CLASS,
+                        header.column.id === expandInsetColumnId && EXPAND_SLOT_INSET_CLASS,
+                      ) || undefined
+                    }
                     key={header.id}
                   >
                     {header.isPlaceholder ? null : flexRender(header.column.columnDef.header, header.getContext())}
                     {resizable &&
                     !header.isPlaceholder &&
                     header.subHeaders.length === 0 &&
-                    header.column.id !== fillColumnId &&
                     header.column.getCanResize() ? (
                       <DataTableResizeHandle header={header} table={table} />
                     ) : null}
@@ -266,8 +281,8 @@ export function DataTable<TData extends RowData>({
               <DataTableSkeletonRows
                 label={loadingLabel}
                 anatomy={loadingAnatomy}
-                columnCount={columnCount}
-                linesColumnIndex={linesColumnIndex}
+                columns={visibleColumns}
+                insetColumnId={groupInsetColumnId}
                 rowCount={loadingCount}
                 scope="loading"
               />
@@ -276,17 +291,20 @@ export function DataTable<TData extends RowData>({
             <DataTableBody
               collapsedGroupIds={collapsedGroupIds}
               getGroupIcon={getGroupIcon}
+              getGroupLabel={getGroupLabel}
               getGroupToggleLabel={getGroupToggleLabel}
               getRowCanOpen={getRowCanOpen}
               getRowGroup={getRowGroup}
+              getRowSticky={getRowSticky}
+              insetColumnId={groupInsetColumnId}
               getRowOpenLabel={getRowOpenLabel}
               loadingMore={
                 loadingMoreCount > 0 ? (
                   <DataTableSkeletonRows
                     label={loadingLabel}
                     anatomy={loadingAnatomy}
-                    columnCount={columnCount}
-                    linesColumnIndex={linesColumnIndex}
+                    columns={visibleColumns}
+                    insetColumnId={groupInsetColumnId}
                     loadingMore
                     rowCount={loadingMoreCount}
                     scope="loading-more"
@@ -332,7 +350,9 @@ export function DataTable<TData extends RowData>({
 
                     const content = header.isPlaceholder ? null : options.length === 0 ? (
                       flexRender(column.columnDef.footer, header.getContext())
-                    ) : showAggregations ? (
+                    ) : loading ? (
+                      <DataTableAggregationPlaceholder align={meta.align} empty={aggregation === null} />
+                    ) : mountsAggregations ? (
                       <DataTableAggregationCell
                         align={meta.align}
                         labels={labels}

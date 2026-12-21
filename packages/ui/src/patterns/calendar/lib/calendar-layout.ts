@@ -5,12 +5,12 @@ import {
   isSameCalendarDate,
 } from '@tc96/ui/helpers/calendar-date'
 import { toZonedDateTime } from '@tc96/ui/helpers/zoned-date-time'
-import type { CalendarDay, CalendarRecordSchedule } from '../types'
+import type { CalendarDate, CalendarRecordSchedule } from '../types'
 
 export const MINUTES_IN_DAY = 1440
 
 export interface CalendarItemSegment<TRecord = unknown> {
-  date: CalendarDay
+  date: CalendarDate
   /** Clampado em [0, 1440] dentro do dia. Igual ao início para instante único. */
   endMinutes: number
   isAllDay: boolean
@@ -25,7 +25,7 @@ export interface SegmentItemsInput<TRecord> {
   getRecordSchedule: (record: TRecord) => CalendarRecordSchedule | null
   getKey: (record: TRecord) => string | number
   records: readonly TRecord[]
-  range: readonly CalendarDay[]
+  range: readonly CalendarDate[]
   timeZone: string
 }
 
@@ -167,4 +167,11 @@ export function assignTimeGridLanes(
   flushCluster()
 
   return lanes
+}
+
+export function hasCalendarSegments<TRecord>(
+  segmentsByDay: ReadonlyMap<string, readonly CalendarItemSegment<TRecord>[]>,
+): boolean {
+  for (const segments of segmentsByDay.values()) if (segments.length > 0) return true
+  return false
 }

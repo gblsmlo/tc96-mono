@@ -18,7 +18,11 @@ export { DataGridExpandToggle } from './components/data-grid-expand-toggle'
 export type { DataGridFilterMenuProps } from './components/data-grid-filter-menu'
 export { DataGridFilterMenu } from './components/data-grid-filter-menu'
 export type { DataGridGroupCellContext } from './components/data-grid-group-row'
-export type { DataGridPaginationProps, PaginatedTable } from './components/data-grid-pagination'
+export type {
+  DataGridPaginationButtonLabels,
+  DataGridPaginationProps,
+  PaginatedTable,
+} from './components/data-grid-pagination'
 export { DataGridPagination } from './components/data-grid-pagination'
 export type { CreateRowDragColumnOptions } from './components/data-grid-row-drag-handle'
 export { createRowDragColumn } from './components/data-grid-row-drag-handle'

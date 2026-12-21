@@ -1,7 +1,7 @@
+import { viewStatusLabels } from '@tc96/ui/lib/vocabulary'
 import { Skeleton } from '@tc96/ui/skeleton'
 import { cn } from '@tc96/ui/lib/cn'
 import type { ReactElement } from 'react'
-import { skeletonKeys } from '../../collection/shared/lib/skeleton-keys'
 import {
   KanbanCard,
   KanbanCardAction,
@@ -13,6 +13,7 @@ import {
   type KanbanCardProps,
   KanbanCardTitle,
 } from '../../kanban-card/components/kanban-card'
+import { skeletonKeys } from '../../layout-shared/lib/skeleton-keys'
 
 /** The parts of the card the skeleton mirrors. */
 export interface KanbanCardSkeletonAnatomy {
@@ -20,6 +21,7 @@ export interface KanbanCardSkeletonAnatomy {
   assignee?: boolean
   /** Number of count placeholders in the footer. */
   counts?: number
+  /** Lines of the description placeholder. */
   descriptionLines?: number
   /** Number of field rows in the body. */
   fields?: number
@@ -27,8 +29,10 @@ export interface KanbanCardSkeletonAnatomy {
   menu?: boolean
 }
 
+/** Props of `KanbanCardSkeleton`. */
 export interface KanbanCardSkeletonProps
   extends KanbanCardSkeletonAnatomy, Omit<KanbanCardProps, 'aria-busy' | 'aria-label' | 'children' | 'role' | 'title'> {
+  /** Accessible name of the busy skeleton. */
   label?: string
 }
 
@@ -43,7 +47,7 @@ export function KanbanCardSkeleton({
   descriptionLines = 2,
   display = 'full',
   fields = 0,
-  label = 'Carregando card',
+  label = viewStatusLabels.loadingCard,
   menu = false,
   ...props
 }: KanbanCardSkeletonProps): ReactElement {
@@ -91,8 +95,8 @@ export function KanbanCardSkeleton({
           <KanbanCardBody aria-hidden="true">
             {skeletonKeys('field', fields).map((key, position) => (
               <KanbanCardField key={key}>
-                <Skeleton className="my-0.75 h-3.5 w-14" />
-                <Skeleton className={cn('my-0.75 h-3.5', valueWidths[position % valueWidths.length])} />
+                <Skeleton className="my-0.5 h-4 w-14" />
+                <Skeleton className={cn('my-0.5 h-4', valueWidths[position % valueWidths.length])} />
               </KanbanCardField>
             ))}
           </KanbanCardBody>

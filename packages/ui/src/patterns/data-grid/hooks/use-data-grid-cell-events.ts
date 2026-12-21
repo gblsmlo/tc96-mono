@@ -1,6 +1,6 @@
 import type { Row, RowData } from '@tanstack/react-table'
 import { type KeyboardEvent, type MouseEvent, type PointerEvent, useMemo, useRef } from 'react'
-import { useLatestCallback } from '../../collection/shared/hooks/use-latest-callback'
+import { useLatestCallback } from '../../layout-shared/hooks/use-latest-callback'
 import type { CellIdentity, CellRegistry } from '../lib/cell-registry'
 import { PENDING_SELECT_CLICK_WINDOW_MS, SELECT_TRIGGER_SELECTOR } from '../lib/constants'
 import type { DataGridColumn, DataGridFeatures } from '../lib/data-grid-features'

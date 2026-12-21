@@ -24,6 +24,7 @@ export const STATE_SURFACE_ICON_COLORS: Partial<Record<StateSurfaceKind, string>
 export interface StateSurfaceProps {
   /** Consumer content in a row under the text, such as buttons; without it no row renders. */
   actions?: ReactNode
+  /** Classes added to the root after its base classes. */
   className?: string
   /** Text under the title; there is no default text. */
   description: ReactNode

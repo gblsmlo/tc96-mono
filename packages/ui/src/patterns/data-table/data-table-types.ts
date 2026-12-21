@@ -1,10 +1,11 @@
-import type { EditableCellRow, EditableCellValueChange } from '../collection/shared/lib/editable-cell'
-import type { RowDragAnnouncements, RowMove } from '../collection/shared/lib/row-reorder'
+import type { EditableCellRow, EditableCellValueChange } from '../layout-shared/lib/editable-cell'
+import type { RowDragAnnouncements, RowMove } from '../layout-shared/lib/row-reorder'
 
-import type { CollectionDensity } from '../collection/types/collection'
+import type { CollectionDensity } from '../layout-shared/types/density'
 
 export type { CollectionDensity }
 
+/** Horizontal alignment of a column. */
 export type DataTableAlign = 'start' | 'center' | 'end'
 
 /** Row identity passed to editable cell callbacks. */

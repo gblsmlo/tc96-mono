@@ -88,11 +88,12 @@ src/
       index.ts              a porta: as páginas de rota, a busca, a página de erro e as queries
     tasks/
       functions/            tasks.functions.ts (listTasksFn, getTaskFn, createTaskFn, updateTaskFn), tasks.server.ts (as chamadas ao api)
-      lib/                  task-id, tasks-queries, tasks-mutations: as opções de query e de mutation
-      components/           tasks-list (o block Tasks do @tc96/ui, em lista e kanban, com a action bar da seleção), task-create-dialog (o RecordDialog), task-preview (o RecordPreview com RecordGroup), task-completed-toggle
+      lib/                  task-id, tasks-queries, tasks-mutations: as opções de query e de mutation; tasks-collection: o
+                            tasksDefinition do block Tasks cortado com extendCollection para o que uma task tem
+      components/           tasks-view (o block Tasks do @tc96/ui, instalado com o @tc96/cli, em lista e kanban, com a action bar da seleção), task-create-dialog (o RecordDialog), task-preview (o RecordPreview com RecordGroup), task-completed-toggle
       route/                search, tasks-route-page, task-route-page: o que o arquivo de rota encaixa
       pages/                tasks-page, task-single-page, task-error-page
-      vocabulary.ts         tasksVocabulary: as palavras das telas de tasks e os textos em pt-BR do block Tasks
+      vocabulary.ts         tasksVocabulary: as palavras das telas de tasks e os textos do block Tasks que dizem "task"
       index.ts              a porta: as páginas de rota, a busca, a página de erro e as queries
   router.tsx
 ```
