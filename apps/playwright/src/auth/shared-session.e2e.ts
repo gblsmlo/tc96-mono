@@ -7,22 +7,15 @@ import {
   expect,
   hydrated,
   landedOn,
-  newAccount,
   reactHydrated,
   recordNavigations,
-  test,
   webSignInPage,
 } from '../fixtures'
+import { test } from './auth-fixtures'
 
 // One session for the web and the admin: signed in on the web, the admin opens without asking again, whatever the
 // role; "Sair" in either app ends the session of both; a page kept for after the sign-in never leaves the admin.
 test.use({ storageState: { cookies: [], origins: [] } })
-
-let account: Account
-
-test.afterEach(async ({ cleanupUser }) => {
-  await cleanupUser(account.email)
-})
 
 const signInOnTheWeb = async (page: Page, { email, password }: Account) => {
   await page.goto('/sign-in')
@@ -35,8 +28,7 @@ const signInOnTheWeb = async (page: Page, { email, password }: Account) => {
 test(
   'signed in on the web, an admin page opens with no sign-in, for a user with no role or organization',
   { tag: '@auth' },
-  async ({ page, env, signUpThroughApi }) => {
-    account = newAccount()
+  async ({ account, page, env, signUpThroughApi }) => {
     // The test's own `request`: the browser holds no session until it signs in on the web.
     await signUpThroughApi(account)
 
@@ -55,8 +47,7 @@ test(
 test(
   '"Sair" on the web ends the session, and the admin goes back to sign-in',
   { tag: '@auth' },
-  async ({ page, env, signUpThroughApi, createOrganization }) => {
-    account = newAccount()
+  async ({ account, page, env, signUpThroughApi, createOrganization }) => {
     await signUpThroughApi(account, page.request)
     await createOrganization(page.request)
     await page.goto(`${env.adminUrl}/tasks`)
@@ -77,8 +68,7 @@ test(
 test(
   '"Sair" in the admin ends the session of the web too',
   { tag: '@auth' },
-  async ({ page, env, signUpThroughApi, createOrganization }) => {
-    account = newAccount()
+  async ({ account, page, env, signUpThroughApi, createOrganization }) => {
     await signUpThroughApi(account, page.request)
     await createOrganization(page.request)
     await page.goto('/tasks')
@@ -102,8 +92,7 @@ test(
 test(
   'a kept page on another host is never opened: the sign-in leads to the admin home',
   { tag: '@auth' },
-  async ({ page, env, request, signUpThroughApi, createOrganization }) => {
-    account = newAccount()
+  async ({ account, page, env, request, signUpThroughApi, createOrganization }) => {
     await signUpThroughApi(account)
     await createOrganization(request)
     // Any navigation to a foreign origin is recorded and aborted before it leaves the machine.

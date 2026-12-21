@@ -1,4 +1,5 @@
-import { type Account, adminAccountMenu, adminTasksPage, expect, landedOn, newAccount, test } from '../fixtures'
+import { adminAccountMenu, adminTasksPage, expect, landedOn } from '../fixtures'
+import { test } from './auth-fixtures'
 
 // Journey 3 (#80): a visitor who already has a session opens an auth page and is sent to the admin, and the form
 // never shows, not even for a frame.
@@ -12,25 +13,18 @@ type FormProbeScope = {
   reportFormSeen: (url: string) => void
 }
 
-let account: Account
-
-test.beforeEach(async ({ page, signUpThroughApi, createOrganization }) => {
-  account = newAccount()
+test.beforeEach(async ({ account, page, signUpThroughApi, createOrganization }) => {
   // Through `page.request`: Better Auth signs the new account in, and its cookie lands in the browser context. It owns
   // an organization, so the admin opens on its tasks rather than on the onboarding screen.
   await signUpThroughApi(account, page.request)
   await createOrganization(page.request)
 })
 
-test.afterEach(async ({ cleanupUser }) => {
-  await cleanupUser(account.email)
-})
-
 for (const path of ['/sign-in', '/sign-up']) {
   test(
     `a signed-in visitor opening ${path} goes to the admin, and the form never shows`,
     { tag: '@auth' },
-    async ({ page, env }) => {
+    async ({ account, page, env }) => {
       // A probe in every document of the web: it reports any <form> the moment it enters the DOM, so a form shown for a
       // single frame between two renders still counts. A CSS query on purpose: it runs inside the page, where no
       // locator does, and the auth forms are the only <form> of these pages.

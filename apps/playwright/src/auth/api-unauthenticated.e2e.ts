@@ -1,18 +1,7 @@
-import type { APIRequestContext } from '@playwright/test'
-import { expect, newAccount, test } from '../fixtures'
+import { expect, newAccount } from '../fixtures'
+import { test } from './auth-fixtures'
 
-// Journey 6 (#80): the api without a cookie, from a request context of its own. Its `storageState` is empty on
-// purpose: under the test runner, `playwright.request.newContext()` inherits the project's `use` options, so without
-// it the context would carry the saved session of the `chromium` project.
-let api: APIRequestContext
-
-test.beforeEach(async ({ playwright, env }) => {
-  api = await playwright.request.newContext({ baseURL: env.apiUrl, storageState: { cookies: [], origins: [] } })
-})
-
-test.afterEach(async () => {
-  await api.dispose()
-})
+// Journey 6 (#80): the api without a cookie, from a request context of its own (`anonymousApi`).
 
 // A sample of the guarded routes, one per method and path of the users module plus /me, as a browser-level check.
 // The complete list is not kept here: apps/api/test/route-inventory.test.ts derives every route from the app and
@@ -29,9 +18,9 @@ const guarded = [
   { method: 'GET', path: '/me' },
 ] as const
 
-test('every guarded route answers 401 Problem Details without a cookie', { tag: '@auth' }, async () => {
+test('every guarded route answers 401 Problem Details without a cookie', { tag: '@auth' }, async ({ anonymousApi }) => {
   for (const route of guarded) {
-    const response = await api.fetch(route.path, {
+    const response = await anonymousApi.fetch(route.path, {
       method: route.method,
       ...('data' in route ? { data: route.data } : {}),
     })
@@ -86,8 +75,8 @@ test(
   },
 )
 
-test('/health answers 200 without a cookie', { tag: '@auth' }, async () => {
-  const response = await api.get('/health')
+test('/health answers 200 without a cookie', { tag: '@auth' }, async ({ anonymousApi }) => {
+  const response = await anonymousApi.get('/health')
   expect(response.status()).toBe(200)
   expect(await response.json()).toEqual({ status: 'ok' })
 })

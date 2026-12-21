@@ -1,14 +1,5 @@
-import {
-  type Account,
-  adminTasksPage,
-  expect,
-  hydrated,
-  landedOn,
-  newAccount,
-  test,
-  uniqueEmail,
-  waitForMail,
-} from '../fixtures'
+import { adminTasksPage, expect, hydrated, landedOn, uniqueEmail, waitForMail } from '../fixtures'
+import { test } from './auth-fixtures'
 import { readMailbox } from '../mailbox'
 
 // Journey (#71): a visitor who forgot the password asks for a link on the web, opens the link the api sent (read from
@@ -16,19 +7,12 @@ import { readMailbox } from '../mailbox'
 // link cannot be used twice.
 test.use({ storageState: { cookies: [], origins: [] } })
 
-let account: Account
-
-test.beforeEach(async ({ request, signUpThroughApi, createOrganization }) => {
-  account = newAccount()
+test.beforeEach(async ({ account, request, signUpThroughApi, createOrganization }) => {
   // A verified account, through the api; the test's own `request`, so the browser starts without a session. The
   // verification signs `request` in: the reset journey checks that the reset ends that session.
   await signUpThroughApi(account)
   // AUTHZ-01: the account owns an organization, which the sign-in activates, so the admin lists the users.
   await createOrganization(request)
-})
-
-test.afterEach(async ({ cleanupUser }) => {
-  await cleanupUser(account.email)
 })
 
 // The block names the address it was asked for, with the same wording whether the account exists or not.
@@ -38,7 +22,7 @@ const SENT_TITLE = 'Confira seu e-mail'
 test(
   'forgot password, reset through the emailed link, sign in with the new password; the old one fails',
   { tag: '@auth' },
-  async ({ page, env, playwright, request }) => {
+  async ({ account, page, env, playwright, request }) => {
     const newPassword = `${account.password}-new`
     // The session the verification opened on `request`, before the reset.
     expect((await request.get(`${env.apiUrl}/me`)).status()).toBe(200)
@@ -104,7 +88,7 @@ test(
 test(
   'an email with no account gets the same neutral screen, and no link is sent',
   { tag: '@auth' },
-  async ({ page }) => {
+  async ({ account, page }) => {
     const nobody = uniqueEmail()
     await page.goto('/forgot-password')
     await hydrated(page)

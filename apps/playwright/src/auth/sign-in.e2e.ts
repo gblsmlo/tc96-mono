@@ -1,22 +1,10 @@
-import {
-  type Account,
-  adminAccountMenu,
-  adminTasksPage,
-  expect,
-  hydrated,
-  landedOn,
-  newAccount,
-  recordNavigations,
-  test,
-} from '../fixtures'
+import { adminAccountMenu, adminTasksPage, expect, hydrated, landedOn, recordNavigations } from '../fixtures'
+import { test } from './auth-fixtures'
 
 // Journey 2 (#80): sign-in on the web, with valid and with invalid credentials.
 test.use({ storageState: { cookies: [], origins: [] } })
 
-let account: Account
-
-test.beforeEach(async ({ request, signUpThroughApi, createOrganization }) => {
-  account = newAccount()
+test.beforeEach(async ({ account, request, signUpThroughApi, createOrganization }) => {
   // The test's own `request`, not the page's: the browser starts without a session.
   await signUpThroughApi(account)
   // A user with no organization lands on the admin's onboarding screen. The account owns one, which the sign-in below
@@ -24,11 +12,7 @@ test.beforeEach(async ({ request, signUpThroughApi, createOrganization }) => {
   await createOrganization(request)
 })
 
-test.afterEach(async ({ cleanupUser }) => {
-  await cleanupUser(account.email)
-})
-
-test('valid credentials land on the admin', { tag: '@auth' }, async ({ page, env }) => {
+test('valid credentials land on the admin', { tag: '@auth' }, async ({ account, page, env }) => {
   await page.goto('/sign-in')
   await hydrated(page)
   await page.getByRole('textbox', { name: 'E-mail' }).fill(account.email)
@@ -43,7 +27,7 @@ test('valid credentials land on the admin', { tag: '@auth' }, async ({ page, env
 test(
   'a wrong password shows the failure alert and stays on /sign-in, with no session',
   { tag: '@auth' },
-  async ({ page, env }) => {
+  async ({ account, page, env }) => {
     const wrongPassword = `${account.password}-wrong`
     await page.goto('/sign-in')
     await hydrated(page)
@@ -54,7 +38,7 @@ test(
     const failure = page.getByRole('alert')
     await expect(failure).toBeVisible()
     await expect(failure).toContainText('E-mail ou senha incorretos.')
-    await expect(page).toHaveURL(`${env.webUrl}/sign-in`)
+    await landedOn(page).toBe(`${env.webUrl}/sign-in`)
     // The family keeps what was typed (the form does not reset on failure), so the visitor can correct it.
     await expect(page.getByLabel('Senha', { exact: true })).toHaveValue(wrongPassword)
     await expect(page.getByRole('button', { name: 'Entrar' })).toBeEnabled()
@@ -66,7 +50,7 @@ test(
 
 // #93: only `useRedirectSignedIn` leaves, once the session store sees the new session; the page itself never
 // navigates on success, so the admin serves its home once and the return-to cookie is read once.
-test('a successful sign-in navigates to the admin once', { tag: '@auth' }, async ({ page, env }) => {
+test('a successful sign-in navigates to the admin once', { tag: '@auth' }, async ({ account, page, env }) => {
   await page.goto('/sign-in')
   await hydrated(page)
   await page.getByRole('textbox', { name: 'E-mail' }).fill(account.email)

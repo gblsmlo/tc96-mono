@@ -1,17 +1,15 @@
 import {
-  type Account,
   adminAccountMenu,
   adminTasksPage,
   expect,
   hydrated,
   landedOn,
-  newAccount,
   reactHydrated,
   recordNavigations,
-  test,
   waitForMail,
   webSignInPage,
 } from '../fixtures'
+import { test } from './auth-fixtures'
 
 // Journey 1 (#80): a visitor creates an account on the web, which opens no session until the email is verified
 // (AUTH-03): the web shows its "Confira seu e-mail" screen and stays. A sign-in before the link is opened is refused
@@ -20,16 +18,6 @@ import {
 // so the admin opens on its onboarding screen, never on "Sem permissão"; the organization named there makes the account
 // its owner, and the admin shows its tasks.
 test.use({ storageState: { cookies: [], origins: [] } })
-
-let account: Account
-
-test.beforeEach(() => {
-  account = newAccount()
-})
-
-test.afterEach(async ({ cleanupUser }) => {
-  await cleanupUser(account.email)
-})
 
 // The web's check-email screen after a sign-up (#97): the header in the family's wording, and the status, focused,
 // with the family's neutral text.
@@ -40,7 +28,7 @@ const VERIFICATION_SENT =
 test(
   'a new email creates the account, waits on "confirme seu e-mail", verifies it through the emailed link, lands on the onboarding screen, and sees the tasks once it names its organization',
   { tag: '@auth' },
-  async ({ page, env, findUser }) => {
+  async ({ account, page, env, findUser }) => {
     await page.goto('/sign-up')
     await hydrated(page)
     await page.getByRole('textbox', { name: 'Nome' }).fill(account.name)
@@ -96,7 +84,7 @@ test(
 
 // Since AUTH-03 a sign-up opens no session, so its page never navigates: neither its `onSuccess` nor
 // `useRedirectSignedIn` runs. The double navigation of #93 is now the sign-in's alone (the `fixme` of sign-in.e2e.ts).
-test('a sign-up that waits for verification never navigates', { tag: '@auth' }, async ({ page, env }) => {
+test('a sign-up that waits for verification never navigates', { tag: '@auth' }, async ({ account, page, env }) => {
   await page.goto('/sign-up')
   await hydrated(page)
   await page.getByRole('textbox', { name: 'Nome' }).fill(account.name)
@@ -104,29 +92,19 @@ test('a sign-up that waits for verification never navigates', { tag: '@auth' }, 
   await page.getByLabel('Senha', { exact: true }).fill(account.password)
   await page.getByLabel('Confirmar senha', { exact: true }).fill(account.password)
   const navigations = recordNavigations(page)
-  // The order of the sign-up's answer and the session reads that follow it: the client refetches the session after a
-  // sign-up, and only an answer to that refetch could start `useRedirectSignedIn`'s navigation.
-  const answers: string[] = []
-  page.on('response', (response) => {
+  // The client refetches the session after a sign-up, and only a session in that answer could start
+  // `useRedirectSignedIn`'s navigation. Proving the answer holds none replaces waiting for a navigation that never
+  // comes, which no wait can prove.
+  let signedUp = false
+  const sessionAfterSignUp = page.waitForResponse((response) => {
     const { pathname } = new URL(response.url())
-    if (pathname.endsWith('/api/auth/sign-up/email')) answers.push('sign-up')
-    else if (pathname.endsWith('/api/auth/get-session')) answers.push('get-session')
+    if (pathname.endsWith('/api/auth/sign-up/email')) signedUp = true
+    return signedUp && pathname.endsWith('/api/auth/get-session')
   })
   await page.getByRole('button', { name: 'Criar conta' }).click()
 
   await expect(page.getByRole('status').filter({ hasText: VERIFICATION_SENT })).toBeVisible()
-  // The session read after the sign-up has answered (no session), so a redirect it would start had its chance.
-  await expect
-    .poll(
-      () => {
-        const signUp = answers.indexOf('sign-up')
-        return signUp >= 0 && answers.indexOf('get-session', signUp) > signUp
-      },
-      { message: 'the client never read the session again after the sign-up' },
-    )
-    .toBe(true)
-  // `useRedirectSignedIn` waits one task before it navigates: let a few run in the page before looking.
-  await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 100)))
+  expect(await (await sessionAfterSignUp).json(), 'the session read after the sign-up holds a session').toBeNull()
   await landedOn(page).toBe(`${env.webUrl}/sign-up`)
   expect(navigations.requested).toEqual([])
   expect(navigations.failed).toEqual([])

@@ -1,5 +1,6 @@
 import { roleSchema } from '@tc96/auth-schemas/access'
-import { type Account, expect, newAccount, test, waitForMail } from '../fixtures'
+import { expect, waitForMail } from '../fixtures'
+import { test } from './auth-fixtures'
 
 // Journey 7 (#80): an organization invites an email, and the invitation reaches the api's mail sender; the recipient
 // cannot sign in before verifying the address, so can neither list nor accept it; after opening the verification link
@@ -10,26 +11,12 @@ import { type Account, expect, newAccount, test, waitForMail } from '../fixtures
 // The role the invitation offers, from the access contract (AUTHZ-01): no role is written in a spec.
 const invitedRole = roleSchema.enum.admin
 
-let owner: Account
-let recipient: Account
-
-test.beforeEach(() => {
-  owner = newAccount()
-  recipient = newAccount()
-})
-
-test.afterEach(async ({ cleanupUser }) => {
-  // `cleanupUser` also removes the organizations `createOrganization` made that are left without a member.
-  await cleanupUser(owner.email)
-  await cleanupUser(recipient.email)
-})
-
 test(
   'an invited email accepts only after verifying it, and becomes a member with the role',
   {
     tag: '@auth',
   },
-  async ({ playwright, env, signUpThroughApi, verifyEmail, createOrganization }) => {
+  async ({ recipient, account, playwright, env, signUpThroughApi, verifyEmail, createOrganization }) => {
     // An empty `storageState`: a request context inherits the project's, the saved session's, otherwise.
     const options = {
       baseURL: env.apiUrl,
@@ -39,7 +26,7 @@ test(
     const ownerApi = await playwright.request.newContext(options)
     const recipientApi = await playwright.request.newContext(options)
     try {
-      await signUpThroughApi(owner, ownerApi)
+      await signUpThroughApi(account, ownerApi)
       const { id: organizationId } = await createOrganization(ownerApi)
 
       const invited = await ownerApi.post('/api/auth/organization/invite-member', {
