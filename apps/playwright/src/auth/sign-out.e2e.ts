@@ -1,34 +1,18 @@
-import {
-  type Account,
-  adminAccountMenu,
-  documentUrl,
-  expect,
-  landedOn,
-  newAccount,
-  reactHydrated,
-  test,
-  webSignInPage,
-} from '../fixtures'
+import { adminAccountMenu, documentUrl, expect, landedOn, reactHydrated, webSignInPage } from '../fixtures'
+import { test } from './auth-fixtures'
 
 // Journey 5 (#80): signing out of the admin ends the session, on the server too.
 test.use({ storageState: { cookies: [], origins: [] } })
 
-let account: Account
-
-test.beforeEach(async ({ page, signUpThroughApi }) => {
-  account = newAccount()
+test.beforeEach(async ({ account, page, signUpThroughApi }) => {
   // Through `page.request`: the sign-up's session cookie lands in the browser context.
   await signUpThroughApi(account, page.request)
-})
-
-test.afterEach(async ({ cleanupUser }) => {
-  await cleanupUser(account.email)
 })
 
 test(
   '"Sair" ends the session, and the next admin route goes back to sign-in',
   { tag: '@auth' },
-  async ({ page, playwright, env }) => {
+  async ({ account, page, playwright, env }) => {
     // The account menu sits in the sidebar of a main section; under the settings sections (`/users`) it is not shown.
     await page.goto(`${env.adminUrl}/tasks`)
     await expect(adminAccountMenu(page, account.name)).toBeVisible()
