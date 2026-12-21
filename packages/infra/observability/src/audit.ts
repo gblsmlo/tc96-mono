@@ -1,5 +1,5 @@
 import type { ObservabilityContext } from './context'
-import { logEvent } from './logger'
+import type { Log } from './logger'
 
 export type AuditActorType = 'system' | 'user' | 'worker'
 
@@ -14,7 +14,7 @@ export type AuditEvent = {
   metadata?: Record<string, unknown>
 }
 
-/** Goes to the log only: it is not a durable audit trail. */
-export const auditEvent = (event: AuditEvent, context?: Partial<ObservabilityContext>) => {
-  logEvent({ level: 'info', message: 'audit.event', context: { ...context, ...event, eventType: 'audit' } })
+/** Goes to `log` only: it is not a durable audit trail. */
+export const auditEvent = (log: Log, event: AuditEvent, context?: Partial<ObservabilityContext>) => {
+  log({ level: 'info', message: 'audit.event', context: { ...context, ...event, eventType: 'audit' } })
 }

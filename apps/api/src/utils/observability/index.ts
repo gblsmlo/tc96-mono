@@ -1,15 +1,12 @@
 import { createHttpContext, type ObservabilityContext } from '@tc96/observability'
 import {
   endRequestSpan,
-  type LogEvent,
-  logEvent,
+  type Log,
   type RequestSpan,
   startRequestSpan,
   withRequestSpan,
 } from '@tc96/observability/runtime'
 import { Elysia } from 'elysia'
-
-type Log = (event: LogEvent) => void
 
 type Started = {
   context: ObservabilityContext
@@ -23,10 +20,10 @@ type Started = {
  * One server span and one `http.request` log event per request. The span continues the caller's
  * `traceparent` and stays active through the handler, so `traceOperation` calls below it become its
  * children. The answer carries `x-request-id` (the caller's own, or a new one) and `x-trace-id`.
- * Path only, never the query string: it can carry tokens. `log` is injectable so a test reads the
- * events instead of the console.
+ * Path only, never the query string: it can carry tokens. `log` is the app's logger, or a
+ * test's reader of the events.
  */
-export const observability = (log: Log = logEvent) => {
+export const observability = (log: Log) => {
   const started = new WeakMap<Request, Started>()
 
   const finish = (request: Request, status: number) => {

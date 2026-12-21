@@ -1,6 +1,6 @@
 import { SpanStatusCode } from '@opentelemetry/api'
 import { createHttpContext, createObservabilityContext, type ObservabilityContext } from './context'
-import { logEvent } from './logger'
+import type { Log } from './logger'
 import { toError, tracer } from './otel'
 import { redactPath } from './redact'
 
@@ -17,10 +17,11 @@ const primitives = (metadata: Record<string, unknown> = {}) =>
 
 /**
  * A span around `operation`, child of the active one, plus `trace.start`, `trace.end` (with
- * `durationMs`) or `trace.error` in the log. The log events carry the span's `traceId` and `spanId`.
+ * `durationMs`) or `trace.error` in `log`. The log events carry the span's `traceId` and `spanId`.
  * Rethrows. Without `initTracing` the span is a no-op and the logs just have no ids.
  */
 export const traceOperation = <T>(
+  log: Log,
   options: TraceOptions,
   operation: (context: ObservabilityContext) => Promise<T> | T,
 ): Promise<T> => {
@@ -32,10 +33,10 @@ export const traceOperation = <T>(
     { attributes: { 'request.id': context.requestId, ...primitives(options.metadata) } },
     async (span) => {
       const startedAt = performance.now()
-      logEvent({ level: 'info', message: 'trace.start', context: base })
+      log({ level: 'info', message: 'trace.start', context: base })
       try {
         const result = await operation(context)
-        logEvent({
+        log({
           level: 'info',
           message: 'trace.end',
           context: { ...base, durationMs: Math.round(performance.now() - startedAt) },
@@ -44,7 +45,7 @@ export const traceOperation = <T>(
       } catch (error) {
         span.recordException(toError(error))
         span.setStatus({ code: SpanStatusCode.ERROR })
-        logEvent({
+        log({
           level: 'error',
           message: 'trace.error',
           context: { ...base, durationMs: Math.round(performance.now() - startedAt), error },
@@ -57,8 +58,13 @@ export const traceOperation = <T>(
   )
 }
 
-export const traceHttpRequest = <T>(request: Request, operation: (context: ObservabilityContext) => Promise<T> | T) =>
+export const traceHttpRequest = <T>(
+  log: Log,
+  request: Request,
+  operation: (context: ObservabilityContext) => Promise<T> | T,
+) =>
   traceOperation(
+    log,
     {
       name: 'http.request',
       context: createHttpContext(request),

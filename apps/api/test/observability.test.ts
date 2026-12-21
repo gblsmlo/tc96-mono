@@ -50,7 +50,7 @@ describe('observability plugin', () => {
     expect(missing.events[0]).toMatchObject({ level: 'info', context: { status: 404 } })
     // Signed in as the owner of an organization: without a session, or without the permission, the users routes
     // answer 401 or 403 before validating.
-    const app = createApiApp({ db, allowedOrigins: testAllowedOrigins, auth: createTestAuth(db) })
+    const app = createApiApp({ db, allowedOrigins: testAllowedOrigins, auth: createTestAuth(db), log: () => {} })
     const cookie = await signedInCookie(app)
     await createOrganization(app, cookie, 'observers')
     const invalid = await run('/users', {
@@ -68,7 +68,7 @@ describe('tracing', () => {
     new Elysia()
       .use(observability(log))
       .get('/inside', () => ({ handler: activeSpanIds() }))
-      .get('/child', () => traceOperation({ name: 'child' }, () => activeSpanIds()))
+      .get('/child', () => traceOperation(log, { name: 'child' }, () => activeSpanIds()))
 
   test('the answer carries the trace id, the same one the handler and the log see', async () => {
     const events: LogEvent[] = []

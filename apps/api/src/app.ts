@@ -1,6 +1,6 @@
 import { Elysia, ElysiaCustomStatusResponse } from 'elysia'
 import { z } from 'zod'
-import type { LogEvent } from '@tc96/observability/runtime'
+import type { Log } from '@tc96/observability'
 import { authPlugin, crossOriginPolicy } from '@tc96/auth-api'
 import type { Auth } from '@tc96/auth-config'
 import type { Database } from '@tc96/database'
@@ -22,7 +22,7 @@ export type ApiDeps = {
   db: Database
   auth: Auth
   allowedOrigins: readonly string[]
-  log?: (event: LogEvent) => void
+  log: Log
 }
 
 const OWNED_HERE: ReadonlySet<unknown> = new Set([
