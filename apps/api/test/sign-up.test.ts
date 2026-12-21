@@ -22,7 +22,7 @@ let api: ReturnType<typeof createApiApp>
 beforeEach(async () => {
   await db.execute(sql`truncate table users restart identity cascade`)
   mailed = createMailedTestAuth(db)
-  api = createApiApp({ db, allowedOrigins: testAllowedOrigins, auth: mailed.auth })
+  api = createApiApp({ db, allowedOrigins: testAllowedOrigins, auth: mailed.auth, log: () => {} })
 })
 
 const post = (path: string, body: unknown) =>

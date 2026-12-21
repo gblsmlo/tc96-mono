@@ -35,7 +35,7 @@ beforeAll(async () => {
     trustedOrigins: ['http://localhost:3000'],
     ...senders,
   })
-  app = createApiApp({ db, allowedOrigins: testAllowedOrigins, auth })
+  app = createApiApp({ db, allowedOrigins: testAllowedOrigins, auth, log: () => {} })
 }, 60_000)
 afterAll(() => db.$client.close())
 

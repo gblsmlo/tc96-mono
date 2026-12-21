@@ -32,6 +32,7 @@ const sessionSetCookie = async (apiEnv: AuthEnv) => {
     db,
     allowedOrigins: allowedOriginsFrom(apiEnv),
     auth: createAuth(db, { schema, ...authOptionsFrom(apiEnv) }),
+    log: () => {},
   })
   const res = await app.handle(
     new Request('http://localhost/api/auth/sign-up/email', {

@@ -42,30 +42,35 @@ describe('sanitize', () => {
 })
 
 describe('@tc96/observability package surface', () => {
-  test('the root import is pure; Pino starts only through runtime', async () => {
+  test('no import starts Pino; createLogger does, with the level the app passes', async () => {
     let initializations = 0
+    const levels: unknown[] = []
     const calls: Array<{ level: string; message: string; payload: unknown }> = []
     const make = (level: string) => (payload: unknown, message: string) => calls.push({ level, message, payload })
     await mock.module('pino', () => ({
-      default: () => {
+      default: (options: { level: unknown }) => {
         initializations += 1
+        levels.push(options.level)
         return { debug: make('debug'), info: make('info'), warn: make('warn'), error: make('error') }
       },
     }))
 
     const root = await import('../src/index')
-    expect(initializations).toBe(0)
     expect(root.createObservabilityContext).toBeFunction()
-    expect('logEvent' in root).toBe(false)
+    expect('createLogger' in root).toBe(false)
 
     const runtime = await import('../src/runtime')
-    expect(initializations).toBe(1)
+    expect(initializations).toBe(0)
 
-    runtime.logEvent({ level: 'info', message: 'safe.event', context: { password: 'x', visible: 'v' } })
-    runtime.auditEvent({ action: 'read', actorType: 'system' })
-    await runtime.traceOperation({ name: 'surface.test' }, async () => 'result')
+    const log = runtime.createLogger({ level: 'warn' })
+    expect(initializations).toBe(1)
+    expect(levels).toEqual(['warn'])
+
+    log({ level: 'info', message: 'safe.event', context: { password: 'x', visible: 'v' } })
+    runtime.auditEvent(log, { action: 'read', actorType: 'system' })
+    await runtime.traceOperation(log, { name: 'surface.test' }, async () => 'result')
     const failure = await runtime
-      .traceOperation({ name: 'fails' }, () => {
+      .traceOperation(log, { name: 'fails' }, () => {
         throw new Error('boom')
       })
       .catch((error: Error) => error)

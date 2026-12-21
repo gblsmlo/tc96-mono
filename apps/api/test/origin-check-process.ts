@@ -25,6 +25,7 @@ const app = createApiApp({
   db,
   allowedOrigins: allowedOriginsFrom(env),
   auth: createAuth(db, { schema, ...authOptionsFrom(env) }),
+  log: () => {},
 })
 
 const signUp = await app.handle(

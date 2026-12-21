@@ -31,7 +31,7 @@ beforeAll(async () => {
 })
 afterAll(() => db.$client.close())
 
-const app = () => createApiApp({ db, allowedOrigins: testAllowedOrigins, auth: createTestAuth(db) })
+const app = () => createApiApp({ db, allowedOrigins: testAllowedOrigins, auth: createTestAuth(db), log: () => {} })
 
 const FOREIGN_ORIGIN = 'https://evil.example'
 const MUTATIONS = ['POST', 'PUT', 'PATCH', 'DELETE'] as const

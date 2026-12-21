@@ -6,12 +6,12 @@ Os pacotes de domínio atrás de HTTP. Hoje, o CRUD de usuários, as tasks da or
 
 ```
 src/
-  index.ts                raiz de composição: lê o env, abre o banco com createDb, escolhe os senders de e-mail, cria o
-                          auth com createAuth, injeta
-  app.ts                  createApiApp({ db, auth, allowedOrigins }): monta createUserStore(db, createMembershipStore) e
+  index.ts                raiz de composição: lê o env, cria o logger com createLogger, abre o banco com createDb, escolhe
+                          os senders de e-mail, cria o auth com createAuth, injeta
+  app.ts                  createApiApp({ db, auth, allowedOrigins, log }): monta createUserStore(db, createMembershipStore) e
                           createTaskStore(db), e os casos de uso sobre eles;
                           crossOriginPolicy na frente de toda rota; erros, health, auth, módulos; export type App
-  env.ts                  DATABASE_URL, PORT, o authEnv do @tc96/auth-config (BETTER_AUTH_SECRET, BETTER_AUTH_URL, WEB_URL), ADMIN_URL (obrigatório), AUTH_COOKIE_DOMAIN, AUTH_IP_ADDRESS_HEADERS, NODE_ENV e MAIL_OUTBOX_FILE, validados no boot
+  env.ts                  DATABASE_URL, PORT, o authEnv do @tc96/auth-config (BETTER_AUTH_SECRET, BETTER_AUTH_URL, WEB_URL), ADMIN_URL (obrigatório), AUTH_COOKIE_DOMAIN, AUTH_IP_ADDRESS_HEADERS, NODE_ENV, LOG_LEVEL e MAIL_OUTBOX_FILE, validados no boot
   auth-options.ts         allowedOriginsFrom(env): as origens da web e do admin; authOptionsFrom(env): as opções do
                           createAuth (secret, baseURL, trustedOrigins, cookieDomain, ipAddressHeaders); composeAuth(db, env, log, mail?): o createAuth com os senders e os avisos de boot
   auth-mailer.ts          devMailer(env, log): o mailer de desenvolvimento do auth, que escreve os links no log; em produção, lança

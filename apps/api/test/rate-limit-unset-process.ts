@@ -47,7 +47,12 @@ const statuses = async (app: { handle: (request: Request) => Response | Promise<
 }
 
 const composed = await statuses(
-  createApiApp({ db, allowedOrigins: allowedOriginsFrom(env), auth: composeAuth(db, env, () => {}, mail) }),
+  createApiApp({
+    db,
+    allowedOrigins: allowedOriginsFrom(env),
+    auth: composeAuth(db, env, () => {}, mail),
+    log: () => {},
+  }),
 )
 const bare = await statuses(
   createApiApp({
@@ -61,6 +66,7 @@ const bare = await statuses(
       ipAddressHeaders: env.AUTH_IP_ADDRESS_HEADERS,
       ...mail,
     }),
+    log: () => {},
   }),
 )
 
