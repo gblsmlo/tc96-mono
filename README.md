@@ -54,7 +54,7 @@ packages/
     actions/ hooks/ forms/    @tc96/auth-actions, -hooks, -forms     client: ações, hooks React e os formulários, a UI injetada
   ui/                         @tc96/ui       ui: os componentes COSS e o cn, só os apps importam
   config/                     @tc96/config   kit: o tsconfig compartilhado
-  tooling/                    template, affected-tests, agent-docs (runners); package-checks, test-kit (kits)
+  tooling/                    template, agent-docs (runners); package-checks, test-kit (kits)
 ```
 
 | Kind | Pode importar |

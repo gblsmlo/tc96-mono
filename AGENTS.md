@@ -10,7 +10,7 @@ bun run dev                  # or dev:api, dev:admin, dev:web
 bun run typecheck
 bun run lint                 # bun lint and knip
 bun run format               # bun fmt; Markdown, JSON, YAML and TOML are hand-formatted
-bun run test:affected        # tests affected against main
+bun run ci:affected          # tests affected against main
 bun run check                # format:check, typecheck, lint, test, test:tooling
 ```
 

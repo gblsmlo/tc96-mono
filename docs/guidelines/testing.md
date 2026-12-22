@@ -143,12 +143,12 @@ Durante o trabalho, rode o menor conjunto que cobre a mudança. Antes do pull re
 | de dentro do workspace, a suíte dele | `bun test` |
 | um arquivo | `bun test ./test/<arquivo>.test.ts`, um ou mais, com `./` |
 | testes pelo nome | `bun test -t "<parte do nome>"` |
-| só o que a mudança toca | `bun run test:affected` |
+| só o que a mudança toca | `bun run ci:affected` |
 | a suíte de navegador por tag | `bun run test:e2e -- --grep @smoke` (ou `@auth`, `@tasks`, `@users`, `@organization`, `@platform`, `@regression`) |
 | tudo, como o CI | `bun run check` |
 
 - `bun run test` roda `bun test` em todo workspace fora de `packages/tooling/*` (`apps/playwright` entra: o `test/` dela prova a fiação da suíte, nunca um navegador). `bun run test:tooling` roda `packages/tooling/*`, os kits e os runners. Ele faz parte do `bun run check`.
-- `bun run test:affected` roda os workspaces mudados, os dependentes e, sem os deles, os workspaces cujos testes leem o repositório inteiro, contra `main` ou `--base <ref>`. Um documento só na raiz não testa nada. Não use `bun test --changed` entre workspaces: o grafo de import perde um import pelo nome do pacote. Não substitui `bun run check`.
+- `bun run ci:affected` roda, pelo moon, o `test` dos workspaces mudados, dos que dependem deles e dos que declaram o caminho mudado como entrada no `moon.yml`, contra `origin/main`. Um documento só na raiz não testa nada. Não use `bun test --changed` entre workspaces: o grafo de import perde um import pelo nome do pacote. Não substitui `bun run check`.
 - O `bun test` casa uma palavra solta por substring. Passe `./test/<arquivo>.test.ts`. Um filtro que não acha nada sai com `had no matches`. `bun test` sem filtro roda o workspace inteiro.
 - O Playwright lê o filtro como regex sobre o caminho: termine a pasta com `/` e liste antes de rodar, `bun --bun --env-file=.env.example playwright test --list src/<capacidade>/`. Rodar precisa do Postgres (`docker compose up -d --wait db`), do `apps/playwright/.env` da suíte e dos três apps, que o Playwright sobe. Sem o `.env`, o `playwright.config.ts` para em `Invalid environment: E2E_DATABASE_URL, E2E_OWNER_URL, E2E_BETTER_AUTH_SECRET`. Para só listar, `--env-file=.env.example` basta. O arquivo nasce pelo [Env, seção 2](env.md#2-como-os-arquivos-nascem).
 - Um processo de teste por vez, no máximo dois workers. A suíte de navegador usa um worker, porque os specs dividem um banco e uma sessão salva.
