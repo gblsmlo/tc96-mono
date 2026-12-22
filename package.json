@@ -44,7 +44,7 @@
     "ci:env-leak": "bun run --filter '@tc96/env-leak-check' check",
     "ci:workflows": "actionlint && zizmor --min-severity medium .github",
     "ci:staged": "bun fmt --staged && git diff --cached --name-only --diff-filter=ACMR -z -- '*.ts' '*.tsx' '*.mts' '*.cts' '*.js' '*.jsx' '*.mjs' '*.cjs' | xargs -0 -r bun lint --no-script --fix",
-    "ci:affected": "tc96-affected --base origin/main",
+    "ci:affected": "moon run :test --affected --base origin/main --affected-depth deep",
     "db:generate": "bun run --filter '@tc96/database' db:generate",
     "db:migrate": "bun run --filter '@tc96/database' db:migrate",
     "db:seed": "bun run --filter '@tc96/database' db:seed",
