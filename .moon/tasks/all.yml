@@ -1,0 +1,20 @@
+$schema: '../cache/schemas/tasks.json'
+
+# Inherited by every project, packages/config included: the tsconfig bases are read by every typecheck.
+implicitInputs:
+  - '/package.json'
+  - '/bun.lock'
+  - '/bunfig.toml'
+
+tasks:
+  # Workspaces import each other's source with no build step, and an input of `project: '^'` only reaches direct
+  # dependencies. Chaining this task through `^:sources` with the `hash` strategy makes a task's hash cover every
+  # transitive dependency's files. A `noop` command is never hashed, and a dependency without outputs is ignored by
+  # default, hence `true` and the explicit strategy.
+  sources:
+    command: 'true'
+    deps:
+      - target: '^:sources'
+        cacheStrategy: hash
+    options:
+      internal: true

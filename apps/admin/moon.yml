@@ -1,0 +1,7 @@
+$schema: '../../.moon/cache/schemas/project.json'
+
+tasks:
+  build:
+    command: 'bun run build'
+    outputs:
+      - '.output'
