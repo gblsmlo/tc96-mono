@@ -1,0 +1,12 @@
+$schema: '../../.moon/cache/schemas/project.json'
+
+tasks:
+  build:
+    command: 'bun run build'
+    outputs:
+      - 'dist'
+  # Its tests read the files of every workspace without depending on them.
+  test:
+    inputs:
+      - '/apps/**/*'
+      - '/packages/**/*'
