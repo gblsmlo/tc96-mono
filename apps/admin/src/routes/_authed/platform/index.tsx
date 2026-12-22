@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { PlatformErrorPage, PlatformRoutePage, platformQueries } from '../../../features/platform'
+import { PlatformErrorPage, PlatformRoutePage, platformQueries } from '../../../features/auth'
 
 export const Route = createFileRoute('/_authed/platform/')({
   loader: async ({ context }) => {

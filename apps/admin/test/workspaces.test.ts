@@ -7,7 +7,7 @@ import {
   listWorkspaces,
   removeWorkspaceMember,
   renameWorkspace,
-} from '../src/features/workspaces/functions/workspaces.server'
+} from '../src/features/auth/functions/workspaces.server'
 import { inRequest } from './start-request'
 
 // The calls the workspaces server functions make to the api's Better Auth routes, with a spy in place of the network.

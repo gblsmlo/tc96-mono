@@ -1,6 +1,6 @@
-import type { CalendarDay, CalendarRangeMode } from '@tc96/ui/helpers/calendar-date'
+import type { CalendarDate, CalendarRangeMode } from '@tc96/ui/helpers/calendar-date'
 
-export type { CalendarDay } from '@tc96/ui/helpers/calendar-date'
+export type { CalendarDate } from '@tc96/ui/helpers/calendar-date'
 
 /** Period the calendar shows: `day`, `week` or `month`. */
 export type CalendarViewMode = CalendarRangeMode
@@ -11,6 +11,7 @@ export interface CalendarRecordSchedule {
   end: Date | null
   /** Places the record in the all-day strip (or as a month chip) instead of the time grid. */
   isAllDay: boolean
+  /** First instant of the record. */
   start: Date
 }
 
@@ -20,7 +21,7 @@ export type CalendarItemPlacement = 'all-day' | 'month' | 'time-grid'
 /** Context `renderRecord` receives for one segment of a record. */
 export interface CalendarRecordRenderContext {
   /** Dia do segmento — item multi-dia é fatiado em um segmento por dia. */
-  date: CalendarDay
+  date: CalendarDate
   /** Minutos do fim do segmento dentro do dia; `null` fora do time grid. */
   endMinutes: number | null
   /** O segmento contém o fim real do item. */
@@ -37,7 +38,9 @@ export interface CalendarRecordRenderContext {
 export interface CalendarRecordReschedule<TRecord = unknown> {
   /** New end, or `null` for a single instant. */
   end: Date | null
+  /** Whether the record lands in the all-day strip. */
   isAllDay: boolean
+  /** Record being rescheduled. */
   record: TRecord
   /** Key of the record from `collection.getKey`, as a string. */
   recordKey: string
@@ -45,12 +48,14 @@ export interface CalendarRecordReschedule<TRecord = unknown> {
   sourceEnd: Date | null
   /** Start of the window before the interaction. */
   sourceStart: Date
+  /** New start. */
   start: Date
 }
 
 /** Empty time-grid slot a click selects, for `onSlotSelect`. */
 export interface CalendarSlot {
-  day: CalendarDay
+  /** Day of the clicked column. */
+  day: CalendarDate
   /** End of the slot in minutes from midnight; one `snapMinutes` after the start. */
   endMinutes: number
   /** Start of the slot in minutes from midnight, floored to `snapMinutes`. */

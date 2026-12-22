@@ -5,9 +5,9 @@ import { roleSchema } from '@tc96/auth-schemas/access'
 import type { ReactNode } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { NAVIGATION, SETTINGS_BACK, SETTINGS_NAVIGATION } from '../src/config/navigation'
-import { InvitationsPage } from '../src/features/organization/pages/invitations-page'
-import { MembersPage } from '../src/features/organization/pages/members-page'
-import { OnboardingPage } from '../src/features/organization/pages/onboarding-page'
+import { InvitationsPage } from '../src/features/auth/pages/invitations-page'
+import { MembersPage } from '../src/features/auth/pages/members-page'
+import { OnboardingPage } from '../src/features/auth/pages/onboarding-page'
 import { AdminShell } from '../src/layouts/admin-shell'
 
 // The organization screens, rendered to HTML (the admin has no DOM preload) inside a bare router and a query client.

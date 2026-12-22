@@ -24,7 +24,7 @@ beforeEach(async () => {
 })
 afterAll(() => db.$client.close())
 
-const app = () => createApiApp({ db, allowedOrigins: testAllowedOrigins, auth: createTestAuth(db) })
+const app = () => createApiApp({ db, allowedOrigins: testAllowedOrigins, auth: createTestAuth(db), log: () => {} })
 const api = () => treaty(app(), { headers: { cookie } })
 const raw = (path: string, init: RequestInit = {}) =>
   app().handle(new Request(`http://localhost${path}`, { ...init, headers: { ...init.headers, cookie } }))

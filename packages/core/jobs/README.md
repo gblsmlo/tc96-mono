@@ -5,7 +5,7 @@ Fila de tarefas em segundo plano no Postgres. A tabela `jobs` é do `@tc96/datab
 ## Regras
 
 - **De uma organização.** `jobs` é tabela de tenant (`tenantTable`). `enqueue`, `readJob`, `renew`, `complete`, `fail` e `release` recebem um `db` já dentro de `withOrganization` e filtram por `organizationId` também.
-- **`claim` e `purgeDone` não pedem organização.** Visitam cada organização em ordem de id, cada uma no seu `withOrganization`; `claim` para no primeiro job que acha. Sem função `SECURITY DEFINER` e sem papel com `BYPASSRLS`: a tabela tem só a política de tenant.
+- **`claim` e `purgeDone` não pedem organização.** Visitam cada organização em ordem de id, cada uma no seu `withOrganization`; os ids vêm do `createOrganizationStore` do auth, que a raiz de composição passa ao `createJobStore(db, organizations)`; `claim` para no primeiro job que acha. Sem função `SECURITY DEFINER` e sem papel com `BYPASSRLS`: a tabela tem só a política de tenant.
 - **Um claimer por job.** `claim` trava a linha com `FOR UPDATE SKIP LOCKED` e devolve o job `running`, com `attempts + 1` e um lease. Um job `running` com o lease vencido volta a ser pego.
 - **Retry.** `fail` espera 1 e depois 5 minutos (`RETRY_DELAYS_MS`); a terceira falha deixa o job `dead`. `release` devolve um job à fila sem gastar tentativa.
 - **Deduplicação por organização.** Um `dedupeKey` vivo (`queued`, `running`, `failed`) na mesma organização não cria outro job: `enqueue` devolve o existente com `created: false`.

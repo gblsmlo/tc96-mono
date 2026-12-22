@@ -10,10 +10,14 @@ import { useId } from 'react'
 import { defaultColumnColor } from '../lib/column-color'
 import type { KanbanBoardColumn, KanbanColumnActions } from '../types'
 
+/** Props of `KanbanColumnSettings`. */
 export interface KanbanColumnSettingsProps {
   /** Column actions; `colorOptions` and `onColorChange` drive the swatches. */
   actions: KanbanColumnActions
+  /** The column being configured. */
   column: Pick<KanbanBoardColumn, 'collapsed' | 'color' | 'id' | 'title'>
+  disabled?: boolean
+  /** Accessible name of the settings button. */
   label: string
   /** Called when the collapse switch changes; omitted hides the switch. */
   onCollapsedChange?: (collapsed: boolean) => void
@@ -26,6 +30,7 @@ export interface KanbanColumnSettingsProps {
 export function KanbanColumnSettings({
   actions,
   column,
+  disabled = false,
   label,
   onCollapsedChange,
 }: Readonly<KanbanColumnSettingsProps>): ReactElement {
@@ -39,7 +44,7 @@ export function KanbanColumnSettings({
         if (open) actions.onSettingsOpen?.(column.id)
       }}
     >
-      <PopoverTrigger aria-label={label} render={<Button size="icon-sm" variant="ghost" />}>
+      <PopoverTrigger aria-label={label} disabled={disabled} render={<Button size="icon-sm" variant="ghost" />}>
         <DotsThreeIcon aria-hidden="true" />
       </PopoverTrigger>
       <PopoverPopup align="end" aria-label={label} className="w-64" data-slot="kanban-column-settings">

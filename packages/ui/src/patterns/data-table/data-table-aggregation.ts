@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react'
-import type { EditableCellMeta } from '../collection/shared/lib/editable-cell'
+import type { ColumnWidthMeta } from '../layout-shared/lib/column-width'
+import type { EditableCellMeta } from '../layout-shared/lib/editable-cell'
+import type { CellSkeletonShape } from '../layout-shared/types/cell-skeleton'
 import type { DataTableAlign } from './data-table-types'
 
 /** Footer calculation of a column: row count or sum of its numeric values. */
@@ -10,14 +12,18 @@ export type DataTableAggregations = Readonly<Record<string, DataTableAggregation
 
 /** Texts of the footer aggregation menu. */
 export interface DataTableAggregationLabels {
+  /** Option that counts rows. */
   count: string
+  /** Option that clears the aggregation. */
   none: string
+  /** Option that sums the column values. */
   sum: string
+  /** Label of the menu trigger. */
   trigger: string
 }
 
 /** Typed `meta` of a DataTable column; use it with `satisfies` on the column definition. */
-export interface DataTableColumnMeta<TData> extends EditableCellMeta {
+export interface DataTableColumnMeta<TData> extends EditableCellMeta, ColumnWidthMeta {
   /** Aggregations offered in the footer menu of this column; replaces its `footer`. */
   aggregations?: readonly DataTableAggregation[]
   /** Aligns the header and every body cell of the column. Without it no class is added. */
@@ -32,6 +38,8 @@ export interface DataTableColumnMeta<TData> extends EditableCellMeta {
   getAggregationValue?: (row: TData) => number | null | undefined
   /** Column name in the columns submenu and in editable cell names. Falls back to the column id. */
   label?: string
+  /** Placeholder of this column's cells while the table is `loading` or `loadingMore`. Without it the cell follows `loadingAnatomy`: `title` in the first column with an accessor when `lines` is 2, otherwise `control` or `text` from `cell`. */
+  skeleton?: CellSkeletonShape
 }
 
 export const defaultAggregationLabels: DataTableAggregationLabels = {

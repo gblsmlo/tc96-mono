@@ -21,7 +21,7 @@ export type { CalendarTimeGridProps } from './components/calendar-time-grid'
 export { CalendarTimeGrid } from './components/calendar-time-grid'
 export * from './composition/index'
 export type {
-  CalendarDay,
+  CalendarDate,
   CalendarItemPlacement,
   CalendarRecordRenderContext,
   CalendarRecordReschedule,

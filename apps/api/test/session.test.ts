@@ -33,7 +33,7 @@ afterAll(() => db.$client.close())
 
 type App = ReturnType<typeof createApiApp>
 
-const app = () => createApiApp({ db, allowedOrigins: testAllowedOrigins, auth: createTestAuth(db) })
+const app = () => createApiApp({ db, allowedOrigins: testAllowedOrigins, auth: createTestAuth(db), log: () => {} })
 const later = (elapsed: number) => setSystemTime(new Date(signedInAt.getTime() + elapsed))
 
 const signIn = (api: App) =>
@@ -111,7 +111,7 @@ describe("a sign-in's session cookie", () => {
         AUTH_COOKIE_DOMAIN: 'example.com',
       }),
     })
-    const { res } = await signedIn(createApiApp({ db, allowedOrigins: testAllowedOrigins, auth }))
+    const { res } = await signedIn(createApiApp({ db, allowedOrigins: testAllowedOrigins, auth, log: () => {} }))
 
     expect(sessionCookieOf(res)).toMatchObject({
       name: '__Secure-better-auth.session_token',

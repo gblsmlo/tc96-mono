@@ -75,12 +75,16 @@ const ALLOWED: Record<string, string> = {
     "the default of `members.role`, Better Auth's own default; an infra package may not import a contract",
   'apps/playwright/src/web-servers.ts': 'the Playwright server named after the admin app, not a role',
   'packages/tooling/dev-proxy/src/main.ts': 'the upstream named after the admin app, not a role',
-  'apps/admin/src/features/organization/pages/members-page.tsx':
+  'apps/admin/src/features/auth/pages/members-page.tsx':
     "the `member` resource of Better Auth's statements, asked to `roleCan`, not a role",
-  'apps/admin/src/features/workspaces/pages/workspaces-page.tsx':
+  'apps/admin/src/features/auth/pages/workspaces-page.tsx':
     "the `member` resource of Better Auth's statements, which putting a person in a workspace asks, not a role",
   'packages/ui/src/lib/vocabulary.ts':
     'the `owner` property of a record (its Responsável), copied from tc96-ui by `@tc96/cli`, not a role',
+  'packages/ui/src/vocabulary.ts':
+    'the `owner` property label of a record (its Responsável), copied from tc96-ui by `@tc96/cli`, not a role',
+  'packages/ui/src/patterns/collection/lib/define-collection.ts':
+    'a parameter named `member` (a member of a definition list), copied from tc96-ui by `@tc96/cli`, not a role',
 }
 
 const isAllowed = (path: string) =>

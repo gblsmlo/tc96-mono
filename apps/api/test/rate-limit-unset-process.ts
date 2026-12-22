@@ -4,7 +4,7 @@ import { createTestDb } from '@tc96/database/testing'
 import { createEnv, logEnv } from '@tc96/env'
 import { createApiApp } from '../src/app'
 import { allowedOriginsFrom, composeAuth } from '../src/auth-options'
-import type { MailSenders } from '../src/utils/mail/log-mailer'
+import type { MailSenders } from '../src/auth-mailer'
 
 /**
  * Run by test/compose-auth.test.ts in a process of its own, with `NODE_ENV` unset (and from a directory with no
@@ -47,7 +47,12 @@ const statuses = async (app: { handle: (request: Request) => Response | Promise<
 }
 
 const composed = await statuses(
-  createApiApp({ db, allowedOrigins: allowedOriginsFrom(env), auth: composeAuth(db, env, () => {}, mail) }),
+  createApiApp({
+    db,
+    allowedOrigins: allowedOriginsFrom(env),
+    auth: composeAuth(db, env, () => {}, mail),
+    log: () => {},
+  }),
 )
 const bare = await statuses(
   createApiApp({
@@ -61,6 +66,7 @@ const bare = await statuses(
       ipAddressHeaders: env.AUTH_IP_ADDRESS_HEADERS,
       ...mail,
     }),
+    log: () => {},
   }),
 )
 

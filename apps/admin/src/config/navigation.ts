@@ -1,7 +1,6 @@
 import {
   CheckSquareIcon,
   EnvelopeSimpleIcon,
-  FileTextIcon,
   type Icon,
   IdentificationBadgeIcon,
   ShieldCheckIcon,
@@ -15,7 +14,6 @@ export type AdminSection = { to: string; label: string; icon: Icon }
 /** The sections of the signed-in admin, in the order the sidebar shows them. */
 export const NAVIGATION: readonly AdminSection[] = [
   { to: '/tasks', label: vocabulary.navigation.tasks, icon: CheckSquareIcon },
-  { to: '/documents', label: vocabulary.navigation.documents, icon: FileTextIcon },
   { to: '/platform', label: vocabulary.navigation.platform, icon: ShieldCheckIcon },
 ]
 

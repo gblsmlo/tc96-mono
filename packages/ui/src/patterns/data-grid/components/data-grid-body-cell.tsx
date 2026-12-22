@@ -5,6 +5,7 @@
 import { type Cell, flexRender, type RowData } from '@tanstack/react-table'
 import { cn } from '@tc96/ui/lib/cn'
 import { memo } from 'react'
+import { CELL_INSET_CLASS } from '../../layout-shared/lib/layout-metrics'
 import type { CellInteractions } from '../hooks/use-data-grid-cell-events'
 import type { ColumnLayout } from '../lib/column-layout'
 import { CELL_DENSITY } from '../lib/constants'
@@ -17,6 +18,7 @@ export interface DataGridBodyCellProps<TData extends RowData> {
   density: CollectionDensity
   interactions: CellInteractions
   isFocused: boolean
+  isTitle?: boolean
   isSelected: boolean
   layout: ColumnLayout | undefined
   rowExpanded?: boolean
@@ -33,6 +35,7 @@ function DataGridBodyCellView<TData extends RowData>({
   interactions,
   isFocused,
   isSelected,
+  isTitle = false,
   layout,
   showFocus,
 }: DataGridBodyCellProps<TData>) {
@@ -44,7 +47,9 @@ function DataGridBodyCellView<TData extends RowData>({
       aria-selected={isSelected}
       className={cn(
         'flex min-w-0 items-center overflow-hidden border-e outline-none last:border-e-0 data-[pinned]:bg-background data-[selected=true]:bg-primary/10 data-[focused=true]:ring-1 data-[focused=true]:ring-inset data-[focused=true]:ring-ring',
+        CELL_INSET_CLASS,
         CELL_DENSITY[density],
+        isTitle && 'font-medium',
       )}
       data-column-id={columnId}
       data-focused={showFocus ? 'true' : undefined}

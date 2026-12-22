@@ -1,3 +1,4 @@
+import type { RemoveMemberRefusal, UpdateUserRefusal } from './contract'
 import type { Membership } from './gateway'
 
 // The business rules of the users domain, pure: no storage, no clock, no framework. The use-cases run them on the
@@ -21,7 +22,7 @@ const ownerOf = (memberships: readonly Membership[], ownerRole: string) => (user
 export function updateRefusal(
   memberships: readonly Membership[],
   { targetId, actorId, ownerRole }: OwnerRule & { targetId: number },
-) {
+): UpdateUserRefusal | undefined {
   const isOwner = ownerOf(memberships, ownerRole)
   if (!memberships.some((row) => row.userId === actorId)) return 'actor-not-member' as const
   if (isOwner(targetId) && !isOwner(actorId)) return 'owner-only' as const
@@ -37,7 +38,7 @@ export function updateRefusal(
 export function removalRefusal(
   memberships: readonly Membership[],
   { targetId, actorId, ownerRole }: OwnerRule & { targetId: number },
-) {
+): Exclude<RemoveMemberRefusal, 'self'> | undefined {
   const isOwner = ownerOf(memberships, ownerRole)
   if (!memberships.some((row) => row.userId === targetId)) return 'not-member' as const
   if (!memberships.some((row) => row.userId === actorId)) return 'actor-not-member' as const

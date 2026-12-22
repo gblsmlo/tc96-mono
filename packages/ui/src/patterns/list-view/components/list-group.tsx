@@ -1,39 +1,69 @@
 import { CaretDownIcon, CaretRightIcon, PlusIcon } from '@phosphor-icons/react'
-import { Badge } from '@tc96/ui/badge'
 import { Button } from '@tc96/ui/button'
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from '@tc96/ui/collapsible'
 import { Empty, EmptyDescription } from '@tc96/ui/empty'
 import { Separator } from '@tc96/ui/separator'
+import { Skeleton } from '@tc96/ui/skeleton'
 import { cn } from '@tc96/ui/lib/cn'
 import { Fragment, type ReactNode, useId } from 'react'
-import type { CollectionGroup } from '../../collection/types/collection'
+import { CollectionGroupLabel } from '../../layout-shared/components/collection-group-label'
+import { BAR_ROW_HEIGHT_CLASS } from '../../layout-shared/lib/layout-metrics'
+import { DEFAULT_LOADING_ROWS } from '../../layout-shared/lib/skeleton-keys'
+import type { CollectionGroup } from '../../layout-shared/types/collection-records'
 import { ListRowSkeleton, type ListRowSkeletonAnatomy } from './list-row-skeleton'
 import { ListViewItem } from './list-view-item'
 
+/** Header actions of one group. */
 export interface ListGroupActions {
+  /** Accessible name of the add button. */
   addLabel?: string
   /** Called with the group id; omitted hides the add button. */
   onRecordAdd?: (groupId: string) => void
 }
 
+/** Props of `ListGroup`. */
 export interface ListGroupProps<TRecord> {
+  /** Header actions of the group. */
   actions?: ListGroupActions
+  /** Whether the group is collapsed. */
   collapsed: boolean
+  /** Draws a divider between the rows. */
   separated?: boolean
+  /** Text shown when the group has no rows. */
   emptyGroupLabel: ReactNode
+  /** Accessible name of the collapse button. */
   getGroupToggleLabel?: (group: string, collapsed: boolean) => string
+  /** The group with its records. */
   group: CollectionGroup<TRecord>
+  /** Called when the collapse button is pressed. */
   onCollapsedChange: (collapsed: boolean) => void
+  /** Returns the row of a record. */
   renderRecord: (record: TRecord) => ReactNode
+  /** Replaces the group title. */
   renderGroupTitle?: (group: CollectionGroup<TRecord>) => ReactNode
+  /** Pixels the collapse button moves toward the title, to stay on the axis of a row checkbox that is centered over wider leading media. */
+  chevronInset?: number
+  /** Distance in pixels from the start of the group header to where the group icon starts, when rows keep leading media: the icon then sits on the media column and the title on `titleStart`. */
+  iconStart?: number
+  /** Distance in pixels from the start of the group header to where its icon or title starts, to line it up with the first column of the list header. */
+  titleStart?: number
   /** Sticks the group header below the column header row. */
   stickyBelowHeader?: boolean
+  /** Stable key of a record. */
   getKey: (record: TRecord) => string | number
+  /** Renders skeleton rows. */
   loading?: boolean
+  /** Shape of the skeleton row. */
   loadingAnatomy?: ListRowSkeletonAnatomy
+  /** Skeleton rows while loading. */
   loadingCount?: number
+  /** Accessible name of the skeleton rows. */
   loadingLabel?: string
 }
+
+const GROUP_TITLE_START = 32
+const GROUP_ICON_SIZE = 16
+const GROUP_GAP = 8
 
 const defaultGroupToggleLabel = (group: string, collapsed: boolean) => `${collapsed ? 'Expand' : 'Collapse'} ${group}`
 
@@ -43,6 +73,7 @@ const defaultGroupToggleLabel = (group: string, collapsed: boolean) => `${collap
  */
 export function ListGroup<TRecord>({
   actions,
+  chevronInset = 0,
   collapsed,
   separated = false,
   emptyGroupLabel,
@@ -51,16 +82,25 @@ export function ListGroup<TRecord>({
   group,
   loading = false,
   loadingAnatomy,
-  loadingCount = 1,
+  loadingCount = DEFAULT_LOADING_ROWS,
   loadingLabel,
   onCollapsedChange,
   renderGroupTitle,
   renderRecord,
   stickyBelowHeader = false,
+  iconStart,
+  titleStart,
 }: ListGroupProps<TRecord>) {
   const instanceId = useId()
   const titleId = `list-group-title-${instanceId}`
   const groupLabel = typeof group.label === 'string' ? group.label : group.id
+  const hasIcon = !renderGroupTitle && group.icon !== undefined
+  const wrapperStart =
+    hasIcon && iconStart !== undefined
+      ? iconStart - GROUP_TITLE_START - chevronInset
+      : titleStart === undefined
+        ? undefined
+        : titleStart - GROUP_TITLE_START - chevronInset
   const loadingItems = Array.from({ length: loadingCount }, (_, position) => ({
     id: `${group.id}-loading-${position + 1}`,
   }))
@@ -70,42 +110,47 @@ export function ListGroup<TRecord>({
       <section aria-labelledby={titleId} className="flex flex-col gap-0.5" data-slot="list-group">
         <div
           className={cn(
-            'sticky z-20 flex min-h-10 items-center justify-between rounded-lg bg-card pe-1.5',
+            'sticky z-20 flex items-center justify-between rounded-lg bg-card pe-1.5',
+            BAR_ROW_HEIGHT_CLASS,
             stickyBelowHeader ? 'top-9' : 'top-0',
           )}
           data-slot="list-group-header"
         >
-          <div className="flex min-w-0 items-center gap-2">
-            <CollapsibleTrigger
-              render={
-                <Button
-                  aria-label={getGroupToggleLabel(groupLabel, collapsed)}
-                  className="-me-2 sm:-me-1"
-                  size="icon-sm"
-                  variant="ghost"
-                />
-              }
-            >
-              {collapsed ? <CaretRightIcon aria-hidden="true" /> : <CaretDownIcon aria-hidden="true" />}
-            </CollapsibleTrigger>
-            {renderGroupTitle ? null : (
-              <span
-                className="flex size-4 shrink-0 items-center justify-center text-muted-foreground [&_svg]:size-4"
-                data-slot="list-group-icon"
+          <CollectionGroupLabel
+            bodyStyle={wrapperStart === undefined ? undefined : { paddingInlineStart: Math.max(wrapperStart, 0) }}
+            count={loading ? <Skeleton aria-hidden="true" className="h-4 w-3" /> : group.count}
+            icon={hasIcon ? group.icon : undefined}
+            label={renderGroupTitle?.(group) ?? group.label}
+            labelAs="h2"
+            labelId={titleId}
+            labelStyle={
+              hasIcon && iconStart !== undefined && titleStart !== undefined
+                ? {
+                    marginInlineStart: titleStart - iconStart - GROUP_ICON_SIZE - GROUP_GAP,
+                  }
+                : undefined
+            }
+            slot="list-group"
+            toggle={
+              <CollapsibleTrigger
+                render={
+                  <Button
+                    aria-label={getGroupToggleLabel(groupLabel, collapsed)}
+                    className="-me-2 sm:-me-1"
+                    style={chevronInset ? { marginInlineStart: chevronInset } : undefined}
+                    size="icon-sm"
+                    variant="ghost"
+                  />
+                }
               >
-                {group.icon}
-              </span>
-            )}
-            <h2 className="truncate font-medium text-sm" id={titleId}>
-              {renderGroupTitle?.(group) ?? group.label}
-            </h2>
-            <Badge className="shrink-0 tabular-nums" data-slot="list-group-count" variant="secondary">
-              {group.count}
-            </Badge>
-          </div>
-          {!loading && actions?.onRecordAdd ? (
+                {collapsed ? <CaretRightIcon aria-hidden="true" /> : <CaretDownIcon aria-hidden="true" />}
+              </CollapsibleTrigger>
+            }
+          />
+          {actions?.onRecordAdd ? (
             <Button
               aria-label={actions.addLabel ?? `Add item to ${groupLabel}`}
+              disabled={loading}
               onClick={() => actions.onRecordAdd?.(group.id)}
               size="icon-sm"
               variant="ghost"

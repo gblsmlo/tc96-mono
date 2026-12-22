@@ -27,7 +27,7 @@ beforeEach(async () => {
   await db.execute(sql`truncate table users restart identity cascade`)
   at(0)
   mailed = createMailedTestAuth(db)
-  api = createApiApp({ db, allowedOrigins: testAllowedOrigins, auth: mailed.auth })
+  api = createApiApp({ db, allowedOrigins: testAllowedOrigins, auth: mailed.auth, log: () => {} })
 })
 afterEach(() => setSystemTime())
 

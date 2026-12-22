@@ -5,7 +5,7 @@ import type { CellContext, RowData } from '@tanstack/react-table'
 import { Badge } from '@tc96/ui/badge'
 import { Select, SelectItem, SelectPopup, SelectPrimitive, SelectValue } from '@tc96/ui/select'
 import { cn } from '@tc96/ui/lib/cn'
-import { formatDate, toStringValue } from '../../collection/shared/lib/format-value'
+import { formatDate, toStringValue } from '../../layout-shared/lib/format-value'
 import { CELL_ALIGN } from '../lib/constants'
 import type { DataGridFeatures } from '../lib/data-grid-features'
 import type { DataGridColumnMeta, DataGridSelectOption } from '../types'
@@ -96,12 +96,12 @@ export function DataGridCell<TData extends RowData>({
         )
       }
 
-      return <span className={cn('block truncate px-1', align)}>{selectedOption?.label ?? toStringValue(value)}</span>
+      return <span className={cn('block truncate', align)}>{selectedOption?.label ?? toStringValue(value)}</span>
     }
 
     case 'date': {
       return (
-        <span className={cn('block truncate px-1', align)}>
+        <span className={cn('block truncate', align)}>
           {formatDate(value, {
             locale: meta.locale,
             timeZone: meta.timeZone,
@@ -112,7 +112,7 @@ export function DataGridCell<TData extends RowData>({
 
     case 'badge': {
       if (value === null || value === undefined || value === '') {
-        return <span className="px-1 text-muted-foreground/72">{meta.placeholder ?? ''}</span>
+        return <span className="text-muted-foreground/72">{meta.placeholder ?? ''}</span>
       }
       const label = meta.options?.find((option) => option.value === toStringValue(value))?.label ?? toStringValue(value)
       return (
@@ -124,14 +124,14 @@ export function DataGridCell<TData extends RowData>({
 
     case 'number': {
       if (canEdit) return <DataGridInputCell context={context} numeric />
-      return <span className={cn('block truncate px-1 tabular-nums', align)}>{toStringValue(value)}</span>
+      return <span className={cn('block truncate tabular-nums', align)}>{toStringValue(value)}</span>
     }
 
     default: {
       if (canEdit && variant === 'text') {
         return <DataGridInputCell context={context} numeric={false} />
       }
-      return <span className={cn('block truncate px-1', align)}>{toStringValue(value)}</span>
+      return <span className={cn('block truncate', align)}>{toStringValue(value)}</span>
     }
   }
 }

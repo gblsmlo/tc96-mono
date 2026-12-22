@@ -4,19 +4,20 @@ import { CollisionPriority } from '@dnd-kit/abstract'
 import { pointerIntersection } from '@dnd-kit/collision'
 import { useDroppable } from '@dnd-kit/react'
 import { calendarDateKey } from '@tc96/ui/helpers/calendar-date'
-import { cn } from '@tc96/ui/lib/cn'
 import type { ReactNode } from 'react'
 import { useId } from 'react'
 import type { CalendarItemSegment } from '../lib/calendar-layout'
 import { createCalendarDropId } from '../lib/drag-and-drop'
-import type { CalendarDay } from '../types'
+import type { CalendarDate } from '../types'
+import { CalendarAllDayCellFrame } from './calendar-time-grid-frame'
 
+/** Props of `CalendarAllDayCell`. */
 export interface CalendarAllDayCellProps<TRecord> {
   /** Day the cell stands for. */
-  date: CalendarDay
+  date: CalendarDate
   /** Whether all-day items can be dropped on the cell. */
   dropEnabled: boolean
-  /** Renders one segment, usually a `CalendarEventChip`. */
+  /** Renders one segment, usually a `EventChip`. */
   renderSegment: (segment: CalendarItemSegment<TRecord>) => ReactNode
   /** Segments of the day to stack in the cell. */
   segments: readonly CalendarItemSegment<TRecord>[]
@@ -42,19 +43,12 @@ export function CalendarAllDayCell<TRecord>({
   })
 
   return (
-    <div
-      className={cn(
-        'flex min-h-7 min-w-0 flex-col gap-0.5 border-border/80 border-s p-0.5',
-        isDropTarget && 'bg-accent/40',
-      )}
-      data-calendar-all-day-date={dateKey}
-      ref={ref}
-    >
+    <CalendarAllDayCellFrame cellRef={ref} date={date} isDropTarget={isDropTarget}>
       {segments.map((segment) => (
         <div className="min-w-0" key={segment.recordKey}>
           {renderSegment(segment)}
         </div>
       ))}
-    </div>
+    </CalendarAllDayCellFrame>
   )
 }

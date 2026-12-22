@@ -24,3 +24,13 @@ export type UpdateTaskInput = TaskScope & { id: number; patch: UpdateTaskBody }
  */
 export const updateTask = (tasks: TasksGateway, { id, organizationId, patch }: UpdateTaskInput) =>
   tasks.update({ id, organizationId, changes: { title: patch.title, completed: patch.completed } })
+
+/** The use-cases bound to their gateway: what the composition root hands to a server module (ARCH-APP-04). */
+export const createTasksUseCases = (tasks: TasksGateway) => ({
+  createTask: (input: CreateTaskInput) => createTask(tasks, input),
+  listTasks: (input: TaskScope & ListTasksQuery) => listTasks(tasks, input),
+  getTask: (input: TaskScope & { id: number }) => getTask(tasks, input),
+  updateTask: (input: UpdateTaskInput) => updateTask(tasks, input),
+})
+
+export type TasksUseCases = ReturnType<typeof createTasksUseCases>

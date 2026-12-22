@@ -15,7 +15,10 @@ export interface CollectionFrameProps extends ComponentProps<'div'> {
 
 export type CollectionFrameHeaderProps = ComponentProps<'div'>
 
-export type CollectionFrameBodyProps = ComponentProps<'section'>
+export interface CollectionFrameBodyProps extends ComponentProps<'section'> {
+  /** Whether the body scrolls. Pass `false` for a layout that scrolls itself, such as the kanban, whose columns hold the vertical scroll. Defaults to `true`. */
+  scroll?: boolean
+}
 
 export type CollectionFrameFooterProps = ComponentProps<'div'>
 
@@ -32,7 +35,7 @@ export function CollectionFrame({
       <div
         className={cn('flex min-h-0 min-w-0 flex-1 flex-col gap-3', className)}
         data-height={height}
-        data-slot="collection-frame"
+        data-slot="collection"
         {...props}
       />
     </CollectionFrameHeightContext.Provider>
@@ -42,22 +45,27 @@ export function CollectionFrame({
 /** Top area of the frame, usually the toolbar. */
 export function CollectionFrameHeader({ className, ...props }: Readonly<CollectionFrameHeaderProps>): ReactElement {
   return (
-    <div
-      className={cn('flex min-w-0 shrink-0 flex-col gap-2', className)}
-      data-slot="collection-frame-header"
-      {...props}
-    />
+    <div className={cn('flex min-w-0 shrink-0 flex-col gap-2', className)} data-slot="collection-header" {...props} />
   )
 }
 
 /** Area that holds the active layout. Name it with `aria-label`. */
-export function CollectionFrameBody({ className, ...props }: Readonly<CollectionFrameBodyProps>): ReactElement {
+export function CollectionFrameBody({
+  className,
+  scroll = true,
+  ...props
+}: Readonly<CollectionFrameBodyProps>): ReactElement {
   const height = useContext(CollectionFrameHeightContext)
 
   return (
     <section
-      className={cn('flex min-h-0 min-w-0 flex-col gap-2 overflow-auto', height === 'fill' && 'flex-1', className)}
-      data-slot="collection-frame-body"
+      className={cn(
+        'flex min-h-0 min-w-0 flex-col gap-2',
+        scroll ? 'overflow-auto' : 'overflow-hidden',
+        height === 'fill' && 'flex-1',
+        className,
+      )}
+      data-slot="collection-body"
       {...props}
     />
   )
@@ -74,7 +82,7 @@ export function CollectionFrameFooter({ className, ...props }: Readonly<Collecti
         height === 'content' && 'sticky bottom-0 z-10 bg-background',
         className,
       )}
-      data-slot="collection-frame-footer"
+      data-slot="collection-footer"
       {...props}
     />
   )
@@ -89,7 +97,7 @@ export function CollectionFrameOverlay({
   return (
     <div
       className={cn('pointer-events-none absolute inset-x-0 bottom-full z-20 mb-3 flex justify-center px-3', className)}
-      data-slot="collection-frame-overlay"
+      data-slot="collection-overlay"
       {...props}
     >
       <div className="pointer-events-auto max-w-full">{children}</div>

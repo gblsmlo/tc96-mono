@@ -29,8 +29,6 @@ src/
       tasks/
         index.tsx           põe a lista no cache e monta TasksRoutePage
         $id.tsx             põe a task no cache e monta TaskRoutePage
-      documents/
-        index.tsx           monta DocumentsPage
   layouts/
     admin-shell.tsx         a moldura entre as telas: AppShellFloatingSidebar com as seções, o menu da conta (Configurações, Sair) e, sob uma seção de configurações, a navegação de configurações
     page-layout.tsx    o PageLayout do @tc96/ui com as palavras do admin: título, aviso e o store por contexto
@@ -43,44 +41,43 @@ src/
     upstream.ts             upstreamFetch: o fetch ao api com timeout de 10 s (UPSTREAM_TIMEOUT_MS) e a falha dele como UpstreamError; toda chamada ao api passa por ele
   features/
     core/
-      api/                  api-client.ts (treaty<App do api> sobre o upstreamFetch, só no servidor), auth-api.ts (as rotas /api/auth/* do Better Auth, com o cookie e o Origin do navegador, só no servidor), forbidden.ts (o 403 como Forbidden e o leitor isForbidden)
+      api/                  api-client.ts (treaty<App do api> sobre o upstreamFetch, só no servidor), auth-api.ts (o client tipado do Better Auth, `createAuthClient` com os plugins de organização, times e admin, para as rotas /api/auth/*: os tipos vêm do Better Auth, com o cookie e o Origin do navegador, só no servidor), forbidden.ts (o 403 como Forbidden e o leitor isForbidden)
       components/           no-permission: o conteúdo de um 403
       index.ts              a porta: o client do api, o 403 e o NoPermission, para as outras features
-    auth/
+    auth/                   a capacidade auth inteira: a sessão, a organização, os workspaces e a plataforma (Better Auth)
       functions/
         auth.functions.ts   getSessionFn (a sessão para o beforeLoad; no-store), takeReturnToFn, signOutFn: as server functions
         auth.server.ts      readSession (GET /me com o cookie do visitante), signOutOnApi, e o que lê o pedido e põe os headers da resposta
+        organization.*      organization.functions.ts (as server functions), organization.server.ts (as rotas de organização do Better Auth: listar, criar, ativar, convidar, cancelar, membros, papel, remover)
+        workspaces.*        workspaces.functions.ts, workspaces.server.ts (as rotas de team do Better Auth: listar, criar, renomear, apagar, pôr e tirar membros, sempre com a organização ativa como texto)
+        platform.*          platform.functions.ts, platform.server.ts (as rotas do plugin admin do Better Auth: listar pessoas, banir, desbanir)
       hooks/
         use-sign-out.ts     useSignOut: o estado de sair (idle, pending, failed) e signOutAndLeave (signOutFn, depois a URL de login)
+        use-switch-organization.ts troca a ativa e invalida o router
       lib/
         require-session.ts  a decisão da guarda: sem usuário, redirect para a URL de login; com usuário, o contexto da rota
         leave-for-home.ts   a decisão da guarda da raiz: a página guardada, ou /tasks
         return-to.server.ts o cookie da página pedida e absoluteReturnTo, a regra do destino sobre ADMIN_URL
+        organization-*      organization-state (a decisão da guarda), organization-members, organization-write, queries e mutations; pending-invitations (o tipo da tela)
+        workspaces-*        workspaces-view (os tipos da tela), queries e mutations
+        platform-*          platform-users (os tipos da tela e o estado recusado), queries e mutations
       components/
         sign-out-alert.tsx  o aviso de que "Sair" falhou, no cabeçalho do AdminShell
+                            organization-create-form, invite-member-form, invitations-list, members-list;
+                            workspace-create-form, workspace-card (um workspace, com os controles que o papel permite);
+                            platform-users-list
       route/
         session-guard.ts    authedGuard e homeGuard: o beforeLoad que lê o servidor e passa a resposta à decisão de lib/
+                            organization-guard (o beforeLoad), invitations-route-page, members-route-page,
+                            workspaces-route-page, platform-route-page
       pages/
         session-error-page.tsx o error boundary de _authed: a sessão não pôde ser lida, com "Tentar de novo"
-      vocabulary.ts         authVocabulary: as palavras de sair e da página de erro da sessão
+                            onboarding-page, invitations-page, members-page, organization-error-page;
+                            workspaces-page, workspaces-error-page;
+                            platform-users-page, platform-error-page ("Sem permissão" para quem não é admin da
+                            plataforma, qualquer que seja o papel na organização)
+      vocabulary.ts         authVocabulary, organizationVocabulary, workspacesVocabulary, platformVocabulary
       index.ts              a porta: o que as rotas montam e chamam
-    organization/
-      functions/            organization.functions.ts (as server functions), organization.server.ts (as rotas de organização do Better Auth: listar, criar, ativar, convidar, cancelar, membros, papel, remover)
-      lib/                  organization-state (a decisão da guarda), organization-slug, pending-invitations, organization-members, organization-write, queries e mutations
-      route/                organization-guard (o beforeLoad), invitations-route-page, members-route-page
-      hooks/                use-switch-organization: troca a ativa e invalida o router
-      components/           organization-create-form, invite-member-form, invitations-list, members-list
-      pages/                onboarding-page, invitations-page, members-page, organization-error-page
-    workspaces/
-      functions/            workspaces.functions.ts (as server functions), workspaces.server.ts (as rotas de team do Better Auth: listar, criar, renomear, apagar, pôr e tirar membros, sempre com a organização ativa como texto)
-      lib/                  workspaces-view (os tipos da tela), queries e mutations
-      components/           workspace-create-form, workspace-card (um workspace, com os controles que o papel permite)
-      pages/                workspaces-page, workspaces-error-page
-    platform/
-      functions/            platform.functions.ts (as server functions), platform.server.ts (as rotas do plugin admin do Better Auth: listar pessoas, banir, desbanir)
-      lib/                  platform-users (os tipos da tela e o estado recusado), queries e mutations
-      components/           platform-users-list
-      pages/                platform-users-page, platform-error-page ("Sem permissão" para quem não é admin da plataforma, qualquer que seja o papel na organização)
     users/
       functions/            users.functions.ts (listUsersFn, getUserFn, updateUserFn), users.server.ts (as chamadas ao api)
       lib/                  user-id, users-queries, users-mutations: as opções de query e de mutation
@@ -91,16 +88,13 @@ src/
       index.ts              a porta: as páginas de rota, a busca, a página de erro e as queries
     tasks/
       functions/            tasks.functions.ts (listTasksFn, getTaskFn, createTaskFn, updateTaskFn), tasks.server.ts (as chamadas ao api)
-      lib/                  task-id, tasks-queries, tasks-mutations: as opções de query e de mutation
-      components/           tasks-list (o block Tasks do @tc96/ui, em lista e kanban, com a action bar da seleção), task-create-dialog (o RecordDialog), task-preview (o RecordPreview com RecordGroup), task-completed-toggle
+      lib/                  task-id, tasks-queries, tasks-mutations: as opções de query e de mutation; tasks-collection: o
+                            tasksDefinition do block Tasks cortado com extendCollection para o que uma task tem
+      components/           tasks-view (o block Tasks do @tc96/ui, instalado com o @tc96/cli, em lista e kanban, com a action bar da seleção), task-create-dialog (o RecordDialog), task-preview (o RecordPreview com RecordGroup), task-completed-toggle
       route/                search, tasks-route-page, task-route-page: o que o arquivo de rota encaixa
       pages/                tasks-page, task-single-page, task-error-page
-      vocabulary.ts         tasksVocabulary: as palavras das telas de tasks e os textos em pt-BR do block Tasks
+      vocabulary.ts         tasksVocabulary: as palavras das telas de tasks e os textos do block Tasks que dizem "task"
       index.ts              a porta: as páginas de rota, a busca, a página de erro e as queries
-    documents/
-      pages/                documents-page: o block Documents do @tc96/ui, vazio enquanto nenhuma capacidade guarda documentos
-      vocabulary.ts         documentsVocabulary: as palavras da tela de documentos
-      index.ts              a porta: a página
   router.tsx
 ```
 

@@ -1,13 +1,14 @@
 import { Elysia, ElysiaCustomStatusResponse } from 'elysia'
 import { z } from 'zod'
-import type { LogEvent } from '@tc96/observability/runtime'
+import type { Log } from '@tc96/observability'
 import { authPlugin, crossOriginPolicy } from '@tc96/auth-api'
 import type { Auth } from '@tc96/auth-config'
 import type { Database } from '@tc96/database'
-import { createTaskStore, createUserStore } from '@tc96/database/stores'
-import { meModule } from './features/me'
-import { tasksModule } from './features/tasks'
-import { usersModule } from './features/users'
+import { createMembershipStore, createTaskStore, createUserStore } from '@tc96/database/stores'
+import { createTasksUseCases } from '@tc96/tasks'
+import { createUsersUseCases } from '@tc96/users'
+import { tasksRoutes } from './features/tasks'
+import { usersRoutes } from './features/users'
 import { observability } from './utils/observability'
 import { apiDocs } from './utils/openapi'
 import { PROBLEM_CONTENT_TYPE, problem } from './utils/problem'
@@ -21,7 +22,7 @@ export type ApiDeps = {
   db: Database
   auth: Auth
   allowedOrigins: readonly string[]
-  log?: (event: LogEvent) => void
+  log: Log
 }
 
 const OWNED_HERE: ReadonlySet<unknown> = new Set([
@@ -34,19 +35,19 @@ const OWNED_HERE: ReadonlySet<unknown> = new Set([
 
 /**
  * The api: the domain packages behind HTTP. Each capability is a folder in `features/`, as in the admin and the web,
- * with its controller (`index.ts`, the Elysia module) and its model (`model.ts`); what the features share lives in
- * `utils/`.
+ * with its routes (`<c>.routes.ts`, the Elysia module), its model (`<c>.model.ts`) and its refusal map
+ * (`<c>.refusals.ts`); what the features share lives in `utils/`.
  *
- * This is where the ports meet their adapters: the stores of `@tc96/database/stores` are built here, on the
- * database `index.ts` opened, and handed to each feature's module, which passes them to the use-cases of the domain
- * packages. No feature imports `@tc96/database`.
+ * This is the composition root (ARCH-APP-04): the stores of `@tc96/database/stores` are built here, on the database
+ * `index.ts` opened, the use-cases of each domain package are built from them, and each feature's routes receive
+ * their use-cases. No feature imports `@tc96/database` or builds a use-case.
  *
  * `crossOriginPolicy` comes before every route, so a route added below, or by a feature, has it without asking: CORS
  * only for `allowedOrigins`, and a mutation from any other `Origin` refused with 403 before its session is read.
  */
 export const createApiApp = ({ db, auth, allowedOrigins, log }: ApiDeps) => {
-  const users = createUserStore(db)
-  const tasks = createTaskStore(db)
+  const users = createUsersUseCases(createUserStore(db, createMembershipStore))
+  const tasks = createTasksUseCases(createTaskStore(db))
   return new Elysia()
     .use(observability(log))
     .onRequest(({ set }) => {
@@ -85,9 +86,8 @@ export const createApiApp = ({ db, auth, allowedOrigins, log }: ApiDeps) => {
       detail: { summary: 'Liveness', operationId: 'getHealth', tags: ['health'], security: [] },
     })
     .use(authPlugin(auth))
-    .use(meModule(users, auth))
-    .use(usersModule(users, auth))
-    .use(tasksModule(tasks, auth))
+    .use(usersRoutes(users, auth))
+    .use(tasksRoutes(tasks, auth))
 }
 
 /**

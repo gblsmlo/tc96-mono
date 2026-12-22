@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, spyOn, test } from 'bun:test'
 import { platformRoleSchema } from '@tc96/auth-schemas/access'
-import { banUser, listPlatformUsers, unbanUser } from '../src/features/platform/functions/platform.server'
+import { banUser, listPlatformUsers, unbanUser } from '../src/features/auth/functions/platform.server'
 import { inRequest } from './start-request'
 
 // The calls the platform server functions make to the api's Better Auth `admin` routes, with a spy in place of the

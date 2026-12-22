@@ -8,24 +8,16 @@ export type EditableTextSize = 'sm' | 'base' | 'lg' | 'xl'
 
 export interface EditableTextProps {
   ariaLabel: string
-  /** Focuses the field on mount, which starts the edit session. */
   autoFocus?: boolean
   className?: string
-  /** Value that stands for empty: the field starts an edit from an empty draft. */
   emptyValue?: string
-  /** Renders a `textarea` that grows with its text. */
   multiline?: boolean
-  /** Text shown while there is no value; it also names the empty add button. */
   placeholder?: string
-  /** Shows the value without letting it change. */
   readOnly?: boolean
-  /** Puts the confirmed value back instead of committing `null` when the draft is empty. */
   revertWhenEmpty?: boolean
   size?: EditableTextSize
   type?: 'email' | 'text'
-  /** Confirmed value, or `null` when there is none. */
   value: string | null
-  /** Called with the trimmed draft, or `null` when it is empty; not called when the draft equals the confirmed value. */
   onCommit: (value: string | null) => void
 }
 
@@ -36,7 +28,6 @@ const sizeClassName: Record<EditableTextSize, string> = {
   xl: 'text-[2rem]',
 }
 
-/** A text value that reads as plain text and edits in place while focused. Commits the trimmed draft on blur or Enter, and `null` when the draft is empty. */
 export function EditableText({
   ariaLabel,
   autoFocus = false,

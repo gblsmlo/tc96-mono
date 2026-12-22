@@ -4,7 +4,6 @@ import { createMemoryHistory, createRootRoute, createRouter, RouterContextProvid
 import type { ReactNode } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { SessionErrorPage } from '../src/features/auth/pages/session-error-page'
-import { DocumentsPage } from '../src/features/documents/pages/documents-page'
 import { TaskErrorPage } from '../src/features/tasks/pages/task-error-page'
 import { TaskSinglePage } from '../src/features/tasks/pages/task-single-page'
 import { TasksPage } from '../src/features/tasks/pages/tasks-page'
@@ -54,15 +53,16 @@ describe('TasksPage', () => {
     )
     expect(html).toContain('>Tasks</span></h1>')
     expect(html).toMatch(/<button[^>]*>.*Nova task<\/button>/)
-    expect(html).toContain('data-block="tasks"')
+    expect(html).toContain('data-testid="tasks"')
     expect(html).toContain('aria-label="Todas as tasks"')
     expect(html).toContain('1–2 de 2')
     expect(html).not.toContain('All tasks')
+    expect(html).not.toContain('Prioridade')
   })
 
   test("shows the block's empty state when the organization has no task, with the Nova task button", () => {
     const html = inRouter(<TasksPage search={{ limit: 20, offset: 0 }} result={page([])} />)
-    expect(html).toContain('data-block="tasks"')
+    expect(html).toContain('data-testid="tasks"')
     expect(html).toContain('Nenhuma task ainda.')
     expect(html).toMatch(/<button[^>]*>.*Nova task<\/button>/)
   })
@@ -96,15 +96,6 @@ describe('TaskErrorPage', () => {
     const html = inRouter(<TaskErrorPage failure="failed" />)
     expect(html).toContain('Não foi possível carregar as tasks.')
     expect(html).toContain('Tentar de novo')
-  })
-})
-
-describe('DocumentsPage', () => {
-  test('is the documents block under its title, in pt-BR', () => {
-    const html = inRouter(<DocumentsPage />)
-    expect(html).toContain('>Documentos</span></h1>')
-    expect(html).toContain('data-block="documents"')
-    expect(html).toContain('>Exibição<')
   })
 })
 

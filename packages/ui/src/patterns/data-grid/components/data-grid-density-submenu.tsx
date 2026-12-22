@@ -1,6 +1,6 @@
 'use client'
 
-import { ArrowsInLineVerticalIcon, ArrowsVerticalIcon, EqualsIcon, MinusIcon } from '@phosphor-icons/react'
+import { ArrowsVerticalIcon, EqualsIcon, MinusIcon } from '@phosphor-icons/react'
 import type { RowData } from '@tanstack/react-table'
 import { MenuRadioGroup, MenuRadioItem, MenuSub, MenuSubPopup, MenuSubTrigger } from '@tc96/ui/menu'
 import type React from 'react'
@@ -15,10 +15,8 @@ interface DensityOption {
 
 const DENSITIES: [DensityOption, ...DensityOption[]] = [
   { icon: MinusIcon, label: 'Compacta', value: 'compact' },
-  { icon: EqualsIcon, label: 'Padrão', value: 'short' },
-  { icon: EqualsIcon, label: 'Média', value: 'medium' },
-  { icon: ArrowsVerticalIcon, label: 'Alta', value: 'tall' },
-  { icon: ArrowsInLineVerticalIcon, label: 'Extra alta', value: 'extra-tall' },
+  { icon: EqualsIcon, label: 'Padrão', value: 'medium' },
+  { icon: ArrowsVerticalIcon, label: 'Confortável', value: 'comfortable' },
 ]
 
 /**
@@ -32,6 +30,7 @@ export interface DataGridDensityTable {
   }
 }
 
+/** Props of `DataGridDensitySubmenu`. */
 export interface DataGridDensitySubmenuProps<_TData extends RowData = RowData> {
   /** Trigger label. Defaults to `Altura das linhas`. */
   label?: string
@@ -50,7 +49,7 @@ export function DataGridDensitySubmenu<TData extends RowData>({
   densityLabels,
   table,
 }: DataGridDensitySubmenuProps<TData>): React.ReactElement {
-  const density = table.options.meta?.dataGridDensity ?? 'short'
+  const density = table.options.meta?.dataGridDensity ?? 'medium'
   const selected = DENSITIES.find((option) => option.value === density) ?? DENSITIES[0]
   const SelectedIcon = selected.icon
 

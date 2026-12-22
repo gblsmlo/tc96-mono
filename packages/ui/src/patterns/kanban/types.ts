@@ -2,7 +2,9 @@ import type { ReactNode } from 'react'
 
 /** A column of the board with its cards; the consumer owns the data. */
 export interface KanbanColumnData<TCard = unknown> {
+  /** Stable identifier of the column. */
   id: string
+  /** Column title. */
   title: string
   /** Number shown in the column header. */
   count: number
@@ -18,6 +20,7 @@ export interface KanbanColumnData<TCard = unknown> {
 
 /** A swatch offered by the column settings popover. */
 export interface KanbanColumnColorOption {
+  /** Accessible name of the swatch. */
   label: string
   /** CSS color applied to the column. */
   value: string
@@ -51,7 +54,9 @@ export interface KanbanColumnActions {
 
 /** A card move reported to `onRecordMove`. */
 export interface KanbanCardMove<TCard = unknown> {
+  /** The moved card. */
   card: TCard
+  /** Key of the moved card. */
   cardId: string
   /** Column containing the card when the interaction started. */
   sourceColumnId: string

@@ -1,4 +1,4 @@
-import type { CalendarDay } from './calendar-date'
+import type { CalendarDate } from './calendar-date'
 import { toZonedDateTime } from './zoned-date-time'
 
 /**
@@ -136,12 +136,12 @@ export function serializeIsoDay(date: Date): string {
  * @param value - A `Date`, a date string or anything `String()` can serialize.
  * @returns The day or instant, or `null` when the value is absent or invalid.
  */
-export function parseDayOrInstant(value: unknown): CalendarDay | Date | null {
+export function parseDayOrInstant(value: unknown): CalendarDate | Date | null {
   if (value === null || value === undefined || value === '') return null
   if (value instanceof Date) return isValidDate(value) ? value : null
   const raw = String(value)
   if (DATE_ONLY_PATTERN.test(raw)) {
-    const [year, month, day] = raw.split('-').map(Number) as [number, number, number]
+    const [year = 0, month = 0, day = 0] = raw.split('-').map(Number)
     return { day, month, year }
   }
   const date = new Date(raw)
@@ -150,7 +150,7 @@ export function parseDayOrInstant(value: unknown): CalendarDay | Date | null {
 
 /**
  * Formats a day or an instant in one of the {@link dateFormats}. A
- * `CalendarDay` is a day and is written as is; a `Date` is an instant and is
+ * `CalendarDate` is a day and is written as is; a `Date` is an instant and is
  * shown in `timeZone`, or in {@link defaultDateTimeZone} when it is omitted.
  *
  * @param value - A calendar day or a valid instant.
@@ -160,7 +160,7 @@ export function parseDayOrInstant(value: unknown): CalendarDay | Date | null {
  * @returns The formatted text, such as `Jun 19` or `19 de jun.`; for
  * `timeZoneOffset`, only the zone, such as `GMT-3`.
  */
-export function formatDate(value: CalendarDay | Date, format: DateFormat, options: DateFormatOptions = {}): string {
+export function formatDate(value: CalendarDate | Date, format: DateFormat, options: DateFormatOptions = {}): string {
   const { date, timeZone } = toFormattable(value, options.timeZone)
   const formatter = getDateFormatter(format, { ...options, timeZone })
   if (format !== 'timeZoneOffset') return formatter.format(date)
@@ -177,15 +177,15 @@ export function formatDate(value: CalendarDay | Date, format: DateFormat, option
  * @param options - See {@link formatDate}.
  */
 export function formatDateRange(
-  from: CalendarDay,
-  to: CalendarDay,
+  from: CalendarDate,
+  to: CalendarDate,
   format: DateFormat,
   options?: DateFormatOptions,
 ): string
 export function formatDateRange(from: Date, to: Date, format: DateFormat, options?: DateFormatOptions): string
 export function formatDateRange(
-  from: CalendarDay | Date,
-  to: CalendarDay | Date,
+  from: CalendarDate | Date,
+  to: CalendarDate | Date,
   format: DateFormat,
   options: DateFormatOptions = {},
 ): string {
@@ -227,6 +227,7 @@ export function formatRelativeDay(dayOffset: number, locale: string = defaultDat
  * Names how long ago or how far ahead an instant is, in the largest whole
  * unit up to days: `now`, `5 minutes ago`, `in 2 hours`, `3 days ago`.
  *
+ * @param value - The instant being described.
  * @param now - The reference instant, usually the current time.
  * @param locale - A BCP 47 locale tag; defaults to {@link defaultDateLocale}.
  */
@@ -281,7 +282,7 @@ export function addYears(date: Date, years: number): Date {
 }
 
 function toFormattable(
-  value: CalendarDay | Date,
+  value: CalendarDate | Date,
   timeZone: string | undefined = defaultDateTimeZone,
 ): { date: Date; timeZone: string | undefined } {
   if (value instanceof Date) return { date: value, timeZone }
@@ -331,6 +332,6 @@ function getRelativeFormatter(locale: string): Intl.RelativeTimeFormat {
 }
 
 /** Days since the Unix epoch for a calendar date, ignoring time zones. */
-function dayNumber(date: CalendarDay): number {
+function dayNumber(date: CalendarDate): number {
   return Date.UTC(date.year, date.month - 1, date.day) / MILLISECONDS_IN_DAY
 }

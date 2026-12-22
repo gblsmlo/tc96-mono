@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { MembersRoutePage, OrganizationErrorPage, organizationQueries } from '../../../features/organization'
+import { MembersRoutePage, OrganizationErrorPage, organizationQueries } from '../../../features/auth'
 
 export const Route = createFileRoute('/_authed/members/')({
   loader: async ({ context }) => {

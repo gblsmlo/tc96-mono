@@ -1,4 +1,4 @@
-import { initTracing, logEvent } from '@tc96/observability/runtime'
+import { createLogger, initTracing } from '@tc96/observability/runtime'
 import { createApiApp } from './app'
 import { allowedOriginsFrom, composeAuth } from './auth-options'
 import { assertRowLevelSecurityApplies, createDb } from '@tc96/database'
@@ -8,6 +8,7 @@ import { env } from './env'
  * The composition root: the only place that reads the env, opens the database and builds Better
  * Auth on it. Everything below receives `db` and `auth` as arguments.
  */
+const logEvent = createLogger({ level: env.LOG_LEVEL, pretty: env.NODE_ENV === 'development' })
 const tracing = initTracing({
   serviceName: env.OTEL_SERVICE_NAME ?? 'tc96-api',
   endpoint: env.OTEL_EXPORTER_OTLP_ENDPOINT,
@@ -18,7 +19,7 @@ await assertRowLevelSecurityApplies(db)
 // (see apps/api/README.md). Without one, the log mailer writes each link to the log outside production; in production,
 // the api refuses to boot.
 const auth = composeAuth(db, env, logEvent)
-const app = createApiApp({ db, auth, allowedOrigins: allowedOriginsFrom(env) }).listen(env.PORT)
+const app = createApiApp({ db, auth, allowedOrigins: allowedOriginsFrom(env), log: logEvent }).listen(env.PORT)
 
 console.log(`api on http://${app.server?.hostname}:${app.server?.port}`)
 

@@ -1,54 +1,28 @@
-import { dataPriorities } from '../shared/properties/data-priority'
 import type {
-  TasksColumnId,
-  TasksFilterId,
-  TasksGroupBy,
-  TasksKanbanGroupBy,
-  TasksListMode,
-  TasksMode,
-  TasksPriorityFilter,
+  TasksCreateOption,
+  TasksPriority,
+  TasksPriorityChoice,
+  TasksRow,
   TasksSort,
-  TasksSortDirection,
   TasksStatus,
-  TasksTableMode,
+  TasksTask,
 } from './types'
 
-export const tasksModes: readonly TasksMode[] = ['list', 'kanban', 'datatable']
+export const tasksStatuses = ['todo', 'in-progress', 'done', 'canceled'] as const satisfies readonly TasksStatus[]
 
-export const tasksListModes: readonly TasksListMode[] = ['list', 'kanban']
+export const tasksPriorities = ['urgent', 'high', 'medium', 'low'] as const satisfies readonly TasksPriority[]
 
-export const tasksTableModes: readonly TasksTableMode[] = ['datatable', 'kanban']
+export const tasksPriorityChoices = [...tasksPriorities, 'none'] as const satisfies readonly TasksPriorityChoice[]
 
-export const tasksStatuses: readonly TasksStatus[] = ['todo', 'in-progress', 'done', 'canceled']
+export const tasksSorts = ['due', 'updated', 'priority', 'title', 'kind'] as const satisfies readonly TasksSort[]
 
-export const tasksPriorityFilters: readonly TasksPriorityFilter[] = [...dataPriorities, 'none']
+export const tasksCreateOptions = ['task', 'checklist', 'from-template'] as const satisfies readonly TasksCreateOption[]
 
-export const tasksSorts: readonly TasksSort[] = ['due', 'updated', 'priority', 'title', 'kind']
-
-export const tasksDefaultSortDirection = {
-  due: 'asc',
-  priority: 'desc',
-  kind: 'asc',
-  title: 'asc',
-  updated: 'desc',
-} as const satisfies Record<TasksSort, TasksSortDirection>
-
-export const tasksGroupBys: readonly TasksGroupBy[] = ['priority', 'status', 'kind']
-
-export const tasksKanbanGroupBys: readonly TasksKanbanGroupBy[] = ['priority', 'status']
-
-export const tasksFilterIds: readonly TasksFilterId[] = ['status', 'priority', 'assignee', 'kind']
-
-export const tasksColumnIds: readonly TasksColumnId[] = [
-  'title',
-  'status',
-  'priority',
-  'tags',
-  'due',
-  'kind',
-  'assignees',
-  'creator',
-  'updated',
-]
-
-export const tasksNoGroup = 'none' as const
+export function tasksRowOf(task: TasksTask): TasksRow {
+  const { subtasks, ...fields } = task
+  return {
+    ...fields,
+    completed: task.status === 'done',
+    ...(subtasks ? { subtasks: subtasks.map(tasksRowOf) } : {}),
+  }
+}

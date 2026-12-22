@@ -49,8 +49,17 @@ export const userPage = z.object({
   hasMore: z.boolean(),
 })
 
+// The business "no" of each command, declared before a use-case returns it (DF-MONO-02); the api maps each one to a
+// status in `features/users/users.refusals.ts`.
+export const createUserRefusal = z.enum(['email-taken'])
+export const updateUserRefusal = z.enum(['actor-not-member', 'owner-only'])
+export const removeMemberRefusal = z.enum(['self', 'not-member', 'actor-not-member', 'owner-only', 'last-owner'])
+
 export type User = z.infer<typeof userResponse>
 export type CreateUserBody = z.infer<typeof createUserBody>
 export type UpdateUserBody = z.infer<typeof updateUserBody>
 export type ListUsersQuery = z.infer<typeof listUsersQuery>
 export type UserPage = z.infer<typeof userPage>
+export type CreateUserRefusal = z.infer<typeof createUserRefusal>
+export type UpdateUserRefusal = z.infer<typeof updateUserRefusal>
+export type RemoveMemberRefusal = z.infer<typeof removeMemberRefusal>

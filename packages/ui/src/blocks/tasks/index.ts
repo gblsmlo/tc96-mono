@@ -1,9 +1,5 @@
 export * from './options'
-export { Tasks } from './tasks'
-export {
-  defineTasksViewSettings,
-  type TasksViewSettingsOptions,
-  tasksViewSettingsSchema,
-} from './tasks-schema-defaults'
-export type { TasksViewSettingsLabels, TasksViewSettingsOffer, TasksViewSettingsSchema } from './tasks-schema-ui'
+export { Tasks, type TasksProps } from './tasks'
+export { tasksDefinition } from './tasks-definition'
+export { tasksParts } from './tasks-parts'
 export type * from './types'

@@ -15,7 +15,6 @@ export const vocabulary = {
     roles: 'Papéis',
     invitations: 'Convites',
     tasks: 'Tasks',
-    documents: 'Documentos',
     workspaces: 'Workspaces',
     platform: 'Plataforma',
   },

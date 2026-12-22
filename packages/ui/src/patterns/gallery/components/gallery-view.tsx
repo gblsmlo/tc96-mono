@@ -1,10 +1,13 @@
 'use client'
 
 import { Empty, EmptyDescription } from '@tc96/ui/empty'
+import { viewStatusLabels } from '@tc96/ui/lib/vocabulary'
+import { ScrollArea } from '@tc96/ui/scroll-area'
 import { cn } from '@tc96/ui/lib/cn'
 import type { ReactNode } from 'react'
-import { skeletonKeys } from '../../collection/shared/lib/skeleton-keys'
-import type { CollectionDefinition } from '../../collection/types/collection'
+import { skeletonKeys } from '../../layout-shared/lib/skeleton-keys'
+import type { CollectionRecords } from '../../layout-shared/types/collection-records'
+import type { CollectionViewStatusProps } from '../../layout-shared/types/view-status'
 import { GalleryRowSkeleton, type GalleryRowSkeletonAnatomy } from './gallery-row-skeleton'
 import { GalleryViewItem } from './gallery-view-item'
 
@@ -18,27 +21,20 @@ const pageRowsClassName = {
   12: 'grid-rows-[repeat(12,minmax(13rem,auto))] sm:grid-rows-[repeat(6,minmax(13rem,auto))] lg:grid-rows-[repeat(4,minmax(13rem,auto))]',
 } as const satisfies Record<GalleryPageSize, string>
 
-export interface GalleryViewProps<TRecord> {
+/** Props of `GalleryView`. */
+export interface GalleryViewProps<TRecord> extends CollectionViewStatusProps<GalleryRowSkeletonAnatomy> {
   /** Records to show, flat and in source order; only `getKey` and `records` are read. */
-  collection: CollectionDefinition<TRecord>
-  /** Content shown when the collection is empty. Defaults to `No items to show.` */
-  emptyMessage?: ReactNode
-  /** Renders skeleton cards instead of the records and sets `aria-busy`. Defaults to false. */
-  loading?: boolean
-  loadingAnatomy?: GalleryRowSkeletonAnatomy
-  /** Number of skeleton cards while `loading`, when `pageSize` is not set. Defaults to 4. */
-  loadingCount?: number
-  /** Accessible name of each skeleton card. Defaults to `Loading item`. */
-  loadingLabel?: string
+  collection: CollectionRecords<TRecord>
   /** Size of the page the consumer passes. Reserves the height of a full page and sets the skeleton count while loading; it does not paginate. */
   pageSize?: GalleryPageSize
+  /** Renders the card of one record. */
   renderRecord: (record: TRecord) => ReactNode
 }
 
 /** Responsive grid of cards (one column, two from `sm`, three from `lg`) over one collection, with loading and empty states. Never groups, sorts or paginates. */
 export function GalleryView<TRecord>({
   collection,
-  emptyMessage = 'No items to show.',
+  emptyMessage = viewStatusLabels.empty,
   loading = false,
   loadingAnatomy,
   loadingCount = 4,
@@ -47,32 +43,41 @@ export function GalleryView<TRecord>({
   renderRecord,
 }: GalleryViewProps<TRecord>) {
   return (
-    <div
-      aria-busy={loading ? 'true' : undefined}
-      className={cn(
-        'grid min-w-0 grid-cols-1 items-stretch gap-3 sm:grid-cols-2 lg:grid-cols-3',
-        pageSize && (loading || collection.records.length > 0) ? pageRowsClassName[pageSize] : undefined,
-      )}
-      data-page-size={pageSize}
-      data-slot="gallery-view"
+    <ScrollArea
+      className="min-w-0 flex-1"
+      data-slot="gallery-view-scroll-area"
+      viewportProps={{
+        className:
+          'mask-b-from-[calc(100%-min(var(--fade-size),var(--scroll-area-overflow-y-end)))] [--fade-size:1.5rem]',
+      }}
     >
-      {loading ? (
-        skeletonKeys('gallery-loading', pageSize ?? loadingCount).map((skeletonKey) => (
-          <GalleryRowSkeleton
-            key={skeletonKey}
-            {...loadingAnatomy}
-            {...(loadingLabel ? { label: loadingLabel } : {})}
-          />
-        ))
-      ) : collection.records.length ? (
-        collection.records.map((record) => (
-          <GalleryViewItem record={record} key={collection.getKey(record)} renderRecord={renderRecord} />
-        ))
-      ) : (
-        <Empty className="col-span-full">
-          <EmptyDescription>{emptyMessage}</EmptyDescription>
-        </Empty>
-      )}
-    </div>
+      <div
+        aria-busy={loading ? 'true' : undefined}
+        className={cn(
+          'grid min-w-0 grid-cols-1 items-stretch gap-3 sm:grid-cols-2 lg:grid-cols-3',
+          pageSize && (loading || collection.records.length > 0) ? pageRowsClassName[pageSize] : undefined,
+        )}
+        data-page-size={pageSize}
+        data-slot="gallery-view"
+      >
+        {loading ? (
+          skeletonKeys('gallery-loading', pageSize ?? loadingCount).map((skeletonKey) => (
+            <GalleryRowSkeleton
+              key={skeletonKey}
+              {...loadingAnatomy}
+              {...(loadingLabel ? { label: loadingLabel } : {})}
+            />
+          ))
+        ) : collection.records.length ? (
+          collection.records.map((record) => (
+            <GalleryViewItem record={record} key={collection.getKey(record)} renderRecord={renderRecord} />
+          ))
+        ) : (
+          <Empty className="col-span-full">
+            <EmptyDescription>{emptyMessage}</EmptyDescription>
+          </Empty>
+        )}
+      </div>
+    </ScrollArea>
   )
 }

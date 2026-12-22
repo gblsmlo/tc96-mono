@@ -2,11 +2,11 @@
 
 import { DragDropProvider, DragOverlay } from '@dnd-kit/react'
 import { calendarDateKey, calendarRange } from '@tc96/ui/helpers/calendar-date'
-import { formatDate } from '@tc96/ui/helpers/date'
 import { toZonedDateTime } from '@tc96/ui/helpers/zoned-date-time'
 import type { ReactNode } from 'react'
 import { useLayoutEffect, useMemo, useRef } from 'react'
-import type { CollectionDefinition } from '../../../collection/types/collection'
+import type { CollectionRecords } from '../../../layout-shared/types/collection-records'
+import type { CollectionViewLoadingProps } from '../../../layout-shared/types/view-status'
 import { CalendarMonthGrid } from '../../components/calendar-month-grid'
 import { CalendarResizeHandle } from '../../components/calendar-resize-handle'
 import { CalendarSegmentContent } from '../../components/calendar-segment-content'
@@ -14,12 +14,21 @@ import { CalendarTimeGrid } from '../../components/calendar-time-grid'
 import { DraggableCalendarItem } from '../../components/draggable-calendar-item'
 import { useCalendarDragAndDrop } from '../../hooks/use-calendar-drag-and-drop'
 import { useNow } from '../../hooks/use-now'
+import {
+  CALENDAR_HOUR_LABELS,
+  CALENDAR_VIEW_CLASS,
+  calendarDayNumberLabels,
+  createCalendarLabelFormatters,
+  DEFAULT_CALENDAR_LOCALE,
+  DEFAULT_CALENDAR_WEEK_STARTS_ON,
+} from '../../lib/calendar-frame'
 import type { CalendarItemSegment, TimeGridLane } from '../../lib/calendar-layout'
 import { assignTimeGridLanes, segmentRecords } from '../../lib/calendar-layout'
+import { DEFAULT_CALENDAR_LOADING_COUNT } from '../../lib/calendar-skeleton'
 import { createCalendarRecordDragId } from '../../lib/drag-and-drop'
 import { type CalendarResizeDirection, type CalendarResizeEdge, stepCalendarScheduleEdge } from '../../lib/resize'
 import type {
-  CalendarDay,
+  CalendarDate,
   CalendarRecordRenderContext,
   CalendarRecordReschedule,
   CalendarRecordSchedule,
@@ -27,23 +36,18 @@ import type {
   CalendarViewMode,
 } from '../../types'
 
-export interface CalendarViewProps<TRecord = unknown> {
+/** Props of `CalendarView`. */
+export interface CalendarViewProps<TRecord = unknown> extends CollectionViewLoadingProps {
   /** Instante de referência; a view projeta o período visível no `timeZone`. */
   anchor: Date
   /** Whether a record can be moved or resized. A record it rejects gets no drag handle and no resize edges. Defaults to every record while `onRecordReschedule` is set. */
   canRescheduleRecord?: (record: TRecord) => boolean
   /** Só `getKey`, `getLabel` e `items` são lidos — data não é dimensão de agrupamento estática. */
-  collection: CollectionDefinition<TRecord>
+  collection: CollectionRecords<TRecord>
   /** Nome acessível do arraste ("Mover {label}"). Default: `collection.getLabel`. */
   getRecordLabel?: (record: TRecord) => string
   /** `null` = item sem lugar no calendário; a view não o renderiza. */
   getRecordSchedule: (record: TRecord) => CalendarRecordSchedule | null
-  /** Shows skeletons instead of the items and turns off drops and slot selection. Defaults to false. */
-  loading?: boolean
-  /** Esqueletos distribuídos pela grade durante o carregamento. */
-  loadingCount?: number
-  /** Accessible name of the skeletons. Defaults to `Carregando compromisso`. */
-  loadingLabel?: string
   /** Localidade dos rótulos de data e hora. */
   locale?: string
   /** Chips visíveis por célula do mês antes do "+N". */
@@ -57,10 +61,10 @@ export interface CalendarViewProps<TRecord = unknown> {
   /** Called with the slot when a bare time-grid column is clicked. Without it, or while `loading`, slots are not selectable. */
   onSlotSelect?: (slot: CalendarSlot) => void
   /** Título do dia no popover do "+N" de uma célula cheia do mês. */
-  onDaySelect?: (date: CalendarDay) => void
+  onDaySelect?: (date: CalendarDate) => void
   /** Incremento do arraste no time grid, em minutos. */
   snapMinutes?: number
-  /** Renders one segment of a record, usually a `CalendarEventChip`. Receives the placement and the segment's time range. */
+  /** Renders one segment of a record, usually a `EventChip`. Receives the placement and the segment's time range. */
   renderRecord: (record: TRecord, context: CalendarRecordRenderContext) => ReactNode
   /** IANA, ex. `America/Fortaleza` — toda bucketização e drop convertem na borda. */
   timeZone: string
@@ -68,7 +72,7 @@ export interface CalendarViewProps<TRecord = unknown> {
   weekStartsOn?: 0 | 1
 }
 
-/** Controlled calendar of day, week or month over a collection of records, with drag to reschedule, resize, slot selection and a "now" line. Never fetches or persists: it reports changes. */
+/** Controlled calendar of day, week or month over a collection of records, with drag to reschedule, resize, slot selection and a "now" line. Never fetches or persists: it reports changes. While `loading`, the items it already has for the visible range stay on screen, and skeletons show only when that range has none. */
 export function CalendarView<TRecord>({
   anchor,
   canRescheduleRecord,
@@ -76,9 +80,9 @@ export function CalendarView<TRecord>({
   getRecordLabel,
   getRecordSchedule,
   loading = false,
-  loadingCount = 3,
+  loadingCount = DEFAULT_CALENDAR_LOADING_COUNT,
   loadingLabel,
-  locale = 'pt-BR',
+  locale = DEFAULT_CALENDAR_LOCALE,
   maxVisibleMonthRecords = 3,
   mode,
   now: controlledNow,
@@ -88,7 +92,7 @@ export function CalendarView<TRecord>({
   renderRecord,
   snapMinutes = 15,
   timeZone,
-  weekStartsOn = 0,
+  weekStartsOn = DEFAULT_CALENDAR_WEEK_STARTS_ON,
 }: CalendarViewProps<TRecord>) {
   const now = useNow(controlledNow)
   const contentRef = useRef<HTMLDivElement | null>(null)
@@ -124,7 +128,7 @@ export function CalendarView<TRecord>({
       }),
     [collection.getKey, collection.records, range, resolveSchedule, timeZone],
   )
-  const labels = useMemo(() => createLabelFormatters(locale, timeZone), [locale, timeZone])
+  const labels = useMemo(() => createCalendarLabelFormatters(locale, timeZone), [locale, timeZone])
 
   const resolveLabel = getRecordLabel ?? collection.getLabel
   const itemsByKey = useMemo(
@@ -222,7 +226,7 @@ export function CalendarView<TRecord>({
   return (
     <div
       aria-busy={loading ? 'true' : undefined}
-      className="flex h-full min-h-0 min-w-0 flex-col"
+      className={CALENDAR_VIEW_CLASS}
       data-calendar-mode={mode}
       data-slot="calendar-view"
       ref={contentRef}
@@ -249,13 +253,10 @@ export function CalendarView<TRecord>({
           <CalendarTimeGrid
             allDaySegmentsByDay={timeGrid.allDaySegmentsByDay}
             columnHeadingOf={labels.fullDate}
-            dayNumberLabels={range.map((date) => ({
-              label: String(date.day),
-              weekday: labels.weekdayShort(date),
-            }))}
+            dayNumberLabels={calendarDayNumberLabels(range, labels)}
             dropEnabled={dragEnabled && !loading}
             gridLabel={labels.rangeTitle(range)}
-            hourLabels={HOURS.map((hour) => `${String(hour).padStart(2, '0')}:00`)}
+            hourLabels={CALENDAR_HOUR_LABELS}
             lanesByDay={timeGrid.lanesByDay}
             loading={loading}
             nowMinutes={zonedNow.minutes}
@@ -293,24 +294,4 @@ export function CalendarView<TRecord>({
       </DragDropProvider>
     </div>
   )
-}
-
-const HOURS = Array.from({ length: 24 }, (_, hour) => hour)
-
-function createLabelFormatters(locale: string, timeZone: string) {
-  const full = (date: CalendarDay) => formatDate(date, 'dateFull', { locale })
-
-  return {
-    fullDate: full,
-    monthTitle: (date: CalendarDay) => formatDate(date, 'monthLong', { locale }),
-    rangeTitle: (range: readonly CalendarDay[]) => {
-      const first = range[0]
-      const last = range[range.length - 1]
-      if (!first || !last) return ''
-
-      return range.length === 1 ? full(first) : `${full(first)} – ${full(last)}`
-    },
-    timeZoneLabel: (instant: Date) => formatDate(instant, 'timeZoneOffset', { locale, timeZone }),
-    weekdayShort: (date: CalendarDay) => formatDate(date, 'weekday', { locale }),
-  }
 }

@@ -4,14 +4,16 @@ import { flexRender, type Row, type RowData } from '@tanstack/react-table'
 import { TableCell, TableRow } from '@tc96/ui/table'
 import { cn } from '@tc96/ui/lib/cn'
 import { memo } from 'react'
-import { interactiveDescendants } from '../collection/shared/lib/interactive-descendants'
+import { interactiveDescendants } from '../layout-shared/lib/interactive-descendants'
 import { columnAlignClass } from './data-table-align'
+import { GROUP_LABEL_INSET_CLASS } from './data-table-col-group'
 import type { DataTableFeatures, DataTableTable } from './data-table-features'
 
 export interface DataTableRowProps<TData extends RowData> {
   canSelect: boolean
   expanded: boolean
   meta: DataTableTable<TData>['options']['meta']
+  insetColumnId?: string
   onRowOpen?: (row: Row<DataTableFeatures, TData>) => void
   openLabel?: string
   reorderable: boolean
@@ -21,6 +23,7 @@ export interface DataTableRowProps<TData extends RowData> {
 }
 
 function DataTableRowView<TData extends RowData>({
+  insetColumnId,
   onRowOpen,
   openLabel,
   reorderable,
@@ -40,7 +43,11 @@ function DataTableRowView<TData extends RowData>({
       {row.getVisibleCells().map((cell, position) => (
         <TableCell
           className={
-            cn(onRowOpen && ['pointer-events-none', interactiveDescendants], columnAlignClass(cell.column)) || undefined
+            cn(
+              onRowOpen && ['pointer-events-none', interactiveDescendants],
+              columnAlignClass(cell.column),
+              cell.column.id === insetColumnId && GROUP_LABEL_INSET_CLASS,
+            ) || undefined
           }
           key={cell.id}
         >

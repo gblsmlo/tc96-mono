@@ -17,12 +17,13 @@ describe('createUser', () => {
       organizationId: ORG,
       role: 'member',
     })
+    if (user === 'email-taken') throw new Error('setup: the email is free')
     expect(user).toMatchObject({ name: 'Ada' })
     expect(calls).toEqual(['begin', 'insertUser', 'insertMembership', 'commit'])
-    expect(memberships()).toEqual([{ userId: user?.id ?? 0, organizationId: ORG, role: 'member' }])
+    expect(memberships()).toEqual([{ userId: user.id, organizationId: ORG, role: 'member' }])
   })
 
-  test('is undefined when the email is taken, and writes no membership', async () => {
+  test("is 'email-taken' when the email is in use, and writes no membership", async () => {
     const { gateway, calls } = memoryGateway({ users: [{ ...userRow(1), email: 'ada@example.com' }] })
     expect(
       await createUser(gateway, {
@@ -30,7 +31,7 @@ describe('createUser', () => {
         organizationId: ORG,
         role: 'member',
       }),
-    ).toBeUndefined()
+    ).toBe('email-taken')
     expect(calls).toEqual(['begin', 'insertUser', 'commit'])
   })
 })
@@ -118,10 +119,17 @@ describe('removeMember', () => {
     expect(memberships().filter((row) => row.userId === 3)).toEqual([])
   })
 
-  test('a refusal removes nothing; an owner of another organization does not count', async () => {
+  test("'self' when the actor names itself, before any lock", async () => {
     const { gateway, calls, memberships } = seeded()
-    expect(await removeMember(gateway, { userId: 1, organizationId: ORG, actorId: 1, ownerRole: OWNER })).toBe(
-      'last-owner',
+    expect(await removeMember(gateway, { userId: 2, organizationId: ORG, actorId: 2, ownerRole: OWNER })).toBe('self')
+    expect(calls).toEqual([])
+    expect(memberships()).toHaveLength(4)
+  })
+
+  test('a refusal removes nothing', async () => {
+    const { gateway, calls, memberships } = seeded()
+    expect(await removeMember(gateway, { userId: 1, organizationId: ORG, actorId: 2, ownerRole: OWNER })).toBe(
+      'owner-only',
     )
     expect(calls).not.toContain('deleteMembership')
     expect(memberships()).toHaveLength(4)

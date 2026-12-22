@@ -76,7 +76,7 @@ export function SortableKanbanCard({ children, columnId, dragLabel, id, index }:
     >
       <button
         aria-label={dragLabel}
-        className="absolute top-1 left-1 z-10 flex size-6 cursor-grab touch-none items-center justify-center rounded-md bg-card text-muted-foreground opacity-0 outline-none focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring active:cursor-grabbing"
+        className="absolute top-1 left-1 z-10 flex size-6 cursor-grab touch-none items-center justify-center rounded-md bg-card text-muted-foreground opacity-0 outline-none pointer-events-none focus-visible:pointer-events-auto focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring active:cursor-grabbing"
         data-kanban-card-drag-handle=""
         data-kanban-card-drag-id={id}
         ref={handleRef}

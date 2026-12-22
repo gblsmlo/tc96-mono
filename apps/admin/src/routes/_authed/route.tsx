@@ -1,8 +1,14 @@
 import { createFileRoute, Outlet, useNavigate } from '@tanstack/react-router'
 import { ONBOARDING_PATH } from '../../config/constants'
 import { NAVIGATION, SETTINGS_BACK, SETTINGS_NAVIGATION } from '../../config/navigation'
-import { authedGuard, SessionErrorPage, SignOutAlert, useSignOut } from '../../features/auth'
-import { organizationGuard, useSwitchOrganization } from '../../features/organization'
+import {
+  authedGuard,
+  organizationGuard,
+  SessionErrorPage,
+  SignOutAlert,
+  useSignOut,
+  useSwitchOrganization,
+} from '../../features/auth'
 import { AdminShell } from '../../layouts/admin-shell'
 
 /**

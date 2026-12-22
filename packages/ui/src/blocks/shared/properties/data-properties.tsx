@@ -25,10 +25,13 @@ export function dataSelectOptions<TValue extends string>(
 }
 
 export interface DataSelectProps<TValue extends string> {
+  /** Accessible name of the control. */
   ariaLabel: string
+  /** Called with the new value when the user changes it. */
   onChange?: (value: TValue) => void
   /** Options of the control as `{ id, label }` items. */
   options: readonly PropertyOption[]
+  /** The current value. */
   value: TValue
   /** Which collection the block shows. */
   variant?: PropertyVariant
@@ -61,13 +64,17 @@ export function DataSelect<TValue extends string>({
 }
 
 export interface DataOwnerProps {
+  /** Accessible name of the control. */
   ariaLabel: string
   /** Shows only the avatar, without the name. */
   avatarOnly?: boolean
+  /** Called with the new value when the user changes it. */
   onChange?: (ownerId: string) => void
   /** Owner catalog for the Responsável filter and the owner cells. */
   owners: readonly DataPerson[]
+  /** Text shown while the field is empty. */
   placeholder: string
+  /** The current value. */
   value: string | null
   /** Which collection the block shows. */
   variant?: PropertyVariant
@@ -101,6 +108,7 @@ export function DataOwner({
 }
 
 export interface DataDateProps {
+  /** Accessible name of the control. */
   ariaLabel: string
   /** Text shown instead of the formatted date. */
   displayLabel?: string
@@ -112,6 +120,7 @@ export interface DataDateProps {
   overdue?: boolean
   /** IANA time zone dates are shown in; defaults to the viewer zone. */
   timeZone?: string
+  /** The current value. */
   value: string | null
   /** Which collection the block shows. */
   variant?: PropertyVariant

@@ -4,6 +4,32 @@ import { ScrollArea as ScrollAreaPrimitive } from '@base-ui/react/scroll-area'
 import type React from 'react'
 import { cn } from '@tc96/ui/lib/cn'
 
+export interface ScrollAreaProps extends ScrollAreaPrimitive.Root.Props {
+  /** When true, fades the edges of the viewport by up to 1.5rem where content is cut off. */
+  scrollFade?: boolean
+  /** When true, reserves 0.625rem of padding on the side of each scrollbar that has overflow, so content never sits under it. */
+  scrollbarGutter?: boolean
+  /** When true, the content wrapper takes the full size of the viewport, so a child can fill it. */
+  fill?: boolean
+  /** When true (the default), sets `min-width: 0` on the content wrapper so long content scrolls instead of widening the area. */
+  clampContentMinWidth?: boolean
+  /** When true, scrolling to the end of the area does not scroll the page behind it. */
+  overscrollContain?: boolean
+  /** Props for the viewport, the element that scrolls. It takes `data-*` attributes and a `className`. */
+  viewportProps?: Omit<ScrollAreaPrimitive.Viewport.Props, 'children'> & {
+    [attribute: `data-${string}`]: string | undefined
+  }
+  /** Props for the content wrapper inside the viewport. */
+  contentProps?: Omit<ScrollAreaPrimitive.Content.Props, 'children'>
+  /** Props for the vertical scrollbar. */
+  verticalScrollbarProps?: Omit<ScrollAreaPrimitive.Scrollbar.Props, 'orientation'>
+}
+
+/**
+ * A scrollable region with a styled viewport, a vertical and a horizontal scrollbar and a corner.
+ * It fills its parent (`size-full min-h-0`), so the parent must give it a height for the vertical scrollbar to appear.
+ * The scrollbars show on hover and while scrolling. The viewport is focusable, so keyboard users can scroll it.
+ */
 export function ScrollArea({
   className,
   children,
@@ -16,18 +42,7 @@ export function ScrollArea({
   contentProps,
   verticalScrollbarProps,
   ...props
-}: ScrollAreaPrimitive.Root.Props & {
-  scrollFade?: boolean
-  scrollbarGutter?: boolean
-  fill?: boolean
-  clampContentMinWidth?: boolean
-  overscrollContain?: boolean
-  viewportProps?: Omit<ScrollAreaPrimitive.Viewport.Props, 'children'> & {
-    [attribute: `data-${string}`]: string | undefined
-  }
-  contentProps?: Omit<ScrollAreaPrimitive.Content.Props, 'children'>
-  verticalScrollbarProps?: Omit<ScrollAreaPrimitive.Scrollbar.Props, 'orientation'>
-}): React.ReactElement {
+}: ScrollAreaProps): React.ReactElement {
   const { className: viewportClassName, ...viewportRest } = viewportProps ?? {}
   const { className: contentClassName, ...contentRest } = contentProps ?? {}
 
@@ -61,6 +76,9 @@ export function ScrollArea({
   )
 }
 
+/**
+ * One scrollbar with its thumb. `ScrollArea` renders both already; use it to place an extra one.
+ */
 export function ScrollBar({
   className,
   orientation = 'vertical',

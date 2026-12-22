@@ -9,7 +9,9 @@ import type React from 'react'
 import type { DataGridTable } from '../lib/data-grid-features'
 import type { DataGridColumnMeta } from '../types'
 
+/** Props of `DataGridFilterMenu`. */
 export interface DataGridFilterMenuProps<TData extends RowData> {
+  /** Class on the trigger button. */
   className?: string
   /** Trigger label. Defaults to `Filtrar`. */
   label?: string

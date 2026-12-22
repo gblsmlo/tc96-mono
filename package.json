@@ -2,7 +2,7 @@
   "name": "tc96-mono",
   "private": true,
   "version": "0.2.0",
-  "packageManager": "bun@1.4.5",
+  "packageManager": "bun@1.5.0",
   "workspaces": [
     "apps/*",
     "packages/auth/*",
@@ -43,7 +43,7 @@
     "ci:build-api": "bun run build:api",
     "ci:env-leak": "bun run --filter '@tc96/env-leak-check' check",
     "ci:workflows": "actionlint && zizmor --min-severity medium .github",
-    "ci:staged": "bun fmt --staged && git diff --cached --name-only --diff-filter=ACMR -z -- '*.ts' '*.tsx' '*.mts' '*.cts' '*.js' '*.jsx' '*.mjs' '*.cjs' | xargs -0 -r oxlint --fix",
+    "ci:staged": "bun fmt --staged && git diff --cached --name-only --diff-filter=ACMR -z -- '*.ts' '*.tsx' '*.mts' '*.cts' '*.js' '*.jsx' '*.mjs' '*.cjs' | xargs -0 -r bun lint --no-script --fix",
     "ci:affected": "tc96-affected --base origin/main",
     "db:generate": "bun run --filter '@tc96/database' db:generate",
     "db:migrate": "bun run --filter '@tc96/database' db:migrate",
@@ -51,7 +51,7 @@
     "template:init": "bun packages/tooling/template/src/cli.ts init",
     "template:check": "bun packages/tooling/template/src/cli.ts check",
     "env:copy": "bun packages/tooling/template/src/cli.ts env",
-    "lint": "oxlint && knip",
+    "lint": "bun lint --no-script && knip",
     "prepare": "git config core.hooksPath .githooks && lefthook install --force || true"
   },
   "overrides": {
@@ -69,7 +69,7 @@
     "@tc96/ci-kit": "github:gblsmlo/tc96-ci-kit#50a60c1cba82b55b4b09b13631d6c357f45fcb10",
     "@testing-library/react": "16.3.3",
     "@testing-library/user-event": "14.6.8",
-    "@types/bun": "1.4.5",
+    "@types/bun": "1.5.0",
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",
     "better-auth": "1.7.14",

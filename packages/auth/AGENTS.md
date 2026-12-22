@@ -7,7 +7,7 @@ The auth family: `schemas` (contract), `config` and `api` (sdk, run in the api p
 - Every `exports` entry declares its platform in the `tc96` manifest and uses nothing that platform forbids (B1, B9).
 - The public export list of each entry is pinned in the package's `test/entries.test.ts` (`checkEntries` of `@tc96/package-checks`): change the source, that list and the package README together.
 - Every `dependencies` entry must be imported by some `src/**` file (B14). These workspaces have no peers.
-- `@tc96/auth-schemas`: `./validators`, `./env` and `./access` import only `zod`; a new validator goes in `./validators`, in a file named by its domain.
+- `@tc96/auth-schemas`: `./validators`, `./env` and `./access` import only `zod`, `./errors` and `./organization` nothing; a new validator goes in `./validators`, in a file named by its domain.
 - A call to the Better Auth client goes through an action in `actions`, which receives the client as an argument; the hook creates the client and passes it on.
 - A client workspace never declares `@tc96/auth-config`.
 

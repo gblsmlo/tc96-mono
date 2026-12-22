@@ -28,7 +28,7 @@ const STRETCH_MIN_HEIGHT: Record<RecordDialogSize, string | undefined> = {
   large: 'sm:min-h-136',
 }
 
-const TITLE_CLASS = 'font-medium font-sans text-foreground text-sm'
+const TITLE_CLASS = 'min-w-0 truncate font-medium font-sans text-foreground text-sm'
 
 interface DialogShellProps {
   actions?: ReactNode
@@ -40,6 +40,7 @@ interface DialogShellProps {
   errorMessage?: ReactNode
   footer?: ReactNode
   footerStart?: ReactNode
+  footerStatus?: ReactNode
   formHost?: ReactNode
   onOpenChange: (open: boolean) => void
   open: boolean
@@ -55,8 +56,8 @@ function TitleTrail({ ancestor, children }: Readonly<{ ancestor?: string; childr
   if (!ancestor) return children
 
   return (
-    <div className="flex flex-wrap items-center gap-1.5 text-sm" data-slot="dialog-title-trail">
-      <span className="text-muted-foreground">{ancestor}</span>
+    <div className="flex min-w-0 items-center gap-1.5 text-sm" data-slot="dialog-title-trail">
+      <span className="shrink-0 text-muted-foreground">{ancestor}</span>
       <CaretRightIcon aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
       {children}
     </div>
@@ -73,6 +74,7 @@ export function DialogShell({
   errorMessage,
   footer,
   footerStart,
+  footerStatus,
   formHost,
   onOpenChange,
   open,
@@ -105,6 +107,11 @@ export function DialogShell({
 
   const footerContent = footer ? (
     <>
+      {footerStatus ? (
+        <div className="text-muted-foreground text-sm max-sm:order-last sm:me-auto" data-slot="dialog-footer-status">
+          {footerStatus}
+        </div>
+      ) : null}
       {footerStart ? (
         <div className="flex items-center gap-2 max-sm:order-last sm:me-2" data-slot="dialog-footer-start">
           {footerStart}
@@ -125,7 +132,10 @@ export function DialogShell({
       >
         {actionsRow}
         <DialogHeader>
-          <div className={cn('flex flex-col gap-2', readable && recordDialogReadableColumn)} data-slot="dialog-heading">
+          <div
+            className={cn('flex min-w-0 flex-col gap-2', readable && recordDialogReadableColumn)}
+            data-slot="dialog-heading"
+          >
             <TitleTrail ancestor={titleAncestor}>
               <DialogTitle className={TITLE_CLASS}>{title}</DialogTitle>
             </TitleTrail>

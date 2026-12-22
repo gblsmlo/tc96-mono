@@ -91,6 +91,24 @@ checkEntries({
         ],
       },
     },
+    './organization': {
+      values: [],
+      // The organization rules a client applies before it calls the api: a new export lands here on purpose.
+      publicApi: ['organizationSlug', 'pendingInvitations'],
+      bundled: [],
+      refuses: {
+        code: fixture,
+        offenders: [
+          'drizzle-orm/pg-core',
+          'drizzle-orm/pglite',
+          'type @tc96/auth-config',
+          'zod',
+          '../validators',
+          './../validators',
+          'better-auth',
+        ],
+      },
+    },
     './validators': {
       values: ['zod'],
       publicApi: [

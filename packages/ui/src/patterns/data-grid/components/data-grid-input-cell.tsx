@@ -1,8 +1,8 @@
 'use client'
 
 import type { CellContext, RowData } from '@tanstack/react-table'
-import { EditableInputCell } from '../../collection/shared/components/editable-input-cell'
-import { toStringValue } from '../../collection/shared/lib/format-value'
+import { EditableInputCell } from '../../layout-shared/components/editable-input-cell'
+import { toStringValue } from '../../layout-shared/lib/format-value'
 import { CELL_ALIGN, CELL_SELECTOR } from '../lib/constants'
 import type { DataGridFeatures } from '../lib/data-grid-features'
 import type { DataGridColumnMeta } from '../types'

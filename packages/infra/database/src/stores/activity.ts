@@ -1,12 +1,13 @@
 import type { ActivityGateway, ActivityRecord } from '@tc96/activity'
 import { and, desc, eq, sql } from 'drizzle-orm'
 import type { Database } from '../clients/postgres'
-import { activityEvents, users } from '../schemas'
+import { activityEvents } from '../schemas'
 
 // The activity store: the SQL behind the `ActivityGateway` port of @tc96/activity. `activity_events` is a
 // tenant table, and this store opens no `withOrganization` of its own: `db` is the caller's handle, so the event
 // commits or rolls back with the write it describes. The caller passes a transaction already inside its organization;
-// every query filters by `organizationId` too.
+// every query filters by `organizationId` too. The actor's name is not read here: `listActivity` asks the users
+// capability for it.
 
 const toRow = ({ changes, ...event }: ActivityRecord) => ({ ...event, changes })
 
@@ -28,11 +29,9 @@ export function createActivityStore(db: Database): ActivityGateway {
           actorType: activityEvents.actorType,
           occurredAt: activityEvents.occurredAt,
           changes: activityEvents.changes,
-          actorId: users.id,
-          actorName: users.name,
+          actorUserId: activityEvents.actorUserId,
         })
         .from(activityEvents)
-        .leftJoin(users, eq(users.id, activityEvents.actorUserId))
         .where(
           and(
             eq(activityEvents.organizationId, organizationId),
@@ -48,10 +47,7 @@ export function createActivityStore(db: Database): ActivityGateway {
         .orderBy(desc(activityEvents.occurredAt), desc(activityEvents.id))
         .limit(limit + 1)
 
-      const items = rows.slice(0, limit).map(({ actorId, actorName, ...event }) => ({
-        ...event,
-        actor: actorId === null || actorName === null ? null : { id: actorId, name: actorName },
-      }))
+      const items = rows.slice(0, limit)
       const last = items.at(-1)
       return { items, nextCursor: rows.length > limit && last ? last.id : null }
     },

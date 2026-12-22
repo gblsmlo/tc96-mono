@@ -1,3 +1,5 @@
+import { CaretDownIcon, CaretRightIcon } from '@phosphor-icons/react'
+import { Button } from '@tc96/ui/button'
 import { Checkbox } from '@tc96/ui/checkbox'
 import { cn } from '@tc96/ui/lib/cn'
 import {
@@ -8,13 +10,26 @@ import {
   type ReactNode,
   useContext,
 } from 'react'
-import { interactiveControls, interactiveDescendants } from '../../collection/shared/lib/interactive-descendants'
-import type { CollectionDensity } from '../../collection/types/collection'
+import { interactiveControls, interactiveDescendants } from '../../layout-shared/lib/interactive-descendants'
+import type { CollectionDensity } from '../../layout-shared/types/density'
 
 export const ListRowHeadingLevelContext = createContext<2 | 3>(3)
 
+export interface ListRowTree {
+  readonly depth: number
+  readonly expandable: boolean
+  readonly expanded: boolean
+  readonly label: string
+  readonly onExpandedChange: (expanded: boolean) => void
+}
+
+export const ListRowTreeContext = createContext<ListRowTree | null>(null)
+
+const EXPAND_INDENT_PX = 20
+
 export type { CollectionDensity }
 
+/** Props of `ListRow`. */
 export interface ListRowProps extends ComponentPropsWithoutRef<'article'> {
   /** Row height, shared with the tables. */
   density?: CollectionDensity
@@ -30,13 +45,18 @@ export type ListRowActionProps = ComponentPropsWithoutRef<'div'>
 export type ListRowBodyProps = ComponentPropsWithoutRef<'div'>
 export type ListRowContentProps = ComponentPropsWithoutRef<'div'>
 export type ListRowDescriptionProps = ComponentPropsWithoutRef<'span'>
+export type ListRowExpandToggleProps = ComponentPropsWithoutRef<'span'>
+/** Props of `ListRowField`. */
 export interface ListRowFieldProps extends ComponentPropsWithoutRef<'div'> {
   /** Shows the field below `lg`. */
   always?: boolean
+  /** Spaces its children like the `ListViewHeaderCell`s, so each one sits under its header column. */
+  columns?: boolean
 }
 export type ListRowFooterProps = ComponentPropsWithoutRef<'footer'>
 export type ListRowHeaderProps = ComponentPropsWithoutRef<'header'>
 export type ListRowLeadingProps = ComponentPropsWithoutRef<'div'>
+/** Props of `ListRowSelect`. */
 export interface ListRowSelectProps extends Omit<ComponentPropsWithoutRef<typeof Checkbox>, 'children'> {
   /**
    * Media that the checkbox replaces on hover, focus, checked and touch;
@@ -78,11 +98,9 @@ function PlainArea({ className, onClick, ...props }: ComponentPropsWithoutRef<'d
 }
 
 const listRowDensity: Record<CollectionDensity, string> = {
-  compact: 'py-1',
-  'extra-tall': 'min-h-18 py-4',
+  comfortable: 'min-h-14 py-3',
+  compact: 'py-1.5',
   medium: 'min-h-11 py-2',
-  short: 'py-1.5',
-  tall: 'min-h-14 py-3',
 }
 
 /**
@@ -91,11 +109,13 @@ const listRowDensity: Record<CollectionDensity, string> = {
  */
 export function ListRow({
   className,
-  density = 'short',
+  density = 'medium',
   interactive = true,
   selected = false,
   ...props
 }: ListRowProps): ReactElement {
+  const tree = useContext(ListRowTreeContext)
+
   return (
     <article
       className={cn(
@@ -106,6 +126,7 @@ export function ListRow({
         className,
       )}
       data-density={density}
+      data-depth={tree?.depth}
       data-interactive={interactive ? '' : undefined}
       data-slot="list-row"
       data-state={selected ? 'selected' : undefined}
@@ -144,6 +165,44 @@ export function ListRowSelect({ children, className, ...props }: ListRowSelectPr
   )
 }
 
+/**
+ * The caret that expands and collapses the row's sub-rows, indented 20px per
+ * depth. It renders only inside a `ListView` with `getSubRecords`; a row with
+ * no sub-rows keeps an empty space of the same size, so every title lines up.
+ */
+export function ListRowExpandToggle({ className, style, ...props }: ListRowExpandToggleProps): ReactElement | null {
+  const tree = useContext(ListRowTreeContext)
+
+  if (tree === null) return null
+
+  return (
+    <span
+      className={cn('pointer-events-none relative z-10 -me-2 flex shrink-0 items-center', className)}
+      data-depth={tree.depth}
+      data-slot="list-row-expand"
+      style={{ paddingInlineStart: tree.depth * EXPAND_INDENT_PX, ...style }}
+      {...props}
+    >
+      {tree.expandable ? (
+        <Button
+          aria-expanded={tree.expanded}
+          aria-label={tree.label}
+          className="pointer-events-auto"
+          data-slot="list-row-expand-toggle"
+          onClick={() => tree.onExpandedChange(!tree.expanded)}
+          size="icon-xs"
+          type="button"
+          variant="ghost"
+        >
+          {tree.expanded ? <CaretDownIcon aria-hidden="true" /> : <CaretRightIcon aria-hidden="true" />}
+        </Button>
+      ) : (
+        <span aria-hidden="true" className="size-7 shrink-0 sm:size-6" />
+      )}
+    </span>
+  )
+}
+
 /** Header of a single-line row: title and content side by side. */
 export function ListRowHeader({ className, ...props }: ListRowHeaderProps): ReactElement {
   return (
@@ -162,6 +221,7 @@ export function ListRowLeading({ className, ...props }: ListRowLeadingProps): Re
   )
 }
 
+/** Main column holding the title and description. */
 export function ListRowBody({ className, ...props }: ListRowBodyProps): ReactElement {
   return <div className={cn('flex min-w-80 flex-1 flex-col gap-0.5', className)} data-slot="list-row-body" {...props} />
 }
@@ -190,16 +250,18 @@ export function ListRowOpenTrigger({ className, ...props }: ListRowOpenTriggerPr
   )
 }
 
+/** Secondary text under the title. */
 export function ListRowDescription({ className, ...props }: ListRowDescriptionProps): ReactElement {
   return (
     <span
-      className={cn('min-w-0 truncate text-muted-foreground text-sm', className)}
+      className={cn('min-w-0 truncate text-muted-foreground text-sm tabular-nums', className)}
       data-slot="list-row-description"
       {...props}
     />
   )
 }
 
+/** Inline content of a single-line row. */
 export function ListRowContent({ className, ...props }: ListRowContentProps): ReactElement {
   return (
     <div
@@ -210,6 +272,7 @@ export function ListRowContent({ className, ...props }: ListRowContentProps): Re
   )
 }
 
+/** Footer of a single-line row. */
 export function ListRowFooter({ className, ...props }: ListRowFooterProps): ReactElement {
   return (
     <footer
@@ -220,6 +283,7 @@ export function ListRowFooter({ className, ...props }: ListRowFooterProps): Reac
   )
 }
 
+/** Trailing area holding fields and the action. */
 export function ListRowTrailing({ className, ...props }: ListRowTrailingProps): ReactElement {
   return (
     <div
@@ -231,10 +295,20 @@ export function ListRowTrailing({ className, ...props }: ListRowTrailingProps): 
 }
 
 /** A property area of the row; hidden below `lg` unless `always`. */
-export function ListRowField({ always = false, className, ...props }: ListRowFieldProps): ReactElement {
+export function ListRowField({
+  always = false,
+  className,
+  columns = false,
+  ...props
+}: ListRowFieldProps): ReactElement {
   return (
     <PlainArea
-      className={cn('shrink-0 items-center gap-4', always ? 'flex' : 'hidden lg:flex', className)}
+      className={cn(
+        'shrink-0 items-center *:leading-none',
+        columns ? 'gap-3' : 'gap-4',
+        always ? 'flex' : 'hidden lg:flex',
+        className,
+      )}
       data-slot="list-row-field"
       {...props}
     />
@@ -244,6 +318,10 @@ export function ListRowField({ always = false, className, ...props }: ListRowFie
 /** Action slot above the open trigger. */
 export function ListRowAction({ className, ...props }: ListRowActionProps): ReactElement {
   return (
-    <div className={cn('relative z-10 flex shrink-0 items-center', className)} data-slot="list-row-action" {...props} />
+    <div
+      className={cn('relative z-10 -me-1.5 flex shrink-0 items-center gap-1', className)}
+      data-slot="list-row-action"
+      {...props}
+    />
   )
 }

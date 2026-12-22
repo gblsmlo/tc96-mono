@@ -1,33 +1,35 @@
 # @tc96/api
 
-Os pacotes de domínio atrás de HTTP. Hoje, o CRUD de usuários, as tasks da organização e a autenticação (Better Auth). Organizado por capacidade: uma pasta em `features/` por pacote de domínio, o mesmo nome de pasta do admin e da web, e dentro dela o módulo do Elysia. O `app.ts` é onde as portas encontram os adaptadores: ele monta os stores de `@tc96/database/stores` sobre o banco que o `index.ts` abriu e os entrega aos módulos.
+Os pacotes de domínio atrás de HTTP. Hoje, o CRUD de usuários, as tasks da organização e a autenticação (Better Auth). Organizado por capacidade: uma pasta em `features/` por pacote de domínio, o mesmo nome de pasta do admin e da web, e dentro dela as rotas do Elysia e o mapa de recusas. O `app.ts` é a raiz de composição: monta os stores de `@tc96/database/stores` sobre o banco que o `index.ts` abriu, monta com eles os casos de uso de cada pacote de domínio e entrega os casos de uso às rotas.
 
 ## Estrutura
 
 ```
 src/
-  index.ts                raiz de composição: lê o env, abre o banco com createDb, escolhe os senders de e-mail, cria o
-                          auth com createAuth, injeta
-  app.ts                  createApiApp({ db, auth, allowedOrigins }): monta createUserStore(db) e createTaskStore(db);
+  index.ts                raiz de composição: lê o env, cria o logger com createLogger, abre o banco com createDb, escolhe
+                          os senders de e-mail, cria o auth com createAuth, injeta
+  app.ts                  createApiApp({ db, auth, allowedOrigins, log }): monta createUserStore(db, createMembershipStore) e
+                          createTaskStore(db), e os casos de uso sobre eles;
                           crossOriginPolicy na frente de toda rota; erros, health, auth, módulos; export type App
-  env.ts                  DATABASE_URL, PORT, o authEnv do @tc96/auth-config (BETTER_AUTH_SECRET, BETTER_AUTH_URL, WEB_URL), ADMIN_URL (obrigatório), AUTH_COOKIE_DOMAIN, AUTH_IP_ADDRESS_HEADERS, NODE_ENV e MAIL_OUTBOX_FILE, validados no boot
+  env.ts                  DATABASE_URL, PORT, o authEnv do @tc96/auth-config (BETTER_AUTH_SECRET, BETTER_AUTH_URL, WEB_URL), ADMIN_URL (obrigatório), AUTH_COOKIE_DOMAIN, AUTH_IP_ADDRESS_HEADERS, NODE_ENV, LOG_LEVEL e MAIL_OUTBOX_FILE, validados no boot
   auth-options.ts         allowedOriginsFrom(env): as origens da web e do admin; authOptionsFrom(env): as opções do
                           createAuth (secret, baseURL, trustedOrigins, cookieDomain, ipAddressHeaders); composeAuth(db, env, log, mail?): o createAuth com os senders e os avisos de boot
+  auth-mailer.ts          devMailer(env, log): o mailer de desenvolvimento do auth, que escreve os links no log; em produção, lança
   features/
-    me/
-      index.ts            GET /me: o usuário da sessão, lido de users sem escopo de organização (getSessionUser)
     users/
-      index.ts            controller: só as rotas; recebe o UsersGateway e chama os use-cases do @tc96/users; exporta
-                          também o UsersModel, que o me lê pelo index.ts
-      model.ts            model: os schemas do pacote users, mais o parâmetro de rota
+      users.routes.ts     só as rotas, GET /me incluído; recebe os UsersUseCases montados no app.ts
+      users.model.ts      os schemas do pacote users, mais o parâmetro de rota
+      users.refusals.ts   usersProblem: um status e um Problem Details por recusa
+      index.ts            a porta da feature: usersRoutes e UsersModel
     tasks/
-      index.ts            controller: só as rotas; recebe o TasksGateway e chama os use-cases do @tc96/tasks
-      model.ts            model: os schemas do pacote tasks, mais o parâmetro de rota
+      tasks.routes.ts     só as rotas; recebe os TasksUseCases montados no app.ts
+      tasks.model.ts      os schemas do pacote tasks, mais o parâmetro de rota
+      tasks.refusals.ts   tasksProblem: um status e um Problem Details por recusa
+      index.ts            a porta da feature: tasksRoutes e TasksModel
   utils/
     openapi/index.ts      apiDocs(): o plugin @elysia/openapi (GET /openapi e /openapi/json), as tags, o cookie de sessão
                           como esquema de segurança e a conversão de Date e do 204 para JSON Schema
     problem/index.ts      Problem Details (RFC 9457)
-    mail/log-mailer.ts    devMailer(env, log): o mailer de desenvolvimento, que escreve os links no log; em produção, lança
 test/
   users.test.ts           o app inteiro em processo, sobre o createTestDb do @tc96/database, chamado por Eden com sessão
   tasks.test.ts           as rotas de tasks pelos três papéis e por duas organizações (TASKS-01)
@@ -59,9 +61,10 @@ test/
 
 | Peça | Papel no Elysia | Conhece Elysia? |
 | --- | --- | --- |
-| `features/<c>/index.ts` | controller: rota, validação, status; chama o use-case com a porta | sim |
-| `features/<c>/model.ts` | model: os schemas do contrato do pacote | não |
-| `app.ts` | composição: monta os stores e os passa aos módulos | sim |
+| `features/<c>/<c>.routes.ts` | rota, validação; chama um caso de uso já montado | sim |
+| `features/<c>/<c>.model.ts` | os schemas do contrato do pacote | não |
+| `features/<c>/<c>.refusals.ts` | cada recusa num status e num Problem Details | não |
+| `app.ts` | composição: monta os stores, os casos de uso e os entrega às rotas | sim |
 
 Uma feature só é alcançada de fora pelo `index.ts` dela, como no admin e na web: o `bun run lint` recusa um import fundo entre features.
 
@@ -144,7 +147,7 @@ Um provedor de verdade entra no `src/index.ts`, no lugar do `devMailer`, e em ne
 ```ts
 // apps/api/src/index.ts
 import { Resend } from 'resend'
-import { acceptInvitationUrl, type MailSenders } from './utils/mail/log-mailer'
+import { acceptInvitationUrl, type MailSenders } from './auth-mailer'
 
 const resendSenders = (resend: Resend): MailSenders => {
   const send = async (to: string, subject: string, text: string) => {
@@ -163,7 +166,7 @@ const mail = env.RESEND_API_KEY ? resendSenders(new Resend(env.RESEND_API_KEY)) 
 const auth = composeAuth(db, env, logEvent, mail)
 ```
 
-Os tipos dos senders vêm do `@tc96/auth-config` (`VerificationEmailSender`, `ResetPasswordEmailSender`, `InvitationEmailSender`). O link do convite é a página de aceite da web, `/accept-invitation?id=<id>`, que `acceptInvitationUrl` de `src/utils/mail/log-mailer.ts` monta.
+Os tipos dos senders vêm do `@tc96/auth-config` (`VerificationEmailSender`, `ResetPasswordEmailSender`, `InvitationEmailSender`). O link do convite é a página de aceite da web, `/accept-invitation?id=<id>`, que `acceptInvitationUrl` de `src/auth-mailer.ts` monta.
 
 ## Rodando
 

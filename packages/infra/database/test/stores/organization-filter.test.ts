@@ -4,7 +4,7 @@ import { asc, eq, sql } from 'drizzle-orm'
 import { drizzle } from 'drizzle-orm/pglite'
 import * as schema from '../../src/schemas'
 import { members, organizations, users } from '../../src/schemas'
-import { createUserStore } from '../../src/stores'
+import { createMembershipStore, createUserStore } from '../../src/stores'
 import { createTestDb, type TestDb } from '../../src/testing'
 
 // `members` and `invitations` stay outside row level security (Better Auth reads them before an organization is
@@ -14,8 +14,9 @@ import { createTestDb, type TestDb } from '../../src/testing'
 
 const OUTSIDE_RLS = ['members', 'invitations'] as const
 const storesDir = `${import.meta.dir}/../../src/stores`
-// The stores this test runs; a store that starts touching `members` or `invitations` must join it.
-const COVERED_STORES = ['users.ts']
+// The stores this test runs; a store that starts touching `members` or `invitations` must join it. `auth.ts` runs
+// through the users store, which takes its membership methods and its organization filter.
+const COVERED_STORES = ['auth.ts']
 
 type Captured = { query: string; params: unknown[] }
 
@@ -54,6 +55,19 @@ describe('stores that touch members and invitations', () => {
     }
     expect(touching.sort()).toEqual(COVERED_STORES)
   })
+
+  test("only a table's owner imports it (ARCH-06, ARCH-07): the other stores get it through a port", async () => {
+    const importers = async (tables: string) => {
+      const imports = new RegExp(`import\\s*\\{[^}]*\\b(${tables})\\b[^}]*\\}\\s*from\\s*'[^']*schemas`)
+      const found: string[] = []
+      for await (const file of new Bun.Glob('**/*.ts').scan(storesDir)) {
+        if (imports.test(await Bun.file(`${storesDir}/${file}`).text())) found.push(file)
+      }
+      return found
+    }
+    expect(await importers('members|invitations|organizations')).toEqual(['auth.ts'])
+    expect(await importers('users')).toEqual(['users.ts'])
+  })
 })
 
 describe('the SQL the users store sends on members and invitations', () => {
@@ -83,7 +97,7 @@ describe('the SQL the users store sends on members and invitations', () => {
       casing: 'snake_case',
       logger: { logQuery: (query, params) => captured.push({ query, params }) },
     })
-    store = createUserStore(logged)
+    store = createUserStore(logged, createMembershipStore)
   })
   afterAll(() => db.$client.close())
 
@@ -94,6 +108,7 @@ describe('the SQL the users store sends on members and invitations', () => {
       listMembers: () => store.listMembers({ organizationId, limit: 10, offset: 0 }),
       findMember: () => store.findMember({ organizationId, id: userId }),
       findSessionUser: () => store.findSessionUser(userId),
+      findNames: () => store.findNames([userId]),
     } satisfies Record<keyof UsersGateway, () => Promise<unknown>>
     const transactionCalls = {
       insertUser: (tx) => tx.insertUser({ name: 'Grace', email: 'grace@example.com' }),
@@ -172,7 +187,7 @@ describe('each method of the users store, against two organizations that share a
 
   beforeAll(async () => {
     db = await createTestDb()
-    store = createUserStore(db)
+    store = createUserStore(db, createMembershipStore)
     const [a, b] = await db
       .insert(organizations)
       .values([

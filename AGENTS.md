@@ -8,7 +8,7 @@ Kickoff template of the tc96 factory: a Bun monorepo. Every workspace declares i
 bun install
 bun run dev                  # or dev:api, dev:admin, dev:web
 bun run typecheck
-bun run lint                 # oxlint and knip
+bun run lint                 # bun lint and knip
 bun run format               # bun fmt; Markdown, JSON, YAML and TOML are hand-formatted
 bun run test:affected        # tests affected against main
 bun run check                # format:check, typecheck, lint, test, test:tooling
@@ -27,23 +27,38 @@ bun run check                # format:check, typecheck, lint, test, test:tooling
 - Every workspace tags itself in its `tc96` manifest: `kind`, `family` (`null` outside one) and, for an entry that runs
   only in the browser or only on the server, `platform`; a new dependency must be one its tags allow.
 - A dependency used by two or more workspaces comes from the root `catalog` (see `docs/guidelines/packages.md`).
-- `bun run lint` runs `oxlint && knip`; a new workspace's name goes by hand into the lists of `.oxlintrc.json`.
+- `bun run lint` runs `bun lint && knip`; a new workspace's name goes by hand into the lists of `.oxlintrc.json`.
 - JSDoc on the declaration (module, function, type), in business words: what it does, for whom, what it refuses.
 - No `//` between members of a type, and no comment, JSDoc included, repeating a name or type
   (`/** Title of the element. */` on `title`).
 - A `//` inside a body is only for the non-obvious: a workaround, an order that matters.
 - No rule IDs, ADR numbers or spec IDs in a comment; rewrite a comment that breaks this when you touch its file.
-- `CHANGELOG.md` and `.tc96-template.json` are written by the owner at release; an agent never edits them and
-  states what a project must port in the pull request instead.
-- `.specs/` is local planning and never committed; new behaviour lands with its scenarios in `test-cases/`.
-- Code, comments and this file in English; `README.md` and `docs/` in pt-BR.
-- While working, run only the tests in scope of the change ([TESTING, section 8](docs/guidelines/testing.md#8-o-que-rodar));
-  run `bun run check` before a pull request.
+- Code, comments and this file in English; `README.md` and `docs/` in pt-BR, except what tc96 projects.
 - PR title: `[<project_name>] <Title>`.
 
-## Docs
+## Boundaries
 
-- [`docs/README.md`](docs/README.md): the docs index and the ADR status.
+- Always: while working, run only the tests in scope of the change ([TESTING, section 8](docs/guidelines/testing.md#8-o-que-rodar));
+  run `bun run check` before a pull request.
+- Always: new behaviour lands with its scenarios in `test-cases/`.
+- Never: edit `CHANGELOG.md` or `.tc96-template.json` (the owner's, at release); the pull request states what
+  a project must port.
+- Never: commit `.specs/` (local planning).
+
+## Which source wins
+
+Higher wins:
+
+1. The person, in the chat.
+2. Hooks and permissions.
+3. `docs/foundations/`, with its local changes.
+4. Stack guides, maps, capability docs, specs: the more specific wins.
+5. Skills, agents, the tc96 plugin's guides.
+6. Reference material.
+
+## References
+
+- [`docs/index.md`](docs/index.md): start here, the docs index and the ADR status.
 - [`docs/architecture/overview.md`](docs/architecture/overview.md): repository map, kinds, `tc96` manifest, where new code goes, feature anatomy.
 - Guidelines: [env](docs/guidelines/env.md), [testing](docs/guidelines/testing.md), [CI](docs/guidelines/ci.md), [packages](docs/guidelines/packages.md).
 - Waves: [how one runs](docs/process/waves.md), [audit](docs/process/audit.md), [roadmap](docs/waves/foundation/README.md).
@@ -51,7 +66,7 @@ bun run check                # format:check, typecheck, lint, test, test:tooling
 - [`.oxlintrc.json`](.oxlintrc.json): the import rules between workspaces, one override per kind folder.
 - [`packages/infra/database/README.md`](packages/infra/database/README.md): tenant table, roles, migrations, seed, deploy.
 - [`test-cases/`](test-cases/README.md): the scenarios and their proofs.
-- Skills: `/tc96:arch-monorepo` (across workspaces), `/tc96:arch-app` (inside one app), `/tc96:react-structure` (inside `features/<capability>/`); where they name files differently, the repository wins.
+- tc96 ([0016](docs/decisions/0016-adopt-tc96-harness.md)): [foundations](docs/foundations/README.md), [stack](docs/stack/README.md), [versions](docs/REQUIREMENTS.md), [docs](docs/README.md).
 
 ## Scoped instructions
 
