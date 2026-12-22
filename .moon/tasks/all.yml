@@ -1,7 +1,7 @@
 $schema: '../cache/schemas/tasks.json'
 
 # Inherited by every project, packages/config included. A file outside every workspace (a root config, the lockfile,
-# a workflow, a scenario) runs every task, as the tc96-ci planner does. A negated input drops a file from every input
+# a workflow, a scenario) runs every task. A negated input drops a file from every input
 # list of the task, the project's own included, so only the root documents are negated and a new root folder must be
 # listed here by hand.
 implicitInputs:

@@ -1,8 +1,7 @@
 $schema: './cache/schemas/workspace.json'
 
-# Spike: moon runs beside the tc96-ci planner and changes nothing it owns. The globs mirror `workspaces` of the root
-# package.json; `source-path` ids because `dir-name` collides (apps/api and packages/auth/api, packages/config and
-# packages/auth/config, packages/auth/hooks and packages/tooling/hooks).
+# The globs mirror `workspaces` of the root package.json; `source-path` ids because `dir-name` collides (apps/api and
+# packages/auth/api, packages/config and packages/auth/config, packages/auth/hooks and packages/tooling/hooks).
 versionConstraint: '=3.0.0-alpha.2'
 telemetry: false
 
@@ -23,8 +22,8 @@ vcs:
   defaultBranch: main
   sync: false
 
-# `bun install --frozen-lockfile` stays with the setup action and the developer; moon must not rewrite bun.lock or
-# any package.json while it only runs beside the planner.
+# `bun install --frozen-lockfile` stays with the setup action and the developer; moon never rewrites bun.lock or a
+# package.json.
 pipeline:
   installDependencies: false
   syncProjects: false

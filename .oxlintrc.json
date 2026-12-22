@@ -21,7 +21,6 @@
           },
           {
             "group": [
-              "@tc96/affected-tests",
               "@tc96/agent-docs",
               "@tc96/dev-proxy",
               "@tc96/env-leak-check",
@@ -51,7 +50,6 @@
               },
               {
                 "group": [
-                  "@tc96/affected-tests",
                   "@tc96/agent-docs",
                   "@tc96/dev-proxy",
                   "@tc96/env-leak-check",
@@ -98,7 +96,6 @@
               },
               {
                 "group": [
-                  "@tc96/affected-tests",
                   "@tc96/agent-docs",
                   "@tc96/dev-proxy",
                   "@tc96/env-leak-check",
@@ -149,7 +146,6 @@
               },
               {
                 "group": [
-                  "@tc96/affected-tests",
                   "@tc96/agent-docs",
                   "@tc96/dev-proxy",
                   "@tc96/env-leak-check",
@@ -196,7 +192,6 @@
               },
               {
                 "group": [
-                  "@tc96/affected-tests",
                   "@tc96/agent-docs",
                   "@tc96/dev-proxy",
                   "@tc96/env-leak-check",
@@ -247,7 +242,6 @@
               },
               {
                 "group": [
-                  "@tc96/affected-tests",
                   "@tc96/agent-docs",
                   "@tc96/dev-proxy",
                   "@tc96/env-leak-check",
@@ -295,7 +289,6 @@
               },
               {
                 "group": [
-                  "@tc96/affected-tests",
                   "@tc96/agent-docs",
                   "@tc96/dev-proxy",
                   "@tc96/env-leak-check",
@@ -348,7 +341,6 @@
               },
               {
                 "group": [
-                  "@tc96/affected-tests",
                   "@tc96/agent-docs",
                   "@tc96/dev-proxy",
                   "@tc96/env-leak-check",
@@ -419,7 +411,6 @@
               },
               {
                 "group": [
-                  "@tc96/affected-tests",
                   "@tc96/agent-docs",
                   "@tc96/dev-proxy",
                   "@tc96/env-leak-check",
@@ -463,7 +454,6 @@
               },
               {
                 "group": [
-                  "@tc96/affected-tests",
                   "@tc96/agent-docs",
                   "@tc96/dev-proxy",
                   "@tc96/env-leak-check",
@@ -547,7 +537,6 @@
               },
               {
                 "group": [
-                  "@tc96/affected-tests",
                   "@tc96/agent-docs",
                   "@tc96/dev-proxy",
                   "@tc96/env-leak-check",
@@ -593,7 +582,6 @@
               },
               {
                 "group": [
-                  "@tc96/affected-tests",
                   "@tc96/agent-docs",
                   "@tc96/dev-proxy",
                   "@tc96/env-leak-check",
@@ -653,7 +641,6 @@
               },
               {
                 "group": [
-                  "@tc96/affected-tests",
                   "@tc96/agent-docs",
                   "@tc96/dev-proxy",
                   "@tc96/env-leak-check",
