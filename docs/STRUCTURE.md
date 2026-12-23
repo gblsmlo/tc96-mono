@@ -81,6 +81,7 @@ do `package.json` diz o kind ([architecture/overview.md § 4](architecture/overv
 | `@tc96/ui` | `packages/ui` | generic (ui) | o kit de componentes | `apps/web`, `apps/admin` | [packages/ui/AGENTS.md](../packages/ui/AGENTS.md) |
 | `@tc96/config` | `packages/config` | kit | o tsconfig compartilhado | todo workspace | — |
 | **Tooling** | | | | | |
+| `@tc96/affected-tests` | `packages/tooling/affected-tests` | runner | `ci:typecheck` e o teste do plano da CI | a CI | [packages/tooling/AGENTS.md](../packages/tooling/AGENTS.md) |
 | `@tc96/agent-docs` | `packages/tooling/agent-docs` | runner | `agent-docs:check`: o teto de palavras e os links | a CI, o pre-commit | [packages/tooling/AGENTS.md](../packages/tooling/AGENTS.md) |
 | `@tc96/dev-proxy` | `packages/tooling/dev-proxy` | runner | o layout de hosts da produção em `tc96.localhost` | o dev local | [packages/tooling/AGENTS.md](../packages/tooling/AGENTS.md) |
 | `@tc96/env-leak-check` | `packages/tooling/env-leak-check` | runner | falha se uma variável de servidor chega ao bundle do navegador | a CI | [packages/tooling/AGENTS.md](../packages/tooling/AGENTS.md) |
