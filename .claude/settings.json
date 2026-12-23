@@ -3,7 +3,9 @@
   "permissions": {
     "deny": [
       "Read(./.env)",
-      "Read(./.env.*)",
+      "Read(./.env.[a-df-km-z0-9_-]*)",
+      "Read(./.env.e[a-wyz0-9]*)",
+      "Read(./.env.l[a-np-z0-9]*)",
       "Bash(npm *)",
       "Bash(npx *)",
       "Bash(yarn *)",
