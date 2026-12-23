@@ -101,7 +101,9 @@ A arquitetura, com o mapa do repositório, onde vai cada código novo e o porqu�
 ## Comandos
 
 ```bash
-bun run dev                 # os três apps; um só com dev:api, dev:admin, dev:web
+bun run dev                 # api, admin e web; um só com dev:api, dev:admin, dev:web
+bun run dev:mobile          # o app de celular, com o dev de pé
+bun run dev:desktop         # o app de computador, com o dev de pé
 bun run build               # os três apps; um só com build:api, build:admin, build:web
 bun run db:generate         # escreve a migration de uma mudança em packages/infra/database/src/schemas
 bun run db:migrate          # aplica as migrations

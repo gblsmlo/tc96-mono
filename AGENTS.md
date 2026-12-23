@@ -6,7 +6,7 @@ Kickoff template of the tc96 factory: a Bun monorepo. Every workspace declares i
 
 ```sh
 bun install
-bun run dev                  # or dev:api, dev:admin, dev:web
+bun run dev                  # api, admin, web; or dev:<app>
 bun run typecheck
 bun run lint                 # bun lint and knip
 bun run format               # bun fmt; Markdown, JSON, YAML and TOML are hand-formatted
@@ -58,7 +58,7 @@ Higher wins:
 
 ## References
 
-- [`docs/index.md`](docs/index.md): start here, the docs index and the ADR status.
+- [`docs/index.md`](docs/index.md): docs index and ADR status.
 - [`docs/architecture/overview.md`](docs/architecture/overview.md): repository map, kinds, `tc96` manifest, where new code goes, feature anatomy.
 - Guidelines: [env](docs/guidelines/env.md), [testing](docs/guidelines/testing.md), [CI](docs/guidelines/ci.md), [packages](docs/guidelines/packages.md).
 - Waves: [how one runs](docs/process/waves.md), [audit](docs/process/audit.md), [roadmap](docs/waves/foundation/README.md).
@@ -70,11 +70,13 @@ Higher wins:
 
 ## Scoped instructions
 
-Read the one for the folder you are changing.
+Read the one for the folder you change.
 
 - [apps/api](apps/api/AGENTS.md)
 - [apps/admin](apps/admin/AGENTS.md)
 - [apps/web](apps/web/AGENTS.md)
+- [apps/mobile](apps/mobile/AGENTS.md)
+- [apps/desktop](apps/desktop/AGENTS.md)
 - [apps/playwright](apps/playwright/AGENTS.md)
 - [packages/core](packages/core/AGENTS.md)
 - [packages/infra](packages/infra/AGENTS.md)
