@@ -1,0 +1,26 @@
+{
+  "expo": {
+    "name": "tc96",
+    "slug": "tc96",
+    "scheme": "tc96",
+    "version": "0.0.0",
+    "orientation": "portrait",
+    "updates": {
+      "enabled": false
+    },
+    "platforms": [
+      "ios",
+      "android"
+    ],
+    "ios": {
+      "bundleIdentifier": "dev.tc96.mobile"
+    },
+    "android": {
+      "package": "dev.tc96.mobile"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store"
+    ]
+  }
+}

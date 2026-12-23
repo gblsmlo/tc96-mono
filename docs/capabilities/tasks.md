@@ -39,6 +39,7 @@ Nenhuma: o pacote importa só `zod`, e o store só lê e escreve `tasks`.
 | Feature (who can do what, done when) | Spec | Status | PR |
 |---|---|---|---|
 | Um membro lista, cria e conclui as tasks da organização | [test-cases/tasks/admin-tasks.md](../../test-cases/tasks/admin-tasks.md) | shipped | — |
+| Um membro entra e lista as tasks da organização no app de celular | [test-cases/tasks/mobile-tasks.md](../../test-cases/tasks/mobile-tasks.md) | in progress | — |
 
 ## Tests
 
