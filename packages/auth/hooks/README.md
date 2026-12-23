@@ -8,7 +8,7 @@ One entry, `.`: `createAuthClient`, `useInvitation`, `useSignInForm`, `useSignUp
 
 ## Dependencies
 
-`react 19.3.1`, `@tanstack/react-form 1.33.5` and `better-auth 1.7.14`, at the versions the whole repository pins, one hoisted copy each.
+`react 19.3.0`, `@tanstack/react-form 1.33.5` and `better-auth 1.7.14`, at the versions the whole repository pins, one hoisted copy each.
 
 The examples read `import.meta.env.PUBLIC_*`, Astro's convention (the tc96 web); a TanStack Start (Vite) consumer uses `import.meta.env.VITE_*`.
 

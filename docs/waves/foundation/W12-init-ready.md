@@ -23,14 +23,15 @@ Fecha #135 e #116. Decide a #59.
 - A regra de atualização reescrita: sai o porte de mudanças para os projetos, com o que isso tira do repositório (o `template:check`, a linha "Ação no projeto" do `CHANGELOG.md`). Uma ADR nova substitui a parte da 0007 que fala disso.
 - O que o início tira do projeto novo: o histórico e as waves do scaffold, as ADRs que só falam do scaffold, as auditorias.
 - O que o início deixa: a estrutura de `docs/`, as guidelines, o processo, e uma `vision.md`, um `naming.md` e um roteiro de waves vazios para o projeto preencher.
+- Os apps opcionais, `apps/mobile` e `apps/desktop`, escolhidos por argumento; o projeto que não os leva não fica com dependência, regra nem job deles ([0020](../../decisions/0020-optional-native-apps.md)).
 - A decisão sobre a #135: fechada pela skill, ou reduzida ao que sobrar.
 - #116: a entrada do `CHANGELOG.md` que falta, escrita pelo dono.
 - O primeiro projeto criado pela skill, como prova.
 
 ## Fora de escopo
 
-- Escolher funcionalidades no início: a baseline é rígida ([../../product/vision.md](../../product/vision.md), princípio 2).
-- Apps nativos e projeto de app único.
+- Escolher funcionalidades no início, fora os apps opcionais: a baseline é rígida ([../../product/vision.md](../../product/vision.md), princípio 2).
+- Projeto de app único.
 - A skill em si: é escrita no tc96-claude; esta wave prepara o scaffold e prova o encontro dos dois.
 
 ## Critérios de aceite

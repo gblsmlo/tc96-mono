@@ -67,6 +67,7 @@ O que confere e barra o código; como cada um roda está em
 | Tool | Version | Pinned in | Guide |
 |---|---|---|---|
 | `bun lint`, `bun fmt` | os do Bun 1.5.0 | `packageManager` da raiz; configuração em `.oxlintrc.json` e no `[fmt]` do `bunfig.toml` | [stack/lint-enforcement.md](stack/lint-enforcement.md) |
+| moon | 3.0.0-alpha.2 | `devDependencies` da raiz e `versionConstraint` em `.moon/workspace.yml` | [guidelines/ci.md](guidelines/ci.md) |
 | knip | 6.55.0 | `@tc96/lint-rules` | — |
 | oxlint | 1.89.0 | `@tc96/lint-rules`, só no teste das regras próprias | — |
 | Lefthook | 2.3.2 | `@tc96/hooks`; os hooks vêm de `@tc96/ci-kit` | [stack/typescript/lefthook.md](stack/typescript/lefthook.md) |
@@ -82,7 +83,7 @@ declaram.
 
 | Library | Version | Kind | Pinned in | Guide |
 |---|---|---|---|---|
-| react, react-dom | 19.3.1 | runtime | `catalog` | — |
+| react, react-dom | 19.3.0, a versão embutida no React Native 0.88 ([0020](decisions/0020-optional-native-apps.md)) | runtime | `catalog` | — |
 | `@types/react`, `@types/react-dom` | 19.3.0 | dev | `catalog` | — |
 | vite | 8.3.8 | dev | `catalog`, também em `overrides` | — |
 | tailwindcss, `@tailwindcss/vite` | 4.3.3 | dev | `catalog` | — |
@@ -92,6 +93,11 @@ declaram.
 | `@phosphor-icons/react` | 2.1.10 | runtime | `catalog` | — |
 | `@tanstack/react-form` | 1.33.5 | runtime | `catalog` | — |
 | `@tanstack/react-router` | 1.170.46 | runtime | `apps/admin` | [stack/typescript/tanstack-router.md](stack/typescript/tanstack-router.md) |
+| expo | 58.1.5 | runtime | `apps/mobile` | — |
+| react-native | 0.88.2 | runtime | `apps/mobile` | — |
+| `@better-auth/expo` | 1.7.14, igual ao better-auth | runtime | `catalog` | — |
+| tauri | 2.13.1, no `Cargo.lock` | runtime | `apps/desktop` | — |
+| `@tauri-apps/cli` | 2.13.1 | dev | `apps/desktop` | — |
 | `@tanstack/react-query` | 5.107.1 | runtime | `apps/admin` | — |
 | `@tanstack/react-start` | 1.169.4 | runtime | `apps/admin` | — |
 | elysia | 1.4.30 | runtime | `catalog` | — |

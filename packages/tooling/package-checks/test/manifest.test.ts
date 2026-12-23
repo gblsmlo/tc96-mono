@@ -37,6 +37,16 @@ describe('the tc96 manifests of the repository', () => {
         kind: 'app',
         forbidden: ['@tc96/auth-actions', '@tc96/auth-hooks', '@tc96/ui'],
       },
+      'apps/desktop': {
+        family: null,
+        kind: 'app',
+        forbidden: ['@tc96/auth-api', '@tc96/auth-config', '@tc96/database'],
+      },
+      'apps/mobile': {
+        family: null,
+        kind: 'app',
+        forbidden: ['@tc96/auth-api', '@tc96/auth-config', '@tc96/database', '@tc96/observability', '@tc96/ui'],
+      },
       'apps/playwright': { family: null, kind: 'runner' },
       'apps/web': {
         family: null,
@@ -71,7 +81,6 @@ describe('the tc96 manifests of the repository', () => {
       'packages/infra/resend': { family: null, kind: 'infra' },
       'packages/infra/storage': { family: null, kind: 'infra' },
       'packages/infra/vocabulary': { family: null, kind: 'infra' },
-      'packages/tooling/affected-tests': { family: null, kind: 'runner' },
       'packages/tooling/agent-docs': { family: null, kind: 'runner' },
       'packages/tooling/dev-proxy': { family: null, kind: 'runner' },
       'packages/tooling/env-leak-check': { family: null, kind: 'runner' },

@@ -5,7 +5,14 @@ import { createTestDb } from '@tc96/database/testing'
 import { sql } from 'drizzle-orm'
 import { createApiApp } from '../src/app'
 import { createEnv } from '@tc96/env'
-import { allowedOriginsFrom, apiAuthEnv, type AuthEnv, authOptionsFrom, cookieDomainSchema } from '../src/auth-options'
+import {
+  allowedOriginsFrom,
+  apiAuthEnv,
+  type AuthEnv,
+  authOptionsFrom,
+  cookieDomainSchema,
+  mobileAppSchemeSchema,
+} from '../src/auth-options'
 
 // The composition of Better Auth from the api's env, as src/index.ts does it, with a fixed env instead of the
 // developer's .env.
@@ -100,8 +107,8 @@ describe('AUTH_COOKIE_DOMAIN', () => {
 // with NODE_ENV=development (test/origin-check-process.ts, on PGlite: no Postgres needed).
 describe('the origin check, outside NODE_ENV=test', () => {
   const ADMIN = 'http://localhost:4000'
-  const run = async (...args: string[]) => {
-    const child = Bun.spawn(['bun', `${import.meta.dir}/origin-check-process.ts`, ...args], {
+  const runProcess = async <T>(file: string, ...args: string[]) => {
+    const child = Bun.spawn(['bun', `${import.meta.dir}/${file}`, ...args], {
       cwd: `${import.meta.dir}/..`,
       // LOG_LEVEL silent: whatever the developer's .env says, the child prints only its result line.
       env: { ...process.env, NODE_ENV: 'development', TEST: '', LOG_LEVEL: 'silent' },
@@ -117,8 +124,10 @@ describe('the origin check, outside NODE_ENV=test', () => {
     // The result line, wherever it is: a log line of Better Auth may come before or after it.
     const result = stdout.split('\n').find((line) => line.startsWith('{"nodeEnv"'))
     if (!result) throw new Error(`no result line in the child's output:\n${stdout}\n${stderr}`)
-    return JSON.parse(result) as { nodeEnv: string; signUp: number; signOut: number }
+    return JSON.parse(result) as T
   }
+  const run = (...args: string[]) =>
+    runProcess<{ nodeEnv: string; signUp: number; signOut: number }>('origin-check-process.ts', ...args)
 
   test(
     'a sign-out through the admin proxy (Origin: ADMIN_URL) answers 200, and 403 from an origin that is not ADMIN_URL',
@@ -135,6 +144,38 @@ describe('the origin check, outside NODE_ENV=test', () => {
     },
     { timeout: 60_000 },
   )
+
+  test(
+    'a sign-in that returns to the mobile app, and its sign-out, answer 200; another scheme, or none configured, 403',
+    async () => {
+      expect(await runProcess<unknown>('mobile-scheme-process.ts')).toEqual({
+        nodeEnv: 'development',
+        own: 200,
+        other: 403,
+        unset: 403,
+        signOut: 200,
+        signOutOther: 403,
+        signOutUnset: 403,
+      })
+    },
+    { timeout: 60_000 },
+  )
+})
+
+describe('MOBILE_APP_SCHEME', () => {
+  const withScheme: AuthEnv = { ...env, MOBILE_APP_SCHEME: 'tc96' }
+
+  test('is trusted by Better Auth and never enters the origins a browser may call from', () => {
+    expect(authOptionsFrom(withScheme).trustedOrigins).toEqual([env.WEB_URL, env.ADMIN_URL, 'tc96://'])
+    expect(allowedOriginsFrom(withScheme)).toEqual([env.WEB_URL, env.ADMIN_URL])
+  })
+
+  test('is a bare scheme of the app: no "://", no upper case, and none a browser or the system uses', () => {
+    for (const scheme of ['tc96', 'com.example.app', 'my-app'])
+      expect({ scheme, ok: mobileAppSchemeSchema.safeParse(scheme).success }).toEqual({ scheme, ok: true })
+    for (const scheme of ['tc96://', 'TC96', '1app', '', '*', 'https', 'http', 'javascript', 'data', 'exp'])
+      expect({ scheme, ok: mobileAppSchemeSchema.safeParse(scheme).success }).toEqual({ scheme, ok: false })
+  })
 })
 
 describe('WEB_URL and ADMIN_URL', () => {

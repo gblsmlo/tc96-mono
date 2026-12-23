@@ -94,6 +94,8 @@ apps/                       o que roda: os apps (kind app; entre apps, só impor
   api/                      @tc96/api         Elysia, :3001; a raiz de composição (env, banco, auth)
   admin/                    @tc96/admin       TanStack Start, :4000; fala com a api pelo Eden (type App)
   web/                      @tc96/web         Astro, :3000; o site público e as páginas de auth
+  mobile/                   @tc96/mobile      Expo; opcional, o app de iOS e Android; fala com a api pelo Eden (type App)
+  desktop/                  @tc96/desktop     Tauri; opcional, uma janela com o admin publicado, para Windows, macOS e Linux
   playwright/               @tc96/playwright  runner: a suíte Playwright sobre os três apps, fora do portão
 packages/
   core/                     kind domain, uma família por pasta
@@ -119,7 +121,6 @@ packages/
   ui/                       @tc96/ui      ui (navegador): os componentes COSS, como fonte
   config/                   @tc96/config  kit: o tsconfig compartilhado, só estático
   tooling/                  nunca importado por código de app
-    affected-tests/         runner: ci:typecheck e o teste do plan.json
     agent-docs/             runner: agent-docs:check, o teto de palavras e os links de cada AGENTS.md
     package-checks/         kit: o leitor do manifesto, as varreduras de import e plataforma, checkEntries
     test-kit/               kit: createPgliteDb, os preloads de happy-dom e Testing Library
@@ -177,7 +178,7 @@ O nome npm sai da pasta e da família: `@tc96/<família>-<pasta>` quando a pasta
 | `sdk` | O código de uma família que roda dentro do processo da api. | `@tc96/auth-config`, `@tc96/auth-api` | `contract`, `sdk` abaixo na família; `infra` só com `import type`, em `devDependencies` (as tabelas chegam por injeção) |
 | `client` | O código de uma família que fala com a api por HTTP: entradas de navegador e de servidor de app. | `@tc96/auth-actions`, `@tc96/auth-hooks` | `contract`, `client` abaixo na família |
 | `ui` | Apresentação como fonte, importada só por apps. | `@tc96/ui` | `ui` abaixo; só um `app` (ou `runner`) importa um `ui`, e um client recebe a UI por injeção |
-| `runner` | Um processo próprio que age sobre o repositório; ninguém o importa. | `@tc96/template`, `@tc96/affected-tests` | todo kind menos `app` e `runner` |
+| `runner` | Um processo próprio que age sobre o repositório; ninguém o importa. | `@tc96/template`, `@tc96/agent-docs` | todo kind menos `app` e `runner` |
 | `kit` | Configura ou testa; devDependency de quem não é tooling, importado só de `test/**`. | `@tc96/test-kit`, `@tc96/config` | `contract`, `kit` |
 
 A plataforma é declarada por entrada de `exports`, porque um client pode ter uma entrada de navegador e uma de servidor. O `@tc96/ui` não declara nenhuma: os `exports` dele são curingas (`./*`) que não nomeiam um arquivo.

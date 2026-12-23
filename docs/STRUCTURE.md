@@ -44,6 +44,8 @@ Cada pasta de `apps/` é um processo que sobe ou a suíte que exercita os outros
 | `apps/web` | client (Astro, ilhas React) | site público: as páginas de auth e as telas de tasks | quem usa o produto | tasks, auth | [apps/web/AGENTS.md](../apps/web/AGENTS.md) |
 | `apps/admin` | client (TanStack Start) | back office: membros, tasks, organização, workspaces, plataforma | operadores | users, tasks, auth | [apps/admin/AGENTS.md](../apps/admin/AGENTS.md) |
 | `apps/api` | server (Elysia) | regras de negócio e dados por HTTP; a raiz de composição | `apps/web`, `apps/admin` | users, tasks, auth; activity e jobs só por dentro, sem rota | [apps/api/AGENTS.md](../apps/api/AGENTS.md) |
+| `apps/mobile` (opcional) | client (Expo, React Native) | o app de celular: login e a lista de tasks | quem usa o produto, em iOS e Android | tasks, auth | [apps/mobile/AGENTS.md](../apps/mobile/AGENTS.md) |
+| `apps/desktop` (opcional) | client (Tauri, Rust) | uma janela com o admin publicado | operadores, em Windows, macOS e Linux | nenhuma própria; as do admin | [apps/desktop/AGENTS.md](../apps/desktop/AGENTS.md) |
 | `apps/playwright` | tooling (runner) | a suíte de navegador sobre os três apps, num banco só seu | o time e a CI | nenhuma; ela dirige `apps/web`, `apps/admin` e `apps/api` | [apps/playwright/AGENTS.md](../apps/playwright/AGENTS.md) |
 
 Dentro de um app servidor: [Feature Architecture § 8.1](foundations/feature-architecture.md#81-server-app-appsapi-appsworker);
@@ -81,7 +83,6 @@ do `package.json` diz o kind ([architecture/overview.md § 4](architecture/overv
 | `@tc96/ui` | `packages/ui` | generic (ui) | o kit de componentes | `apps/web`, `apps/admin` | [packages/ui/AGENTS.md](../packages/ui/AGENTS.md) |
 | `@tc96/config` | `packages/config` | kit | o tsconfig compartilhado | todo workspace | — |
 | **Tooling** | | | | | |
-| `@tc96/affected-tests` | `packages/tooling/affected-tests` | runner | `ci:typecheck` e o teste do plano da CI | a CI | [packages/tooling/AGENTS.md](../packages/tooling/AGENTS.md) |
 | `@tc96/agent-docs` | `packages/tooling/agent-docs` | runner | `agent-docs:check`: o teto de palavras e os links | a CI, o pre-commit | [packages/tooling/AGENTS.md](../packages/tooling/AGENTS.md) |
 | `@tc96/dev-proxy` | `packages/tooling/dev-proxy` | runner | o layout de hosts da produção em `tc96.localhost` | o dev local | [packages/tooling/AGENTS.md](../packages/tooling/AGENTS.md) |
 | `@tc96/env-leak-check` | `packages/tooling/env-leak-check` | runner | falha se uma variável de servidor chega ao bundle do navegador | a CI | [packages/tooling/AGENTS.md](../packages/tooling/AGENTS.md) |

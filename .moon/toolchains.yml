@@ -1,0 +1,11 @@
+$schema: './cache/schemas/toolchains.json'
+
+javascript:
+  packageManager: bun
+  inferTasksFromScripts: false
+  syncPackageManagerField: false
+  syncProjectWorkspaceDependencies: false
+
+# Same version as `packageManager` of the root package.json, the one setup-bun installs in CI.
+bun:
+  version: '1.5.0'

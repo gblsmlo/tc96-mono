@@ -6,6 +6,21 @@ import type { LogEvent } from '@tc96/observability'
 import { z } from 'zod'
 import { type DevMailerEnv, devMailer, type MailSenders } from './auth-mailer'
 
+const RESERVED_SCHEMES: ReadonlySet<string> = new Set([
+  'about',
+  'blob',
+  'data',
+  'exp',
+  'file',
+  'ftp',
+  'http',
+  'https',
+  'javascript',
+  'mailto',
+  'ws',
+  'wss',
+])
+
 /** One DNS label: letters, digits and inner hyphens, 1 to 63 characters. */
 const LABEL = '[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?'
 
@@ -32,6 +47,15 @@ export const ipAddressHeadersSchema = z
   )
   .pipe(z.array(z.string().regex(/^[a-z0-9-]+$/, 'a header name, such as x-real-ip')).min(1))
 
+/**
+ * `MOBILE_APP_SCHEME`: the URL scheme of the mobile app (`tc96`, which opens `tc96://`), without `://`. A scheme a
+ * browser or the system already uses would let a page pass for the app, so it is refused at boot.
+ */
+export const mobileAppSchemeSchema = z
+  .string()
+  .regex(/^[a-z][a-z0-9+.-]*$/, 'a URL scheme without "://", such as tc96')
+  .refine((scheme) => !RESERVED_SCHEMES.has(scheme), 'a scheme of the app, not one a browser or the system uses')
+
 /** An http(s) URL: `z.url()` alone takes `foo:bar`, whose origin is the string "null". */
 export const httpUrlSchema = z.url({ protocol: /^https?$/ })
 
@@ -44,12 +68,14 @@ export const httpUrlSchema = z.url({ protocol: /^https?$/ })
  * - `AUTH_COOKIE_DOMAIN`: the parent domain of web, admin and api in production; unset, the cookie is host-only.
  * - `AUTH_IP_ADDRESS_HEADERS`: the header the trusted proxy in front of the api sets with the client's IP, so the
  *   rate limit keeps one bucket per client; never set when the api is reached directly (a client could forge it).
+ * - `MOBILE_APP_SCHEME`: the scheme of the mobile app, in a project that has one; unset, no app scheme is trusted.
  */
 export const apiAuthEnv = {
   WEB_URL: httpUrlSchema,
   ADMIN_URL: httpUrlSchema,
   AUTH_COOKIE_DOMAIN: cookieDomainSchema.optional(),
   AUTH_IP_ADDRESS_HEADERS: ipAddressHeadersSchema.optional(),
+  MOBILE_APP_SCHEME: mobileAppSchemeSchema.optional(),
 }
 
 const authEnvShape = { ...authEnv, ...apiAuthEnv }
@@ -71,14 +97,16 @@ export const allowedOriginsFrom = (env: Pick<AuthEnv, 'WEB_URL' | 'ADMIN_URL'>):
  * The options of `createAuth`, but the schema, read from the api's env:
  *
  * - `trustedOrigins`: `allowedOriginsFrom(env)`, the same list `crossOriginPolicy` checks in front of every route
- *   (Better Auth also judges the `callbackURL` and `redirectTo` a request carries against it).
+ *   (Better Auth also judges the `callbackURL` and `redirectTo` a request carries against it), plus the scheme of the
+ *   mobile app when `MOBILE_APP_SCHEME` is set. The scheme stays out of `allowedOriginsFrom`: the app is not a browser.
  * - `cookieDomain`: the parent domain web, admin and api share in production (`example.com`), so the session cookie
  *   reaches every subdomain. Unset in development: the cookie is host-only on `localhost`, which ignores the port.
  */
 export const authOptionsFrom = (env: AuthEnv): Omit<AuthOptions, 'schema'> => ({
   secret: env.BETTER_AUTH_SECRET,
   baseURL: env.BETTER_AUTH_URL,
-  trustedOrigins: allowedOriginsFrom(env),
+  trustedOrigins: [...allowedOriginsFrom(env), ...(env.MOBILE_APP_SCHEME ? [`${env.MOBILE_APP_SCHEME}://`] : [])],
+  ...(env.MOBILE_APP_SCHEME && { nativeApp: true }),
   ...(env.AUTH_COOKIE_DOMAIN && { cookieDomain: env.AUTH_COOKIE_DOMAIN }),
   ...(env.AUTH_IP_ADDRESS_HEADERS && { ipAddressHeaders: env.AUTH_IP_ADDRESS_HEADERS }),
 })

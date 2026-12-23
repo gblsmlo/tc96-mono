@@ -12,6 +12,45 @@ apps/admin ┈┈ type App ┈┈► apps/api                       packages/ui 
 
 `──►` é import de código. `┈┈►` é import só de tipo: em runtime, o admin conversa com o api por HTTP.
 
+## Instalação
+
+Para rodar este repositório na sua máquina. Para criar um produto a partir dele, veja [Novo projeto a partir do template](#novo-projeto-a-partir-do-template).
+
+Precisa de [Bun](https://bun.sh) 1.5.0 e Docker, com as portas 3000, 3001, 4000 e 5432 livres.
+
+```bash
+git clone https://github.com/gblsmlo/tc96-mono.git && cd tc96-mono
+bun install
+bun run env:copy                    # cria os .env a partir dos exemplos, sem mexer nos que já existem
+docker compose up -d --wait db      # só o Postgres; sem o "db", sobem também a api e o admin em container
+bun run db:migrate                  # cria as tabelas
+bun run dev                         # site :3000, api :3001, admin :4000
+```
+
+### A primeira conta
+
+Não há usuário padrão, e os do `bun run db:seed` não têm senha. O `db:seed` também esvazia todas as tabelas: rode antes de criar a conta, ou não rode.
+
+1. Cadastre um e-mail qualquer em http://localhost:3000/sign-up.
+2. Copie o link de confirmação do terminal do `bun run dev`. Em desenvolvimento nenhum e-mail é enviado: o link sai no log da api.
+3. Abra o link: ele confirma o e-mail e entra na conta.
+4. Em http://localhost:4000, crie a organização. As tasks pertencem a ela.
+
+A mesma conta vale para o site, o admin, o desktop e o celular.
+
+### Desktop e celular (opcionais)
+
+Os dois usam o `bun run dev`, que fica rodando em outro terminal.
+
+- **Desktop:** `bun run dev:desktop`. Precisa do Rust e de pacotes do sistema, listados em [`apps/desktop/README.md`](apps/desktop/README.md).
+- **Celular:** `bun run dev:mobile` mostra o QR code e os atalhos. Num aparelho, troque `localhost` pelo IP da máquina em `apps/mobile/.env`. O Expo Go não serve para testar a sessão: dentro dele o app se identifica como `exp://`, e a api só confia em `tc96://`. É preciso instalar o app no aparelho ou num emulador, e ainda não há comando para isso. Veja [`apps/mobile/README.md`](apps/mobile/README.md).
+
+### Se algo não sobe
+
+- **O admin abre em outra porta, ou mostra uma versão antiga:** um container do admin está na 4000. Rode `docker compose stop admin api` e reinicie o `bun run dev`.
+- **O banco recusa o usuário `tc96_api`:** o volume do Postgres é antigo. `docker compose down -v` recria o banco e apaga os dados dele.
+- **A porta 3000 continua ocupada depois de parar o `dev`:** rode `bunx astro dev stop` em `apps/web`.
+
 ## Novo projeto a partir do template
 
 Com Bun e Docker instalados:
@@ -54,7 +93,7 @@ packages/
     actions/ hooks/ forms/    @tc96/auth-actions, -hooks, -forms     client: ações, hooks React e os formulários, a UI injetada
   ui/                         @tc96/ui       ui: os componentes COSS e o cn, só os apps importam
   config/                     @tc96/config   kit: o tsconfig compartilhado
-  tooling/                    template, affected-tests, agent-docs (runners); package-checks, test-kit (kits)
+  tooling/                    template, agent-docs (runners); package-checks, test-kit (kits)
 ```
 
 | Kind | Pode importar |
@@ -101,7 +140,9 @@ A arquitetura, com o mapa do repositório, onde vai cada código novo e o porqu�
 ## Comandos
 
 ```bash
-bun run dev                 # os três apps; um só com dev:api, dev:admin, dev:web
+bun run dev                 # api, admin e web; um só com dev:api, dev:admin, dev:web
+bun run dev:mobile          # o app de celular, com o dev de pé
+bun run dev:desktop         # o app de computador, com o dev de pé
 bun run build               # os três apps; um só com build:api, build:admin, build:web
 bun run db:generate         # escreve a migration de uma mudança em packages/infra/database/src/schemas
 bun run db:migrate          # aplica as migrations

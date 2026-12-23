@@ -7,7 +7,11 @@
     "**/dist/**",
     "**/.output/**",
     "**/.tanstack/**",
-    "**/.test-output/**"
+    "**/.test-output/**",
+    "**/.expo/**",
+    "apps/mobile/android/**",
+    "apps/mobile/ios/**",
+    "apps/desktop/src-tauri/**"
   ],
   "rules": {
     "typescript/no-explicit-any": "off",
@@ -21,7 +25,6 @@
           },
           {
             "group": [
-              "@tc96/affected-tests",
               "@tc96/agent-docs",
               "@tc96/dev-proxy",
               "@tc96/env-leak-check",
@@ -51,7 +54,6 @@
               },
               {
                 "group": [
-                  "@tc96/affected-tests",
                   "@tc96/agent-docs",
                   "@tc96/dev-proxy",
                   "@tc96/env-leak-check",
@@ -65,6 +67,8 @@
                 "group": [
                   "@tc96/admin",
                   "@tc96/api",
+                  "@tc96/desktop",
+                  "@tc96/mobile",
                   "@tc96/web"
                 ],
                 "allowTypeImports": true,
@@ -98,7 +102,6 @@
               },
               {
                 "group": [
-                  "@tc96/affected-tests",
                   "@tc96/agent-docs",
                   "@tc96/dev-proxy",
                   "@tc96/env-leak-check",
@@ -112,6 +115,8 @@
                 "group": [
                   "@tc96/admin",
                   "@tc96/api",
+                  "@tc96/desktop",
+                  "@tc96/mobile",
                   "@tc96/web"
                 ],
                 "allowTypeImports": true,
@@ -149,7 +154,6 @@
               },
               {
                 "group": [
-                  "@tc96/affected-tests",
                   "@tc96/agent-docs",
                   "@tc96/dev-proxy",
                   "@tc96/env-leak-check",
@@ -163,6 +167,8 @@
                 "group": [
                   "@tc96/admin",
                   "@tc96/api",
+                  "@tc96/desktop",
+                  "@tc96/mobile",
                   "@tc96/web"
                 ],
                 "allowTypeImports": true,
@@ -196,7 +202,6 @@
               },
               {
                 "group": [
-                  "@tc96/affected-tests",
                   "@tc96/agent-docs",
                   "@tc96/dev-proxy",
                   "@tc96/env-leak-check",
@@ -210,6 +215,8 @@
                 "group": [
                   "@tc96/admin",
                   "@tc96/api",
+                  "@tc96/desktop",
+                  "@tc96/mobile",
                   "@tc96/web"
                 ],
                 "allowTypeImports": true,
@@ -234,7 +241,7 @@
     },
     {
       "files": [
-        "apps/web/**"
+        "apps/desktop/**"
       ],
       "rules": {
         "no-restricted-imports": [
@@ -247,7 +254,6 @@
               },
               {
                 "group": [
-                  "@tc96/affected-tests",
                   "@tc96/agent-docs",
                   "@tc96/dev-proxy",
                   "@tc96/env-leak-check",
@@ -261,6 +267,109 @@
                 "group": [
                   "@tc96/admin",
                   "@tc96/api",
+                  "@tc96/desktop",
+                  "@tc96/mobile",
+                  "@tc96/web"
+                ],
+                "allowTypeImports": true,
+                "message": "An app reaches another app only with import type."
+              },
+              {
+                "group": [
+                  "@tc96/auth-api",
+                  "@tc96/auth-config",
+                  "@tc96/database"
+                ],
+                "message": "The desktop never imports what runs in the api process."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": [
+        "apps/mobile/**"
+      ],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^(\\.\\./)+(apps|packages)/|^(\\.\\./)+[^./][^/]*/src/",
+                "message": "A relative import stays inside its workspace: import the package by its name."
+              },
+              {
+                "group": [
+                  "@tc96/agent-docs",
+                  "@tc96/dev-proxy",
+                  "@tc96/env-leak-check",
+                  "@tc96/hooks",
+                  "@tc96/playwright",
+                  "@tc96/template"
+                ],
+                "message": "Nobody imports a runner: tooling stays in the repo."
+              },
+              {
+                "group": [
+                  "@tc96/admin",
+                  "@tc96/api",
+                  "@tc96/desktop",
+                  "@tc96/mobile",
+                  "@tc96/web"
+                ],
+                "allowTypeImports": true,
+                "message": "An app reaches another app only with import type."
+              },
+              {
+                "group": [
+                  "@tc96/auth-api",
+                  "@tc96/auth-config",
+                  "@tc96/database",
+                  "@tc96/observability",
+                  "@tc96/ui",
+                  "@tc96/ui/**",
+                  "react-dom",
+                  "react-dom/**"
+                ],
+                "message": "The mobile app runs on React Native: no DOM components, and nothing that runs in the api process."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": [
+        "apps/web/**"
+      ],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^(\\.\\./)+(apps|packages)/|^(\\.\\./)+[^./][^/]*/src/",
+                "message": "A relative import stays inside its workspace: import the package by its name."
+              },
+              {
+                "group": [
+                  "@tc96/agent-docs",
+                  "@tc96/dev-proxy",
+                  "@tc96/env-leak-check",
+                  "@tc96/hooks",
+                  "@tc96/playwright",
+                  "@tc96/template"
+                ],
+                "message": "Nobody imports a runner: tooling stays in the repo."
+              },
+              {
+                "group": [
+                  "@tc96/admin",
+                  "@tc96/api",
+                  "@tc96/desktop",
+                  "@tc96/mobile",
                   "@tc96/web"
                 ],
                 "allowTypeImports": true,
@@ -295,7 +404,6 @@
               },
               {
                 "group": [
-                  "@tc96/affected-tests",
                   "@tc96/agent-docs",
                   "@tc96/dev-proxy",
                   "@tc96/env-leak-check",
@@ -309,6 +417,8 @@
                 "group": [
                   "@tc96/admin",
                   "@tc96/api",
+                  "@tc96/desktop",
+                  "@tc96/mobile",
                   "@tc96/web"
                 ],
                 "allowTypeImports": true,
@@ -348,7 +458,6 @@
               },
               {
                 "group": [
-                  "@tc96/affected-tests",
                   "@tc96/agent-docs",
                   "@tc96/dev-proxy",
                   "@tc96/env-leak-check",
@@ -362,6 +471,8 @@
                 "group": [
                   "@tc96/admin",
                   "@tc96/api",
+                  "@tc96/desktop",
+                  "@tc96/mobile",
                   "@tc96/web"
                 ],
                 "allowTypeImports": true,
@@ -419,7 +530,6 @@
               },
               {
                 "group": [
-                  "@tc96/affected-tests",
                   "@tc96/agent-docs",
                   "@tc96/dev-proxy",
                   "@tc96/env-leak-check",
@@ -433,13 +543,15 @@
                 "group": [
                   "@tc96/admin",
                   "@tc96/api",
-                  "@tc96/web",
                   "@tc96/auth-actions",
-                  "@tc96/auth-hooks",
                   "@tc96/auth-api",
                   "@tc96/auth-config",
+                  "@tc96/auth-hooks",
                   "@tc96/auth-schemas",
-                  "@tc96/ui"
+                  "@tc96/desktop",
+                  "@tc96/mobile",
+                  "@tc96/ui",
+                  "@tc96/web"
                 ],
                 "message": "Infra imports only infra, and a domain's types."
               }
@@ -463,7 +575,6 @@
               },
               {
                 "group": [
-                  "@tc96/affected-tests",
                   "@tc96/agent-docs",
                   "@tc96/dev-proxy",
                   "@tc96/env-leak-check",
@@ -477,13 +588,15 @@
                 "group": [
                   "@tc96/admin",
                   "@tc96/api",
-                  "@tc96/web",
                   "@tc96/auth-actions",
-                  "@tc96/auth-hooks",
                   "@tc96/auth-api",
                   "@tc96/auth-config",
+                  "@tc96/auth-hooks",
                   "@tc96/auth-schemas",
-                  "@tc96/ui"
+                  "@tc96/desktop",
+                  "@tc96/mobile",
+                  "@tc96/ui",
+                  "@tc96/web"
                 ],
                 "message": "Infra imports only infra, and a domain's types."
               },
@@ -547,7 +660,6 @@
               },
               {
                 "group": [
-                  "@tc96/affected-tests",
                   "@tc96/agent-docs",
                   "@tc96/dev-proxy",
                   "@tc96/env-leak-check",
@@ -559,16 +671,18 @@
               },
               {
                 "group": [
+                  "@tc96/activity",
                   "@tc96/admin",
                   "@tc96/api",
-                  "@tc96/web",
-                  "@tc96/activity",
-                  "@tc96/jobs",
-                  "@tc96/tasks",
-                  "@tc96/users",
                   "@tc96/auth-actions",
                   "@tc96/auth-hooks",
-                  "@tc96/ui"
+                  "@tc96/desktop",
+                  "@tc96/jobs",
+                  "@tc96/mobile",
+                  "@tc96/tasks",
+                  "@tc96/ui",
+                  "@tc96/users",
+                  "@tc96/web"
                 ],
                 "message": "An sdk imports only a contract, an sdk, and infra types."
               }
@@ -593,7 +707,6 @@
               },
               {
                 "group": [
-                  "@tc96/affected-tests",
                   "@tc96/agent-docs",
                   "@tc96/dev-proxy",
                   "@tc96/env-leak-check",
@@ -605,16 +718,18 @@
               },
               {
                 "group": [
+                  "@tc96/activity",
                   "@tc96/admin",
                   "@tc96/api",
-                  "@tc96/web",
-                  "@tc96/activity",
-                  "@tc96/jobs",
-                  "@tc96/tasks",
-                  "@tc96/users",
                   "@tc96/auth-actions",
                   "@tc96/auth-hooks",
-                  "@tc96/ui"
+                  "@tc96/desktop",
+                  "@tc96/jobs",
+                  "@tc96/mobile",
+                  "@tc96/tasks",
+                  "@tc96/ui",
+                  "@tc96/users",
+                  "@tc96/web"
                 ],
                 "message": "An sdk imports only a contract, an sdk, and infra types."
               },
@@ -653,7 +768,6 @@
               },
               {
                 "group": [
-                  "@tc96/affected-tests",
                   "@tc96/agent-docs",
                   "@tc96/dev-proxy",
                   "@tc96/env-leak-check",
@@ -665,24 +779,26 @@
               },
               {
                 "group": [
-                  "@tc96/admin",
-                  "@tc96/api",
-                  "@tc96/web",
                   "@tc96/activity",
-                  "@tc96/jobs",
-                  "@tc96/tasks",
-                  "@tc96/users",
+                  "@tc96/admin",
                   "@tc96/ai",
+                  "@tc96/api",
+                  "@tc96/auth-api",
+                  "@tc96/auth-config",
                   "@tc96/database",
+                  "@tc96/desktop",
                   "@tc96/env",
                   "@tc96/helpers",
+                  "@tc96/jobs",
+                  "@tc96/mobile",
                   "@tc96/observability",
                   "@tc96/resend",
                   "@tc96/storage",
+                  "@tc96/tasks",
+                  "@tc96/ui",
+                  "@tc96/users",
                   "@tc96/vocabulary",
-                  "@tc96/auth-api",
-                  "@tc96/auth-config",
-                  "@tc96/ui"
+                  "@tc96/web"
                 ],
                 "message": "A client imports only a contract and a client."
               }

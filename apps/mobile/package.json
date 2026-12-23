@@ -1,0 +1,48 @@
+{
+  "name": "@tc96/mobile",
+  "version": "0.0.0",
+  "private": true,
+  "main": "expo-router/entry",
+  "tc96": {
+    "family": null,
+    "kind": "app",
+    "forbidden": [
+      "@tc96/auth-api",
+      "@tc96/auth-config",
+      "@tc96/database",
+      "@tc96/observability",
+      "@tc96/ui"
+    ]
+  },
+  "scripts": {
+    "dev": "expo start",
+    "bundle": "expo export --platform android --platform ios",
+    "typecheck": "tsc --noEmit",
+    "test": "bun test"
+  },
+  "dependencies": {
+    "@better-auth/expo": "catalog:",
+    "@elysia/eden": "catalog:",
+    "@tc96/auth-actions": "workspace:*",
+    "@tc96/auth-schemas": "workspace:*",
+    "@tc96/tasks": "workspace:*",
+    "better-auth": "catalog:",
+    "expo": "58.1.5",
+    "expo-constants": "58.0.16",
+    "expo-linking": "58.0.18",
+    "expo-router": "58.1.2",
+    "expo-secure-store": "58.0.4",
+    "expo-status-bar": "58.0.6",
+    "react": "catalog:",
+    "react-native": "0.88.2",
+    "react-native-safe-area-context": "5.11.1",
+    "react-native-screens": "4.31.0",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@tc96/api": "workspace:*",
+    "@types/bun": "catalog:",
+    "@types/react": "catalog:",
+    "typescript": "catalog:"
+  }
+}
