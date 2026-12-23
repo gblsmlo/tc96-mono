@@ -2,7 +2,7 @@
 
 ## Em uma frase
 
-O tc96-mono é o scaffold de aplicações em monorepo: um projeto novo nasce de uma cópia dele já com api, admin, site, autenticação com organizações, permissões, testes e regras de dependência que o próprio repositório prova.
+O tc96-mono é o scaffold de aplicações em monorepo: um projeto novo nasce de uma cópia dele já com api, admin, site, autenticação com organizações, permissões, testes e regras de dependência que o próprio repositório prova. O projeto que precisar leva também um app de celular e um de desktop.
 
 ## Para quem
 
@@ -11,7 +11,7 @@ Para quem começa um produto e não quer decidir de novo a base: a pessoa que in
 ## Princípios
 
 1. **O projeto é dono da cópia.** Depois do início, o projeto não recebe atualização do scaffold. O tc96-mono segue evoluindo sozinho, para os projetos seguintes.
-2. **A baseline é rígida.** O que está aqui vale para todo projeto: quem inicia não escolhe pedaço da segurança nem da estrutura.
+2. **A baseline é rígida.** O que está aqui vale para todo projeto: quem inicia não escolhe pedaço da segurança nem da estrutura. A única escolha são os apps opcionais, `apps/mobile` e `apps/desktop`: o projeto leva nenhum, um ou os dois ([0020](../decisions/0020-optional-native-apps.md)).
 3. **Só entra o que é base.** Uma funcionalidade de um produto específico não mora no scaffold. Um exemplo fica só enquanto ensina o formato de uma capacidade.
 4. **O repositório prova o que afirma.** Uma regra tem um teste, um lint ou um cenário em `test-cases/`; uma regra sem prova é uma lacuna escrita.
 5. **A documentação é o ponto de partida.** A estrutura de `docs/` deste repositório é a que o projeto novo recebe.
@@ -19,7 +19,7 @@ Para quem começa um produto e não quer decidir de novo a base: a pessoa que in
 ## O que ele não é
 
 - Não é uma biblioteca publicada nem uma dependência que o projeto atualiza.
-- Não é um template de app nativo nem de app único: cobre o monorepo com api, admin e site.
+- Não é um template de app único: cobre o monorepo com api, admin e site, e os apps nativos são opcionais.
 - Não é um produto: não tem domínio de negócio próprio além dos exemplos.
 
 ## Baseline da fase Foundation

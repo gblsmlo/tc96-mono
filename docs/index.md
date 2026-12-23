@@ -95,6 +95,8 @@ As ADRs saíram do repositório na versão 5.1.0 e voltaram aqui com o texto de 
 | [0016](decisions/0016-adopt-tc96-harness.md) | Adotar o harness tc96: mapas, foundations e stack projetados | Proposed | — |
 | [0017](decisions/0017-lint-with-bun-lint.md) | O lint roda com `bun lint`, não com `oxlint` | Accepted | — |
 | [0018](decisions/0018-stack-review-without-critical.md) | Revisão do stack sem achado crítico | Accepted | — |
+| [0019](decisions/0019-moon-as-task-runner.md) | O moon é o responsável pelas tarefas | Accepted | — |
+| [0020](decisions/0020-optional-native-apps.md) | Mobile em React Native e desktop em Tauri, opcionais por projeto | Accepted | — |
 
 Uma ADR `Accepted` não é editada: uma decisão nova entra como ADR nova, que diz qual substitui. Nenhuma wave começa antes de as ADRs de que depende estarem `Accepted` pelo dono.
 
