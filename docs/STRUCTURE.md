@@ -44,6 +44,8 @@ Cada pasta de `apps/` é um processo que sobe ou a suíte que exercita os outros
 | `apps/web` | client (Astro, ilhas React) | site público: as páginas de auth e as telas de tasks | quem usa o produto | tasks, auth | [apps/web/AGENTS.md](../apps/web/AGENTS.md) |
 | `apps/admin` | client (TanStack Start) | back office: membros, tasks, organização, workspaces, plataforma | operadores | users, tasks, auth | [apps/admin/AGENTS.md](../apps/admin/AGENTS.md) |
 | `apps/api` | server (Elysia) | regras de negócio e dados por HTTP; a raiz de composição | `apps/web`, `apps/admin` | users, tasks, auth; activity e jobs só por dentro, sem rota | [apps/api/AGENTS.md](../apps/api/AGENTS.md) |
+| `apps/mobile` (opcional) | client (Expo, React Native) | o app de celular: login e a lista de tasks | quem usa o produto, em iOS e Android | tasks, auth | [apps/mobile/AGENTS.md](../apps/mobile/AGENTS.md) |
+| `apps/desktop` (opcional) | client (Tauri, Rust) | uma janela com o admin publicado | operadores, em Windows, macOS e Linux | nenhuma própria; as do admin | [apps/desktop/AGENTS.md](../apps/desktop/AGENTS.md) |
 | `apps/playwright` | tooling (runner) | a suíte de navegador sobre os três apps, num banco só seu | o time e a CI | nenhuma; ela dirige `apps/web`, `apps/admin` e `apps/api` | [apps/playwright/AGENTS.md](../apps/playwright/AGENTS.md) |
 
 Dentro de um app servidor: [Feature Architecture § 8.1](foundations/feature-architecture.md#81-server-app-appsapi-appsworker);

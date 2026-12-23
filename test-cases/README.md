@@ -27,11 +27,14 @@ test-cases/
     switch.md             ORG-SWITCH: a organização ativa e a troca no admin
     members.md            ORG-MEMBERS: os membros, o papel, trocar e remover
     workspaces.md         ORG-TEAMS: os workspaces da organização e os membros de cada um
+  desktop/
+    window.md             DESKTOP-WINDOW: a janela com o admin, os links e a sessão no app de computador
   navigation/
     route-errors.md       NAV-ERROR: o error boundary das rotas e o não encontrado
     page-layout.md        NAV-LAYOUT: o nome do layout de página
   tasks/
     admin-tasks.md        TASKS-ADMIN: a lista, a task, a criação e o concluir no admin
+    mobile-tasks.md       TASKS-MOBILE: a sessão nos pedidos e a lista no app de celular
   users/
     admin-users.md        USERS-ADMIN: a lista, o membro e o salvar do nome no admin
 ```

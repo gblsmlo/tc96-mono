@@ -94,6 +94,8 @@ apps/                       o que roda: os apps (kind app; entre apps, só impor
   api/                      @tc96/api         Elysia, :3001; a raiz de composição (env, banco, auth)
   admin/                    @tc96/admin       TanStack Start, :4000; fala com a api pelo Eden (type App)
   web/                      @tc96/web         Astro, :3000; o site público e as páginas de auth
+  mobile/                   @tc96/mobile      Expo; opcional, o app de iOS e Android; fala com a api pelo Eden (type App)
+  desktop/                  @tc96/desktop     Tauri; opcional, uma janela com o admin publicado, para Windows, macOS e Linux
   playwright/               @tc96/playwright  runner: a suíte Playwright sobre os três apps, fora do portão
 packages/
   core/                     kind domain, uma família por pasta

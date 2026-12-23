@@ -1,0 +1,9 @@
+$schema: '../../.moon/cache/schemas/project.json'
+
+# Not named `test` and `typecheck`, which CI and the root scripts run in every workspace: these need Rust and the
+# system's webview packages.
+tasks:
+  rust-check:
+    command: 'bun run rust:check'
+  rust-test:
+    command: 'bun run rust:test'

@@ -37,6 +37,16 @@ describe('the tc96 manifests of the repository', () => {
         kind: 'app',
         forbidden: ['@tc96/auth-actions', '@tc96/auth-hooks', '@tc96/ui'],
       },
+      'apps/desktop': {
+        family: null,
+        kind: 'app',
+        forbidden: ['@tc96/auth-api', '@tc96/auth-config', '@tc96/database'],
+      },
+      'apps/mobile': {
+        family: null,
+        kind: 'app',
+        forbidden: ['@tc96/auth-api', '@tc96/auth-config', '@tc96/database', '@tc96/observability', '@tc96/ui'],
+      },
       'apps/playwright': { family: null, kind: 'runner' },
       'apps/web': {
         family: null,
