@@ -1,0 +1,8 @@
+$schema: '../../.moon/cache/schemas/project.json'
+
+# Its tests read the files of every workspace without depending on them.
+tasks:
+  test:
+    inputs:
+      - '/apps/**/*'
+      - '/packages/**/*'

@@ -4,6 +4,9 @@
   "workspaces": {
     "": {
       "name": "tc96-mono",
+      "devDependencies": {
+        "@moonrepo/cli": "3.0.0-alpha.2",
+      },
     },
     "apps/admin": {
       "name": "@tc96/admin",
@@ -366,16 +369,6 @@
       "name": "@tc96/vocabulary",
       "version": "0.0.0",
       "devDependencies": {
-        "@tc96/config": "workspace:*",
-        "@types/bun": "catalog:",
-        "typescript": "catalog:",
-      },
-    },
-    "packages/tooling/affected-tests": {
-      "name": "@tc96/affected-tests",
-      "version": "0.0.0",
-      "devDependencies": {
-        "@tc96/ci-kit": "catalog:",
         "@tc96/config": "workspace:*",
         "@types/bun": "catalog:",
         "typescript": "catalog:",
@@ -828,6 +821,22 @@
 
     "@jridgewell/trace-mapping": ["@jridgewell/trace-mapping@0.3.31", "", { "dependencies": { "@jridgewell/resolve-uri": "^3.1.0", "@jridgewell/sourcemap-codec": "^1.4.14" } }, "sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw=="],
 
+    "@moonrepo/cli": ["@moonrepo/cli@3.0.0-alpha.2", "", { "dependencies": { "detect-libc": "^2.1.2" }, "optionalDependencies": { "@moonrepo/core-linux-arm64-gnu": "3.0.0-alpha.2", "@moonrepo/core-linux-arm64-musl": "3.0.0-alpha.2", "@moonrepo/core-linux-x64-gnu": "3.0.0-alpha.2", "@moonrepo/core-linux-x64-musl": "3.0.0-alpha.2", "@moonrepo/core-macos-arm64": "3.0.0-alpha.2", "@moonrepo/core-macos-x64": "3.0.0-alpha.2", "@moonrepo/core-windows-x64-msvc": "3.0.0-alpha.2" }, "bin": { "moon": "moon.js", "moonx": "moonx.js" } }, "sha512-HIJI5qtdXyq26zAxdKXNzaIQ00T7xXS6htVRzuay/EwKeIkHlFLDXMQz8L+t7R6IXVeHIOmUHGF/e1WhYslo5w=="],
+
+    "@moonrepo/core-linux-arm64-gnu": ["@moonrepo/core-linux-arm64-gnu@3.0.0-alpha.2", "", { "os": "linux", "cpu": "arm64", "libc": "glibc" }, "sha512-XLZFwo7oUySPzONe8hEcJNLs/EutrWU5qOv9iezuX/qXJCqYdegsn4w+4DRCAgr4K/ParxNL5qdCG/hrf2VKNA=="],
+
+    "@moonrepo/core-linux-arm64-musl": ["@moonrepo/core-linux-arm64-musl@3.0.0-alpha.2", "", { "os": "linux", "cpu": "arm64", "libc": "musl" }, "sha512-FMGa18VkQa0YesGA1rDe+g26eKFTIo2Iw+416+Ej6ZV1UzUKw2EbYMnxI9WIAHrjazmxvqLkx572ODjeQYEinA=="],
+
+    "@moonrepo/core-linux-x64-gnu": ["@moonrepo/core-linux-x64-gnu@3.0.0-alpha.2", "", { "os": "linux", "cpu": "x64", "libc": "glibc" }, "sha512-RooSnB0ziEZmS7btC0BbhVwXNKTCKCcjb2Hq21IqMfvWlRfXh3d7Jmu9RmzieWp77z6C4DNyUg079pIAqhKosg=="],
+
+    "@moonrepo/core-linux-x64-musl": ["@moonrepo/core-linux-x64-musl@3.0.0-alpha.2", "", { "os": "linux", "cpu": "x64", "libc": "musl" }, "sha512-02Rp1tfEdn2cY86qFzoROLHSV3FemJHsCu1AyhnXwi+Fj8kUI1RyT4vqNwAcKcFLbL90Bn6+VjF+A3BCnLe5zw=="],
+
+    "@moonrepo/core-macos-arm64": ["@moonrepo/core-macos-arm64@3.0.0-alpha.2", "", { "os": "darwin", "cpu": "arm64" }, "sha512-MQ3sIjNVVYXmk4iNStQ9brXCoNI+IXbyfFHnKSxGjGg/18RbF5N01KMR85HvURJ9Cxa61I1D0iWdOwXtq1tskg=="],
+
+    "@moonrepo/core-macos-x64": ["@moonrepo/core-macos-x64@3.0.0-alpha.2", "", { "os": "darwin", "cpu": "x64" }, "sha512-Q2UHXFlPDwnBkLW9Dk8dquBTNnzcsJf+z2tUIvzRsauvdHaSRuDD+baOtASDq/nJV2yP7kzQvERHL0OzstZZXQ=="],
+
+    "@moonrepo/core-windows-x64-msvc": ["@moonrepo/core-windows-x64-msvc@3.0.0-alpha.2", "", { "os": "win32", "cpu": "x64" }, "sha512-uEK75SGMiwDqUDohMbcFOvHVNkBb27VmAhjEwtTIofV/Qs4h5Lto3qBs7H0X99nG2gzJ8kDPz/jqjILVJlRE/g=="],
+
     "@napi-rs/wasm-runtime": ["@napi-rs/wasm-runtime@1.2.6", "", { "dependencies": { "@tybys/wasm-util": "^0.10.3" }, "peerDependencies": { "@emnapi/core": "^1.7.1 || 2.0.0-beta.2", "@emnapi/runtime": "^1.7.1 || 2.0.0-beta.2" } }, "sha512-mRyDmEw9/fCDXCGfL1sbgIw/GUK0PVxRW4YwgPN61F3LQ+fSyoBFarJVzgGyhF6kRzEQZ0FejDqm4WLXSeqQmw=="],
 
     "@noble/ciphers": ["@noble/ciphers@2.4.0", "", {}, "sha512-AnjFn0Jv92laAkvMrghlFZq4qQCIN/4DxFV/eooqtC2YTjB7kBeLMS2T9KJX4Dn+ZVXLOwK0lSgqDtx9gvxtiw=="],
@@ -1135,8 +1144,6 @@
     "@tc96/activity": ["@tc96/activity@workspace:packages/core/activity"],
 
     "@tc96/admin": ["@tc96/admin@workspace:apps/admin"],
-
-    "@tc96/affected-tests": ["@tc96/affected-tests@workspace:packages/tooling/affected-tests"],
 
     "@tc96/agent-docs": ["@tc96/agent-docs@workspace:packages/tooling/agent-docs"],
 

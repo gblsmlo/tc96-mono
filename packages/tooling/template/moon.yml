@@ -1,0 +1,9 @@
+$schema: '../../../.moon/cache/schemas/project.json'
+
+# Its tests read these root files, which no other task does. Declaring inputs drops the default `**/*`.
+tasks:
+  test:
+    inputs:
+      - '**/*'
+      - '/CHANGELOG.md'
+      - '/.tc96-template.json'

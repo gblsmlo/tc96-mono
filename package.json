@@ -27,24 +27,19 @@
     "typecheck": "bun run --parallel --filter '*' typecheck",
     "test": "bun run --filter '*' --filter '!./packages/tooling/*' test",
     "test:tooling": "bun run --filter './packages/tooling/*' test",
-    "test:affected": "tc96-affected",
     "test:e2e": "bun run --filter '@tc96/playwright' e2e",
     "test:e2e:install": "bun run --filter '@tc96/playwright' e2e:install",
     "test:e2e:scope": "bun apps/playwright/src/test-scope-cli.ts",
     "format": "bun fmt",
     "format:check": "bun fmt --check",
     "check": "bun run format:check && bun run lint && bun run typecheck && bun run test && bun run test:tooling",
-    "ci:plan": "tc96-ci plan",
-    "ci:local": "tc96-ci local",
     "agent-docs:check": "bun run --filter '@tc96/agent-docs' check",
     "ci:static": "bun run format:check && bun run lint && bun run --filter '@tc96/agent-docs' test && bun run agent-docs:check",
-    "ci:typecheck": "bun packages/tooling/affected-tests/src/typecheck.ts",
-    "ci:unit": "tc96-ci unit",
     "ci:build-api": "bun run build:api",
     "ci:env-leak": "bun run --filter '@tc96/env-leak-check' check",
     "ci:workflows": "actionlint && zizmor --min-severity medium .github",
     "ci:staged": "bun fmt --staged && git diff --cached --name-only --diff-filter=ACMR -z -- '*.ts' '*.tsx' '*.mts' '*.cts' '*.js' '*.jsx' '*.mjs' '*.cjs' | xargs -0 -r bun lint --no-script --fix",
-    "ci:affected": "tc96-affected --base origin/main",
+    "ci:affected": "moon run :test --affected --base origin/main --affected-depth deep",
     "db:generate": "bun run --filter '@tc96/database' db:generate",
     "db:migrate": "bun run --filter '@tc96/database' db:migrate",
     "db:seed": "bun run --filter '@tc96/database' db:seed",
@@ -83,5 +78,8 @@
     "typescript": "7.0.2",
     "vite": "8.3.8",
     "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@moonrepo/cli": "3.0.0-alpha.2"
   }
 }
