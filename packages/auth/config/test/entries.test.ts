@@ -3,7 +3,7 @@ import { join } from 'node:path'
 
 /**
  * The static invariant of `config`: the source imports its own files by a relative path, `better-auth`
- * (and its subpaths), the family's contract (`@tc96/auth-schemas/access`, `/errors` and `/validators`) and `zod` as
+ * (and its subpaths), its server plugin for native apps (`@better-auth/expo`), the family's contract (`@tc96/auth-schemas/access`, `/errors` and `/validators`) and `zod` as
  * values, and
  * `drizzle-orm` and `@tc96/database/schemas` only as types (`AuthTables`, `import type`): the consumer's client and
  * schema come in as arguments, so neither reaches the bundle. No other package of the family, nothing else.
@@ -15,6 +15,7 @@ checkEntries({
       values: [
         'better-auth',
         'better-auth/*',
+        '@better-auth/expo',
         '@tc96/auth-schemas/access',
         '@tc96/auth-schemas/errors',
         '@tc96/auth-schemas/validators',
@@ -35,6 +36,7 @@ checkEntries({
       // The libraries the code runs on, and the contract's roles and grants; the types (drizzle-orm,
       // @tc96/database/schemas) are erased.
       bundled: [
+        '@better-auth/expo',
         '@tc96/auth-schemas/access',
         '@tc96/auth-schemas/errors',
         '@tc96/auth-schemas/validators',

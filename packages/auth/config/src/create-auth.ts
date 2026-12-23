@@ -1,3 +1,4 @@
+import { expo } from '@better-auth/expo'
 import { CREATOR_ROLE, DEFAULT_PLATFORM_ROLE, platformRoleSchema } from '@tc96/auth-schemas/access'
 import type * as databaseSchema from '@tc96/database/schemas'
 import { drizzleAdapter } from 'better-auth/adapters/drizzle'
@@ -78,6 +79,12 @@ export type AuthOptions = {
   baseURL: string
   /** Origins allowed to call `/api/auth/*` with credentials, such as a web app's own origin. */
   trustedOrigins?: string[]
+  /**
+   * Accepts the requests of a native app, whose scheme is then in `trustedOrigins`: they carry the session cookie and
+   * no `Origin`, which Better Auth refuses, and Better Auth's `expo` plugin reads the app's own header instead. Off
+   * when unset, for a project without a native app.
+   */
+  nativeApp?: boolean
   /** Parent domain the session cookie is set on (`example.com`), so every subdomain shares it; host-only when unset. */
   cookieDomain?: string
   /**
@@ -257,6 +264,7 @@ export const createAuth = (db: PgDatabase<PgQueryResultHKT, any>, options: AuthO
         defaultRole: DEFAULT_PLATFORM_ROLE,
         adminRoles: [platformRoleSchema.enum.admin],
       }),
+      ...(options.nativeApp ? [expo()] : []),
     ],
   })
 }
