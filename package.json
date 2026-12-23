@@ -17,7 +17,7 @@
     "dev:api": "bun run --filter '@tc96/api' dev",
     "dev:admin": "bun run --filter '@tc96/admin' dev",
     "dev:web": "bun run --filter '@tc96/web' dev",
-    "dev:mobile": "bun run --filter '@tc96/mobile' dev",
+    "dev:mobile": "bun run --cwd apps/mobile dev",
     "dev:desktop": "bun run --filter '@tc96/desktop' dev",
     "build": "bun run --filter '@tc96/*' build",
     "build:api": "bun run --filter '@tc96/api' build",

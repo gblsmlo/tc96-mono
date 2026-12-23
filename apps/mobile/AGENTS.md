@@ -11,6 +11,7 @@ Expo app for iOS and Android: sign-in and the tasks of the active organization. 
 - A file in `src/app/` is a route: it composes a feature's screen, with no logic.
 - `ios/` and `android/` are generated and ignored by git: a native change is a plugin in `app.json`.
 - Words live in `src/config/vocabulary.ts`.
+- The root `dev:mobile` uses `--cwd`: with `--filter`, Expo gets no terminal and hides the QR code and the shortcuts.
 - `bun test` covers what imports no React Native; a screen has no automated test yet.
 
 ## Commands
