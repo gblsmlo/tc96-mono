@@ -119,6 +119,7 @@ packages/
   ui/                       @tc96/ui      ui (navegador): os componentes COSS, como fonte
   config/                   @tc96/config  kit: o tsconfig compartilhado, só estático
   tooling/                  nunca importado por código de app
+    affected-tests/         runner: ci:typecheck e o teste do plan.json
     agent-docs/             runner: agent-docs:check, o teto de palavras e os links de cada AGENTS.md
     package-checks/         kit: o leitor do manifesto, as varreduras de import e plataforma, checkEntries
     test-kit/               kit: createPgliteDb, os preloads de happy-dom e Testing Library
@@ -176,7 +177,7 @@ O nome npm sai da pasta e da família: `@tc96/<família>-<pasta>` quando a pasta
 | `sdk` | O código de uma família que roda dentro do processo da api. | `@tc96/auth-config`, `@tc96/auth-api` | `contract`, `sdk` abaixo na família; `infra` só com `import type`, em `devDependencies` (as tabelas chegam por injeção) |
 | `client` | O código de uma família que fala com a api por HTTP: entradas de navegador e de servidor de app. | `@tc96/auth-actions`, `@tc96/auth-hooks` | `contract`, `client` abaixo na família |
 | `ui` | Apresentação como fonte, importada só por apps. | `@tc96/ui` | `ui` abaixo; só um `app` (ou `runner`) importa um `ui`, e um client recebe a UI por injeção |
-| `runner` | Um processo próprio que age sobre o repositório; ninguém o importa. | `@tc96/template`, `@tc96/agent-docs` | todo kind menos `app` e `runner` |
+| `runner` | Um processo próprio que age sobre o repositório; ninguém o importa. | `@tc96/template`, `@tc96/affected-tests` | todo kind menos `app` e `runner` |
 | `kit` | Configura ou testa; devDependency de quem não é tooling, importado só de `test/**`. | `@tc96/test-kit`, `@tc96/config` | `contract`, `kit` |
 
 A plataforma é declarada por entrada de `exports`, porque um client pode ter uma entrada de navegador e uma de servidor. O `@tc96/ui` não declara nenhuma: os `exports` dele são curingas (`./*`) que não nomeiam um arquivo.

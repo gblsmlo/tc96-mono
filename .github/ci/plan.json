@@ -1,0 +1,22 @@
+{
+  "jobs": {
+    "build-api": ["apps/api/**", "packages/auth/**", "packages/core/**", "packages/infra/**"],
+    "env-leak": [
+      "apps/admin/**",
+      "apps/web/**",
+      "packages/auth/**",
+      "packages/core/**",
+      "packages/infra/env/**",
+      "packages/ui/**",
+      "packages/tooling/env-leak-check/**"
+    ],
+    "workflows": [".github/**"]
+  },
+  "unlabeled": ["build-api", "env-leak", "workflows"],
+  "documents": ["README.md", "AGENTS.md", "docs/"],
+  "readers": {
+    "CHANGELOG.md": ["@tc96/template"],
+    ".tc96-template.json": ["@tc96/template"]
+  },
+  "repositoryWide": ["@tc96/affected-tests", "@tc96/api", "@tc96/auth-schemas", "@tc96/package-checks", "@tc96/ui"]
+}
