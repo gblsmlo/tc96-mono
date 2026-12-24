@@ -11,8 +11,3 @@ tasks:
       - '/packages/infra/**/*'
     outputs:
       - 'dist'
-  # Its tests read the files of every workspace without depending on them.
-  test:
-    inputs:
-      - '/apps/**/*'
-      - '/packages/**/*'

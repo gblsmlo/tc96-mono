@@ -30,7 +30,7 @@ import { join } from 'node:path'
 // `set(column, value)`), an `INSERT … VALUES (…, true)` that does not name the column next to its value, a raw query
 // built at run time, and code outside `src/**` (tests, scripts in config files). Review still owns those.
 
-const REPOSITORY_ROOT = join(import.meta.dir, '..', '..', '..')
+const REPOSITORY_ROOT = join(import.meta.dir, '..', '..', '..', '..')
 
 /**
  * The files allowed to set the column, each with its reason. A path ending in `/` covers its folder. A new entry

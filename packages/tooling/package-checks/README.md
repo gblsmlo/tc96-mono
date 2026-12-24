@@ -9,3 +9,5 @@ checkEntries({ root: join(import.meta.dir, '..'), entries: { '.': { values: ['zo
 ```
 
 Everything else (name, `exports` and the source each entry points at, the platform of each entry) is read from the package's `package.json`. A workspace that is not tooling declares this kit in `devDependencies` only.
+
+Its own tests also scan the whole repository: the `tc96` manifests, the moon inputs of the tests that read the root, and `no-verified-bypass.test.ts`, which refuses a `src/**` file or a migration that marks an email verified by hand outside its allowlist (the seeds).

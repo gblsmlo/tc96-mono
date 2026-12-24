@@ -16,3 +16,4 @@ never edited after it is accepted; a later one supersedes it.
 | [0018](0018-stack-review-without-critical.md) | Revisão do stack sem achado crítico | accepted | 2026-12-20 |
 | [0019](0019-moon-as-task-runner.md) | O moon é o responsável pelas tarefas | accepted | 2026-12-23 |
 | [0020](0020-optional-native-apps.md) | Mobile em React Native e desktop em Tauri, opcionais por projeto | accepted | 2026-12-23 |
+| [0021](0021-local-checks-follow-the-change.md) | A entrega confere na máquina só o que mudou | accepted | 2026-12-24 |

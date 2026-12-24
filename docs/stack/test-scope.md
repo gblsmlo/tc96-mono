@@ -2,7 +2,7 @@
 title: Test scope
 kind: guide
 description: "Scoped local test runs for a Bun monorepo: one command runs one source folder through a curated map, the full suite stays in CI."
-version: 1.0.0
+version: 1.0.1
 origin: tc96-claude
 local-changes: []
 defines: TEST-SCOPE
@@ -20,6 +20,8 @@ docs:
 The method is **regression test selection with a static, curated map** (Bazel test targets, Nx and Turborepo project targets), used in the **commit stage** of a deployment pipeline (Humble and Farley, *Continuous Delivery*). The alternative it is measured against is selection by the import graph (`vitest --changed`, `vitest related`, `nx affected`).
 
 ---
+
+This guide scopes the folders inside one workspace. The scope between workspaces, and the command that runs it, are `TEST-08` and `TEST-10` in [testing.md](../foundations/testing.md).
 
 ## 1. How to use this doc
 

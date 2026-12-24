@@ -2,10 +2,10 @@
 title: Lefthook
 kind: guide
 description: "What Lefthook is, what it owns in a project, which version this guide targets, how it is set up on a Bun project (lefthook.yml with pre-commit, commit-msg, pre-push and post-merge, the commit message script, CI), what skips its hooks, and where its API and rules are. Read before adding git hooks to a project, changing lefthook.yml or deciding what a git hook runs; the rules are TOOL-* in the foundation Tooling."
-version: 1.0.1
+version: 1.1.0
 origin: tc96-claude
 local-changes: []
-rules: [TOOL]
+rules: [TOOL, TEST]
 aliases:
   - lefthook.yml
   - git hooks
@@ -102,8 +102,8 @@ commit-msg:
 
 pre-push:
   jobs:
-    - name: typecheck
-      run: bun check --no-script
+    - name: changed
+      run: bun run test:changed
     - name: lint changed
       glob: "*.{ts,tsx,js,jsx}"
       run: bun lint --no-script {push_files}
@@ -121,9 +121,10 @@ What each part does, as checked on the fixture of § 4, "Verified":
   dropped. The cost is one line per passing tool at commit time.
 - `--no-script`: runs Bun's built-in, not a `package.json` script of the same
   name.
-- `typecheck` in `pre-push` checks the whole project: the project layer of
-  `TOOL-12`. The file and scope layers are the agent's edit and stop hooks,
-  so pre-commit carries no type check (`TOOL-08`).
+- `changed` in `pre-push` runs the project's `test:changed` (`TEST-10`): the
+  type check and tests of the local scope. The project layer of `TOOL-12` is
+  CI's, and pre-commit carries no type check (`TOOL-08`). A project without
+  the script runs its scoped commands here.
 - `stage_fixed: true`: the fixed files are added back to the commit
   (`TOOL-08`). A file staged in part keeps its unstaged lines out of the
   commit and in the working tree.
@@ -132,8 +133,6 @@ What each part does, as checked on the fixture of § 4, "Verified":
 - `{push_files}`: the files of the commits being pushed. Inference, from one
   run: on the first push of a branch it is every file the branch holds.
 - A `run` value that contains `: ` is quoted, or the YAML does not parse.
-- Tests of the changed packages go in `pre-push` as a third job, with the
-  scoped command of [test-scope.md](../test-scope.md).
 - Post hooks only print (`TOOL-09`).
 
 **`scripts/commit-msg.ts`**, the convention check of `commit-msg`:
@@ -153,7 +152,7 @@ export {}
 ```
 
 It needs `@types/bun` and `"types": ["bun"]` in `tsconfig.json`, as any Bun
-script does ([Bun](bun.md) § 4), or the pre-push type check fails on it.
+script does ([Bun](bun.md) § 4), or the type check fails on it.
 
 **Check the config** after each change:
 
@@ -182,7 +181,9 @@ repository with the files above and `[fmt]` and `[lint.rules]` in
 - a badly formatted staged file was committed formatted;
 - a `no-console` error blocked the commit with its diagnostic;
 - a subject that is not a Conventional Commits header blocked the commit;
-- a type error blocked the push;
+- a type error blocked the push, with `bun check --no-script` as the job;
+- on 2026-12-24, with the `changed` job above, a `test:changed` that exits 1
+  blocked the push and one that exits 0 let it through;
 - a merge that changed `bun.lock` printed the line; a merge that did not,
   printed nothing;
 - a file staged in part committed only its staged lines;

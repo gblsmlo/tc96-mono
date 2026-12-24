@@ -1,7 +1,7 @@
 $schema: '../cache/schemas/tasks.json'
 
 # Every workspace with a tsconfig.json has the `test` and `typecheck` scripts; the task calls the script, so
-# package.json stays the one place a command is written. packages/config and packages/tooling/hooks have neither.
+# package.json stays the one place a command is written. packages/config has neither.
 inheritedBy:
   file: 'tsconfig.json'
 

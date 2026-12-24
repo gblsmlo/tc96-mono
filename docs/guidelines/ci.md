@@ -68,10 +68,11 @@ O cache do moon passa de uma execução para outra pelo `actions/cache` (`.moon/
 
 ## 4. Na máquina
 
-- **Antes de abrir o pull request, `bun run check`.** É a prova completa (`format:check`, `typecheck`, `test`, `test:tooling`), e o pull request roda só os testes afetados. O pull request diz o que rodou na máquina.
+- **Antes de abrir o pull request, `bun run test:changed`.** Roda o `test` e o `typecheck` dos workspaces mudados e dos que declaram um deles diretamente. O que muda fora de todo workspace (o lockfile, uma config da raiz) não aumenta o escopo: o comando nomeia esses arquivos como deixados para o CI. A suíte inteira é do CI ([0021](../decisions/0021-local-checks-follow-the-change.md)). O pull request diz o que rodou na máquina.
 - **Para reproduzir o CI, `bunx moon ci :test :typecheck apps/api:build packages/tooling/env-leak-check:env-leak --base origin/main --affected-depth deep`.** É o comando do job `moon`; o `ci:workflows` precisa de `actionlint` e `zizmor` no PATH.
-- **Os hooks do git** vêm do `@tc96/ci-kit`, dependência do workspace `@tc96/hooks`, pelo `lefthook.yml` e se instalam no `bun install` (`prepare`, em `.githooks/`): no commit, `ci:staged` (`bun fmt` e `oxlint --fix` só nos arquivos staged); no push, `ci:static` e depois `ci:affected`, que roda os `test` que o moon marca como afetados contra `origin/main`. Pule com `LEFTHOOK=0` ou `--no-verify`.
-- **Para iterar,** `bun run ci:affected` (os testes afetados contra `main`) e os comandos escopados de [`TESTING.md`](testing.md), seção 8.
+- **Os hooks do git** vêm do `@tc96/ci-kit`, dependência do workspace `@tc96/hooks`, pelo `lefthook.yml` e se instalam no `bun install` (`prepare`, em `.githooks/`): no commit, `ci:staged` (`bun fmt` e `oxlint --fix` só nos arquivos staged); no push, `ci:static` e depois `ci:affected`, o nome que o kit chama, que roda o `test:changed`. Pule com `LEFTHOOK=0` ou `--no-verify`.
+- **Para iterar,** os comandos escopados de [`TESTING.md`](testing.md), seção 8.
+- **Para rodar tudo na máquina,** `bun run check` (`format:check`, `lint`, `typecheck`, `test`, `test:tooling`), só quando alguém pede; não é um passo da entrega.
 - **Para testar o YAML,** o `act`, com os eventos falsos de `.github/ci/events/`.
 
 ---
@@ -93,5 +94,6 @@ O cache do moon passa de uma execução para outra pelo `actions/cache` (`.moon/
 O que ainda não está como pretendemos:
 
 - **O `ci-ok` não é obrigatório.** A intenção é marcar só o `ci-ok` como check obrigatório de `main`, mas a API do GitHub responde `403` para a proteção de branch e para os rulesets deste repositório ("Upgrade to GitHub Pro or make this repository public to enable this feature"). Até isso mudar, o merge depende de alguém olhar o `ci-ok`. A saída (GitHub Pro, repositório público, ou aceitar a revisão à mão) é decisão do dono.
-- **O pull request não roda a suíte inteira.** Os testes afetados dependem de cada teste que lê um arquivo fora do próprio workspace declarar o caminho em `inputs`; nada confere isso hoje, e um caminho esquecido só o push em `main` pega. O `bun run check` na máquina continua sendo a prova completa antes do pull request.
+- **O pull request não roda a suíte inteira.** Os testes afetados dependem de cada teste que lê um arquivo fora do próprio workspace declarar o caminho em `inputs`; o `moon-inputs.test.ts` do `@tc96/package-checks` confere só que um workspace cujo teste lê a raiz declara algum caminho de fora, não que declara todos. Um caminho esquecido só o push em `main` pega, porque é lá que tudo roda.
+- **A máquina não prova os dependentes indiretos nem o que muda fora de todo workspace.** Uma quebra ali aparece no pull request, não antes dele.
 - **O navegador fica fora do portão.** Uma regressão que só a suíte Playwright vê aparece apenas quando alguém põe o label `e2e` ou roda o workflow à mão.
