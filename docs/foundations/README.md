@@ -23,8 +23,8 @@ foundation".
 | Data Flow, monorepo | [data-flow-monorepo.md](data-flow-monorepo.md) | `DF-MONO-*` | 1.0.1 | the contract lives in a package and the service is an API app of the same monorepo | none |
 | Data Flow, BFF | [data-flow-bff.md](data-flow-bff.md) | `DF-BFF-*` | 1.0.1 | a client app's own server is the browser's only door to the API | none |
 | Schema First | [schema-first.md](schema-first.md) | `SCH-*` | 1.0.5 | always | none |
-| Testing | [testing.md](testing.md) | `TEST-*` | 1.0.0 | always | none |
-| Tooling | [tooling.md](tooling.md) | `TOOL-*` | 1.1.0 | always | none |
+| Testing | [testing.md](testing.md) | `TEST-*` | 1.1.0 | always | none |
+| Tooling | [tooling.md](tooling.md) | `TOOL-*` | 1.2.0 | always | none |
 | Accessibility | [accessibility.md](accessibility.md) | `A11Y-*` | 1.0.0 | the project has a user interface | none |
 | Performance | [performance.md](performance.md) | `PERF-*` | 1.0.0 | always | none |
 | Documentation | [../README.md](../README.md) | `DOC-*` | 1.1.0 | always | none |

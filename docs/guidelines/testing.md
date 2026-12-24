@@ -111,7 +111,7 @@ Um teste de regressão prova que um defeito corrigido não volta.
 1. **O teste vem antes da correção.** Ele reproduz o defeito e falha pelo motivo certo; só depois a correção o faz passar. Um teste escrito depois da correção pode passar por acaso e nunca ter provado nada.
 2. **Ele mora na camada onde o defeito mora**, não onde ele apareceu. Uma regra de dono errada se prova em `rules.test.ts`, mesmo que o sintoma tenha sido um 200 na api. Uma query que vazava outra organização, no teste do store. Um status errado, no teste da rota. Uma tela que não mostrava o erro, no teste da página.
 3. **O nome diz o comportamento, não o defeito:** "a remoção do último dono é recusada", não "fix do bug do último dono". A issue pode ser citada pelo número, que não muda.
-4. **Ele entra no mesmo pull request da correção**, e o `bun run check` passa a rodá-lo para sempre.
+4. **Ele entra no mesmo pull request da correção**, e o CI passa a rodá-lo para sempre.
 5. **Uma jornada que só quebra no navegador** ganha um teste e2e com a tag `@regression`, além do teste da camada, quando houver um.
 
 ## 7. Specs de navegador
@@ -124,7 +124,7 @@ Um teste de regressão prova que um defeito corrigido não volta.
 
 ## 8. O que rodar
 
-Durante o trabalho, rode o menor conjunto que cobre a mudança. Antes do pull request, rode `bun run check`. Um escopo nunca substitui o portão: o pull request diz o que rodou, com tempo, arquivos, testes, aprovados, falhas e pulados, e que o `bun run check` completo é do CI.
+Durante o trabalho, rode o menor conjunto que cobre a mudança. Antes do pull request, rode `bun run test:changed`; a suíte inteira é do CI. O pull request diz o que rodou: do `test:changed`, as tarefas, o tempo e o que ele deixou para o CI; de uma suíte rodada à parte, também arquivos, testes, aprovados, falhas e pulados.
 
 | Você mudou | Rode |
 | --- | --- |
@@ -143,12 +143,13 @@ Durante o trabalho, rode o menor conjunto que cobre a mudança. Antes do pull re
 | de dentro do workspace, a suíte dele | `bun test` |
 | um arquivo | `bun test ./test/<arquivo>.test.ts`, um ou mais, com `./` |
 | testes pelo nome | `bun test -t "<parte do nome>"` |
-| só o que a mudança toca | `bun run ci:affected` |
+| só o que a mudança toca, antes do pull request | `bun run test:changed` |
 | a suíte de navegador por tag | `bun run test:e2e -- --grep @smoke` (ou `@auth`, `@tasks`, `@users`, `@organization`, `@platform`, `@regression`) |
-| tudo, como o CI | `bun run check` |
+| tudo, só quando alguém pede | `bun run check` |
 
 - `bun run test` roda `bun test` em todo workspace fora de `packages/tooling/*` (`apps/playwright` entra: o `test/` dela prova a fiação da suíte, nunca um navegador). `bun run test:tooling` roda `packages/tooling/*`, os kits e os runners. Ele faz parte do `bun run check`.
-- `bun run ci:affected` roda, pelo moon, o `test` dos workspaces mudados, dos que dependem deles e dos que declaram o caminho mudado como entrada no `moon.yml`, contra `origin/main`. Um documento só na raiz não testa nada. Não use `bun test --changed` entre workspaces: o grafo de import perde um import pelo nome do pacote. Não substitui `bun run check`.
+- `bun run test:changed` roda, pelo moon, o `test` e o `typecheck` dos workspaces mudados desde o merge base com `origin/main` (o que não foi commitado e os arquivos novos entram), dos que declaram um deles diretamente e dos que declaram o caminho mudado como entrada no `moon.yml`. Um arquivo fora de todo workspace (o `bun.lock`, uma config da raiz, um cenário) não aumenta o escopo: o comando o nomeia como deixado para o CI, junto com os dependentes indiretos, que só o CI roda. Um documento fora de workspace não testa nada. Sem o merge base, ele falha. O hook de push roda o mesmo comando, pelo nome `ci:affected`.
+- Não use `bun test --changed` entre workspaces: o grafo de import perde um import pelo nome do pacote.
 - O `bun test` casa uma palavra solta por substring. Passe `./test/<arquivo>.test.ts`. Um filtro que não acha nada sai com `had no matches`. `bun test` sem filtro roda o workspace inteiro.
 - O Playwright lê o filtro como regex sobre o caminho: termine a pasta com `/` e liste antes de rodar, `bun --bun --env-file=.env.example playwright test --list src/<capacidade>/`. Rodar precisa do Postgres (`docker compose up -d --wait db`), do `apps/playwright/.env` da suíte e dos três apps, que o Playwright sobe. Sem o `.env`, o `playwright.config.ts` para em `Invalid environment: E2E_DATABASE_URL, E2E_OWNER_URL, E2E_BETTER_AUTH_SECRET`. Para só listar, `--env-file=.env.example` basta. O arquivo nasce pelo [Env, seção 2](env.md#2-como-os-arquivos-nascem).
 - Um processo de teste por vez, no máximo dois workers. A suíte de navegador usa um worker, porque os specs dividem um banco e uma sessão salva.
@@ -160,7 +161,7 @@ Durante o trabalho, rode o menor conjunto que cobre a mudança. Antes do pull re
 
 - Um teste prova uma regra só se falha quando a regra é falsa. Antes de dar a prova por feita, quebre a regra no código (tire a invalidação, devolva o status errado), rode o teste, veja ele falhar e restaure o código.
 - Um teste que prova um cenário de `test-cases/` é nomeado na célula Proof, como `<caminho>::<nome do teste>`. Um cenário sem prova fica em `## Lacunas`, com quem decide. Um ID de cenário nunca é renumerado nem reusado.
-- Corrija erro de formato, tipo ou teste até `bun run check` ficar verde, e acrescente ou atualize testes do código que você muda, mesmo que ninguém tenha pedido.
+- Corrija erro de formato, tipo ou teste até `bun run format:check`, `bun run lint` e `bun run test:changed` ficarem verdes, e acrescente ou atualize testes do código que você muda, mesmo que ninguém tenha pedido.
 
 ## 10. Regras de escrita
 

@@ -10,8 +10,8 @@ bun run dev                  # api, admin, web; or dev:<app>
 bun run typecheck
 bun run lint                 # bun lint and knip
 bun run format               # bun fmt; Markdown, JSON, YAML and TOML are hand-formatted
-bun run ci:affected          # tests affected against main
-bun run check                # format:check, typecheck, lint, test, test:tooling
+bun run test:changed         # types, tests: changed workspaces, direct dependents
+bun run check                # everything, on demand
 ```
 
 ## Rules
@@ -38,8 +38,8 @@ bun run check                # format:check, typecheck, lint, test, test:tooling
 
 ## Boundaries
 
-- Always: while working, run only the tests in scope of the change ([TESTING, section 8](docs/guidelines/testing.md#8-o-que-rodar));
-  run `bun run check` before a pull request.
+- Always: run only the tests in scope ([TESTING, section 8](docs/guidelines/testing.md#8-o-que-rodar));
+  run `bun run test:changed` before a pull request; the full suite is CI's.
 - Always: new behaviour lands with its scenarios in `test-cases/`.
 - Never: edit `CHANGELOG.md` or `.tc96-template.json` (the owner's, at release); the pull request states what
   a project must port.

@@ -147,7 +147,8 @@ bun run build               # os três apps; um só com build:api, build:admin, 
 bun run db:generate         # escreve a migration de uma mudança em packages/infra/database/src/schemas
 bun run db:migrate          # aplica as migrations
 bun run db:seed             # dados de desenvolvimento (recusa NODE_ENV=production)
-bun run check               # o gate: format:check, typecheck, lint, test e test:tooling (o CI roda este)
+bun run test:changed        # antes do pull request: tipos e testes dos workspaces mudados e dos dependentes diretos
+bun run check               # tudo, sob demanda: format:check, lint, typecheck, test e test:tooling (a suíte inteira é do CI)
 bun run test                # os testes de todos os workspaces fora de packages/tooling; o banco em PGlite
 bun run test:tooling        # os kits e os runners
 bun run test:e2e            # a suíte de navegador (Playwright sob Bun), fora do gate: veja apps/playwright/README.md
@@ -173,4 +174,4 @@ Exemplo: `projects`.
    - Testes em `test/stores/` com os use-cases reais, e o contrato em `test/contracts.test.ts`.
 3. **api:** `apps/api/src/features/projects/` com `index.ts` e `model.ts`; o `app.ts` monta `createProjectStore(db)` e faz `.use(projectsModule(projects, auth))`.
 4. **admin:** `apps/admin/src/features/projects/` e as rotas. O client do api fica na feature que o usa, e vai para `features/core/` quando a terceira feature precisar dele (`REACT-ARCH-08`).
-5. Rode `bun install` e `bun run check`, e acrescente o nome do workspace às listas do `.oxlintrc.json`.
+5. Rode `bun install`, acrescente o nome do workspace às listas do `.oxlintrc.json` e feche com `bun run lint` e `bun run test:changed`. A suíte inteira é do CI.

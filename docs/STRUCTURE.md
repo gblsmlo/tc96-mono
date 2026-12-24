@@ -86,7 +86,7 @@ do `package.json` diz o kind ([architecture/overview.md § 4](architecture/overv
 | `@tc96/agent-docs` | `packages/tooling/agent-docs` | runner | `agent-docs:check`: o teto de palavras e os links | a CI, o pre-commit | [packages/tooling/AGENTS.md](../packages/tooling/AGENTS.md) |
 | `@tc96/dev-proxy` | `packages/tooling/dev-proxy` | runner | o layout de hosts da produção em `tc96.localhost` | o dev local | [packages/tooling/AGENTS.md](../packages/tooling/AGENTS.md) |
 | `@tc96/env-leak-check` | `packages/tooling/env-leak-check` | runner | falha se uma variável de servidor chega ao bundle do navegador | a CI | [packages/tooling/AGENTS.md](../packages/tooling/AGENTS.md) |
-| `@tc96/hooks` | `packages/tooling/hooks` | runner | guarda `@tc96/ci-kit` e `lefthook` | os hooks do git | [packages/tooling/AGENTS.md](../packages/tooling/AGENTS.md) |
+| `@tc96/hooks` | `packages/tooling/hooks` | runner | `test:changed`, e guarda `@tc96/ci-kit` e `lefthook` | a entrega, os hooks do git | [packages/tooling/AGENTS.md](../packages/tooling/AGENTS.md) |
 | `@tc96/lint-rules` | `packages/tooling/lint-rules` | kit | o plugin oxlint das regras do repositório | `bun lint` | [packages/tooling/AGENTS.md](../packages/tooling/AGENTS.md) |
 | `@tc96/package-checks` | `packages/tooling/package-checks` | kit | o leitor do manifesto `tc96` e as varreduras de import | os testes de entrada dos workspaces | [packages/tooling/AGENTS.md](../packages/tooling/AGENTS.md) |
 | `@tc96/template` | `packages/tooling/template` | runner | `template:init` e `template:check` | quem inicia um projeto | [packages/tooling/AGENTS.md](../packages/tooling/AGENTS.md) |

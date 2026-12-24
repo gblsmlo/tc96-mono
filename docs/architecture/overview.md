@@ -498,13 +498,13 @@ O passo a passo de decisão é o da `/tc96:arch-monorepo` (nomear a capacidade, 
 3. **Domínio** em `packages/core/<capacidade>`, família com o nome da pasta: contrato, porta, regras se houver, casos de uso e testes sobre uma porta em memória (seção 5).
 4. **Tabela e store** em `@tc96/database`, com os testes do store pelos casos de uso reais e a capacidade no teste de contrato contra tabela (seção 6).
 5. **Api:** a feature com `<c>.routes.ts`, `<c>.model.ts`, `<c>.refusals.ts` e `index.ts`; o store e os casos de uso montados no `app.ts`. **Admin e web:** a feature com a mesma chave, na anatomia da seção 7.3.
-6. Criar o workspace como o [`PACKAGES.md`](../guidelines/packages.md) manda (manifesto `tc96`, dependências declaradas, `bun install`, o nome nas listas do `.oxlintrc.json`) e fechar com `bun run check`.
+6. Criar o workspace como o [`PACKAGES.md`](../guidelines/packages.md) manda (manifesto `tc96`, dependências declaradas, `bun install`, o nome nas listas do `.oxlintrc.json`) e fechar com `bun run lint` e `bun run test:changed`. A suíte inteira é do CI.
 
 ---
 
 ## 12. Como a arquitetura é verificada
 
-O `bun run check` é o portão local; o que o CI roda está em [`CI.md`](../guidelines/ci.md). Onde cada teste mora e o que ele prova está em [`TESTING.md`](../guidelines/testing.md). Duas provas são desta arquitetura e não estão naquele mapa:
+O `bun run test:changed` é o portão local, com os workspaces mudados e os dependentes diretos; a suíte inteira é do CI, e o que ele roda está em [`CI.md`](../guidelines/ci.md). Onde cada teste mora e o que ele prova está em [`TESTING.md`](../guidelines/testing.md). Duas provas são desta arquitetura e não estão naquele mapa:
 
 - Toda página privada do admin fica em `_authed/`, na forma de pasta: `apps/admin/test/routes.test.ts`.
 - A lista pública de cada entrada de `contract`, `sdk` e `client`: `test/entries.test.ts` de cada pacote (`checkEntries`).

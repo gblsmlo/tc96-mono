@@ -18,7 +18,7 @@ Uma sessão tem um papel por wave.
 - Um resultado visível por wave, dito em uma frase.
 - No máximo oito critérios de aceite. Uma spec que precisa de mais é dividida.
 - Alvo: um dia de trabalho de implementação. Uma wave que passa de dois dias para e é recortada pelo planejador.
-- Toda wave termina com `bun run check` verde e as demos das waves anteriores ainda funcionando.
+- Toda wave termina com `bun run test:changed` verde na máquina, a suíte inteira verde no CI e as demos das waves anteriores ainda funcionando.
 
 ## Etapas
 
@@ -63,12 +63,14 @@ O conjunto mínimo, nesta ordem. Uma spec pode acrescentar.
 
 ```
 bun install --frozen-lockfile
-bun run check
+bun run format:check
+bun run lint
+bun run test:changed
 bun run agent-docs:check
 bun run test:e2e
 ```
 
-`bun run check` roda `format:check`, `lint`, `typecheck`, `test` e `test:tooling`. `bun run test:e2e` precisa do banco de pé e só é obrigatório para uma wave que toca um app ou a família de auth; a forma de rodar um escopo só está em [../guidelines/testing.md](../guidelines/testing.md).
+`bun run test:changed` roda os tipos e os testes dos workspaces mudados e dos que dependem deles diretamente; a suíte inteira é do CI. `bun run test:e2e` precisa do banco de pé e só é obrigatório para uma wave que toca um app ou a família de auth; a forma de rodar um escopo só está em [../guidelines/testing.md](../guidelines/testing.md).
 
 ## Feedback
 
