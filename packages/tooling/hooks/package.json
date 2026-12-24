@@ -7,8 +7,15 @@
     "family": null,
     "kind": "runner"
   },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "bun test"
+  },
   "devDependencies": {
     "@tc96/ci-kit": "catalog:",
-    "lefthook": "2.3.2"
+    "@tc96/config": "workspace:*",
+    "@types/bun": "catalog:",
+    "lefthook": "2.3.2",
+    "typescript": "catalog:"
   }
 }

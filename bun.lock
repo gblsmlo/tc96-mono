@@ -447,7 +447,10 @@
       "version": "0.0.0",
       "devDependencies": {
         "@tc96/ci-kit": "catalog:",
+        "@tc96/config": "workspace:*",
+        "@types/bun": "catalog:",
         "lefthook": "2.3.2",
+        "typescript": "catalog:",
       },
     },
     "packages/tooling/lint-rules": {
