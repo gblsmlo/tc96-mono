@@ -51,7 +51,6 @@ test/
                           que vence, o cadastro que responde igual a um e-mail novo e a um que já tem conta, os avisos de boot, as falhas de login guardadas no banco (sign_in_attempts), o token do link de reset fora do log de requisição e do span, AUTH_IP_ADDRESS_HEADERS,
                           e o rate limit ligado com NODE_ENV sem valor (rate-limit-unset-process.ts, num processo à parte)
   mail.test.ts            o log mailer fora de produção (log e outbox); em produção, o devMailer e o log mailer lançam
-  no-verified-bypass.test.ts nenhum src/** do repositório marca emailVerified à mão, fora da allowlist (seeds)
   auth-options.test.ts    authOptionsFrom: Domain=example.com com AUTH_COOKIE_DOMAIN, cookie host-only sem ele; allowedOriginsFrom e trustedOrigins por origem; WEB_URL e ADMIN_URL obrigatórios; o sign-out pelo admin com NODE_ENV=development
   origin-check-process.ts o processo à parte que esse teste roda (não é um *.test.ts)
   test-auth.ts            createTestAuth(db) (o createAuth com opções fixas, sem ler o .env), createMailedTestAuth(db) (o mesmo com

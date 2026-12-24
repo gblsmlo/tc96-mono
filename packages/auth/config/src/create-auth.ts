@@ -171,7 +171,7 @@ export type AuthOptions = {
  * only the newest works, and the reset revokes the user's sessions and opens none; with `sendInvitationEmail`, an invitation reaches its recipient. Listing, accepting or rejecting an
  * invitation always takes a verified email (`requireEmailVerificationOnInvitation`): the invitation ids are serial,
  * so knowing one proves nothing. Only Better Auth's own verification link marks an email verified: never set the
- * column on a path a visitor reaches (apps/api/test/no-verified-bypass.test.ts).
+ * column on a path a visitor reaches (packages/tooling/package-checks/test/no-verified-bypass.test.ts).
  *
  * `db` is any drizzle Postgres database (node-postgres, Bun SQL, PGlite) whatever its schema generic: the adapter
  * reads the tables from `options.schema`, not from the client.
